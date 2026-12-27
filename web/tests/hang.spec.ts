@@ -7,6 +7,7 @@ import type { Screen } from "../src/types";
 import { fakeApi } from "./helpers/fake-api";
 import { screenFixture } from "./helpers/fixtures";
 import { useDocumentStore } from "../src/stores/document";
+import { chooseHang } from "../src/editor/grid";
 
 let doc: ReturnType<typeof useDocumentStore>;
 beforeEach(() => { doc = useDocumentStore(); });
@@ -26,12 +27,12 @@ describe("standing a screen up", () => {
   it("puts the draft on the grid the screen keeps standing up, turns the mockup, and undo takes both back", () => {
     open();
     expect([doc.documentUpright, doc.documentGrid, doc.screenShape.width]).toEqual([false, { columns: 3, rows: 2 }, 800]);
-    doc.chooseHang(true);
+    chooseHang(true);
     expect([doc.documentUpright, doc.documentGrid, doc.dirty]).toEqual([true, { columns: 2, rows: 3 }, true]);
     expect([doc.screenShape.width, doc.screenShape.height]).toEqual([480, 800]);
     expect(doc.layout?.tiles).toHaveLength(6);
     // The way it already hangs, or again: nothing.
-    doc.chooseHang(true);
+    chooseHang(true);
     expect(doc.undoCount).toBe(1);
     doc.undo();
     expect([doc.documentUpright, doc.documentGrid, doc.screenShape.width, doc.dirty]).toEqual([false, { columns: 3, rows: 2 }, 800, false]);
@@ -39,16 +40,16 @@ describe("standing a screen up", () => {
 
   it("does nothing on glass that does not turn, or for a screen without grids", () => {
     open({ hang: null });
-    doc.chooseHang(true);
+    chooseHang(true);
     expect([doc.documentUpright, doc.documentGrid, doc.dirty]).toEqual([null, { columns: 3, rows: 2 }, false]);
     open({ grids: null });
-    doc.chooseHang(true);
+    chooseHang(true);
     expect([doc.documentUpright, doc.dirty]).toEqual([false, false]);
   });
 
   it("sends the screen the new way with its grid on the next save, as a reviewed adaptation", async () => {
     open();
-    doc.chooseHang(true);
+    chooseHang(true);
     const api = fakeApi({
       "PUT screens/:id": ({ body }) => ({ saved: true, document: { format: "pages-v2", revision: "r2", sourceGrid: body.adaptation.to, layout: body.layout,
         workspace: { revision: "w2", positions: {} } } }),

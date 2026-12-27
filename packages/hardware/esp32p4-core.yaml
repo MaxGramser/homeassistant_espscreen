@@ -19,7 +19,7 @@ substitutions:
   # The panel's driver follows from no revision: every P4 display is ESPHome's own mipi_dsi. Before 2026.9.1 that
   # driver named a PHY clock that only pre-v3 silicon has, so on rev3 it aborted while the display started (GitHub #52,
   # #462); from 2026.9.1 on it leaves the clock to ESP-IDF, which picks the right one on either revision
-  # (esphome/esphome#18984). So every P4 board file asks for ESPHome 2026.9.1 at least (min_version,
+  # (esphome/esphome#18984). So every P4 board asks for ESPHome 2026.9.1 at least (min_version below,
   # tests/test_p4_core.py), and an older ESPHome refuses the build instead of making a firmware that shows no picture.
   # ESPHome's name of Espressif's function EV board for each revision, for a hardware file that names that board (the
   # Tab5's): ESPHome refuses a pre-v3 board name on a rev3 build, and the other way round.
@@ -120,5 +120,17 @@ sensor:
     update_interval: 10s
 
 esphome:
+  # 2026.9.1 on every ESP32-P4 board, and not 2026.9.0: ESPHome's mipi_dsi before it stops a chip of revision 3 while the
+  # display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md). What the boards need
+  # besides is older than that:
+  # - 2026.9.0: the audio (the speaker_source media player, the resamplers, the echo cancellation's audio stack) is built
+  #   and tried on it, and it brought the panels WAVESHARE-P4-86-PANEL and SEEED-RETERMINAL-D1001 (mipi_dsi and gsl3670).
+  # - 2026.8.0: the panel JC8012P4A1-V2 and gsl3670's `model: GUITION-JC8012P4A1`.
+  # - 2026.7.0: the platform gsl3670, the Tab5's panel M5STACK-TAB5-ST7121 and its touch driver st7123.
+  # - The panel watch reads the DPI panel's vsync callback (glass_dsi.cpp, esp_lcd_dpi_panel_event_callbacks_t on_vsync),
+  #   which the ESP-IDF of ESPHome 2026.6.2 does not have (CI's min_version build, 2026-10-29).
+  # A P4 board that needs a newer one states it in its board file. The oldest ESPHome that builds a board is the newest
+  # min_version of its files and the core's (docs/ADDING_A_BOARD.md, "A board's own ESPHome").
+  min_version: 2026.9.1
   includes:
     - <esphome/components/smart_display/glass.h>

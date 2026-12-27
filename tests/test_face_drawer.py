@@ -32,7 +32,8 @@ HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp import web
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from test_screen_owned_settings import fake_ha
 
 GLASS = {'width': 480, 'height': 480, 'dpi': 170, 'columns': 2, 'rows': 3, 'inks': 0, 'pictures': True, 'dark': False, 'profile': 'guition'}

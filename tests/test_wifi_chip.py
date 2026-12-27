@@ -8,6 +8,7 @@ runs, which the troubleshooting report reads.
 What the C6 is asked and when is FirmwareOnce's, proven by tests/test_wifi_chip.cpp; that the report carries the
 sensor is tests/test_reports.py's DeviceSensors. Here: the rules over the files, and what only a screen can show."""
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -51,6 +52,22 @@ class TheRestart(unittest.TestCase):
     def test_the_c6_reset_line_is_left_to_esp_hosted(self):
         self.assertNotIn('gpio_', CHIP.read_text(),
                          'wifi_chip.cpp drives no GPIO: the C6 reset line is esp_hosted\'s, which holds it at start')
+
+
+class TheScan(unittest.TestCase):
+    # glass: a P4 screen with an older C6 is back in Home Assistant some 12 seconds after a restart, not 43. When the
+    # scan is asked again is tests/test_wifi_chip.cpp's; here, that the build hands ESPHome's scan to it at all.
+    def test_a_build_with_the_c6_sends_the_scan_through_the_rule(self):
+        sys.path.insert(0, str(CHIP.parent))
+        try:
+            import p4_build
+        finally:
+            sys.path.pop(0)
+        for wrap in p4_build.WIFI_CHIP_WRAPS:
+            self.assertIn(f'__wrap_{wrap}(', hosted_part(), f'the linker sends {wrap} to wifi_chip.cpp, which must have it')
+            self.assertIn(f'__real_{wrap}(', hosted_part(), f'{wrap} must still reach ESP-IDF')
+        self.assertIn('esp_wifi_scan_start', p4_build.WIFI_CHIP_WRAPS)
+        self.assertIn('scan_or_leave(', hosted_part())
 
 
 class TheFirmware(unittest.TestCase):

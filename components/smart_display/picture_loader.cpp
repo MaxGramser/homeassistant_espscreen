@@ -16,7 +16,11 @@ void Loader::want(const Owner &owner, Want w) {
     // An owner back after a while (a card opened again, a page that came back) takes over the key it had: another
     // picture now forgets that one too.
     for (auto it = last_.begin(); it != last_.end(); ++it)
-      if (it->first == owner) { job->want.key = it->second; last_.erase(it); break; }
+      if (it->first == owner) {
+        job->want.key = it->second;
+        last_.erase(it);
+        break;
+      }
   }
   if (job->want.key != w.key) {
     note(*job, "wants", w.key);
@@ -39,7 +43,11 @@ void Loader::want(const Owner &owner, Want w) {
 
 void Loader::release(const Owner &owner) {
   for (auto it = last_.begin(); it != last_.end(); ++it)
-    if (it->first == owner) { if (forget) forget(it->second); last_.erase(it); break; }
+    if (it->first == owner) {
+      if (forget) forget(it->second);
+      last_.erase(it);
+      break;
+    }
   Job *job = find(owner);
   if (!job) return;
   note(*job, "released");
@@ -50,7 +58,10 @@ void Loader::release(const Owner &owner) {
 
 void Loader::end(uint32_t now, bool may_load) {
   for (size_t i = 0; i < jobs_.size();) {
-    if (jobs_[i].seen) { ++i; continue; }
+    if (jobs_[i].seen) {
+      ++i;
+      continue;
+    }
     // Not wanted this round: its download breaks off; the picture stays in the store for when it is wanted again, and
     // the owner's key is remembered, so a picture it moves on to later lets this one go.
     if (jobs_[i].phase == Phase::LOADING) stop(jobs_[i]);
@@ -70,12 +81,16 @@ void Loader::end(uint32_t now, bool may_load) {
   for (auto &job : jobs_) settle(job, now);
   // A picture the store held already: its owner is told once, the same way as after a download.
   for (auto &job : jobs_)
-    if (job.phase == Phase::DONE && !job.told) { job.told = true; if (job.want.done) job.want.done(Outcome::UNCHANGED); }
+    if (job.phase == Phase::DONE && !job.told) {
+      job.told = true;
+      if (job.want.done) job.want.done(Outcome::UNCHANGED);
+    }
   const bool glass_waits = glass_waiting(now);
   // What was let in ahead already and is on its way (asked, linked or loading): a second picture is let in only beside
   // it, so the app never paints a picture that would be thrown away when it comes.
   size_t coming = 0;
-  for (const auto &job : jobs_) if (on_its_way_ahead(job)) coming += job.want.bytes;
+  for (const auto &job : jobs_)
+    if (on_its_way_ahead(job)) coming += job.want.bytes;
   for (auto &job : jobs_) {
     // One that leaves its slot to the picture drawn from it does not load, so there is nothing to ask for.
     if (stands_aside(job)) continue;
@@ -99,13 +114,16 @@ void Loader::end(uint32_t now, bool may_load) {
   }
   // What is on the glass breaks off a download for a page out of sight.
   if (Job *active = loading()) {
-    if (active->want.rank == Rank::AHEAD && glass_waits) { note(*active, "breaks off for the glass"); stop(*active); }
-    else return;
+    if (active->want.rank == Rank::AHEAD && glass_waits) {
+      note(*active, "breaks off for the glass");
+      stop(*active);
+    } else return;
   }
   if (!may_load) return;
   Job *next = nullptr;
   for (auto &job : jobs_) {
-    if (job.want.rank == Rank::AHEAD && (glass_waits || !fits_ahead(job, 0))) continue;  // a page out of sight waits for the glass
+    if (job.want.rank == Rank::AHEAD && (glass_waits || !fits_ahead(job, 0)))
+      continue;  // a page out of sight waits for the glass
     if (should_load(job, now) && (!next || before(job, *next))) next = &job;
   }
   if (!next) return;
@@ -152,7 +170,10 @@ std::string Loader::loaded(Slot slot, bool ok, uint32_t now) {
     job->none_at = now ? now : 1;
   } else {
     job->phase = ++job->failures >= camera_view::MAX_FAILURES && job->want.url.empty() ? Phase::NEW : Phase::LINKED;
-    if (job->phase == Phase::NEW) { job->url.clear(); job->failures = 0; }
+    if (job->phase == Phase::NEW) {
+      job->url.clear();
+      job->failures = 0;
+    }
   }
   if (job->want.done) job->want.done(Outcome::FAILED);
   return {};
@@ -165,7 +186,11 @@ void Loader::arrived(const std::string &key, bool unchanged) {
 
 void Loader::remember(const Owner &owner, const std::string &key) {
   if (key.empty()) return;
-  for (auto it = last_.begin(); it != last_.end(); ++it) if (it->first == owner) { last_.erase(it); break; }
+  for (auto it = last_.begin(); it != last_.end(); ++it)
+    if (it->first == owner) {
+      last_.erase(it);
+      break;
+    }
   if (last_.size() == REMEMBERED) last_.erase(last_.begin());
   last_.emplace_back(owner, key);
 }
@@ -241,9 +266,10 @@ bool Loader::before(const Job &a, const Job &b) {
 
 bool Loader::should_load(const Job &job, uint32_t now) const {
   if (job.phase != Phase::LINKED || stands_aside(job)) return false;
-  // A failed load is tried again after the gap; a picture that refreshes keeps its rhythm, after a failure too: a camera
-  // tile that found no connection (the screen's sockets all taken by its live streams and the video's viewers) asked
-  // again every second and logged every failure (a reTerminal D1001 with five live cameras on a page, 2026-10-25).
+  // A failed load is tried again after the gap; a picture that refreshes keeps its rhythm, after a failure too: a
+  // camera tile that found no connection (the screen's sockets all taken by its live streams and the video's viewers)
+  // asked again every second and logged every failure (a reTerminal D1001 with five live cameras on a page,
+  // 2026-10-25).
   const uint32_t gap = job.failures && job.want.every > camera_view::GAP_MS ? job.want.every : camera_view::GAP_MS;
   if (job.finished_at && now - job.finished_at < gap) return false;
   if (job.want.every && job.kept_at && now - job.kept_at < job.want.every) return false;

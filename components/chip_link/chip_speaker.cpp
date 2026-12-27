@@ -128,6 +128,25 @@ void ChipSpeaker::loop() {
   }
 }
 
+bool ChipSpeaker::tick(chip_tick::Tick tick) {
+  const uint32_t now = millis();
+  LockGuard lock(this->mutex_);
+  if (this->held_ == nullptr || !this->link_->present() || !chip_tick::due(tick, now - this->ticked_ms_)) return false;
+  // Anything that plays, is about to, or still has to be stopped goes first.
+  if (this->state_ != speaker::STATE_STOPPED || this->open_ || this->cut_ || this->fill_() > 0) return false;
+  // A stream of its own, begun and ended here: the chip says when it is through, and nobody waits for that.
+  this->out_[0] = ++this->stream_;
+  chip_protocol::put16(this->out_ + 1, chip_tick::RATE);
+  if (!this->link_->send(chip_protocol::BEGIN, this->out_, 3)) return false;
+  for (size_t i = 0; i < chip_tick::SAMPLES; ++i)
+    chip_protocol::put16(this->out_ + 1 + 2 * i, static_cast<uint16_t>(chip_tick::sample(tick, i)));
+  this->link_->send(chip_protocol::AUDIO, this->out_, 1 + 2 * chip_tick::SAMPLES);
+  this->out_[1] = 0;
+  this->link_->send(chip_protocol::END, this->out_, 2);
+  this->ticked_ms_ = now;
+  return true;
+}
+
 void ChipSpeaker::status_(uint8_t stream, uint8_t state, uint32_t, uint32_t played) {
   uint32_t frames = 0;
   {

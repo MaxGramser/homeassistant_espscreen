@@ -9,8 +9,8 @@
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
 // The clock: the time in the bedside clock's digits where they fit, else the largest digit step that does, and the date
-// under it in the card heading's font, white on black whatever the look. In 12 hours AM or PM stands after the time, and
-// the outside temperature the app sends stands small in the middle at the bottom (firmware 0.31.0+).
+// under it in the card heading's font, white on black whatever the look. In 12 hours AM or PM stands after the time,
+// and the outside temperature the app sends stands small in the middle at the bottom (firmware 0.31.0+).
 inline void saver_clock_draw() {
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
   const auto now = now_time ? now_time() : esphome::ESPTime{};
@@ -19,13 +19,17 @@ inline void saver_clock_draw() {
   // The digital clock on the weather outside: the sky stays and goes on, and what stands on it is drawn again.
   if (sky) {
     scene_tiles::saver(saver_root, saver_next.face);
-    for (int i = int(lv_obj_get_child_count(saver_root)) - 1; i > 0; --i) lv_obj_delete(lv_obj_get_child(saver_root, i));
+    for (int i = int(lv_obj_get_child_count(saver_root)) - 1; i > 0; --i)
+      lv_obj_delete(lv_obj_get_child(saver_root, i));
     if (saver_next.face.alone) return;
   }
 #endif
 #ifdef SD_MOD_CLOCK_FACES
   // A face of the module in the place of the digital clock, with the same row of entities (Classic shows it).
-  if (!sky && saver_next.face.kind != SaverFace::DIGITAL) { clock_faces::draw(saver_root, saver_next.face, now, saver_next.row, saver_next.weather); return; }
+  if (!sky && saver_next.face.kind != SaverFace::DIGITAL) {
+    clock_faces::draw(saver_root, saver_next.face, now, saver_next.row, saver_next.weather);
+    return;
+  }
 #endif
   const std::string time = time_text(now), date = date_text(now), ampm = am_pm(now);
   const std::string &degrees = saver_next.weather;
@@ -43,7 +47,8 @@ inline void saver_clock_draw() {
   // The temperature in the date's font: small beside the digits, and as easy to read across a room as the date.
   const int below = degrees.empty() && entities.empty() ? 0 : date_h + gap;
   const lv_font_t *digits = bedside_digits();
-  if (!digits || text_width(time, digits) > room_w) digits = largest_digits(time.c_str(), room_w, height - 2 * margin - gap - date_h - 2 * below);
+  if (!digits || text_width(time, digits) > room_w)
+    digits = largest_digits(time.c_str(), room_w, height - 2 * margin - gap - date_h - 2 * below);
   if (!digits) digits = clock_font;
   int top = 0, digits_h = 40;
   if (digits) digit_box(digits, top, digits_h);
@@ -52,20 +57,27 @@ inline void saver_clock_draw() {
   // The clock stands on the stage (theme::stage_ground): where there is no light to save, that is the page itself.
   lv_obj_set_style_bg_color(saver_root, lv_color_hex(theme::stage_ground(theme::hex(theme::CAMERA_PAGE))), 0);
   const uint32_t ink = sky ? theme::hex(theme::CAMERA_INK) : theme::stage_ink();
-  const uint32_t soft = sky ? ink : theme::soft(ink, theme::hex(theme::CAMERA_PAGE), 150);  // a sky is no even ground for a soft ink
+  const uint32_t soft =
+      sky ? ink : theme::soft(ink, theme::hex(theme::CAMERA_PAGE), 150);  // a sky is no even ground for a soft ink
   const auto l = saver_view::clock(width, height, digits_h, date.empty() ? 0 : date_h, date.empty() ? 0 : gap);
   const int time_w = digits ? text_width(time, digits) : width;
   const auto row = saver_view::clock_row(width, time_w, ampm_w, space);
-  saver_text(saver_root, digits, ink, {row.time_x, l.time.y - top, time_w + 2, digits ? (int) lv_font_get_line_height(digits) : digits_h}, time, LV_TEXT_ALIGN_LEFT);
+  saver_text(saver_root, digits, ink,
+             {row.time_x, l.time.y - top, time_w + 2, digits ? (int) lv_font_get_line_height(digits) : digits_h}, time,
+             LV_TEXT_ALIGN_LEFT);
   if (ampm_w) {
     // On the digits' baseline, as the clock card's own AM and PM.
     int small_top = 0, small_digits = small_h;
     digit_box(small, small_top, small_digits);
-    saver_text(saver_root, small, soft, {row.ampm_x, l.time.y + digits_h - small_digits - small_top, ampm_w + 2, small_h}, ampm, LV_TEXT_ALIGN_LEFT);
+    saver_text(saver_root, small, soft,
+               {row.ampm_x, l.time.y + digits_h - small_digits - small_top, ampm_w + 2, small_h}, ampm,
+               LV_TEXT_ALIGN_LEFT);
   }
   if (!date.empty()) saver_text(saver_root, date_font, soft, {margin, l.date.y, width - 2 * margin, date_h}, date);
-  if (!entities.empty() && date_font && header_icon_font) saver_row_draw(entities, now, soft, saver_view::temperature(width, height, margin, date_h), date_font);
-  else if (!degrees.empty() && date_font) saver_text(saver_root, date_font, soft, saver_view::temperature(width, height, margin, date_h), degrees);
+  if (!entities.empty() && date_font && header_icon_font)
+    saver_row_draw(entities, now, soft, saver_view::temperature(width, height, margin, date_h), date_font);
+  else if (!degrees.empty() && date_font)
+    saver_text(saver_root, date_font, soft, saver_view::temperature(width, height, margin, date_h), degrees);
 }
 
 // Where a player's keys stand on this glass (saver_view::keys), the sizes the media card's keys have: the play key when
@@ -76,18 +88,26 @@ inline saver_view::Keys saver_key_layout() {
   using namespace tile_controls;
   media_card::Metrics m;
   m.large = large;
-  return saver_view::keys(width, height, ui::px(large ? 28 : 12), m.key_h(), m.play_h(), ui::px(large ? 14 : 8),
-                          media && (saver_now.features & (feature::MEDIA_PLAY | feature::MEDIA_PAUSE)),
-                          media && (saver_now.features & (feature::MEDIA_VOLUME_SET | feature::ha::media_player::VOLUME_STEP)));
+  return saver_view::keys(
+      width, height, ui::px(large ? 28 : 12), m.key_h(), m.play_h(), ui::px(large ? 14 : 8),
+      media && (saver_now.features & (feature::MEDIA_PLAY | feature::MEDIA_PAUSE)),
+      media && (saver_now.features & (feature::MEDIA_VOLUME_SET | feature::ha::media_player::VOLUME_STEP)));
 }
+
 // The words over the picture, once it is there: a cover's title with its artist and album, a camera's name alone, in
 // white over the darkened picture or the cover's colour.
 inline void saver_words() {
   if (!camera_root || !saver_camera) return;
   // Under a plugin's face the picture stands alone: the face draws its own words and keys.
-  if (saver_bare) { saver_words_due = false; return; }
+  if (saver_bare) {
+    saver_words_due = false;
+    return;
+  }
   // A photo stands alone: no words, no keys (app 0.4.89).
-  if (saver_now.kind == "photos") { saver_words_due = false; return; }
+  if (saver_now.kind == "photos") {
+    saver_words_due = false;
+    return;
+  }
   const auto &c = saver_now;
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
   const bool large = ui::large();
@@ -112,10 +132,17 @@ inline void saver_words() {
     const int lines = saver_view::title_lines(need.y, first_h);
     if (lines > 1) {
       const auto taller = saver_view::words(shape, width, height, margin, lines * first_h, second_h, gap);
-      if (saver_view::fits(shape, taller, width, height)) { w = taller; saver_view::before_keys(w, keys, margin); }
+      if (saver_view::fits(shape, taller, width, height)) {
+        w = taller;
+        saver_view::before_keys(w, keys, margin);
+      }
     }
   }
-  for (lv_obj_t **words : {&saver_first, &saver_second, &saver_band}) if (*words) { lv_obj_delete(*words); *words = nullptr; }
+  for (lv_obj_t **words : {&saver_first, &saver_second, &saver_band})
+    if (*words) {
+      lv_obj_delete(*words);
+      *words = nullptr;
+    }
   saver_words_due = false;
   // Where the glass shades nothing a picture is no ground for words (docs/PAPER.md): the shade the app paints into
   // its foot is a raster there, and white words and a key's sign fell away into it. The words and the keys stand on a
@@ -123,29 +150,26 @@ inline void saver_words() {
   // the band begins.
   if (!theme::shades()) {
     int top = w.first.y;
-    for (const auto &r : {keys.plus, keys.minus, keys.play}) if (r.w > 0) top = std::min(top, r.y);
+    for (const auto &r : {keys.plus, keys.minus, keys.play})
+      if (r.w > 0) top = std::min(top, r.y);
     top = std::max(0, top - margin / 2);
-    saver_band = lv_obj_create(camera_root);
-    lv_obj_remove_style_all(saver_band);
-    lv_obj_remove_flag(saver_band, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
-    lv_obj_set_pos(saver_band, 0, top);
-    lv_obj_set_size(saver_band, width, height - top);
-    lv_obj_set_style_bg_color(saver_band, theme::color(theme::CAMERA_PAGE), 0);
-    lv_obj_set_style_bg_opa(saver_band, LV_OPA_COVER, 0);
+    saver_band = kit::box(camera_root, {.at = {0, top, width, height - top}, .ground = theme::CAMERA_PAGE});
   }
   // The words stand on the picture's own dark ground on every glass: its ink, never the media card's.
   const uint32_t words = theme::hex(theme::CAMERA_INK);
   saver_first = saver_text(camera_root, font, words, w.first, first, LV_TEXT_ALIGN_LEFT);
-  if (second_h) saver_second = saver_text(camera_root, second_font, theme::soft(words, 0, 200), w.second, second, LV_TEXT_ALIGN_LEFT);
+  if (second_h)
+    saver_second =
+        saver_text(camera_root, second_font, theme::soft(words, 0, 200), w.second, second, LV_TEXT_ALIGN_LEFT);
   saver_keys_draw();
 }
+
 // The keys: white rounds over the darkened cover, the play key whole and the two volume keys a haze with a white sign,
-// as the media card's keys stand over its cover. Each takes its own tap (the touch guard first, as every key), sends its
-// action for the player on the glass and leaves the screen in standby. The play key turns at once and Home Assistant's
-// word follows (saver_tick puts it back when none came).
-// Volume down held for a second and a half mutes the player, where Home Assistant says it can be muted; the key then shows the
-// muted speaker. The next tap on either volume key takes the mute off and changes nothing else, and after that the two
-// are the volume again.
+// as the media card's keys stand over its cover. Each takes its own tap (the touch guard first, as every key), sends
+// its action for the player on the glass and leaves the screen in standby. The play key turns at once and Home
+// Assistant's word follows (saver_tick puts it back when none came). Volume down held for a second and a half mutes the
+// player, where Home Assistant says it can be muted; the key then shows the muted speaker. The next tap on either
+// volume key takes the mute off and changes nothing else, and after that the two are the volume again.
 constexpr uint32_t SAVER_MUTE_HOLD_MS = MEDIA_MUTE_HOLD_MS;
 inline uint32_t saver_pressed = 0;  // when the finger came down on volume down; 0 once this hold has muted
 inline void saver_faces() {
@@ -158,6 +182,7 @@ inline void saver_faces() {
   face(saver_keys[1], saver_now.muted ? tile_controls::glyph::MUTED : tile_controls::glyph::MINUS);
   face(saver_keys[2], saver_now.state == "playing" ? tile_controls::glyph::PAUSE : tile_controls::glyph::PLAY);
 }
+
 inline void saver_send(const char *service, const char *key = nullptr, const char *value = nullptr) {
   esphome::api::HomeassistantActionRequest request;
   request.service = api_text::of(service);
@@ -175,6 +200,7 @@ inline void saver_send(const char *service, const char *key = nullptr, const cha
   esphome::api::global_api_server->send_homeassistant_action(request);
   ESP_LOGI("saver", "key %s%s%s for %s", service, value ? " " : "", value ? value : "", saver_now.entity.c_str());
 }
+
 // What a finger changed on the screensaver's player (its keys, or a plugin's face through tessera::wish, plugin API
 // 0.14), shown at once and squared with Home Assistant's word by optimistic.h's rules, as every control's
 // (docs/OPTIMISTIC.md): the app's next word that still says the old value keeps the wish in front, the value wished
@@ -186,21 +212,25 @@ inline std::string saver_read(const SaverChoice &c, optimistic::Field f) {
   if (f == optimistic::Field::MUTED) return c.muted ? "1" : "0";
   return {};
 }
+
 inline void saver_write(SaverChoice &c, optimistic::Field f, const std::string &value) {
   if (f == optimistic::Field::PLAYING) c.state = value == "1" ? "playing" : "paused";
   else if (f == optimistic::Field::MUTED) c.muted = value == "1";
 }
+
 // The glass shows the wished value: the keys' faces, and a plugin's face hears it in its on_state.
 inline void saver_wish_show() {
   saver_faces();
   plugin_host::saver_refresh();
 }
+
 inline void saver_wish_tick(uint32_t now) {
   for (auto &w : saver_wishes.wishes) {
     if (w.phase == optimistic::Phase::IDLE) continue;
     const auto outcome = optimistic::tick(w, now);
     if (outcome == optimistic::Outcome::SEND) {
-      if (w.entity == saver_now.entity) saver_send(w.service.c_str(), w.key.empty() ? nullptr : w.key.c_str(), w.value.c_str());
+      if (w.entity == saver_now.entity)
+        saver_send(w.service.c_str(), w.key.empty() ? nullptr : w.key.c_str(), w.value.c_str());
       optimistic::sent(w, false);
     } else if (outcome == optimistic::Outcome::REVERT && w.entity == saver_now.entity) {
       ESP_LOGI("saver", "%s back to '%s' (no word from Home Assistant)", w.entity.c_str(), w.before.c_str());
@@ -209,38 +239,51 @@ inline void saver_wish_tick(uint32_t now) {
     }
   }
 }
+
 // A finger's wish for the player on the glass: `value` in optimistic::Field's words, and the action that makes it so.
 inline bool saver_wish(optimistic::Field field, const std::string &value, const char *service, const char *key = "",
                        const char *data = "") {
   if (!fresh() || saver_now.kind != "media" || !valid_entity(saver_now.entity) || !service) return false;
   auto &w = saver_wishes.slot(saver_now.entity, field);
-  optimistic::want(w, saver_now.entity, saver_now.entity, field, saver_read(saver_now, field), value, esphome::millis());
-  w.service = service; w.key = key ? key : ""; w.value = data ? data : "";
+  optimistic::want(w, saver_now.entity, saver_now.entity, field, saver_read(saver_now, field), value,
+                   esphome::millis());
+  w.service = service;
+  w.key = key ? key : "";
+  w.value = data ? data : "";
   ESP_LOGI("saver", "wish %s: '%s' (was '%s')", saver_now.entity.c_str(), value.c_str(), w.before.c_str());
   saver_write(saver_now, field, value);
   saver_wish_show();
   saver_wish_tick(esphome::millis());  // a choice goes out now, unless one is on its way
   return true;
 }
+
 // The app's next word for the player: a wish still on its way stays in front of a word from before it.
 inline void saver_wish_reported(SaverChoice &next) {
   for (auto &w : saver_wishes.wishes) {
     if (!w.live() || w.entity != next.entity || next.kind != "media") continue;
-    if (optimistic::report(w, saver_read(next, w.field)) == optimistic::Outcome::KEEP) saver_write(next, w.field, w.want);
+    if (optimistic::report(w, saver_read(next, w.field), esphome::millis()) == optimistic::Outcome::KEEP)
+      saver_write(next, w.field, w.want);
   }
 }
+
 inline void saver_mute(bool muted) {
-  saver_wish(optimistic::Field::MUTED, muted ? "1" : "0", "media_player.volume_mute", "is_volume_muted", muted ? "true" : "false");
+  saver_wish(optimistic::Field::MUTED, muted ? "1" : "0", "media_player.volume_mute", "is_volume_muted",
+             muted ? "true" : "false");
 }
+
 inline void saver_key_event(lv_event_t *e) {
   const int n = (int) (intptr_t) lv_event_get_user_data(e);
   const auto code = lv_event_get_code(e);
   const uint32_t now = esphome::millis();
   if (!saver_camera || saver_now.kind != "media" || !fresh() || !valid_entity(saver_now.entity)) return;
-  if (code == LV_EVENT_PRESSED) { saver_pressed = now ? now : 1; return; }
+  if (code == LV_EVENT_PRESSED) {
+    saver_pressed = now ? now : 1;
+    return;
+  }
   if (code == LV_EVENT_PRESSING) {
     if (!saver_pressed || now - saver_pressed < SAVER_MUTE_HOLD_MS || saver_now.muted ||
-        !(saver_now.features & tile_controls::feature::MEDIA_VOLUME_MUTE)) return;
+        !(saver_now.features & tile_controls::feature::MEDIA_VOLUME_MUTE))
+      return;
     saver_pressed = 0;
     if (allowed(now, 703, "screensaver mute")) saver_mute(true);
     return;
@@ -252,37 +295,36 @@ inline void saver_key_event(lv_event_t *e) {
   }
   // A volume key, on the release: the hold that muted used this contact up, so it does not also step.
   if (!screen_input::touch_guard.accept_repeat(now, 701 + n)) return;
-  if (saver_now.muted) { saver_mute(false); return; }
+  if (saver_now.muted) {
+    saver_mute(false);
+    return;
+  }
   saver_send(n == 0 ? "media_player.volume_up" : "media_player.volume_down");
 }
+
 inline void saver_keys_draw() {
-  for (lv_obj_t *&key : saver_keys) if (key) { lv_obj_delete(key); key = nullptr; }
+  for (lv_obj_t *&key : saver_keys)
+    if (key) {
+      lv_obj_delete(key);
+      key = nullptr;
+    }
   if (!camera_root || !saver_camera || saver_bare || saver_now.kind != "media") return;
   const auto l = saver_key_layout();
   const uint32_t ink = theme::hex(theme::CAMERA_INK);  // on the screensaver's own dark ground
   const lv_font_t *small = mini_icon_font ? mini_icon_font : detail_font;
   auto key = [&](int n, const media_card::Rect &r, const char *glyph, const lv_font_t *font, bool primary) {
     if (r.w <= 0) return;
-    auto *o = lv_obj_create(camera_root);
-    lv_obj_remove_style_all(o);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    auto *o = kit::box(camera_root, {.at = r, .radius = kit::ROUND});
     lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_ext_click_area(o, ui::px(6));
-    lv_obj_set_pos(o, r.x, r.y);
-    lv_obj_set_size(o, r.w, r.h);
-    lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+    kit::gives(o);
     // The play key whole in the picture's ink, a volume key a haze of it (theme::haze).
     theme::wear(o, primary ? theme::Dress{ink, ink} : theme::haze(ink, 56));
     theme::wear(o, primary ? theme::Dress{theme::mix(ink, 0, 200), ink} : theme::haze(ink, 110), LV_STATE_PRESSED);
-    auto *icon = lv_label_create(o);
-    lv_obj_remove_flag(icon, LV_OBJ_FLAG_CLICKABLE);
-    if (font) lv_obj_set_style_text_font(icon, font, 0);
-    lv_obj_set_style_text_color(icon, primary ? theme::color(theme::CAMERA_PAGE) : theme::rgb(ink), 0);
-    lv_label_set_text(icon, glyph);
-    lv_obj_center(icon);
-    // The play key takes a short tap, as every play key; a volume key its release, so a slow press still steps, and
-    // volume down also the hold that mutes.
-    lv_obj_add_event_cb(o, saver_key_event, n == 2 ? LV_EVENT_SHORT_CLICKED : LV_EVENT_CLICKED, (void *) (intptr_t) n);
+    lv_obj_center(
+        kit::icon(o, glyph, {.font = font, .ink = primary ? kit::Colour(theme::CAMERA_PAGE) : kit::Colour(ink)}));
+    kit::taps(o, saver_key_event, (void *) (intptr_t) n);
+    // Volume down also has the hold that mutes.
     if (n == 1) {
       lv_obj_add_event_cb(o, saver_key_event, LV_EVENT_PRESSED, (void *) (intptr_t) n);
       lv_obj_add_event_cb(o, saver_key_event, LV_EVENT_PRESSING, (void *) (intptr_t) n);
@@ -291,7 +333,8 @@ inline void saver_keys_draw() {
   };
   key(0, l.plus, tile_controls::glyph::PLUS, small, false);
   key(1, l.minus, saver_now.muted ? tile_controls::glyph::MUTED : tile_controls::glyph::MINUS, small, false);
-  key(2, l.play, saver_now.state == "playing" ? tile_controls::glyph::PAUSE : tile_controls::glyph::PLAY, tile_icon_font(), true);
+  key(2, l.play, saver_now.state == "playing" ? tile_controls::glyph::PAUSE : tile_controls::glyph::PLAY,
+      tile_icon_font(), true);
 }
 
 // The page under a screensaver that covers the whole glass is not drawn. It lies on the screen under the top layer,
@@ -305,7 +348,7 @@ inline void saver_keys_draw() {
 // (saver_wake_sheet, the core's dim_wake_overlay) lies on that same screen, clear, over everything. Hiding the
 // screen itself hid the sheet with it, and no finger woke a screen under its clock any more (a Guition 4-inch,
 // 2026-11-30, the day this was built).
-inline lv_obj_t *saver_wake_sheet = nullptr;  // set once by the core
+inline lv_obj_t *saver_wake_sheet = nullptr;      // set once by the core
 SD_GLOBAL std::vector<lv_obj_t *> saver_covered;  // the parts hidden now
 inline bool saver_covers = false;
 inline void saver_cover(bool on) {
@@ -317,7 +360,10 @@ inline void saver_cover(bool on) {
     const uint32_t n = lv_obj_get_child_count(screen);
     for (auto *part : saver_covered)
       for (uint32_t i = 0; i < n; ++i)
-        if (lv_obj_get_child(screen, i) == part) { lv_obj_remove_flag(part, LV_OBJ_FLAG_HIDDEN); break; }
+        if (lv_obj_get_child(screen, i) == part) {
+          lv_obj_remove_flag(part, LV_OBJ_FLAG_HIDDEN);
+          break;
+        }
     saver_covered.clear();
     return;
   }
@@ -330,6 +376,7 @@ inline void saver_cover(bool on) {
     saver_covered.push_back(part);
   }
 }
+
 inline void saver_hide() {
   saver_cover(false);
   saver_follow_due = false;
@@ -345,19 +392,16 @@ inline void saver_hide() {
   saver_now = SaverChoice{};
   saver_pictures = false;
 }
-// The glass the screensaver draws on itself (the clock, a plugin's saver): black, the whole of it, on the top layer under
-// an alert, with nothing that takes a tap (a plugin's parts that do take theirs, ui::takes_taps).
+
+// The glass the screensaver draws on itself (the clock, a plugin's saver): black, the whole of it, on the top layer
+// under an alert, with nothing that takes a tap (a plugin's parts that do take theirs, ui::takes_taps).
 inline lv_obj_t *saver_glass() {
-  auto *root = lv_obj_create(lv_layer_top());
-  lv_obj_remove_style_all(root);
+  auto *root = kit::page(lv_layer_top(), theme::CAMERA_PAGE);
   lv_obj_remove_flag(root, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_size(root, lv_pct(100), lv_pct(100));
-  lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(root, theme::color(theme::CAMERA_PAGE), 0);
   lv_obj_move_to_index(root, 0);
   return root;
 }
+
 // The minute the clock on the glass was drawn for, as minutes of the day; -1: no time yet, or no clock.
 inline int saver_minute = -1;
 inline int saver_minute_now() {
@@ -365,6 +409,7 @@ inline int saver_minute_now() {
   // A face without its minute hand stands for ten minutes (SaverFace::drawn_for); a clock in numbers keeps its minutes.
   return now.is_valid() ? saver_next.face.drawn_for(now.hour * 60 + now.minute) : -1;
 }
+
 inline void saver_show() {
   saver_now = saver_next;
   saver_minute = saver_minute_now();
@@ -398,11 +443,14 @@ inline void saver_show() {
   }
   saver_pictures = saver_now.kind != "clock";
   if (saver_pictures) {
-    // The full view, asked for as the screensaver's picture (camera_request adds what it shows): without its bar, its name
-    // and its spinner (camera_open sees saver_camera), and laid under an alert that may come.
+    // The full view, asked for as the screensaver's picture (camera_request adds what it shows): without its bar, its
+    // name and its spinner (camera_open sees saver_camera), and laid under an alert that may come.
     saver_camera = true;
     camera_open(saver_now.entity, saver_now.name, -1, "");
-    if (!camera_root) { saver_camera = false; return; }
+    if (!camera_root) {
+      saver_camera = false;
+      return;
+    }
     lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_move_to_index(camera_root, 0);
     // A camera refreshes at its pace; a cover and a photo load once, and the next is a new picture (saver_sync).
@@ -416,16 +464,19 @@ inline void saver_show() {
   saver_cover(true);
   ESP_LOGI("saver", "clock");
 }
+
 // Another track, another cover or another picture step while a picture stands (firmware 0.32.0+): the view stays, with
 // the picture and its words, and the next picture loads under it; the words change when it has come. Before, the view
 // closed and opened again, and the glass stood black for as long as the next picture took.
 inline void saver_follow() {
   // The same picture with other words (the title came before the cover's colour, or the other way round): the words
   // alone, nothing loads; while that picture is still on its way, they come with it.
-  // The cover's colour only shows beside a cover on long glass (saver_view::shape): on square glass it is no new picture.
-  const bool ground_shows = saver_view::shape(overlay_card::screen_width(), overlay_card::screen_height()) != saver_view::Shape::fill;
-  if (saver_next.kind == saver_now.kind && saver_next.entity == saver_now.entity && saver_next.picture == saver_now.picture &&
-      (saver_next.ground == saver_now.ground || !ground_shows)) {
+  // The cover's colour only shows beside a cover on long glass (saver_view::shape): on square glass it is no new
+  // picture.
+  const bool ground_shows =
+      saver_view::shape(overlay_card::screen_width(), overlay_card::screen_height()) != saver_view::Shape::fill;
+  if (saver_next.kind == saver_now.kind && saver_next.entity == saver_now.entity &&
+      saver_next.picture == saver_now.picture && (saver_next.ground == saver_now.ground || !ground_shows)) {
     saver_now = saver_next;
     if (!saver_words_due) saver_words();
     else saver_keys_draw();
@@ -441,17 +492,23 @@ inline void saver_follow() {
   saver_words_due = true;
   ESP_LOGI("saver", "%s %s, the last picture stays until it comes", saver_now.kind.c_str(), saver_now.entity.c_str());
 }
+
 inline void saver_follow_pending() {
   if (!std::exchange(saver_follow_due, false)) return;
   if (saver_lit && saver_camera && camera_root && camera_picture && !(saver_next == saver_now) &&
-      saver_picture_kind(saver_next.kind) && (!saver_plugin_draws(saver_next) || saver_bare)) saver_follow();
+      saver_picture_kind(saver_next.kind) && (!saver_plugin_draws(saver_next) || saver_bare))
+    saver_follow();
 }
+
 // apply_screen_settings, after every change and every minute: `lit` is standby with a backlight that is on.
 inline void saver_sync(bool lit) {
   saver_lit = lit;
   const bool shown = saver_root || saver_camera;
   if (lit) saver_woke = false;  // standby again: no waking touch is still to be read
-  if (!lit || !saver_wanted()) { if (shown) saver_hide(); return; }
+  if (!lit || !saver_wanted()) {
+    if (shown) saver_hide();
+    return;
+  }
   // The camera and the cover stand as they are while nothing changed; the clock is drawn again, a minute later. A
   // plugin's saver stays and draws on its own clock (on_tick).
   if (shown && saver_next == saver_now && (saver_now.kind != "clock" || !saver_now.plugin.empty())) return;
@@ -470,19 +527,23 @@ inline void saver_sync(bool lit) {
   // it anew, as Tessera's own face is drawn again for another look: a saver reads its options in show().
   if (saver_view::paints_in_place(saver_now, saver_next, saver_root != nullptr, saver_plugin_draws(saver_next))) {
     // Its backdrop follows the next cover or photo as Tessera's own face does (the last stays until it comes).
-    if (saver_bare && camera_root && camera_picture && (saver_next.entity != saver_now.entity ||
-        saver_next.picture != saver_now.picture || saver_next.motion != saver_now.motion)) saver_follow();
+    if (saver_bare && camera_root && camera_picture &&
+        (saver_next.entity != saver_now.entity || saver_next.picture != saver_now.picture ||
+         saver_next.motion != saver_now.motion))
+      saver_follow();
     else saver_now = saver_next;
     plugin_host::saver_state(saver_now.plugin_data);
     return;
   }
-  if (saver_camera && camera_root && camera_picture && saver_picture_kind(saver_next.kind) && !saver_plugin_draws(saver_next)) {
+  if (saver_camera && camera_root && camera_picture && saver_picture_kind(saver_next.kind) &&
+      !saver_plugin_draws(saver_next)) {
     saver_follow();
     return;
   }
   saver_hide();
   saver_show();
 }
+
 // Whether a screensaver is on the glass now: a finger that lands on one wakes the screen at once (dim_wake_overlay).
 inline bool saver_on() { return saver_root || saver_camera; }
 // wake_display: the screensaver goes, and the touch that woke the screen does nothing else. It goes at once and the
@@ -494,6 +555,7 @@ inline void saver_wake() {
   if (saver_on()) saver_woke = true;
   saver_hide();
 }
+
 // A new layout on its way (cancel_layout_input): every picture goes; saver_tick draws the screensaver again.
 inline void saver_forget() { saver_hide(); }
 // The app's word (page_receiver.cpp). In standby the glass follows at once, through apply_screen_settings.
@@ -503,6 +565,7 @@ inline void saver_receive(SaverChoice next) {
   saver_next = next;
   if (!awake() && saver_changed) saver_changed();
 }
+
 inline void saver_tick(uint32_t now) {
   if (now - saver_ticked < 1000) return;
   saver_ticked = now;

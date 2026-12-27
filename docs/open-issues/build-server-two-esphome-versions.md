@@ -68,6 +68,6 @@ again. If the third build fails as above, it is reproducible without a build ser
 
 ## Pointers
 
-docs/BUILDS.md ("On a build server", "When it builds here instead"), `screen_manager/app/build_server.py`, ESPHome's
+docs/BUILDS.md ("On a build server", "When it builds here instead"), `screen_manager/app/build_server/`, ESPHome's
 own installer of ESP-IDF, and ESP-IDF's check of its Python environment (`check_python_dependencies.py` under its
 `tools`).

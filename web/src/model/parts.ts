@@ -10,10 +10,10 @@ import type { IconName } from "./ui-icons";
 /** The colours of the round icons: the --tone-* tokens of styles/tokens.css. */
 export type Tone = "teal" | "cyan" | "blue" | "indigo" | "violet" | "green" | "orange" | "yellow" | "rose";
 
-/** A part as its list shows it: its icon and colour, the card it stands in, its name, and one line of what is set now
+/** A part as its list shows it: its icon (`glyph`: one the app sent, in its place) and colour, the card it stands in, its name, and one line of what is set now
  *  (a badge for news, such as updates waiting). */
 export type PartRow<Id extends string = string> = {
-  id: Id; icon: IconName; tone: Tone; card: number; title: string; summary?: string; badge?: string;
+  id: Id; icon: IconName; glyph?: string; tone: Tone; card: number; title: string; summary?: string; badge?: string;
 };
 
 /** Parts in the cards of the list they stand in, in order; a card with none of them is left out. */

@@ -18,8 +18,8 @@ HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 @unittest.skipUnless(HAS_AIOHTTP, 'aiohttp is needed for the server module')
 class TimeZoneResyncTests(unittest.TestCase):
     def ha(self, zone):
-        import server
-        ha = server.HomeAssistant.__new__(server.HomeAssistant)
+        from home_assistant import HomeAssistant
+        ha = HomeAssistant.__new__(HomeAssistant)
         ha.time_zone, ha.ha_language, ha.units, ha.location_name = None, 'en', {}, ''
         ha.config_stale, ha.on_config = False, lambda: None
         ha.moves = []
@@ -43,8 +43,8 @@ class TimeZoneResyncTests(unittest.TestCase):
         self.assertEqual(ha.time_zone, ZoneInfo('America/Denver'))
 
     def test_every_screen_reconnects(self):
-        import server
-        manager = server.Manager.__new__(server.Manager)
+        from manager import Manager
+        manager = Manager.__new__(Manager)
         reloaded = []
 
         async def reload_entry(entry):

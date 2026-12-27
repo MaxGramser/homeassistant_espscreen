@@ -6,7 +6,8 @@ this module carries it out with its own rules (docs/PLUGINS.md, "Fetch"):
 
 - only hosts the manifest names in `permissions.network`, never an address on the home network, checked again for the
   address the connection really goes to, so a DNS answer cannot point it at the router or Home Assistant;
-- https, or plain http only for a fetch that carries no secret; no redirects, at most 64 KB, 10 seconds, JSON only;
+- https, or plain http only for a fetch that carries no secret; no redirects, 10 seconds, JSON of at most 64 KB or a
+  news feed (`format: feed`, plugin_feed.py) of at most 512 KB;
 - one ask per distinct question (plugin, fetch, the URL and headers with every value filled in), shared by every tile
   and every screen, never more often than the manifest's `every` and never under 30 seconds;
 - on a failure the last good answer stays, marked stale, and the next try waits 1, 2, 5, then 15 minutes;
@@ -24,6 +25,7 @@ import time
 from datetime import datetime, timezone, tzinfo
 from urllib.parse import quote, urlsplit
 
+import plugin_feed
 from plugin_manifest import ATTRIBUTE_PLACEHOLDER, FETCH_PLACEHOLDER, MAX_ITEMS, PLACEHOLDER, parse_path
 
 log = logging.getLogger('plugin_fetch')
@@ -164,7 +166,7 @@ def number_of(value):
         return None
 
 
-def field_value(item, field, zone=None):
+def field_value(item, field, zone=None, values=None):
     """One field of a map, bounded by its kind. `zone`: Home Assistant's, in which an `epoch` without an offset is read
     when the field names no `tz` of its own (epoch_of)."""
     if field['as'] == 'numbers':
@@ -179,9 +181,16 @@ def field_value(item, field, zone=None):
         # Whole or not at all: a cut address names another file, or none.
         ok = isinstance(value, str) and re.match(r'https?://\S+$', value) and len(value.encode()) <= URL_BYTES
         return value if ok else None
+    if field['as'] == 'pages':
+        # One page of a long text (0.36), and how many there are: a screen's message holds no whole article.
+        found = plugin_feed.pages([line for line in value if isinstance(line, str)] if isinstance(value, list)
+                                  else plugin_feed.paragraphs(value)[0] if isinstance(value, str) else [])
+        at = _word((values or {}).get(field['page'][1:-1], ''))
+        at = int(at) if at.isdigit() else 0
+        return {'page': at, 'pages': len(found), 'text': found[at] if at < len(found) else []}
     if value is None or isinstance(value, (dict, list)):
         return None
-    return short(value)
+    return short(value, field.get('most', TEXT_BYTES))
 
 
 def _filled(values, rules):
@@ -204,9 +213,9 @@ def _word(value):
     return '' if value is None or isinstance(value, (list, dict)) else str(value)
 
 
-def _fields(spec, raw, pick, zone=None):
+def _fields(spec, raw, pick, zone=None, values=None):
     """An item's fields; a field `{each: value|label}` (0.12) is the pick whose ask brought it."""
-    return {name: short((pick or {}).get(field['each'], '')) if 'each' in field else field_value(raw, field, zone)
+    return {name: short((pick or {}).get(field['each'], '')) if 'each' in field else field_value(raw, field, zone, values)
             for name, field in spec['fields'].items()}
 
 
@@ -228,13 +237,13 @@ def apply_map(spec, data, values=None, pick=None, zone=None):
     if 'fields' not in spec:
         raise FetchRefused('this fetch fills a list of choices')
     if 'items' not in spec:
-        return _fields(spec, data, pick, zone)
+        return _fields(spec, data, pick, zone, values)
     keep, skip = _filled(values, spec.get('where')), _filled(values, spec.get('skip'))
     items = []
     for raw in walk(data, spec['items'], values):
         if not isinstance(raw, dict):
             continue
-        item = _fields(spec, raw, pick, zone)
+        item = _fields(spec, raw, pick, zone, values)
         if any(_word(item.get(name)) not in wanted for name, wanted in keep.items()):
             continue
         if any(_word(item.get(name)) in unwanted for name, unwanted in skip.items()):
@@ -470,6 +479,14 @@ class Fetcher:
         except ValueError:
             raise OSError('the answer is not JSON')
 
+    async def download_feed(self, url, headers, network):
+        """The news feed at `url` (`format: feed`, plugin_feed.py), within the rules; raises on anything else."""
+        raw = await self.download_bytes(url, headers, network, plugin_feed.MAX_FEED)
+        try:
+            return await asyncio.to_thread(plugin_feed.parse, raw)
+        except ValueError as error:
+            raise OSError(str(error)) from error
+
     def peek(self, plugin, fetch, values, secrets, line=None):
         """The cache entry for this question without asking, or None; raises FetchRefused when it cannot be filled in.
         With `line` (get), the entry the line still serves while its new question waits."""
@@ -526,7 +543,8 @@ class Fetcher:
             try:
                 if self.clock() < self.busy.get(host, 0):
                     raise ServiceBusy('429 or 503 a moment ago: the service is left alone', self.busy[host] - self.clock())
-                data = await self.download(url, headers, manifest['permissions']['network'])
+                network = manifest['permissions']['network']
+                data = await (self.download_feed if fetch.get('format') == 'feed' else self.download)(url, headers, network)
                 if data != entry['data']:
                     entry['changed'] += 1
                 entry.update(data=data, fetched=self.clock(), ok=time.time(), error=None, stale=False, fails=0, retry=0)

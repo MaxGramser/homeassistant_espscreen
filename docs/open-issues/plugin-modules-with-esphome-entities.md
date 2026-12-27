@@ -68,7 +68,7 @@ the others. Then read the ten community `plugin.yaml` files and sort them: the s
 ## Pointers
 `web/wasm/build_plugin.py` (`build`, `Unfit`, `glue`), `web/wasm/host_include/`, `web/wasm/toolchain.py`;
 the plugins repository's `tools/build_modules.py`, its workflow `modules` and `plugins/waste_collection/`;
-`screen_manager/app/plugins.py` (`module`, `modules_on`); docs/EMULATOR_ARCHITECTURE.md, "Plugins", "Known limits".
+`screen_manager/app/plugins/previews.py` (`module`, `modules_on`); docs/EMULATOR_ARCHITECTURE.md, "Plugins", "Known limits".
 
 ## Solved
 

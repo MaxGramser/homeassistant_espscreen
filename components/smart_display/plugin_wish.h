@@ -1,9 +1,9 @@
 #pragma once
-// What a plugin may wish for (plugin API 0.31, tessera::wish; docs/OPTIMISTIC.md, "A plugin's wish"): for each field its
-// value in one spelling, the Home Assistant action that makes it so, and where it stands in what a plugin's tile hears of
-// the entity (its `state`, or one of its `attributes`).
-// What it knows nothing of: JSON, the tiles and the rules of a wish (plugin_host.cpp, optimistic_lvgl.h, optimistic.h).
-// What proves it: tests/test_plugin_wish.cpp, and the host probe's round (tools/render/run.py --plugin).
+// What a plugin may wish for (plugin API 0.31, tessera::wish; docs/OPTIMISTIC.md, "A plugin's wish"): for each field
+// its value in one spelling, the Home Assistant action that makes it so, and where it stands in what a plugin's tile
+// hears of the entity (its `state`, or one of its `attributes`). What it knows nothing of: JSON, the tiles and the
+// rules of a wish (plugin_host.cpp, optimistic_lvgl.h, optimistic.h). What proves it: tests/test_plugin_wish.cpp, and
+// the host probe's round (tools/render/run.py --plugin).
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -25,6 +25,7 @@ inline std::string number(double value) {
   if (text.back() == '.') text.pop_back();
   return text == "-0" ? "0" : text;
 }
+
 inline bool parse(const std::string &text, double &value) {
   if (text.empty() || text.size() > 24) return false;
   char *end = nullptr;
@@ -32,15 +33,20 @@ inline bool parse(const std::string &text, double &value) {
   return end && !*end && std::isfinite(value) && std::fabs(value) < 1e9;
 }
 
-// Where a field stands: STATE as it is, STATE_NUMBER a number in it, ON_OFF "on" or "off" and PLAYING a player's word in
-// it; TEXT, FLAG (true, false), NUMBER and LEVEL (0 to 1, wished in percent) an attribute.
+// Where a field stands: STATE as it is, STATE_NUMBER a number in it, ON_OFF "on" or "off" and PLAYING a player's word
+// in it; TEXT, FLAG (true, false), NUMBER and LEVEL (0 to 1, wished in percent) an attribute.
 enum class Kind : uint8_t { NONE, STATE, STATE_NUMBER, ON_OFF, PLAYING, TEXT, FLAG, NUMBER, LEVEL };
-struct Place { Kind kind = Kind::NONE; const char *attribute = ""; };
+struct Place {
+  Kind kind = Kind::NONE;
+  const char *attribute = "";
+};
+
 inline Place place(Field f) {
   switch (f) {
     case Field::ON_OFF: return {Kind::ON_OFF, ""};
     case Field::PLAYING: return {Kind::PLAYING, ""};
-    case Field::OPTION: case Field::HVAC_MODE: return {Kind::STATE, ""};
+    case Field::OPTION:
+    case Field::HVAC_MODE: return {Kind::STATE, ""};
     case Field::NUMBER: return {Kind::STATE_NUMBER, ""};
     case Field::MUTED: return {Kind::FLAG, "is_volume_muted"};
     case Field::SHUFFLE: return {Kind::FLAG, "shuffle"};
@@ -53,11 +59,15 @@ inline Place place(Field f) {
     default: return {};
   }
 }
+
 inline bool step(Field f) { return f == Field::NUMBER || f == Field::TEMPERATURE || f == Field::VOLUME; }
 
-// The action for `value` on an entity of `domain`, and the value in its one spelling; false when that domain has no such
-// field or the value is none of it.
-struct Call { std::string value, service, key, data; };
+// The action for `value` on an entity of `domain`, and the value in its one spelling; false when that domain has no
+// such field or the value is none of it.
+struct Call {
+  std::string value, service, key, data;
+};
+
 inline bool call(Field f, const std::string &domain, const std::string &value, Call &out) {
   out = Call();
   out.value = value;

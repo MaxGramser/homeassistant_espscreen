@@ -165,7 +165,7 @@ class ManagerSeesKeys(unittest.TestCase):
     def test_a_key_is_watched_and_known_like_a_tile(self):
         from manager_fixtures import seed_layout, with_screen_grid
         from test_ha_capabilities import fake_ha
-        from server import Manager
+        from manager import Manager
         with tempfile.TemporaryDirectory() as tmp:
             m = Manager(with_screen_grid(fake_ha()), Path(tmp) / "screens.json")
             m.firmware_version = lambda inbox, screen=None: (0, 8, 0)

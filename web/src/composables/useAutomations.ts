@@ -9,7 +9,7 @@ export { automationLink, type ListedAutomation };
 export function useAutomations(kind: AutomationKind) {
   const store = useAutomationsStore();
   return {
-    listed: computed(() => store.listed[kind]),
+    listed: computed(() => store.listed[kind] || []),
     refresh: () => store.refresh(kind),
     save: (automation: Automation, id?: string | null) => store.save(kind, automation, id),
     remove: (id: string) => store.remove(kind, id),

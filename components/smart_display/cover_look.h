@@ -12,8 +12,8 @@
 
 namespace cover_look {
 
-// What hangs there. Home Assistant's frontend draws seven device classes with a shape of their own and the rest (a door,
-// a window, a damper) as a plain panel (src/state-control/cover/shapes); these are the same.
+// What hangs there. Home Assistant's frontend draws seven device classes with a shape of their own and the rest (a
+// door, a window, a damper) as a plain panel (src/state-control/cover/shapes); these are the same.
 enum Kind : uint8_t { PANEL = 0, CURTAIN, SHADE, BLIND, SHUTTER, AWNING, GARAGE, GATE };
 // The edges that stand still while it closes: a curtain of two halves comes from both sides.
 enum Way : uint8_t { DOWN = 0, UP, SIDES, LEFT, RIGHT };
@@ -30,6 +30,7 @@ inline Kind kind_of(const std::string &word) {
   if (word == "gate") return GATE;
   return PANEL;
 }
+
 // The side a kind closes from where the tile says nothing: a curtain from both sides (Home Assistant's icon and its
 // arrows for one show two halves, its drawing one), a gate from the left as Home Assistant slides it, the rest falls.
 inline Way usual_way(Kind kind) { return kind == CURTAIN ? SIDES : kind == GATE ? LEFT : DOWN; }
@@ -40,6 +41,7 @@ inline bool takes(Kind kind, Way way) {
   if (kind == PANEL) return true;
   return way == DOWN || (way == UP && (kind == SHADE || kind == BLIND || kind == SHUTTER));
 }
+
 inline bool way_word(const std::string &word, Way &way) {
   if (word == "top") way = DOWN;
   else if (word == "bottom") way = UP;
@@ -49,12 +51,16 @@ inline bool way_word(const std::string &word, Way &way) {
   else return false;
   return true;
 }
+
 // A tile's choices as it keeps them: 0 is "by itself" for each.
 struct Choice {
   uint8_t kind = 0, way = 0, style = 0;  // each the word's value plus one
   uint32_t fabric = 0;                   // the colour of its cloth with the top byte set, 0 for the style's own
-  bool operator==(const Choice &o) const { return kind == o.kind && way == o.way && style == o.style && fabric == o.fabric; }
+  bool operator==(const Choice &o) const {
+    return kind == o.kind && way == o.way && style == o.style && fabric == o.fabric;
+  }
 };
+
 inline Choice choice_of(const std::string &kind, const std::string &closes, const std::string &look) {
   Choice c;
   const Kind k = kind_of(kind);
@@ -66,9 +72,11 @@ inline Choice choice_of(const std::string &kind, const std::string &closes, cons
   else if (look == "real") c.style = REAL + 1;
   return c;
 }
+
 inline Kind kind(const Choice &c, const std::string &device_class) {
   return c.kind ? static_cast<Kind>(c.kind - 1) : kind_of(device_class);
 }
+
 inline Way way(const Choice &c, const std::string &device_class) {
   const Kind k = kind(c, device_class);
   if (c.way && takes(k, static_cast<Way>(c.way - 1))) return static_cast<Way>(c.way - 1);
@@ -77,14 +85,16 @@ inline Way way(const Choice &c, const std::string &device_class) {
 
 // What a glass can show.
 struct Glass {
-  bool shades = true;    // it has shades to mix (theme::shades): a glass of ink has none
-  bool pictures = false; // the firmware has the drawn styles (module cover_window) and the board memory for a picture
+  bool shades = true;     // it has shades to mix (theme::shades): a glass of ink has none
+  bool pictures = false;  // the firmware has the drawn styles (module cover_window) and the board memory for a picture
 };
+
 inline Style usual_style(const Glass &g) {
   if (!g.shades) return LEVEL;
   if (!g.pictures) return FLAT;
   return WINDOW;  // the almost real one is only ever somebody's choice
 }
+
 inline Style style(const Choice &c, const Glass &g) {
   if (!g.shades) return LEVEL;
   if (!g.pictures) return FLAT;
@@ -98,6 +108,7 @@ inline float covered(Kind k, float position) {
   const float open = std::clamp(position, 0.0f, 100.0f) / 100.0f;
   return k == AWNING ? open : 1.0f - open;
 }
+
 // The other way round, past 0 and 100 too.
 inline float position_of(Kind k, float covered) { return 100.0f * (k == AWNING ? covered : 1.0f - covered); }
 // Where the moving edge runs along the opening, in pixels from its left or its top: its place when nothing is covered
@@ -112,6 +123,7 @@ struct Track {
     return shut == open ? 0 : (at - open) / (shut - open);
   }
 };
+
 // The half a finger holds of two: the one it landed on; where they meet, the one it pulls open.
 inline bool right_half(const Track &t, float landed, float now, float covered) {
   const float middle = t.length / 2, near = t.length * 0.14f;
@@ -136,7 +148,10 @@ inline Arrow arrow(Kind k, Way w, bool open) {
 enum Light : uint8_t { DAY = 0, DUSK, NIGHT };
 constexpr int TWILIGHT = 40;
 inline Light light(int minute, int rise, int set) {
-  if (rise < 0 || set < 0 || rise >= set) { rise = 7 * 60; set = 20 * 60; }
+  if (rise < 0 || set < 0 || rise >= set) {
+    rise = 7 * 60;
+    set = 20 * 60;
+  }
   if (minute < rise - TWILIGHT || minute > set + TWILIGHT) return NIGHT;
   if (minute < rise + TWILIGHT || minute > set - TWILIGHT) return DUSK;
   return DAY;

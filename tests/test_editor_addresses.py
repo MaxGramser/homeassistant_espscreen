@@ -33,14 +33,13 @@ def section():
 
 
 def segments(path):
-    """A route's path in its parts: a word, or a parameter (None) with whether it may be left out and the words it takes
-    where the route lists them."""
+    """A route's path in its parts: a word, or a parameter (None) with whether it may be left out and the pattern of
+    what it takes, where the route has one."""
     out = []
     for part in path.strip('/').split('/') if path != '/' else []:
         param = re.fullmatch(r':(\w+)(?:\(([^)]*)\))?(\?)?', part)
         if param:
-            words = set(param.group(2).split('|')) if param.group(2) and re.fullmatch(r'[\w|-]+', param.group(2)) else None
-            out.append((None, bool(param.group(3)), words))
+            out.append((None, bool(param.group(3)), re.compile(param.group(2)) if param.group(2) else None))
         else:
             out.append((part, False, None))
     return out
@@ -69,8 +68,8 @@ def opens(path, address):
     for drop in [None, *[i for i, (_, maybe, _) in enumerate(wanted) if maybe]]:
         kept = [p for i, p in enumerate(wanted) if i != drop]
         if len(kept) == len(parts) and all(
-                (part.startswith('<') if word is None and not (words and part in words) else part == word or (words and part in words))
-                for (word, _, words), part in zip(kept, parts)):
+                part == word or word is None and (part.startswith('<') or bool(takes and takes.fullmatch(part)))
+                for (word, _, takes), part in zip(kept, parts)):
             return True
     return False
 

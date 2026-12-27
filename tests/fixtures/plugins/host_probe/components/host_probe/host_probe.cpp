@@ -569,6 +569,15 @@ class ProbePicturePopup : public tessera::Popup {
   lv_obj_t *face_{}, *mark_{}, *place_{}, *second_{};
 };
 
+void HostProbe::on_action(const char *action, JsonObjectConst fields) {
+  static int times = 0;
+  JsonDocument said;
+  said["word"] = fields["word"];
+  said["times"] = ++times;
+  const bool told = tessera::emit(this, "said", said.as<JsonObjectConst>());
+  ESP_LOGI(TAG, "action %s word=[%s] loud=%d told=%d", action, fields["word"] | "", (int) (fields["loud"] | false), (int) told);
+}
+
 void HostProbe::on_message(JsonObjectConst message) {
   // A message of the harness that asks for a closer: {"do": "<mode>", "tile": <the layout's tile it opens from>}.
   const char *what = message["do"] | "";

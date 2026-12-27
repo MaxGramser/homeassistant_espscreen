@@ -12,6 +12,7 @@ import SaverClock from "./SaverClock.vue";
 import SaverInspector from "./SaverInspector.vue";
 import InspectPanel from "./InspectPanel.vue";
 import SectionInspector from "./SectionInspector.vue";
+import PlaceInspector from "./PlaceInspector.vue";
 import PageInspector from "./PageInspector.vue";
 import PagerInspector from "./PagerInspector.vue";
 import SelectionInspector from "./SelectionInspector.vue";
@@ -22,6 +23,9 @@ import { useInspectorStore } from "../stores/inspector";
 const ui = useUiStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
+
+// A page's console or widget column has a drawer of its own (model/places.ts).
+const placeChosen = computed(() => { const at = insp.inspector; return at?.kind === "section" && Boolean(doc.layout?.sections?.find((b) => b.id === at.id)?.place); });
 
 const open = computed(() => Boolean(insp.inspector && (insp.inspector.kind !== "tile" || doc.currentTile)));
 // Its left edge (app dev): dragged wider or narrower as the sidebar's edge is, by the arrow keys (Shift for bigger
@@ -66,6 +70,7 @@ function resizeKey(event: KeyboardEvent) {
       <SaverInspector v-else-if="insp.inspector.kind === 'saver'" :key="insp.inspector.step" :step="insp.inspector.step" />
       <PageInspector v-else-if="insp.inspector.kind === 'page'" :id="insp.inspector.id" />
       <PagerInspector v-else-if="insp.inspector.kind === 'pager'" :id="insp.inspector.id" />
+      <PlaceInspector v-else-if="insp.inspector.kind === 'section' && placeChosen" :key="`place-${insp.inspector.id}`" :id="insp.inspector.id" />
       <SectionInspector v-else-if="insp.inspector.kind === 'section'" :key="insp.inspector.id" :id="insp.inspector.id" />
       <InspectPanel v-else-if="insp.inspector.kind === 'inspect'" :entity="insp.inspector.entity" :at="insp.inspector.slot" :tile-key="insp.inspector.key" />
     </div>

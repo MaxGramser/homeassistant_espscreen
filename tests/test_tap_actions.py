@@ -21,7 +21,9 @@ from test_ha_capabilities import ENTITIES, SERVICES, actions, state  # noqa: E40
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager, Refused, create_app
+    from home_assistant import Refused
+    from manager import Manager
+    from server import create_app
     from aiohttp.test_utils import TestClient, TestServer
     from test_ha_capabilities import fake_ha
 
@@ -251,7 +253,7 @@ class Editor(unittest.TestCase):
         self.assertIn('keys.push("action");', self.SCRIPT)
         self.assertEqual(editor_sources.text('tile.tap.action'), 'Perform action')
         self.assertIn('getJson(`entity-actions?entity=${encodeURIComponent(entity)}`)', self.SCRIPT)
-        self.assertIn('<ActionPicker v-if="domain !== \'screen\' && !goesTo && tap === \'action\'" :tile="tile" />', self.SCRIPT)
+        self.assertIn('<ActionPicker v-if="domain !== \'screen\' && tap === \'action\'" :tile="tile" />', self.SCRIPT)
         # Fields follow Home Assistant's selectors; an empty field is left out of the data.
         for marker in ("kindOf(field) === 'boolean'", "kindOf(field) === 'number' || kindOf(field) === 'color_temp'", 'config.options', 'delete data[key]'):
             self.assertIn(marker, self.PICKER, marker)

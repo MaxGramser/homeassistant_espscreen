@@ -4,7 +4,8 @@
 // the add-on tells which one it is. Their time and number format, for every screen at once under Settings → Language &
 // region, live here too. What the add-on says of them is the inventory's (stores/inventory.ts, its language).
 import { defineStore } from "pinia";
-import { computed, effectScope, onScopeDispose, watch } from "vue";
+import { computed, watch } from "vue";
+import { useStarted } from "../composables/useStarted";
 import { send } from "../api";
 import { languageMeta, loadLanguage, type NumberMarks, pickLanguage, STYLE_MARKS, t } from "../i18n";
 import { unitSuffix as unitText } from "../model/tile-text";
@@ -63,15 +64,7 @@ export const useRegionStore = defineStore("region", () => {
 
   // ---- Started once the page is on the screen (boot.ts); the returned function stops it ----
   // The language the screens speak loads as soon as the add-on names it, for the mockup's words.
-  let running: (() => void) | null = null;
-  function start() {
-    if (running) return running;
-    const scope = effectScope(true);
-    scope.run(() => watch(screenLanguage, (code) => loadLanguage(code), { immediate: true }));
-    running = () => { running = null; scope.stop(); };
-    return running;
-  }
-  onScopeDispose(() => running?.());
+  const start = useStarted(() => { watch(screenLanguage, (code) => loadLanguage(code), { immediate: true }); });
 
   return { screenLanguage, ...lookups({ screenText, languageName, screenBuiltinName, unitSuffix }), clock24, numberMarks, autoMarks, saveLanguage, start };
 });

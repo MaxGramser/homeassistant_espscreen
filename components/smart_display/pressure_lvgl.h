@@ -37,9 +37,11 @@ inline void pressure_listen() {
 #ifdef USE_API
   // The API's slot and the governor's (smart_display/__init__.py asks for it): with fewer, ESPHome would drop this
   // listener without a word, and the governor would see no wake word and no held-up loop (2026-10-28, a D1001).
-  static_assert(ESPHOME_LOG_MAX_LISTENERS >= 2, "the governor's log listener has no slot (logger.request_log_listener)");
+  static_assert(ESPHOME_LOG_MAX_LISTENERS >= 2,
+                "the governor's log listener has no slot (logger.request_log_listener)");
 #endif
-  if (esphome::logger::global_logger != nullptr) esphome::logger::global_logger->add_log_callback(nullptr, pressure_log);
+  if (esphome::logger::global_logger != nullptr)
+    esphome::logger::global_logger->add_log_callback(nullptr, pressure_log);
 #else
   ESP_LOGW("pressure", "no log listeners in this build: the governor sees no wake word and no held-up loop");
 #endif
@@ -51,7 +53,8 @@ inline void pressure_finger(bool down, bool dragging) { governor.touching(down, 
 inline std::string pressure_text() {
   using namespace pressure;
   if (governor.step() == 0 && !governor.touched() && !governor.heard()) return "normal";
-  static const char *const NAMES[WORKS] = {"glass", "voice", "doorbell", "live tiles", "own camera", "sensing", "background"};
+  static const char *const NAMES[WORKS] = {"glass",      "voice",   "doorbell",  "live tiles",
+                                           "own camera", "sensing", "background"};
   std::string text;
   for (int w = LIVE_TILES; w < WORKS; ++w) {
     const uint8_t l = governor.level(static_cast<Work>(w));
@@ -61,8 +64,9 @@ inline std::string pressure_text() {
     text += l == 1 ? " 1/2" : " 1/4";
   }
   if (text.empty()) return "normal";
-  text += governor.step() ? std::string(" (") + sign_name(governor.cause()) + ")"
-          : governor.touched() ? std::string(" (a finger)") : std::string(" (someone hears the microphone)");
+  text += governor.step()      ? std::string(" (") + sign_name(governor.cause()) + ")"
+          : governor.touched() ? std::string(" (a finger)")
+                               : std::string(" (someone hears the microphone)");
   return text;
 }
 
@@ -70,14 +74,23 @@ inline std::string pressure_text() {
 // levels for every task.
 inline void pressure_tick(uint32_t now) {
   const uint32_t misses = glass::misses();
-  if (misses != glass_misses_seen) { glass_misses_seen = misses; governor.signal(pressure::GLASS_MISS, now); }
+  if (misses != glass_misses_seen) {
+    glass_misses_seen = misses;
+    governor.signal(pressure::GLASS_MISS, now);
+  }
   const uint32_t resets = wake_word_resets.load(std::memory_order_relaxed);
-  if (resets != wake_word_seen) { wake_word_seen = resets; governor.signal(pressure::WAKE_WORD_RESET, now); }
+  if (resets != wake_word_seen) {
+    wake_word_seen = resets;
+    governor.signal(pressure::WAKE_WORD_RESET, now);
+  }
   const uint32_t holds = loop_holds.load(std::memory_order_relaxed);
-  if (holds != loop_holds_seen) { loop_holds_seen = holds; governor.signal(pressure::SLOW_LOOP, now); }
+  if (holds != loop_holds_seen) {
+    loop_holds_seen = holds;
+    governor.signal(pressure::SLOW_LOOP, now);
+  }
   // A slider held is a drag, whichever finger holds it (the touch panel's, or the bench's own pointer).
-  // Its end is told here too: the panel's release can come a moment before LVGL lets go of the slider, and a tick between
-  // the two would keep a finger on the glass until the next touch, with the cameras and the sky at half.
+  // Its end is told here too: the panel's release can come a moment before LVGL lets go of the slider, and a tick
+  // between the two would keep a finger on the glass until the next touch, with the cameras and the sky at half.
   static bool sliding = false;
   const bool slides = captured_slider != nullptr;
   if (slides || sliding) governor.touching(slides, slides, now);

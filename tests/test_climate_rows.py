@@ -6,6 +6,8 @@ import sys
 import unittest
 from pathlib import Path
 
+from firmware_sources import receiver_source
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 from core import ROW_LIST_BYTES, ROW_LIST_MOST, encode, state_message  # noqa: E402
@@ -58,8 +60,8 @@ class ClimateRows(unittest.TestCase):
     def test_the_bounds_are_the_firmwares(self):
         controls = (ROOT / 'components/smart_display/tile_controls.h').read_text()
         self.assertEqual(int(re.search(r'CLIMATE_ROW_MOST\s*=\s*(\d+)', controls).group(1)), ROW_LIST_MOST)
-        tiles = (ROOT / 'components/smart_display/runtime_tiles.h').read_text()
-        body = re.search(r'inline std::string list\(JsonVariant value\) \{(.*?)\n\}', tiles, re.S).group(1)
+        receiver = receiver_source()
+        body = re.search(r'inline std::string list\(JsonVariant value\) \{(.*?)\n\}', receiver, re.S).group(1)
         self.assertEqual(int(re.search(r'out\.size\(\) <= (\d+)', body).group(1)), ROW_LIST_BYTES)
 
 

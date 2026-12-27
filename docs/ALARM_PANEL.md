@@ -62,6 +62,9 @@ forecast or a calendar; an alarm waits for neither, and a round that is sending 
 is made at the moment it goes, so a round that worked out "armed" a moment ago never takes "pending" back. And every
 screen has a round of its own (`Manager.start_pass`), so one that does not answer holds up nobody else: in one line
 behind a screen that had just gone, the keypad came after four seconds and more (2026-12-13).
+What makes that value is kept until the screen's next round (`page_values`), so it holds the manager and never the round
+(`page_service.Round.deliver`): while it held the round, each round kept the one before it, and the app grew by tens of
+megabytes an hour (GitHub #619, `tests/test_page_api.py`).
 `tests/test_screen_passes.py` holds all of it.
 
 **Nothing lies over this card** (firmware 0.78.0+). It claims the glass as the highest of everything that fills it by
@@ -94,9 +97,9 @@ layout's fingerprint, `page_delivery.configuration`). An alarm that keeps the de
 ## Where a change goes
 
 - the logic and the layouts: `alarm_panel.h`, with `tests/test_alarm_panel.cpp`;
-- the drawing: `render_code_pad`, `render_alarm_detail` and `alarm_command` in `alarm_panel_lvgl.h` (back on the keypad in `detail_lvgl.h`);
+- the drawing: `render_code_pad`, `render_alarm_detail` and what its keys do (`alarm_digit_tap`, `alarm_ok_tap`, `alarm_mode_tap`) in `alarm_panel_lvgl.h` (back on the keypad in `detail_lvgl.h`);
 - the choices per alarm: `alarm_screens.py` (with `alarm_tiles` in `page_service.py`), the lengths in
   `catalogue/alarm_control_panel.yaml`, the tab `web/src/components/AlarmView.vue` and its words under `editor.alarm` in
-  `screen_manager/translations/en.json`; on the screen `send_after` and `alarm_quiet` in `page_receiver.cpp`;
+  `screen_manager/translations/en.json`; on the screen `send_after` and `alarm_quiet` in `receive_options.h`;
 - the card read from the real firmware: `web/wasm/test_alarm_card.mjs`;
 - the walk through the card on every board: the alarm round of `tools/render/run.py`.

@@ -3,6 +3,7 @@
 // of the same kind keeps every choice made for it as well, one of another kind starts with that kind's own choices,
 // as a new tile of it would. A plain function over the stores, as editing the tiles is (editor/tiles.ts).
 import { t } from "../i18n";
+import type { BrokenTile } from "../model/broken-tiles";
 import { dimensions, effectiveControls, newTile, sizeOf } from "../model/layout";
 import * as pages from "../model/pages";
 import { canonicalOptions } from "../model/tile-options";
@@ -14,7 +15,8 @@ import { useScreenStore } from "../stores/screen";
 import { useSessionStore } from "../stores/session";
 import { useUiStore } from "../stores/ui";
 import type { Screen, Tile, TileOptions } from "../types";
-import { commitArrangement, setTileOption } from "./tiles";
+import { commitLayout } from "./arrange";
+import { setTileOption } from "./tiles";
 
 /** A tile in the inspector, on its screen and page, brought into sight. The screen is opened first (which asks about
  * unsaved changes on another one); a person who keeps those stays where they are. True when it is shown. */
@@ -28,6 +30,13 @@ export async function showTile(screen: Screen, tileId: string) {
   if (!found) return false;
   useInspectorStore().openTile(found);
   void revealTile(tileId);
+  return true;
+}
+
+/** A broken tile in the inspector with the entity picker ready. True when it is shown. */
+export async function showBroken(tile: BrokenTile) {
+  if (!(await showTile(tile.screen, tile.tileId))) return false;
+  useInspectorStore().entityPickerOpen = true;
   return true;
 }
 
@@ -61,7 +70,7 @@ export function replaceTileEntity(tile: Tile, entity: string): boolean {
   current.entity = entity;
   current.options = canonicalOptions(entity, current.options, current.in !== undefined);
   if (!Object.keys(current.options).length) delete current.options;
-  if (!commitArrangement(layout.tiles.map((item) => ({ tile: item, slot: item.slot })))) return false;
+  if (!commitLayout(layout)) return false;
   entities.loadCapabilities([entity]);
   doc.loadStates();
   doc.undoToast(t("editor.broken.replaced", { name: entities.entityName(entity) }));

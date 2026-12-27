@@ -16,7 +16,6 @@ The look is calm on purpose: the streets are a quiet ground in the screen's grey
 screen's own palette, and the only strong colours on the card are the people and their zones.
 """
 import math
-import re
 from pathlib import Path
 
 TILE_PX = 256
@@ -612,107 +611,164 @@ def _spread(people, points, gap, focus=None):
 
 
 def draw_people(canvas, view, people, look, dpi_scale, marker, names=False, photos=None, focus=None, hits=None):
+    """Everyone on the map, and the boxes they take on the canvas. `hits` gets where each marker is on the picture, for
+    the screen to know which one a finger is on: pixels, never a place."""
+    markers = Markers(canvas, view, look, dpi_scale, marker, photos or {}, focus)
+    markers.place([person for person in people if person.placed])
+    markers.draw(names)
+    if hits is not None:
+        hits.extend(markers.hits())
+    return markers.boxes
+
+
+class Disc:
+    """A person's marker: where its middle is and how wide it is, in pixels of the picture. `angle` points the way to a
+    person outside the view."""
+    __slots__ = ('person', 'x', 'y', 'width', 'angle')
+
+    def __init__(self, person, x, y, width, angle=None):
+        self.person, self.x, self.y, self.width, self.angle = person, x, y, width, angle
+
+    @property
+    def colour(self):
+        return PEOPLE_RGB[self.person.colour % len(PEOPLE_RGB)]
+
+
+class Markers:
     """A disc per person, Home Assistant's own marker (ha-entity-marker.ts): a ring in the person's colour around their
     picture when they have one (`photos`), else around their initials on the card's colour. Where Home Assistant
     reports how sure it is of a place and that is wider than the marker, a faint circle in the same colour says so.
     Who is outside the view is a small chip at the edge that points the way."""
-    from PIL import Image, ImageDraw, ImageFilter
-    s = SUPERSAMPLE
-    photos = photos or {}
-    placed = [p for p in people if p.placed]
-    edge_margin = marker * 0.5 + 4 * dpi_scale
-    inside = [p for p in placed if view.inside(p.lat, p.lon, -marker * 0.2)]
-    outside = [p for p in placed if p not in inside]
-    # Where Home Assistant puts them, from north to south, so a marker further down lies over one above it as pins on a
-    # map do; only markers that would cover each other fan out (_spread), and the focused one never moves.
-    inside.sort(key=lambda p: -p.lat)
-    spots = _spread(inside, [view.point(p.lat, p.lon) for p in inside], marker * 0.9, focus)
-    chips = []
-    for p in outside:
-        x, y = view.point(p.lat, p.lon)
-        cx, cy = canvas.width / 2, canvas.height / 2
+
+    CHIP, FOCUSED = 0.72, 1.3   # as wide as this part of a marker
+
+    def __init__(self, canvas, view, look, dpi_scale, marker, photos, focus):
+        self.canvas, self.view, self.look, self.photos, self.focus = canvas, view, look, photos, focus
+        self.dp, self.marker = dpi_scale, marker
+        self.inside, self.discs, self.boxes = [], [], []
+
+    # ----- Where everyone is
+
+    def place(self, people):
+        # From north to south, as Home Assistant puts them, so a marker further down lies over one above it as pins on a
+        # map do; only markers that would cover each other fan out (_spread), and the focused one never moves.
+        self.inside = sorted((p for p in people if self.view.inside(p.lat, p.lon, -self.marker * 0.2)), key=lambda p: -p.lat)
+        spots = _spread(self.inside, [self.view.point(p.lat, p.lon) for p in self.inside], self.marker * 0.9, self.focus)
+        # The one a finger picked on the full view (focus) is a size larger, so the eye finds it at once.
+        discs = [Disc(p, x, y, self.marker * (self.FOCUSED if p.entity == self.focus else 1.0))
+                 for p, (x, y) in zip(self.inside, spots)]
+        discs += [self.chip(p) for p in people if p not in self.inside]
+        if self.focus:
+            # Under the card the screen lays over a focused view's bottom, a marker would only peek out.
+            lowest = self.canvas.height * (1 - SHEET_SHARE) - self.marker * 0.3
+            discs = [disc for disc in discs if disc.y <= lowest]
+        self.discs = discs
+
+    def chip(self, person):
+        """At the edge of the picture, on the line from its middle to the person."""
+        x, y = self.view.point(person.lat, person.lon)
+        cx, cy, edge = self.canvas.width / 2, self.canvas.height / 2, self.marker * 0.5 + 4 * self.dp
         dx, dy = x - cx, y - cy
-        t = min((cx - edge_margin) / abs(dx) if dx else 1e9, (cy - edge_margin) / abs(dy) if dy else 1e9)
-        chips.append((p, (cx + dx * t, cy + dy * t), math.atan2(dy, dx)))
-    accuracy = Image.new('RGBA', canvas.image.size, (0, 0, 0, 0))
-    ad = ImageDraw.Draw(accuracy)
-    drawn = False
-    for p in inside:
-        r = p.accuracy / metres_per_pixel(p.lat, view.zoom) if p.accuracy else 0
-        if r > marker * 0.75 and not p.zone_only:
-            x, y = view.point(p.lat, p.lon)
-            colour = PEOPLE_RGB[p.colour % len(PEOPLE_RGB)]
-            ad.ellipse((x * s - r * s, y * s - r * s, x * s + r * s, y * s + r * s), fill=colour + (26,),
-                       outline=colour + (110,), width=max(1, round(1.0 * dpi_scale * s)))
-            drawn = True
-    if drawn:
-        canvas.image.paste(Image.alpha_composite(canvas.image.convert('RGBA'), accuracy).convert('RGB'))
-    shadow = Image.new('L', canvas.image.size)
-    sd = ImageDraw.Draw(shadow)
-    # The one a finger picked on the full view (focus) is a size larger, so the eye finds it at once.
-    shown = [(p, x, y, marker * (1.3 if p.entity == focus else 1.0)) for p, (x, y) in zip(inside, spots)
-             # Under the card the screen lays over a focused view's bottom, a marker would only peek out.
-             if not (focus and y > canvas.height * (1 - SHEET_SHARE) - marker * 0.3)]
-    if focus:
-        chips = [(p, (x, y), a) for p, (x, y), a in chips if y < canvas.height * (1 - SHEET_SHARE) - marker * 0.3]
-    discs = shown + [(p, x, y, marker * 0.72) for p, (x, y), _ in chips]
-    # Where each marker is on the picture, for the screen to know which one a finger is on: pixels, never a place.
-    if hits is not None:
-        hits.extend([p.entity, round(x), round(y), round(max(d / 2, marker * 0.6))] for p, x, y, d in discs)
-    for p, x, y, d in discs:
-        R = d / 2 * s
-        oy = 1.2 * dpi_scale * s
-        sd.ellipse((x * s - R, y * s - R + oy, x * s + R, y * s + R + oy), fill=look['shadow_alpha'])
-    shadow = shadow.filter(ImageFilter.GaussianBlur(2.2 * dpi_scale * s))
-    canvas.image.paste(_rgb(look['shadow']), mask=shadow)
-    draw = ImageDraw.Draw(canvas.image)
-    boxes, taken = [], []
-    for p, (x, y), angle in chips:
-        # The arrow first, so the disc sits on its root.
-        d = marker * 0.72
-        tip = d / 2 + 5 * dpi_scale
-        ax, ay = x + math.cos(angle) * tip, y + math.sin(angle) * tip
-        side = 4.5 * dpi_scale
-        bx, by = x + math.cos(angle) * (d / 2 - 1), y + math.sin(angle) * (d / 2 - 1)
-        nx, ny = -math.sin(angle) * side, math.cos(angle) * side
-        draw.polygon([(ax * s, ay * s), ((bx + nx) * s, (by + ny) * s), ((bx - nx) * s, (by - ny) * s)],
-                     fill=PEOPLE_RGB[p.colour % len(PEOPLE_RGB)])
-    for p, x, y, d in discs:
-        colour = PEOPLE_RGB[p.colour % len(PEOPLE_RGB)]
-        R, ring = d / 2 * s, max(2, round(0.12 * d * s))
-        draw.ellipse((x * s - R, y * s - R, x * s + R, y * s + R), fill=colour)
-        r = R - ring
-        picture = photos.get(p.entity)
+        reach = min((cx - edge) / abs(dx) if dx else 1e9, (cy - edge) / abs(dy) if dy else 1e9)
+        return Disc(person, cx + dx * reach, cy + dy * reach, self.marker * self.CHIP, math.atan2(dy, dx))
+
+    def hits(self):
+        return [[disc.person.entity, round(disc.x), round(disc.y), round(max(disc.width / 2, self.marker * 0.6))]
+                for disc in self.discs]
+
+    # ----- From the ground up
+
+    def draw(self, names):
+        from PIL import ImageDraw
+        self.accuracy()
+        self.shadows()
+        self.pen = ImageDraw.Draw(self.canvas.image)
+        # The arrows first, so the discs sit on their roots.
+        for disc in self.discs:
+            if disc.angle is not None:
+                self.arrow(disc)
+        for disc in self.discs:
+            self.disc(disc)
+        if names:
+            self.names([disc for disc in self.discs if disc.angle is None])
+
+    def accuracy(self):
+        from PIL import Image, ImageDraw
+        s, unsure = SUPERSAMPLE, []
+        for person in self.inside:
+            r = person.accuracy / metres_per_pixel(person.lat, self.view.zoom) if person.accuracy else 0
+            if r > self.marker * 0.75 and not person.zone_only:
+                unsure.append((person, r))
+        if not unsure:
+            return
+        layer = Image.new('RGBA', self.canvas.image.size, (0, 0, 0, 0))
+        pen = ImageDraw.Draw(layer)
+        for person, r in unsure:
+            x, y = self.view.point(person.lat, person.lon)
+            colour = PEOPLE_RGB[person.colour % len(PEOPLE_RGB)]
+            pen.ellipse((x * s - r * s, y * s - r * s, x * s + r * s, y * s + r * s), fill=colour + (26,),
+                        outline=colour + (110,), width=max(1, round(1.0 * self.dp * s)))
+        self.canvas.image.paste(Image.alpha_composite(self.canvas.image.convert('RGBA'), layer).convert('RGB'))
+
+    def shadows(self):
+        from PIL import Image, ImageDraw, ImageFilter
+        s, below = SUPERSAMPLE, 1.2 * self.dp * SUPERSAMPLE
+        shadow = Image.new('L', self.canvas.image.size)
+        pen = ImageDraw.Draw(shadow)
+        for disc in self.discs:
+            r = disc.width / 2 * s
+            pen.ellipse((disc.x * s - r, disc.y * s - r + below, disc.x * s + r, disc.y * s + r + below),
+                        fill=self.look['shadow_alpha'])
+        self.canvas.image.paste(_rgb(self.look['shadow']), mask=shadow.filter(ImageFilter.GaussianBlur(2.2 * self.dp * s)))
+
+    def arrow(self, disc):
+        s, (dx, dy) = SUPERSAMPLE, (math.cos(disc.angle), math.sin(disc.angle))
+        tip, root, side = disc.width / 2 + 5 * self.dp, disc.width / 2 - 1, 4.5 * self.dp
+        nx, ny = -dy * side, dx * side
+        bx, by = disc.x + dx * root, disc.y + dy * root
+        self.pen.polygon([((disc.x + dx * tip) * s, (disc.y + dy * tip) * s), ((bx + nx) * s, (by + ny) * s),
+                          ((bx - nx) * s, (by - ny) * s)], fill=disc.colour)
+
+    def disc(self, disc):
+        s = SUPERSAMPLE
+        x, y, r = disc.x * s, disc.y * s, disc.width / 2 * s
+        inner = r - max(2, round(0.12 * disc.width * s))
+        self.pen.ellipse((x - r, y - r, x + r, y + r), fill=disc.colour)
+        picture = self.photos.get(disc.person.entity)
         if picture is not None:
-            side = max(2, round(2 * r))
-            from PIL import ImageOps
-            face_image = ImageOps.fit(picture.convert('RGB'), (side, side), method=Image.Resampling.LANCZOS)
-            mask = Image.new('L', (side, side))
-            ImageDraw.Draw(mask).ellipse((0, 0, side - 1, side - 1), fill=255)
-            canvas.image.paste(face_image, (round(x * s - side / 2), round(y * s - side / 2)), mask)
+            self.photo(picture, x, y, inner)
         else:
-            draw.ellipse((x * s - r, y * s - r, x * s + r, y * s + r), fill=_rgb(look['card']))
-            letters = initials(p.name)
-            face = font(d * (0.40 if len(letters) < 3 else 0.31) * s, 500)
-            draw.text((x * s, y * s + 0.5 * s), letters, font=face, anchor='mm', fill=_rgb(look['ink']))
-        boxes.append((x * s - R, y * s - R, x * s + R, y * s + R))
-    if names:
-        # The first name beside each marker, on the card's colour, where it does not cover another marker.
-        face = font(12.5 * dpi_scale * s, 500)
-        for p, x, y, d in shown:
-            text = (p.name or '').split(' ')[0]
-            w = draw.textlength(text, font=face)
-            h, pad = 19 * dpi_scale * s, 7 * dpi_scale * s
-            left = x * s + d / 2 * s + 3 * dpi_scale * s
-            if left + w + 2 * pad > canvas.width * s - 4 * s:
-                left = x * s - d / 2 * s - 3 * dpi_scale * s - w - 2 * pad
-            box = (left, y * s - h / 2, left + w + 2 * pad, y * s + h / 2)
-            if any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in boxes + taken):
+            self.pen.ellipse((x - inner, y - inner, x + inner, y + inner), fill=_rgb(self.look['card']))
+            letters = initials(disc.person.name)
+            self.pen.text((x, y + 0.5 * s), letters, font=font(disc.width * (0.40 if len(letters) < 3 else 0.31) * s, 500),
+                          anchor='mm', fill=_rgb(self.look['ink']))
+        self.boxes.append((x - r, y - r, x + r, y + r))
+
+    def photo(self, picture, x, y, r):
+        from PIL import Image, ImageDraw, ImageOps
+        side = max(2, round(2 * r))
+        face = ImageOps.fit(picture.convert('RGB'), (side, side), method=Image.Resampling.LANCZOS)
+        mask = Image.new('L', (side, side))
+        ImageDraw.Draw(mask).ellipse((0, 0, side - 1, side - 1), fill=255)
+        self.canvas.image.paste(face, (round(x - side / 2), round(y - side / 2)), mask)
+
+    def names(self, discs):
+        """The first name beside each marker, on the card's colour, where it does not cover another marker or name."""
+        s, dp = SUPERSAMPLE, self.dp
+        face, high, pad, gap = font(12.5 * dp * s, 500), 19 * dp * s, 7 * dp * s, 3 * dp * s
+        taken = list(self.boxes)
+        for disc in discs:
+            text = (disc.person.name or '').split(' ')[0]
+            wide = self.pen.textlength(text, font=face) + 2 * pad
+            y, left = disc.y * s, disc.x * s + disc.width / 2 * s + gap
+            if left + wide > self.canvas.width * s - 4 * s:
+                left = disc.x * s - disc.width / 2 * s - gap - wide
+            box = (left, y - high / 2, left + wide, y + high / 2)
+            if any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in taken):
                 continue
-            draw.rounded_rectangle(box, radius=h / 2, fill=_rgb(look['card']))
-            draw.text((left + pad, y * s), text, font=face, anchor='lm', fill=_rgb(look['ink']))
+            self.pen.rounded_rectangle(box, radius=high / 2, fill=_rgb(self.look['card']))
+            self.pen.text((left + pad, y), text, font=face, anchor='lm', fill=_rgb(self.look['ink']))
             taken.append(box)
-    return boxes
 
 
 PEOPLE_RGB = [_rgb(c) for c in PEOPLE]

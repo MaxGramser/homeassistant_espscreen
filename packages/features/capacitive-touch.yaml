@@ -4,7 +4,7 @@
 # The board file names the controller, its bus and its pins as `touchscreen:` with `id: ts_touch`; this file adds what
 # the firmware does with a touch. A capacitive panel does not bounce, so a tap needs no drift limit and a short
 # contact counts, pages change with a swipe from the glass edge, and a quick flick over the tiles is never a tap.
-# The resistive CYD reads its panel its own way (packages/boards/cyd-2432s028.yaml).
+# The resistive CYD reads its panel its own way (packages/hardware/cyd-2432s028.yaml).
 substitutions:
   # 0: no drift limit. A press that drifts is still a tap as long as the finger lets go on the tile
   # (runtime_tiles::event checks where it let go: LVGL keeps the press on the tile and would click it

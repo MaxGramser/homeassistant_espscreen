@@ -56,8 +56,7 @@ enum Role : uint8_t {
   STEPPER_KEY_PRESSED,
   SLIDER_KNOB,          // the round knob of a card's number or volume slider
   SCRIM,                // behind an alert
-  VEIL,                 // the sheet over a busy tile, the haze over the value card
-  SPINNER_TRACK,        // the ring of the busy spinner
+  SPINNER_TRACK,        // the ring of the spinner
   // ---- text
   INK,                  // names, values, words on keys
   INK_SOFT,             // the alert's second line
@@ -238,7 +237,6 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* STEPPER_KEY_PRESSED */      {0xE4E4E4, 0x4A4A4A},
   /* SLIDER_KNOB */              {0x111111, 0xE8E8E8},
   /* SCRIM */                    {0x101820, 0x000000},
-  /* VEIL */                     {0xFFFFFF, 0x1A1A1A},
   /* SPINNER_TRACK */            {0xD9DDE2, 0x393D42},
   /* INK */                      {0x1B1B1B, 0xDADADA},
   /* INK_SOFT */                 {0x3A3A3C, 0xBABABA},
@@ -859,7 +857,7 @@ inline uint32_t of(lv_color_t value) { return lv_color_to_u32(value) & 0xFFFFFF;
 constexpr uint8_t NONE = 0xFF;
 enum class Paint : uint8_t {
   page, page_soft, page_pressed, card, raised, key, key_pressed, track, ink, ink_soft, muted, subtle, slate,
-  scrim, veil, accent_tint, accent_bright, button_dark, button_dark_pressed, knob, spinner, calibration, camera, COUNT
+  scrim, accent_tint, accent_bright, button_dark, button_dark_pressed, knob, spinner, calibration, camera, COUNT
 };
 struct PaintRoles { uint8_t bg, border, text, line, arc; };
 inline constexpr PaintRoles PAINTS[static_cast<size_t>(Paint::COUNT)] = {
@@ -877,7 +875,6 @@ inline constexpr PaintRoles PAINTS[static_cast<size_t>(Paint::COUNT)] = {
   /* subtle */              {NONE, NONE, SUBTLE, NONE, NONE},
   /* slate */               {NONE, SLATE, SLATE, SLATE, NONE},
   /* scrim */               {SCRIM, NONE, NONE, NONE, NONE},
-  /* veil */                {VEIL, NONE, NONE, NONE, NONE},
   /* accent_tint */         {ACCENT_TINT, NONE, NONE, NONE, NONE},
   /* accent_bright */       {ACCENT_BRIGHT, NONE, NONE, NONE, NONE},
   /* button_dark */         {BUTTON_DARK, NONE, ON_ACCENT, NONE, NONE},

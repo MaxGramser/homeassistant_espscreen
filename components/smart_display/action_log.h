@@ -37,7 +37,10 @@ class Recent {
   }
 
  private:
-  struct Entry { bool used = false; uint32_t key = 0, at = 0; };
+  struct Entry {
+    bool used = false;
+    uint32_t key = 0, at = 0;
+  };
   static uint32_t hash(const std::string &text) {
     uint32_t h = 2166136261u;
     for (unsigned char c : text) h = (h ^ c) * 16777619u;
@@ -58,11 +61,20 @@ inline std::string message(const std::string &with_tile, const std::string &with
   for (size_t at = 0; at < text.size();) {
     const std::string *value = nullptr;
     size_t length = 0;
-    if (text.compare(at, 8, "{screen}") == 0) { value = &screen; length = 8; }
-    else if (text.compare(at, 6, "{page}") == 0) { value = &page; length = 6; }
-    else if (text.compare(at, 6, "{tile}") == 0) { value = &tile; length = 6; }
-    if (value) { out += *value; at += length; }
-    else out += text[at++];
+    if (text.compare(at, 8, "{screen}") == 0) {
+      value = &screen;
+      length = 8;
+    } else if (text.compare(at, 6, "{page}") == 0) {
+      value = &page;
+      length = 6;
+    } else if (text.compare(at, 6, "{tile}") == 0) {
+      value = &tile;
+      length = 6;
+    }
+    if (value) {
+      out += *value;
+      at += length;
+    } else out += text[at++];
   }
   return out;
 }

@@ -84,101 +84,128 @@ export type PaletteActions = {
 const SHOWN = { screens: 12, actions: 12, settings: 8, tiles: 8, add: 8, plugins: 6 } as const;
 const RECENT = 5;
 
-/** The rows for what is typed, in their groups, in the order the arrow keys walk them. */
-export function paletteItems(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
-  const groups = { recent: t("editor.search.groups.recent"), screens: t("editor.palette.groups.screens"), actions: t("editor.palette.groups.actions"),
-    settings: t("editor.search.groups.settings"), tiles: t("editor.search.groups.tiles"), add: t("editor.palette.groups.add"),
-    plugins: t("editor.search.groups.plugins") };
-  const hint = { open: t("editor.search.hint.open"), run: t("editor.search.hint.run"), show: t("editor.search.hint.show"), add: t("editor.search.hint.add") };
-  const rows: Record<keyof typeof SHOWN, PaletteItem[]> = { screens: [], actions: [], settings: [], tiles: [], add: [], plugins: [] };
-  const screen = facts.open;
+// The words are asked for when the rows are made: another language is another list.
+const GROUPS = { recent: () => t("editor.search.groups.recent"), screens: () => t("editor.palette.groups.screens"), actions: () => t("editor.palette.groups.actions"),
+  settings: () => t("editor.search.groups.settings"), tiles: () => t("editor.search.groups.tiles"), add: () => t("editor.palette.groups.add"),
+  plugins: () => t("editor.search.groups.plugins") };
+const HINT = { open: () => t("editor.search.hint.open"), run: () => t("editor.search.hint.run"), show: () => t("editor.search.hint.show"), add: () => t("editor.search.hint.add") };
 
-  // ---- The screens, and what can be done to each ----
+/** The screens. */
+function screenRows(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
+  const group = GROUPS.screens(), rows: PaletteItem[] = [];
   for (const each of facts.screens)
-    rows.screens.push({ id: `screen:${each.id}`, group: groups.screens, label: each.name, hint: hint.open, glyphText: "▦",
+    rows.push({ id: `screen:${each.id}`, group, label: each.name, hint: HINT.open(), glyphText: "▦",
       detail: `${each.online ? t("editor.common.online") : t("editor.common.offline")} · ${each.firmware || t("editor.common.unknown")}`,
       words: [each.area, each.ha_name].filter(Boolean).join(" "), run: () => actions.openScreen(each) });
-
-  // ---- The editor's actions: the open screen's first ----
-  const act = rows.actions;
-  if (screen) act.push(
-    { id: "action:save", group: groups.actions, label: t("editor.common.save_send"), detail: facts.dirty ? t("editor.common.unsaved") : t("editor.palette.nothing_to_save"), key: "⌘S", run: actions.save },
-    { id: "action:layout", group: groups.actions, label: t("editor.screen_view.tabs.layout"), detail: screen.name, hint: hint.show, run: () => actions.showTab("layout") },
-    { id: "action:settings-tab", group: groups.actions, label: t("editor.screen_view.tabs.settings"), detail: screen.name, hint: hint.show, run: () => actions.showTab("settings") },
-    ...(screen.storage ? [{ id: "action:storage", group: groups.actions, label: t("editor.screen_view.tabs.storage"), detail: screen.name, hint: hint.show, run: () => actions.showTab("storage") }] : []),
-    { id: "action:identify", group: groups.actions, label: t("editor.palette.identify"), detail: facts.alerts ? t("editor.palette.identify_detail") : t("editor.palette.identify_needs"),
+  return rows;
+}
+/** The editor's actions, the open screen's first. */
+function actionRows(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
+  const group = GROUPS.actions(), rows: PaletteItem[] = [];
+  const screen = facts.open;
+  if (screen) rows.push(
+    { id: "action:save", group, label: t("editor.common.save_send"), detail: facts.dirty ? t("editor.common.unsaved") : t("editor.palette.nothing_to_save"), key: "⌘S", run: actions.save },
+    { id: "action:layout", group, label: t("editor.screen_view.tabs.layout"), detail: screen.name, hint: HINT.show(), run: () => actions.showTab("layout") },
+    { id: "action:settings-tab", group, label: t("editor.screen_view.tabs.settings"), detail: screen.name, hint: HINT.show(), run: () => actions.showTab("settings") },
+    ...(screen.storage ? [{ id: "action:storage", group, label: t("editor.screen_view.tabs.storage"), detail: screen.name, hint: HINT.show(), run: () => actions.showTab("storage") }] : []),
+    { id: "action:identify", group, label: t("editor.palette.identify"), detail: facts.alerts ? t("editor.palette.identify_detail") : t("editor.palette.identify_needs"),
       run: () => { if (facts.alerts) actions.identify(screen); } },
-    { id: "action:export", group: groups.actions, label: t("editor.palette.export"), detail: t("editor.palette.export_detail"), run: actions.exportLayout },
+    { id: "action:export", group, label: t("editor.palette.export"), detail: t("editor.palette.export_detail"), run: actions.exportLayout },
   );
   if (facts.updatesWaiting && actions.updateAll)
-    act.push({ id: "action:update-all", group: groups.actions, label: t("editor.search.update_all"), icon: "F06B0", hint: hint.run,
+    rows.push({ id: "action:update-all", group, label: t("editor.search.update_all"), icon: "F06B0", hint: HINT.run(),
       detail: t("editor.search.update_all_detail", facts.updatesWaiting), run: actions.updateAll });
   if (facts.setAside && actions.installSetAside)
-    act.push({ id: "action:install-set-aside", group: groups.actions, label: t("editor.search.install"), icon: "F0A66", hint: hint.run,
+    rows.push({ id: "action:install-set-aside", group, label: t("editor.search.install"), icon: "F0A66", hint: HINT.run(),
       detail: t("editor.search.install_detail", facts.setAside), run: actions.installSetAside });
-  act.push(
-    { id: "go:new-screen", group: groups.actions, label: t("editor.nav.new_screen"), detail: t("editor.nav.new_screen_detail"), glyphText: "+", run: () => actions.go("#new-screen") },
-    { id: "go:firmware", group: groups.actions, label: t("editor.nav.firmware"), icon: "F0241", run: () => actions.go("#firmware") },
-    { id: "go:events", group: groups.actions, label: t("editor.nav.events"), detail: t("editor.palette.alerts_detail"), icon: "F073C", run: () => actions.go("#events") },
-    { id: "go:settings", group: groups.actions, label: t("editor.nav.settings"), detail: t("editor.palette.settings_detail"), icon: "F0493", run: () => actions.go("#settings") },
+  rows.push(
+    { id: "go:new-screen", group, label: t("editor.nav.new_screen"), detail: t("editor.nav.new_screen_detail"), glyphText: "+", run: () => actions.go("#new-screen") },
+    { id: "go:firmware", group, label: t("editor.nav.firmware"), icon: "F0241", run: () => actions.go("#firmware") },
+    { id: "go:events", group, label: t("editor.nav.events"), detail: t("editor.palette.alerts_detail"), icon: "F073C", run: () => actions.go("#events") },
+    { id: "go:settings", group, label: t("editor.nav.settings"), detail: t("editor.palette.settings_detail"), icon: "F0493", run: () => actions.go("#settings") },
   );
   if (actions.openWelcome)
-    act.push({ id: "action:welcome", group: groups.actions, label: t("editor.welcome.menu"), detail: t("editor.welcome.menu_detail"), icon: "F0A1D", run: actions.openWelcome });
-  // Each screen's own actions are found by name ("identify kitchen", "update"); the open screen's identify stands above.
+    rows.push({ id: "action:welcome", group, label: t("editor.welcome.menu"), detail: t("editor.welcome.menu_detail"), icon: "F0A1D", run: actions.openWelcome });
+  return rows;
+}
+/** Each screen's own actions, found by its name ("identify kitchen", "update"); the open screen's identify is among the editor's. */
+function screenActionRows(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
+  const group = GROUPS.actions(), rows: PaletteItem[] = [];
+  const screen = facts.open;
   for (const each of facts.screens) {
     if (each.virtual) continue;
     if (each.id !== screen?.id && facts.canIdentify?.(each))
-      act.push({ id: `identify:${each.id}`, group: groups.actions, label: t("editor.search.identify", { name: each.name }), detail: t("editor.palette.identify_detail"),
-        icon: "F13B4", hint: hint.run, typed: true, run: () => actions.identify(each) });
+      rows.push({ id: `identify:${each.id}`, group, label: t("editor.search.identify", { name: each.name }), detail: t("editor.palette.identify_detail"),
+        icon: "F13B4", hint: HINT.run(), typed: true, run: () => actions.identify(each) });
     const version = facts.updateTo?.(each);
     if (version && actions.update)
-      act.push({ id: `update:${each.id}`, group: groups.actions, label: t("editor.search.update", { name: each.name }), detail: t("editor.search.update_detail", { version }),
-        icon: "F06B0", hint: hint.run, typed: true, run: () => actions.update!(each) });
+      rows.push({ id: `update:${each.id}`, group, label: t("editor.search.update", { name: each.name }), detail: t("editor.search.update_detail", { version }),
+        icon: "F06B0", hint: HINT.run(), typed: true, run: () => actions.update!(each) });
   }
-
-  // ---- The screens' settings, as each screen's settings page has them ----
+  return rows;
+}
+/** The screens' settings, as each screen's settings page has them. */
+function settingRows(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
+  const group = GROUPS.settings(), rows: PaletteItem[] = [];
   if (actions.openSetting)
     for (const setting of facts.settings || [])
       // A label that does not say its group ("Starts" of Night) says it beside the screen.
-      rows.settings.push({ id: `setting:${setting.screen.id}:${setting.key}`, group: groups.settings, label: setting.label, icon: "F1542", hint: hint.show, typed: true,
+      rows.push({ id: `setting:${setting.screen.id}:${setting.key}`, group, label: setting.label, icon: "F1542", hint: HINT.show(), typed: true,
         detail: [setting.screen.name, setting.group && !setting.label.toLocaleLowerCase().includes(setting.group.toLocaleLowerCase()) ? setting.group : "", setting.value]
           .filter(Boolean).join(" · "), words: setting.group, own: `${setting.label} ${setting.group || ""}`, run: () => actions.openSetting!(setting.screen, setting.key) });
-
-  // ---- The tiles that show an entity, on every screen ----
+  return rows;
+}
+/** The tiles that show an entity, on every screen. */
+function tileRows(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
+  const group = GROUPS.tiles(), rows: PaletteItem[] = [];
   if (actions.showTile)
     for (const tile of facts.tiles || []) {
       const name = facts.entityName?.(tile.entity) || tile.entity;
-      rows.tiles.push({ id: `tile:${tile.screen.id}:${tile.tileId}`, group: groups.tiles, label: tile.label || name, icon: facts.icon?.(tile.entity), hint: hint.show, typed: true,
+      rows.push({ id: `tile:${tile.screen.id}:${tile.tileId}`, group, label: tile.label || name, icon: facts.icon?.(tile.entity), hint: HINT.show(), typed: true,
         detail: [tile.screen.name, tile.pageTitle || t("editor.page.label", { page: tile.page + 1 })].join(" · "),
         words: [tile.label ? name : "", tile.entity].join(" "), own: `${tile.label} ${name} ${tile.entity}`, run: () => actions.showTile!(tile.screen, tile.tileId) });
     }
-
-  // ---- The entities the open page can take ----
+  return rows;
+}
+/** The entities the open page can take. */
+function addRows(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
+  const group = GROUPS.add(), rows: PaletteItem[] = [];
+  const screen = facts.open;
   if (screen)
     for (const e of facts.entities) {
       // One on the screen comes again when the firmware takes an entity on several tiles (0.16.0+).
       if (e.tile === false || (facts.placed.has(e.id) && !facts.repeatable(e.id))) continue;
-      rows.add.push({ id: `add:${e.id}`, group: groups.add, label: e.name, detail: [domainInfo(e.id)[0], e.area].filter(Boolean).join(" · "), icon: facts.icon?.(e.id),
-        hint: hint.add, typed: true, words: [e.id, e.device].filter(Boolean).join(" "), run: () => { if (!facts.full) actions.addTile(e.id); } });
+      rows.push({ id: `add:${e.id}`, group, label: e.name, detail: [domainInfo(e.id)[0], e.area].filter(Boolean).join(" · "), icon: facts.icon?.(e.id),
+        hint: HINT.add(), typed: true, words: [e.id, e.device].filter(Boolean).join(" "), run: () => { if (!facts.full) actions.addTile(e.id); } });
     }
-
-  // ---- The plugins: open one, or add it to this screen ----
+  return rows;
+}
+/** The plugins: open one, or add it to the open screen. */
+function pluginRows(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
+  const group = GROUPS.plugins(), rows: PaletteItem[] = [];
+  const screen = facts.open;
   if (actions.openPlugin)
     for (const plugin of facts.plugins || []) {
-      rows.plugins.push({ id: `plugin:${plugin.id}`, group: groups.plugins, label: plugin.name, detail: plugin.summary, icon: plugin.icon, hint: hint.open, typed: true,
+      rows.push({ id: `plugin:${plugin.id}`, group, label: plugin.name, detail: plugin.summary, icon: plugin.icon, hint: HINT.open(), typed: true,
         run: () => actions.openPlugin!(plugin.id) });
       if (screen && plugin.addable && actions.addPlugin)
-        rows.plugins.push({ id: `plugin-add:${screen.id}:${plugin.id}`, group: groups.plugins, label: t("editor.search.add_plugin", { plugin: plugin.name, screen: screen.name }),
-          detail: t("editor.search.add_plugin_detail"), icon: plugin.icon, hint: hint.add, typed: true, run: () => actions.addPlugin!(plugin.id) });
+        rows.push({ id: `plugin-add:${screen.id}:${plugin.id}`, group, label: t("editor.search.add_plugin", { plugin: plugin.name, screen: screen.name }),
+          detail: t("editor.search.add_plugin_detail"), icon: plugin.icon, hint: HINT.add(), typed: true, run: () => actions.addPlugin!(plugin.id) });
     }
+  return rows;
+}
 
+/** The rows for what is typed, in their groups, in the order the arrow keys walk them. */
+export function paletteItems(facts: PaletteFacts, actions: PaletteActions): PaletteItem[] {
+  const rows: Record<keyof typeof SHOWN, PaletteItem[]> = { screens: screenRows(facts, actions), actions: [...actionRows(facts, actions), ...screenActionRows(facts, actions)],
+    settings: settingRows(facts, actions), tiles: tileRows(facts, actions), add: addRows(facts, actions), plugins: pluginRows(facts, actions) };
   const all = Object.values(rows).flat();
   const recent = (facts.recent || []).map((id) => all.find((row) => row.id === id)).filter((row): row is PaletteItem => Boolean(row));
   const words = queryWords(facts.query);
   if (!words.length) {
     // Nothing typed: what was chosen last, then the screens and the actions, each once.
     const first = recent.slice(0, RECENT), shown = new Set(first.map((row) => row.id));
-    return [...first.map((row) => ({ ...row, group: groups.recent })),
+    return [...first.map((row) => ({ ...row, group: GROUPS.recent() })),
       ...[...rows.screens, ...rows.actions].filter((row) => !row.typed && !shown.has(row.id))];
   }
   // Something typed: each group's rows that have every word, what was chosen before first, then the best names.

@@ -42,6 +42,14 @@ goes there and back rests where it began. An animation that keeps time for somet
 is not motion and keeps LVGL's own call. Whoever draws again by itself, once a frame or once a second, asks `still()`
 and does it at a pace a print keeps up with (`still_glass.h`) or not at all.
 
+## A tile that waits
+
+A tile whose device has not been heard of a second after a finger asked something of it breathes with its icon: down to
+40 % and back in 1.6 seconds, eased both ways, for as long as it waits, and in 200 ms up to the whole colour once
+something is heard (`wait_sign_lvgl.h`; docs/OPTIMISTIC.md, "The wait"). It is a style animation of one small part, so
+every board has it, the CYD too, and nothing of the tile but the icon is drawn again. A value that has to go back glides
+there in 300 ms (`slider_follow`).
+
 ## A dissolve
 
 `dissolve.h` lets an opaque part of the glass, a photo in its place, go over into its next look. LVGL would draw both
@@ -142,12 +150,15 @@ small steps and adds nothing.
   drew, dim and all, and with the card's bare place kept the veil dimmed that rim twice, a dark line around the card.
   Read back from a Guition 10.1's frame buffer with `glass_part` (2026-11-22): one pixel wide on two sides of an
   alert, gone with the rounded room.
+  Only the card is drawn there (`draw_only`): `lv_refr_now` runs every animation first, and a moving icon on the page
+  then came along under the scrim, was dimmed again by the veil, and stood as a dark block beside the card.
 - **The release** is `sheet_motion.h`: a cubic that starts at the finger's speed and ends at rest, never past its
   place, in a time between a shortest and a longest that follows the way left.
 
 ## Who uses it
 
-The Dock (`dim`, `settle`), and alerts and plugin popups (`show`, `hide`).
+The Dock (`dim`, `settle`), and alerts, plugin popups and the modes of a console's instrument (`show`, `hide`). What
+moves on an instrument itself (a flame, a fan, the bars of music) stands still where motion rests (`rests`).
 
 The screensaver does not: a finger on it takes it off at once, the light comes up without a fade and the page is drawn
 in sight, on every board. Drawing the page behind a dark backlight first (a block `cut`, until 2026-11) hid the

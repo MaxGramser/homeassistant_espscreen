@@ -35,6 +35,7 @@ inline const char *owner_text(Owner o) {
     default: return "plugin_saver";
   }
 }
+
 // How a picture fills its place (picture_question.FITS in the app): cut to it, whole on black, whole on what lies under
 // it, whole on its own colour, filled when about its shape and whole otherwise (the screensaver's photos), at its own
 // proportions within the box (a full view's still), stretched to the box (a frame made for those proportions), a cover
@@ -52,6 +53,7 @@ inline const char *fit_text(Fit f) {
     default: return "cover";
   }
 }
+
 // A place in the picture: where it lies, its corners and shade (0 or tile_picture::SHADE), how it fills, the colour
 // behind its corners, and its effects: the shade under a name (`fade`), darkened by `dim` percent, turned (`turn` 1
 // facing left, 2 facing right) and reflected, and cut `move` percent larger on either side to move slowly in.
@@ -65,21 +67,22 @@ struct Place {
   bool mirror = false;
   uint8_t move = 0;
 };
+
 struct Question {
   Owner owner = Owner::VIEW;
-  int index = -1;                     // a tile's index (TILE, PLUGIN_TILE), or the tile a plugin's card opened from
-  std::string key;                    // a plugin's type, plugin:<plugin>.<tile|card|saver>
-  std::string of;                     // the entity a tile, a map, a plugin's card or step shows
-  std::vector<std::string> sources;   // one per place, or one for every place (docs/PICTURES.md "Sources")
-  int w = 0, h = 0;                   // the picture
+  int index = -1;                    // a tile's index (TILE, PLUGIN_TILE), or the tile a plugin's card opened from
+  std::string key;                   // a plugin's type, plugin:<plugin>.<tile|card|saver>
+  std::string of;                    // the entity a tile, a map, a plugin's card or step shows
+  std::vector<std::string> sources;  // one per place, or one for every place (docs/PICTURES.md "Sources")
+  int w = 0, h = 0;                  // the picture
   std::vector<Place> places;
-  bool dark = false;                  // the screen's look
-  size_t cap = picture_store::MAX_BYTES;   // the most bytes one decoded picture may take here
+  bool dark = false;                          // the screen's look
+  size_t cap = picture_store::MAX_BYTES;      // the most bytes one decoded picture may take here
   std::vector<std::string> formats{"bmp24"};  // what this screen's decoder takes, best first
-  uint32_t pace = 0;                  // ms until the next picture of a source that changes by itself; 0 once
-  int live_w = 0, live_h = 0;         // the rectangle this screen can stream into; 0 when it cannot
-  bool sound = false;                 // with the camera's sound
-  int circle = 0;                     // for an older app only: a tile's icon circle (camera_feed.LIVE_SIZES)
+  uint32_t pace = 0;                          // ms until the next picture of a source that changes by itself; 0 once
+  int live_w = 0, live_h = 0;                 // the rectangle this screen can stream into; 0 when it cannot
+  bool sound = false;                         // with the camera's sound
+  int circle = 0;                             // for an older app only: a tile's icon circle (camera_feed.LIVE_SIZES)
 };
 
 // ---- The sources (docs/PICTURES.md "Sources") ----
@@ -87,7 +90,10 @@ inline std::string tile_source(size_t index) { return "tile:" + std::to_string(i
 inline std::string camera_source(const std::string &entity) { return "camera:" + entity; }
 inline std::string cover_source(const std::string &entity) { return "cover:" + entity; }
 inline std::string vacuum_source(const std::string &entity) { return "vacuum:" + entity; }
-inline std::string library_source(const std::string &entity, uint32_t item) { return "library:" + entity + "/" + std::to_string(item); }
+inline std::string library_source(const std::string &entity, uint32_t item) {
+  return "library:" + entity + "/" + std::to_string(item);
+}
+
 inline const char *const PHOTOS_SOURCE = "photos:";
 // A map tile's full view: its index, a person a finger picked on it and the moves of the map's own keys.
 inline std::string map_source(int index, const std::string &focus, const std::string &move) {
@@ -97,17 +103,21 @@ inline std::string map_source(int index, const std::string &focus, const std::st
   if (!move.empty()) query += (query.empty() ? "" : "&") + std::string("move=") + move;
   return query.empty() ? out : out + "?" + query;
 }
+
 // What a source text names: its kind ("camera") and its reference ("camera.front_door"), and a query's value.
 inline std::string kind_of(const std::string &source) {
   const size_t colon = source.find(':');
-  return colon == std::string::npos || source.compare(0, 4, "http") == 0 || source[0] == '/' ? std::string() : source.substr(0, colon);
+  return colon == std::string::npos || source.compare(0, 4, "http") == 0 || source[0] == '/' ? std::string()
+                                                                                             : source.substr(0, colon);
 }
+
 inline std::string ref_of(const std::string &source) {
   const size_t colon = source.find(':');
   if (colon == std::string::npos) return {};
   const size_t query = source.find('?', colon);
   return source.substr(colon + 1, query == std::string::npos ? std::string::npos : query - colon - 1);
 }
+
 inline std::string param_of(const std::string &source, const std::string &name) {
   const size_t query = source.find('?');
   if (query == std::string::npos) return {};
@@ -133,11 +143,13 @@ inline std::string quoted(const std::string &text) {
   }
   return out + "\"";
 }
+
 inline std::string hex(uint32_t colour) {
   char out[8];
   snprintf(out, sizeof(out), "%06X", (unsigned) (colour & 0xFFFFFF));
   return out;
 }
+
 // The question as the app reads it: the compact JSON of the event's `q` (picture_question.parse in the app).
 inline std::string json(const Question &q) {
   std::string out = "{\"o\":\"" + std::string(owner_text(q.owner)) + "\"";
@@ -204,6 +216,7 @@ inline std::string atlas_of(const Question &q) {
   }
   return atlas + "]";
 }
+
 inline Fields legacy(const Question &q) {
   Fields out;
   const std::string first = q.sources.empty() ? std::string() : q.sources.front();
@@ -287,8 +300,14 @@ inline Fields legacy(const Question &q) {
           out.emplace_back("turn", turn + "]");
           out.emplace_back("mirror", mirror + "]");
         }
-        if (q.owner == Owner::PLUGIN_CARD) { out.emplace_back("card", "1"); out.emplace_back("for", q.of); }
-        if (q.owner == Owner::PLUGIN_SAVER) { out.emplace_back("saver", "1"); out.emplace_back("for", q.of); }
+        if (q.owner == Owner::PLUGIN_CARD) {
+          out.emplace_back("card", "1");
+          out.emplace_back("for", q.of);
+        }
+        if (q.owner == Owner::PLUGIN_SAVER) {
+          out.emplace_back("saver", "1");
+          out.emplace_back("for", q.of);
+        }
       } else {
         stream();
       }
@@ -306,6 +325,7 @@ struct Asked {
   std::string kind, entity;
   uint32_t own = 0;
 };
+
 class Numbers {
  public:
   uint32_t ask(const std::string &kind, const std::string &entity, uint32_t own) {
@@ -315,7 +335,8 @@ class Numbers {
     return n;
   }
   const Asked *find(uint32_t number) const {
-    for (const auto &a : asked_) if (a.number == number) return &a;
+    for (const auto &a : asked_)
+      if (a.number == number) return &a;
     return nullptr;
   }
   void clear() { asked_.clear(); }

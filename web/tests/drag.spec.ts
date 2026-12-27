@@ -2,7 +2,9 @@
 // down, on a wide window the canvas both ways.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HOLD_MS } from "../src/composables/usePointerDrag";
-import { dragScrollers, edgeStep, grabbedCell, nearestRect, scrollsAlong, slotAt, vDrag } from "../src/drag";
+import { vDrag } from "../src/drag";
+import { grabbedCell, nearestRect, slotAt } from "../src/drag/hits";
+import { dragScrollers, edgeStep, scrollsAlong } from "../src/drag/scrolling";
 import { useDragStore } from '../src/stores/drag';
 import { useDocumentStore } from "../src/stores/document";
 

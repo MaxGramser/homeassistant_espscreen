@@ -10,7 +10,7 @@ An example goes through the app's own shaping, as on a screen: the fetch's map, 
 message (Plugins.tile_message). Only where that reads the world is something else in hand: the answers of preview.yaml
 for the web service, its states for Home Assistant. Nothing is asked of a web service or of Home Assistant for it.
 
-Pure of the app's stores: plugins.py finds the file (a folder, or the plugin's commit on GitHub) and calls message().
+Pure of the app's stores: plugins/previews.py finds the file (a folder, or the plugin's commit on GitHub) and calls message().
 """
 import re
 import time

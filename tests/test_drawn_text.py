@@ -240,7 +240,7 @@ class Feature(unittest.TestCase):
         self.assertEqual(sum('text_icons::' in path.read_text() for path in (ROOT / 'packages/boards').glob('*.yaml')), 0)
 
     def test_the_manager_sets_it_around_what_it_sends_a_screen(self):
-        server = (ROOT / 'screen_manager/app/server.py').read_text()
+        server = '\n'.join(path.read_text() for path in (ROOT / 'screen_manager/app/manager').glob('*.py'))
         self.assertNotIn('tile_icons.carrying(', server, 'drawn_text.drawing sets the icons and the icons in a text together')
         self.assertGreaterEqual(server.count('with self.drawing(inbox, screen):'), 3)
 

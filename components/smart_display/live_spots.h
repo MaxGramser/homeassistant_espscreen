@@ -46,6 +46,7 @@ struct Spot {
     return kind == Kind::TILE || (entity == o.entity && contain == o.contain);
   }
 };
+
 // One spot's state.
 struct Live {
   Spot spot;
@@ -93,7 +94,10 @@ class Spots {
   // streams not yet asks in its turn.
   void end(uint32_t now) {
     for (size_t i = 0; i < live_.size();) {
-      if (live_[i].seen) { ++i; continue; }
+      if (live_[i].seen) {
+        ++i;
+        continue;
+      }
       stop(live_[i]);
       live_.erase(live_.begin() + i);
     }
@@ -124,11 +128,15 @@ class Spots {
   }
   void answer(uint32_t number, const std::string &url, bool clear) {
     for (auto &l : live_)
-      if (l.spot.kind == Kind::PLACE && l.asked && l.number == number) { answered(l, url, clear); return; }
+      if (l.spot.kind == Kind::PLACE && l.asked && l.number == number) {
+        answered(l, url, clear);
+        return;
+      }
   }
   // Whether the number is a place's question that waits for its answer.
   bool question(uint32_t number) const {
-    return std::any_of(live_.begin(), live_.end(), [&](const Live &l) { return l.spot.kind == Kind::PLACE && l.asked && l.number == number; });
+    return std::any_of(live_.begin(), live_.end(),
+                       [&](const Live &l) { return l.spot.kind == Kind::PLACE && l.asked && l.number == number; });
   }
 
   // ---- what happens to a spot ----
@@ -147,7 +155,8 @@ class Spots {
       if (l.handle != handle || handle < 0) continue;
       if (event == live_view::Event::FIRST) {
         l.streaming = true;
-      } else if (event == live_view::Event::FAILED || event == live_view::Event::TURNED || event == live_view::Event::ENDED) {
+      } else if (event == live_view::Event::FAILED || event == live_view::Event::TURNED ||
+                 event == live_view::Event::ENDED) {
         if (event == live_view::Event::FAILED) ++l.failures;
         l.handle = -1;
         l.streaming = false;
@@ -179,11 +188,13 @@ class Spots {
  private:
   std::vector<Live> live_;
   Live *find(const Spot &spot) {
-    for (auto &l : live_) if (l.spot.is(spot)) return &l;
+    for (auto &l : live_)
+      if (l.spot.is(spot)) return &l;
     return nullptr;
   }
   const Live *find_tile(uint32_t index) const {
-    for (const auto &l : live_) if (l.spot.kind == Kind::TILE && l.spot.index == index) return &l;
+    for (const auto &l : live_)
+      if (l.spot.kind == Kind::TILE && l.spot.index == index) return &l;
     return nullptr;
   }
   void note(const Live &l, const char *what) const {
@@ -223,7 +234,7 @@ class Spots {
 // tries this opening of the view has left before it takes the stills of every board.
 struct ViewStream {
   live_view::Handle handle = -1;
-  bool live = false;      // a stream runs or is about to
+  bool live = false;  // a stream runs or is about to
   uint8_t failures = 0;
   // Whether the view may still try a stream.
   bool may() const { return failures < live_view::TRIES; }

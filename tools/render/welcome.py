@@ -356,7 +356,7 @@ class Welcome(run.Run):
         for i, tile in enumerate(compiled):
             entity = tile['entity']
             weather = entity.startswith('weather.')
-            extra = core.extras(tile, states, forecast if weather else None, None, hourly if weather else None, MOMENT, week=True,
+            extra = core.extras(tile, states, forecast if weather else None, None, hourly if weather else None, now=MOMENT, week=True,
                                 **({'energy': energy} if entity == 'screen.energy' else {})) or {}
             if entity.startswith('media_player.'):
                 # The card's ground, as the add-on reads it from the cover that plays (media_library.ground_colours).

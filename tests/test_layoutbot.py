@@ -275,7 +275,8 @@ class TurnedOff(unittest.IsolatedAsyncioTestCase):
         import tempfile
         sys.path.insert(0, str(ROOT / 'tests'))
         import test_scaling
-        from server import Manager, create_app
+        from manager import Manager
+        from server import create_app
         with tempfile.TemporaryDirectory() as tmp:
             manager = Manager(test_scaling.fake_ha(), Path(tmp) / 'screens.json')
             async with TestClient(TestServer(create_app(manager, True))) as client:

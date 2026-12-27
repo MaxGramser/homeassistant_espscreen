@@ -16,6 +16,7 @@ import ConnectStep from "./install/ConnectStep.vue";
 import HangStep from "./install/HangStep.vue";
 import ModelStep from "./install/ModelStep.vue";
 import NameStep from "./install/NameStep.vue";
+import WayStep from "./install/WayStep.vue";
 import PluginsStep from "./install/PluginsStep.vue";
 import Progress from "./install/Progress.vue";
 import WifiStep from "./install/WifiStep.vue";
@@ -45,7 +46,7 @@ watch(() => [install.step, install.browse, install.installer.view], () => root.v
         <li v-for="(key, index) in install.stages" :key="key" :class="{ on: index < install.step }" :data-stage="key"></li>
       </ol>
       <span v-else></span>
-      <button type="button" class="ob-close" id="close-install" :aria-label="t('editor.common.close')" :title="t('editor.common.close')" :disabled="install.flash.busy()" @click="install.close"><Icon name="close" /></button>
+      <button type="button" class="ob-close" id="close-install" :aria-label="t('editor.common.close')" :title="t('editor.common.close')" :disabled="setup && install.flash.busy()" @click="install.close"><Icon name="close" /></button>
     </header>
 
     <form v-if="setup" id="install-form" class="ob-body" novalidate @submit.prevent="install.submit">
@@ -55,6 +56,7 @@ watch(() => [install.step, install.browse, install.installer.view], () => root.v
         <ModelStep v-else-if="install.stage === 'model'" key="model" />
         <NameStep v-else-if="install.stage === 'name'" key="name" />
         <HangStep v-else-if="install.stage === 'hang'" key="hang" />
+        <WayStep v-else-if="install.stage === 'way'" key="way" />
         <PluginsStep v-else-if="install.stage === 'plugins'" key="plugins" />
         <WifiStep v-else-if="install.stage === 'wifi'" key="wifi" />
         <CableStep v-else-if="install.stage === 'cable'" key="cable" />

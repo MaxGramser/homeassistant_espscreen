@@ -35,6 +35,11 @@ packages:
   speaker: !include ../hardware/parts/es8311.yaml
   # The microSD slot, on the part's own pins (Seeed's BSP, BSP_SD_* and bsp_sdcard_mount).
   sd_card: !include ../hardware/parts/sd-card.yaml
+  # The battery gives no level while it charges, nor for the two minutes it settles after (the charger's line is
+  # BATTERY_CHARGING_PIN below).
+  battery_settles: !include ../features/battery-settles.yaml
+  # The PCF8563 clock on board_bus keeps the time while the board is off or Home Assistant away.
+  clock_chip: !include ../features/clock-chip.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
@@ -82,6 +87,7 @@ substitutions:
   # the divider on (pin 6, below). Seeed's BSP turns the voltage into a level with a curve of 21 points in steps of
   # 5 %, from 3.262 V (empty) to 4.047 V (full); this is that curve.
   BATTERY_PIN: GPIO18
+  BATTERY_CHARGING_PIN: GPIO15                 # low while the charger charges the battery
   BATTERY_LEVEL_FORMULA: >-
     ([](float x) { static const float t[21] = {3.262f, 3.390f, 3.467f, 3.554f, 3.619f, 3.659f, 3.686f, 3.710f,
     3.731f, 3.752f, 3.774f, 3.797f, 3.827f, 3.855f, 3.880f, 3.901f, 3.915f, 3.934f, 3.958f, 3.978f, 4.047f};
@@ -118,12 +124,6 @@ substitutions:
 # ============================================================
 # No need to edit below this line.
 # ============================================================
-
-esphome:
-  # ESPHome knows this panel (mipi_dsi and gsl3670, model SEEED-RETERMINAL-D1001) from 2026.9.0, the add-on's ESPHome.
-  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
-  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
-  min_version: 2026.9.1
 
 # The log on the USB port. hardware/esp32p4-c6.yaml puts it on UART0, whose pins on the ESP32-P4 are GPIO37 and GPIO38:
 # on this board those carry the touch bus, and UART0 there crashed the first boot in uart_hal_init (interrupt watchdog).
@@ -194,29 +194,6 @@ switch:
     restore_mode: ALWAYS_OFF
     pin: {xl9535: board_expander, number: 12}
 
-binary_sensor:
-  # Low while the charger charges the battery (GPIO15, pulled up). While it charges the level is not known
-  # (board_battery_measure: the top bar shows the charging bolt alone); when charging stops (unplugged or full), the
-  # battery settles before it is measured again.
-  - platform: gpio
-    id: board_battery_charging
-    name: "Battery Charging"
-    device_class: battery_charging
-    pin:
-      number: GPIO15
-      inverted: true
-      mode: {input: true, pullup: true}
-    on_state:
-      - lambda: |-
-          static bool was = false;
-          if (x) {
-            id(screen_battery_voltage).publish_state(NAN);
-            id(screen_battery_level).publish_state(NAN);
-          } else if (was) {
-            id(board_battery_settled_at) = millis() + 2 * 60 * 1000;
-          }
-          was = x;
-
 # The backlight, a PWM pin; 1220 Hz, where this panel does not flicker at low levels (HA community thread). The RGB
 # LED's three lines light when low (Seeed's BSP drives them at 100 % minus the level).
 output:
@@ -257,62 +234,6 @@ sensor:
     accuracy_decimals: 1
     filters:
       - throttle_average: 60s
-  # The battery's voltage and level (features/battery-adc.yaml, battery-voltage.yaml) come from board_battery_measure
-  # below, not on intervals of their own.
-  - id: !extend screen_battery_voltage
-    update_interval: never
-  - id: !extend screen_battery_level
-    update_interval: never
-
-script:
-  # The battery, once a minute: its voltage, then the level from it, measured only while nothing charges it. The level
-  # comes from the voltage (Seeed's curve), and a charging cell reads above what it holds: 0.1 V from the current at
-  # once, and more that fades over minutes. On the bench the level ran 15 % ahead after half an hour on the charger, and
-  # a pause of the charger for the reading took away only the first part (3.704 V charging, 3.586 V 0.2 s into a pause,
-  # 3.570 V at 60 s, then 3.630 V a minute after unplugging). So:
-  # - while it charges, the level and the voltage are not known (board_battery_charging), and the top bar shows the
-  #   charging bolt without a number;
-  # - when charging stops, the cell settles for two minutes first: on the bench, against the steady fall of 12 mV a
-  #   minute as the screen used it, it read 48 mV high one minute after unplugging, 6 mV at two and nothing at three;
-  # - on the battery the level only falls, so a screen going to standby (less current, a little more voltage) does not
-  #   raise it.
-  - id: board_battery_measure
-    mode: single
-    then:
-      - lambda: |-
-          if (id(board_battery_charging).state) return;
-          if ((int32_t) (millis() - id(board_battery_settled_at)) < 0) return;
-          // publish_state takes the pin's voltage and applies the sensor's divider.
-          const float pin = id(screen_battery_voltage).sample();
-          const float held = id(screen_battery_voltage).state / ${BATTERY_DIVIDER}f;
-          id(screen_battery_voltage).publish_state(std::isnan(held) ? pin : std::min(pin, held));
-          id(screen_battery_level).update();
-
-globals:
-  # When the battery has settled after charging (millis, board_battery_measure).
-  - id: board_battery_settled_at
-    type: uint32_t
-    initial_value: '0'
-
-# The PCF8563 clock keeps the time while the board is off or Home Assistant away: read at the start, so a clock shows
-# the time before Home Assistant has given it, and written once an hour from Home Assistant's time.
-time:
-  - platform: pcf8563
-    id: board_rtc
-    i2c_id: board_bus
-
-interval:
-  - interval: 1min
-    startup_delay: 5s
-    then:
-      - script.execute: board_battery_measure
-  - interval: 1h
-    then:
-      - if:
-          condition:
-            lambda: 'return id(homeassistant_time).now().is_valid();'
-          then:
-            - pcf8563.write_time: board_rtc
 
 # ESPHome's gsl3670 preset for this panel brings the range it reports, its firmware table and its reset (the XL9535's
 # pin 14) and interrupt (GPIO16) lines. The touch starts after the display (setup_priority below its 600, above LVGL's
@@ -339,7 +260,7 @@ display:
     auto_clear_enabled: false
     # The panel at 58.9 Hz instead of the preset's 68.6 (pclk 70 MHz instead of 80): the DSI bridge reads an eighth
     # less from PSRAM for the panel, the bus it shares with the live tiles' pictures, the camera and the H.264 encoder.
-    # Max's eye, 2026-10-29, on a page of five live camera tiles with the screen's own camera streamed to another screen:
+    # Judged by eye, 2026-10-29, on a page of five live camera tiles with the screen's own camera streamed to another screen:
     # one or two whole frames of light blue a minute at 80 MHz, none in a quarter of an hour at 70, with the panel watch
     # counting 0 dry frames both times (the DSI stream never stalls; the frame itself is what goes wrong under bus
     # load). The front porch goes with it so the DSI host's line stays a whole number of lane byte clocks (ESP-IDF

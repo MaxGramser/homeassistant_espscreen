@@ -230,7 +230,7 @@ def alert_picture(item, camera):
 
 @dataclasses.dataclass
 class Asked:
-    """A screen's question for a picture as the add-on reads it (server.Manager.answer_camera): the question, the `t` and
+    """A screen's question for a picture as the add-on reads it (Manager.answer_camera): the question, the `t` and
     `e` its answer goes back with (`q` and nothing for a question, an older screen's own for its fields), and the event's
     fields."""
     question: object
@@ -501,7 +501,7 @@ class Run:
         return found
 
     async def reply(self, question, url, meta=None):
-        """The answer to an Asked as the add-on sends it (server.Manager.answer_camera, send_auxiliary): the message of
+        """The answer to an Asked as the add-on sends it (Manager.answer_camera, send_auxiliary): the message of
         picture_question.answer, with the number an older screen gave its question (`view`, 0 for a question)."""
         import picture_question
         message = picture_question.answer(question.question, url, question.kind, question.entity, meta or None)
@@ -767,7 +767,9 @@ class Run:
         await self.until(lambda l: 'edge swipe up over the Dock: back home' in l, 6, 'a second swipe up never went home', start)
         await self.page_done(0)
         await asyncio.sleep(0.5)
-        if (await self.render('_dock-home', keep=False)).tobytes() != before.tobytes():
+        # A clock drawn in parts rounds its edges one step differently from one drawn whole; nothing an eye sees.
+        home = await self.render('_dock-home', keep=False)
+        if max(most for _, most in ImageChops.difference(home.convert('RGB'), before.convert('RGB')).getextrema()) > 2:
             self.failures.append('dock: a second swipe up did not leave page 1 as it was, Dock closed')
 
     async def moments(self, pages):
@@ -967,6 +969,15 @@ class Run:
         await self.page_done(0)
         if sensor is not None:
             entity = values[sensor]['entity']
+            # The demo's sensor is on page 1 of most boards; the clock and the weather fill that page of a 2 x 2 grid.
+            ends, last = [], 0
+            for shown in record['layout']['pages']:
+                last += len(shown['tiles'])
+                ends.append(last)
+            its_page = next(i for i, last in enumerate(ends) if sensor < last)
+            if its_page:
+                await self.call('show_page', page=its_page + 1)
+                await self.page_done(its_page)
             end = time.monotonic() + 3  # a state's redraw comes with ui_refresh, 100 ms after it
             while '77' not in (cards := await self.cards()).get(entity, {}).get('value', '') and time.monotonic() < end:
                 await asyncio.sleep(0.2)
@@ -1414,6 +1425,13 @@ class Run:
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'re': body['re'], 'ok': True, 'result': {
             'prices': days[1]['prices'], 'start': 1791410400}}})
         await self.until(lambda l: probe(l, f'message re={body["re"]} ok=1 prices=96'), 10, 'a mapped answer of 96 prices', start)
+        # An action of an automation (plugin API 0.35, docs/SIGNALS.md), and the event the probe tells in return.
+        start, before = len(self.lines), len(calls)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'action': 'say', 'data': {'word': 'hello', 'loud': True}}})
+        await self.until(lambda l: probe(l, 'action say word=[hello] loud=1 told=1'), 10, 'the action reached on_action', start)
+        await asyncio.sleep(0.3)
+        told = [json.loads(c.data['body']) for c in calls[before:] if c.service == 'esphome.screen_plugin']
+        assert any(one.get('event') == 'said' and one['data'] == {'word': 'hello', 'times': 1} for one in told), f'no event from the plugin: {told}'
         # A key of the plugin on its tile (plugin API 0.31, ui::takes_taps): pressed it lights, and the tile around it does
         # not, as with the keys of a thermostat's tile; its tap is the tile's on_tap, with the point.
         where = (await self.navigation_state())['tile']
@@ -3265,7 +3283,7 @@ class Run:
         await asyncio.sleep(0.6)
         await self.render('lock-card-open')
         since = len(calls)
-        card = await card_until(lambda c: c['open'], 'the card closed')
+        card = await card_until(lambda c: c['open'] and c['modes'], 'the open back door never showed its key')
         await self.tap(*card['modes'][0][:2])
         sent = await call_for('lock.lock', since)
         answer(sent)
@@ -3386,7 +3404,7 @@ class Run:
             tiles = send_layout.compile_tiles(record['layout'], grid)
             bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
             values = [state_message(i, t, states, extras(t, states, forecast if t['entity'].startswith('weather.') else None, None,
-                                                         hourly if t['entity'].startswith('weather.') else None, now, week=True), week=True)
+                                                         hourly if t['entity'].startswith('weather.') else None, now=now, week=True), week=True)
                       for i, t in enumerate(tiles)]
             await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
             await self.call('render_page', page=0)
@@ -3540,7 +3558,7 @@ class Run:
             refresh_states()
             values = []
             for i, t in enumerate(shown['tiles']):
-                extra = extras(t, states, None, None, None, MOMENT) or {}
+                extra = extras(t, states, now=MOMENT) or {}
                 if t['entity'].startswith('todo.'):
                     extra = {**extra, 'todo': todo_feed.card(t, lists[t['entity']], numbers.of(t['entity']), 127, tz, MOMENT)}
                 values.append(state_message(i, t, states, extra))
@@ -3768,7 +3786,7 @@ class Run:
         shown = {}
 
         async def send():
-            values = [state_message(i, t, states, extras(t, states, None, None, None, MOMENT) or None) for i, t in enumerate(shown['tiles'])]
+            values = [state_message(i, t, states, extras(t, states, now=MOMENT) or None) for i, t in enumerate(shown['tiles'])]
             await self.sender.synchronize(self.inbox.object_id, shown['record'], region, values, shown['bars'])
 
         async def both(name, light=True):
@@ -4012,7 +4030,7 @@ class Run:
             # The render's firmware is this tree's: it draws an icon that stands in a text (drawn_text.py).
             with drawn_text.drawing({}, True):
                 for i, t in enumerate(tiles):
-                    extra = extras(t, states, None, None, None, MOMENT) or {}
+                    extra = extras(t, states, now=MOMENT) or {}
                     if t['entity'].startswith('calendar.'):
                         extra = {**extra, 'cal': calendar_feed.card(t, fetched, states, {}, tz, MOMENT)}
                     values.append(state_message(i, t, states, extra))
@@ -4051,6 +4069,7 @@ class Run:
             for i in range(1, 21):
                 await self.call('render_finger', x=x, y=y0 + (y1 - y0) * i // 20, down=True)
                 await asyncio.sleep(0.01)
+            await asyncio.sleep(0.2)  # let go from rest: how far a throw goes hangs on the moment the glass is read
             await self.call('render_finger', x=x, y=y1, down=False)
             await asyncio.sleep(1.2)
             await self.render('calendar-card-scrolled')
@@ -4065,12 +4084,12 @@ class Run:
         start = len(self.lines)
         await self.call('render_vacuum')
         line = await self.until(lambda l: 'vacuum open=' in l, 10, 'render_vacuum', start)
-        m = re.search(r'vacuum open=(\d) view=(-?\d+) keys=(\S*)', line)
+        m = re.search(r'vacuum open=(\d) view=(-?\d+) keys=([^\n]*)', line)
         keys = {}
         for item in (m[3] if m else '').split(';'):
             if '@' in item:
-                cmd, point = item.split('@')
-                keys.setdefault(int(cmd), []).append(tuple(int(n) for n in point.split(',')))
+                name, point = item.split('@')
+                keys.setdefault(name, []).append(tuple(int(n) for n in re.findall(r'\d+', point)[:2]))
         return {'open': bool(m and m[1] == '1'), 'view': int(m[2]) if m else -1, 'keys': keys}
 
     async def vacuum_panel(self, grid):
@@ -4175,11 +4194,11 @@ class Run:
             await asyncio.sleep(1.6)
             await answer_maps(since)
             await asyncio.sleep(0.6)
-        async def tap_cmd(cmd, index=0):
+        async def tap_key(name, index=0):
             card = await self.vacuum_probe()
-            spots = card['keys'].get(cmd)
+            spots = card['keys'].get(name)
             if not spots:
-                self.warnings.append(f'vacuum: no key {cmd} on {card["view"]}: {sorted(card["keys"])}')
+                self.warnings.append(f'vacuum: no key {name} on {card["view"]}: {sorted(card["keys"])}')
                 return False
             since = len(calls)
             await self.tap(*spots[min(index, len(spots) - 1)])
@@ -4229,17 +4248,17 @@ class Run:
             await back()
             await until_open(False)
         async def full_round():
-            if await tap_cmd(810 + 1):
-                await tap_cmd(810 + 3)
+            if await tap_key('room', 1):
+                await tap_key('room', 3)
                 await self.render('vacuum-card-picked')
-            if await tap_cmd(840):
-                await tap_cmd(810 + 0)
+            if await tap_key('rooms'):
+                await tap_key('room', 0)
                 await self.render('vacuum-rooms')
                 await back()
-            if await tap_cmd(841):
+            if await tap_key('routines'):
                 await self.render('vacuum-routines')
                 await back()
-            if await tap_cmd(842):
+            if await tap_key('how'):
                 await self.render('vacuum-how')
                 await back()
         await show('vacuum-card', *scene('docked', vc={'map': card_map, 'rooms': four, 'rt': routines}), then=full_round, dark=True)
@@ -4247,12 +4266,12 @@ class Run:
                                                   vc={'map': card_map, 'rooms': four, 'rt': routines, 'pg': 45, 'ar': 18}))
         await show('vacuum-card-error', *scene('error', battery=38, charging=False, vc={'map': card_map, 'rooms': four, 'rt': routines, 'err': 'Main brush jammed'}))
         async def ten_round():
-            if await tap_cmd(840):
+            if await tap_key('rooms'):
                 await self.render('vacuum-rooms-floors')
                 await back()
         await show('vacuum-card-ten', *scene('docked', vc={'map': card_map, 'rooms': ten, 'floors': ['Ground floor', 'First floor'], 'rt': routines}), then=ten_round)
         async def unmapped_round():
-            if await tap_cmd(840):
+            if await tap_key('rooms'):
                 await self.render('vacuum-rooms-unmapped')
                 await back()
         many_routines = [[f'button.robot_routine_{n}', name] for n, name in enumerate(
@@ -4260,9 +4279,9 @@ class Run:
              'Around the table', 'Under the bed', 'Bathroom', 'Weekly', 'Before guests', 'Pet hair', 'Night run', 'Edges',
              'Carpet boost', 'Spot clean', 'Hallway mop', 'Office', 'Everything'])]
         async def routines_round():
-            if await tap_cmd(841):
+            if await tap_key('routines'):
                 await self.render('vacuum-routines-20')
-                await tap_cmd(850)
+                await tap_key('page on')
                 await self.render('vacuum-routines-20-page2')
                 await back()
         await show('vacuum-card-routines20', *scene('docked', vc={'map': card_map, 'rooms': four, 'rt': many_routines}), then=routines_round)
@@ -4502,6 +4521,10 @@ class Run:
         states = {'climate.ducted': unit('Ducted', 393), 'climate.split': unit('Split unit in the living room', 425),
                   'climate.fan_coil': unit('Fan coil', 8, swing=False)}
         states['climate.fan_coil']['attributes'].pop('temperature')
+        # Six fan speeds whose words do not stand whole beside each other: the row is one key that opens them as a list.
+        states['climate.words'] = unit('Airco', 425)
+        states['climate.words']['attributes'].update(fan_modes=['Automatisch', 'Laag', 'Gemiddeld', 'Hoog', 'Mute', 'Turbo'], fan_mode='Laag',
+                                                     swing_modes=['Uit', 'Beide', 'Verticaal', 'Horizontaal'], swing_mode='Uit')
         # A thermostat that keeps a range: the longest line a tile writes ("Heat/Cool · 18 - 22° · Now 21.5°"), which a
         # narrow tile shortens in turn (tile_controls::climate_tile_shorter).
         states['climate.range'] = unit('Range', 386 | 8, swing=False)
@@ -4539,6 +4562,7 @@ class Run:
         await asyncio.sleep(1.0)
         await self.render('climate-tiles')
         for name, entity, dark in (('climate-card-no-swing', 'climate.ducted', True), ('climate-card-swing', 'climate.split', False),
+                                   ('climate-card-words', 'climate.words', False),
                                    ('climate-card-no-setpoint', 'climate.fan_coil', True)):
             spots = await self.slots()
             if entity not in spots:
@@ -4847,6 +4871,95 @@ class Run:
         if any(c.service == 'esphome.screen_doorbell' for c in calls[since:]):
             self.failures.append('doorbell: a ring closed from elsewhere reported again')
         return 1
+
+    async def zoom_round(self, grid):
+        """A Zoom meeting on the call's view (docs/ZOOM.md, "The panel"): alone in it, with people and the panel shut, the
+        panel as a host sees it with someone waiting outside, as a guest sees it, somebody pinned by a finger, and the
+        panel shut again by its key; then a call an automation made, muted, and a finger's own after it. ZOOM_STILL is a JPEG for the meeting's picture; without it the porch stands there."""
+        import zoom_calls
+        calls = []
+        self.client.subscribe_service_calls(calls.append)
+        # The page has a Call tile for the next meeting and one for the list.
+        from core import state_message
+        ahead = {'call_to': 'zoom'}
+        record = send_layout.migrate_legacy(dict(title='Office', tiles=[
+            dict(entity='screen.call', name='Zoom', options=ahead, slot=0), dict(entity='screen.call', name='Call', options={}, slot=1)]), grid)
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        await self.sender.synchronize(self.inbox.object_id, record, region, [state_message(i, tile, {}) for i, tile in enumerate(tiles)],
+                                      [[{'k': 'clock'}] for _ in record['layout']['pages']])
+        still = os.environ.get('ZOOM_STILL')
+
+        say = self.send
+        await self.page_done(0)
+        await self.call('render_calls')
+        await say({'v': 1, 'op': 'room', 'nx': 'In 12 min \u00b7 Weekly planning', 'go': 1})
+        await asyncio.sleep(2)
+        await self.render('zoom_0_tile')
+
+        async def shot(name):
+            end = time.monotonic() + 3
+            while time.monotonic() < end:
+                for call, read in self.unanswered(calls, 0):
+                    body, _ = painted(read.question, [Path(still).read_bytes() if still else porch(*self.camera)], [{}])
+                    await self.reply(read, self.pictures.url(f'{self.item.key}-zoom-{len(calls)}.bmp', body))
+                    call.data['_answered'] = '1'
+                await asyncio.sleep(0.05)
+            await self.render(name)
+
+        def said():
+            return [line.split('to=[', 1)[1].split(']')[0] for line in self.lines if 'call said action=zoom' in line]
+        people = [dict(id=11, f=32, n='Sam Whitfield'), dict(id=1, f=1 | 2 | 8, n='Eva van den Berg'), dict(id=2, f=2, n='Noah Peters'),
+                  dict(id=3, f=1 | 2 | 4, n='Priya Raman'), dict(id=4, f=0, n='Jonas'), dict(id=5, f=1, n='Meeting room 2')]
+        room = dict(host=True, view='all', list=people)
+        await say({'v': 1, 'op': 'call', 's': 'live', 'k': 'z1', 'n': '14:00 Planning', 'vd': 1, 'pc': 1, 'vs': 0, 'ec': 1, 'zm': 1})
+        await shot('zoom_1_alone')
+        for part in zoom_calls.room_messages('z1', room):
+            await say(part)
+        await shot('zoom_2_people')
+        spots = {}
+        for line in self.lines:
+            for name in ('people', 'row'):
+                if f'zoom {name} at ' in line:
+                    spots[name] = tuple(int(n) for n in line.split(f'zoom {name} at ', 1)[1].split()[0].split(','))
+        await self.tap(*spots['people'])
+        await shot('zoom_3_panel_host')
+        row = [line for line in self.lines if 'zoom row at ' in line][-1]
+        await self.tap(*(int(n) for n in row.split('zoom row at ', 1)[1].split()[0].split(',')))
+        await shot('zoom_4_pinned')
+        small = [line for line in self.lines if 'zoom options at ' in line]
+        if small:  # a small glass: the views, the sound and what mutes everyone are behind a key
+            await self.tap(*(int(n) for n in small[-1].split('zoom options at ', 1)[1].split()[0].split(',')))
+            await shot('zoom_4b_submenu')
+            back = [line for line in self.lines if 'zoom options at ' in line][-1]
+            await self.tap(*(int(n) for n in back.split('zoom options at ', 1)[1].split()[0].split(',')))
+            await asyncio.sleep(1)
+        if said() != ['pin 1']:
+            self.failures.append(f'zoom: a tap on a person asked for {said()}')
+        guest = dict(host=False, view='speaker', list=[{**p, 'f': p['f'] & ~4} for p in people[1:]])
+        for part in zoom_calls.room_messages('z1', guest):
+            await say(part)
+        await shot('zoom_5_panel_guest')
+        await self.tap(*spots['people'])
+        await shot('zoom_6_shut')
+        await say({'v': 1, 'op': 'call', 's': 'end', 'k': 'z1', 'n': 'Planning', 'vd': 1, 'w': 'ended'})
+        await asyncio.sleep(3)
+        # One an automation made, without its microphone, sound and camera; the microphone's key turns that one on, and the
+        # meeting said again leaves it so.
+        joined = {'v': 1, 'op': 'call', 'k': 'z2', 'n': '14:00 Planning', 'vd': 1, 'pc': 1, 'vs': 0, 'ec': 1, 'zm': 1, 'mu': 7}
+        await say({**joined, 's': 'out'})
+        await asyncio.sleep(1)
+        await say({**joined, 's': 'live'})
+        await shot('zoom_7_joined_muted')
+        if not any('starts with microphone off, sound off, camera off' in line for line in self.lines):
+            self.failures.append('zoom: a call that starts without its microphone did not say so')
+        await say({'v': 1, 'op': 'call', 's': 'end', 'k': 'z2', 'n': 'Planning', 'vd': 1, 'w': 'ended'})
+        await asyncio.sleep(3)
+        await say({**joined, 'k': 'z3', 'mu': 0, 's': 'live'})
+        await shot('zoom_8_as_before')
+        await say({'v': 1, 'op': 'call', 's': 'end', 'k': 'z3', 'n': 'Planning', 'vd': 1, 'w': 'ended'})
+        await asyncio.sleep(3)
+        return 8
 
     async def camera_controls_round(self, grid):
         """A camera's controls (module camera_controls, docs/CAMERA.md "Controls"): the full view of a camera whose device
@@ -5831,7 +5944,7 @@ class Run:
         values = []
         for index, tile in enumerate(tiles):
             weather = tile['entity'] == WEATHER
-            value = state_message(index, tile, states, extras(tile, states, forecast if weather else None, None, None, MOMENT))
+            value = state_message(index, tile, states, extras(tile, states, forecast if weather else None, now=MOMENT))
             group = light_groups.lamps(tile['entity'], states)
             if group:
                 value.setdefault('x', {})['lamps'] = group
@@ -6670,6 +6783,8 @@ class Run:
             return 1, await self.saver_panel()
         if self.only == 'doorbell':
             return 1, await self.doorbell_round()
+        if self.only == 'zoom':
+            return 1, await self.zoom_round(grid)
         if self.only == 'cameracontrols':
             return 1, await self.camera_controls_round(grid)
         if self.only == 'climate':
@@ -6814,7 +6929,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'clockseconds', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'clockseconds', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'zoom', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

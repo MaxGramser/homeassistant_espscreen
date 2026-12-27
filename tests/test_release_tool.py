@@ -28,7 +28,7 @@ import test_release_lint  # noqa: E402
 CHANGELOG = (ROOT / 'screen_manager/CHANGELOG.md').read_text()
 CONFIG = (ROOT / 'screen_manager/config.yaml').read_text()
 CORE_YAML = profiles.CORE.read_text()
-CORE_PY = (ROOT / 'screen_manager/app/core.py').read_text()
+VERSIONS_PY = (ROOT / 'screen_manager/app/core/versions.py').read_text()
 WORK = '## Unreleased\n\n- **A new card.** It shows a thing.\n- A fix.\n\n'
 SHARED = {'kind': 'shared', 'firmware': '0.99.0', 'boards': sorted(profiles.BOARDS)}
 
@@ -114,9 +114,9 @@ class TheNumbers(unittest.TestCase):
         core = release.with_core_number(CORE_YAML, '0.99.0')
         self.assertEqual(profiles.substitutions_in(core)['SCREEN_FIRMWARE_VERSION'].strip('"'), '0.99.0')
         self.assertEqual(core.count('0.99.0'), 1)
-        core_py = release.with_core_py_number(CORE_PY, '0.99.0')
-        self.assertIn("\nFIRMWARE_VERSION = '0.99.0'\n", core_py)
-        self.assertEqual(len(core_py.splitlines()), len(CORE_PY.splitlines()))
+        versions_py = release.with_versions_py_number(VERSIONS_PY, '0.99.0')
+        self.assertIn("\nFIRMWARE_VERSION = '0.99.0'\n", versions_py)
+        self.assertEqual(len(versions_py.splitlines()), len(VERSIONS_PY.splitlines()))
 
     def test_a_board_number_is_added_under_board_id_and_taken_out_again(self):
         for key, path in profiles.BOARDS.items():
@@ -221,8 +221,9 @@ class World:
     real workflow)."""
     HEAD, MAIN, VERSION = 'a' * 40, 'b' * 40, '9.9.9'
 
-    def __init__(self, changed, ci='success', candidate=None, checks=True):
+    def __init__(self, changed, ci='success', candidate=None, checks=True, prebuilt='ready'):
         self.changed, self.ci, self.candidate, self.checks = list(changed), ci, candidate, checks
+        self.prebuilt = prebuilt
         self.did = []
         firmware = profiles.substitutions_in(CORE_YAML)['SCREEN_FIRMWARE_VERSION'].strip('"')
         self.files = {release.CHANGELOG: f'## {self.VERSION} (firmware {firmware})\n\n- A fix in the editor.\n\n'
@@ -255,6 +256,10 @@ class World:
         self.did.append(('ci_state',))
         return {job: self.ci for job in release.CI_JOBS}
 
+    def prebuilt_state(self, sha, tag):
+        assert (sha, tag) == (self.HEAD, f'screens-v{self.VERSION}')
+        return {'guition': 'ready', 'sensecapd1': self.prebuilt}
+
     def app_checks(self):
         self.did.append(('check.sh --app',))
         return self.checks
@@ -271,6 +276,7 @@ class World:
             notes = Path(folder) / 'notes.md'
             notes.write_text('What is new.\n')
             for name, stand_in in (('git', self.git), ('gh', self.gh), ('fetch', lambda: None), ('ci_state', self.ci_state),
+                                   ('prebuilt_state', self.prebuilt_state),
                                    ('app_checks', self.app_checks), ('the_release', self.the_release),
                                    ('ancestor', lambda *_: True), ('lint_problem', lambda: None),
                                    ('read', lambda path: self.files[path]),
@@ -282,7 +288,8 @@ class World:
                                                   mock.Mock(side_effect=AssertionError('a publish test ran a real command'))))
             stack.enter_context(contextlib.redirect_stdout(out))
             args = argparse.Namespace(notes=str(notes), yes='--yes' in flags, without_ci='--without-ci' in flags,
-                                      without_upgrade_test='--without-upgrade-test' in flags, without_plugins=False)
+                                      without_upgrade_test='--without-upgrade-test' in flags, without_plugins=False,
+                                      without_prebuilt='--without-prebuilt' in flags)
             try:
                 return release.publish(args), out.getvalue()
             except release.Refusal as refusal:
@@ -293,7 +300,7 @@ class World:
         return any(step[:2] == ('git', 'push') and f'{self.HEAD}:refs/heads/main' in step for step in self.did)
 
 
-APP_AND_EDITOR = ('web/src/App.vue', 'screen_manager/app/core.py', 'screen_manager/app/static/index.html',
+APP_AND_EDITOR = ('web/src/App.vue', 'screen_manager/app/core/versions.py', 'screen_manager/app/static/index.html',
                   'screen_manager/config.yaml', 'screen_manager/CHANGELOG.md', 'docs/RELEASING.md')
 
 
@@ -355,6 +362,42 @@ class TheShortRoute(unittest.TestCase):
         world = World([*APP_AND_EDITOR, 'packages/core.yaml'], candidate='other')
         self.assertIn('was made of another commit', world.publish('--yes')[0])
         self.assertFalse(world.moved())
+
+    def test_no_release_goes_out_without_the_quick_starts_firmware(self):
+        for changed, proof in ((APP_AND_EDITOR, None), ([*APP_AND_EDITOR, 'packages/core.yaml'], 'd' * 40)):
+            for state in ('building', 'failed', 'missing'):
+                with self.subTest(state=state, firmware=bool(proof)):
+                    world = World(changed, candidate=proof, prebuilt=state)
+                    status, _said = world.publish('--yes')
+                    self.assertIn(f'the quick start has no firmware for screens-v9.9.9 at HEAD yet: sensecapd1 {state} (', status)
+                    self.assertFalse(world.moved())
+                    self.assertEqual(world.publish('--yes', '--without-prebuilt')[0], 0)
+                    self.assertTrue(world.moved())
+
+    def test_the_state_is_that_of_this_very_commit(self):
+        made = {'commit': 'a' * 40, 'boards': {'sensecapd1': {'state': 'ready'}, 'guition': {'state': 'failed'}}}
+        with mock.patch.object(release, 'gh', return_value=release.json.dumps(made)):
+            found = release.prebuilt_state('a' * 40, 'screens-v9.9.9')
+            self.assertEqual((found['sensecapd1'], found['guition'], found['waveshare101']), ('ready', 'failed', 'missing'))
+            self.assertEqual(set(release.prebuilt_state('b' * 40, 'screens-v9.9.9').values()), {'missing'})
+        with mock.patch.object(release, 'gh', side_effect=release.Refusal('no asset')):
+            self.assertEqual(set(release.prebuilt_state('a' * 40, 'screens-v9.9.9').values()), {'missing'})
+
+    def test_the_build_is_started_for_what_is_missing_on_a_release_commit_only(self):
+        config, did = release.with_name(release.with_version(CONFIG, '9.9.9'), dev=False), []
+        def start(state, text=config):
+            did.clear()
+            with mock.patch.object(release, 'read', return_value=text), mock.patch.object(release, 'has', return_value=False), \
+                    mock.patch.object(release, 'gh', lambda *args: did.append(args)), \
+                    mock.patch.object(release, 'prebuilt_state', return_value={'guition': 'ready', 'sensecapd1': state}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                release.start_prebuilt('dev', 'a' * 40)
+        start('ready')
+        self.assertEqual(did, [])
+        start('failed')
+        self.assertEqual(did[0][:3] + did[0][-3:], ('workflow', 'run', 'prebuilt.yml', 'dev', '--field', 'release=screens-v9.9.9'))
+        with self.assertRaises(release.Refusal):
+            start('missing', release.with_name(config, dev=True))
 
     def test_the_route_follows_what_changed_in_prepare_and_status_too(self):
         self.assertTrue(release.app_only(affected_boards.sort(list(APP_AND_EDITOR), 'HEAD')))

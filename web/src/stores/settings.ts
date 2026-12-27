@@ -5,7 +5,8 @@
 // travels; what did not arrive is taken back.
 import { useEventListener } from "@vueuse/core";
 import { defineStore } from "pinia";
-import { computed, effectScope, onScopeDispose, ref, shallowRef } from "vue";
+import { computed, onScopeDispose, ref, shallowRef } from "vue";
+import { useStarted } from "../composables/useStarted";
 import { api } from "../api";
 import { t } from "../i18n";
 import type { NavigationSettings } from "../model/pages";
@@ -127,16 +128,8 @@ export const useSettingsStore = defineStore("settings", () => {
 
   // ---- Started once the page is on the screen (boot.ts); the returned function stops it ----
   // A change still waiting for its short pause goes out when the page closes.
-  let running: (() => void) | null = null;
-  function start() {
-    if (running) return running;
-    const scope = effectScope(true);
-    scope.run(() => useEventListener(window, "pagehide", () => flushSettings(true)));
-    running = () => { running = null; scope.stop(); };
-    return running;
-  }
+  const start = useStarted(() => { useEventListener(window, "pagehide", () => flushSettings(true)); });
   onScopeDispose(() => {
-    running?.();
     clearTimeout(timer);
     for (const settle of settles) clearTimeout(settle);
   });

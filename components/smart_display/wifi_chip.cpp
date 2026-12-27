@@ -11,6 +11,7 @@
 #include <esp_hosted_host_fw_ver.h>
 #include <esp_rom_sys.h>
 #include <esp_system.h>
+#include <esp_wifi.h>
 
 #include "esphome/components/wifi/wifi_component.h"
 #include "esphome/core/log.h"
@@ -46,16 +47,27 @@ std::string ask_c6() {
 
 }  // namespace
 
-std::string firmware() {
-  return once.get(
-      [] {
-        auto *wifi = esphome::wifi::global_wifi_component;
-        return wifi != nullptr && wifi->is_connected();
-      },
-      ask_c6);
+static bool wifi_up() {
+  auto *wifi = esphome::wifi::global_wifi_component;
+  return wifi != nullptr && wifi->is_connected();
 }
 
+std::string firmware() { return once.get(wifi_up, ask_c6); }
+
 }  // namespace wifi_chip
+
+extern "C" {
+esp_err_t __real_esp_wifi_scan_start(const wifi_scan_config_t *config, bool block);
+esp_err_t __wrap_esp_wifi_scan_start(const wifi_scan_config_t *config, bool block) {
+  return wifi_chip::scan_or_leave(
+      wifi_chip::wifi_up(), ESP_ERR_WIFI_STATE, [&] { return __real_esp_wifi_scan_start(config, block); },
+      [] {
+        ESP_LOGI(wifi_chip::TAG,
+                 "The Wi-Fi co-processor was joining a network by itself: ended, for the screen's own scan");
+        esp_wifi_disconnect();
+      });
+}
+}
 
 #else
 

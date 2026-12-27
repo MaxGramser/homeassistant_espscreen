@@ -11,7 +11,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
+
+from firmware_sources import receiver_source
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
@@ -24,7 +27,7 @@ import talk_bridge  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
 
 
 class TheEvent(unittest.TestCase):
@@ -217,11 +220,11 @@ def cxx(source):
         return subprocess.run([str(Path(tmp) / 'probe')], check=True, capture_output=True, text=True).stdout
 
 
-def receiver_branch(op):
-    """The part of the page receiver (page_receiver.cpp) that reads op `op`, up to the next op it reads."""
-    receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
-    start = receiver.index(f'if (op == "{op}")')
-    return receiver[start:receiver.index('if (op == ', start + 1)]
+def reader_of(op):
+    """The function of the page receiver (receive_*.h) that reads op `op`."""
+    receiver = receiver_source()
+    start = receiver.index(f'bool on_{op}(Message &msg) {{')
+    return receiver[start:receiver.index('\n}\n', start)]
 
 
 class TheFirmwareReadsTheSame(unittest.TestCase):
@@ -237,7 +240,7 @@ class TheFirmwareReadsTheSame(unittest.TestCase):
         sent |= set(rings.message(key, close=True)) | set(rings.door_message(key, 'unlocked'))
         # The chime chosen for the screen (docs/SOUNDS.md), on a ring that chimes.
         sent |= set(rings.message(rings.start('camera.porch', 'Porch', 60, ['a']), chime='http://x/files/a.wav'))
-        read = set(re.findall(r'root\["(\w+)"\]', receiver_branch('doorbell')))
+        read = set(re.findall(r'msg\["(\w+)"\]', reader_of('doorbell')))
         self.assertEqual(sent - {'v', 'op'}, read,
                          'the op "doorbell" the app sends (doorbell.Doorbells.message, door_message) and the one '
                          'page_receiver.cpp reads must name the same fields: change both, and docs/DOORBELL.md')
@@ -246,7 +249,7 @@ class TheFirmwareReadsTheSame(unittest.TestCase):
         rings = doorbell.Doorbells()
         rings.unanswered(rings.start('camera.porch', 'Porch', 60, ['a']))
         self.assertEqual(rings.bar_item()['b'], 1)
-        self.assertIn('value["b"]', (ROOT / 'components/smart_display/page_receiver.cpp').read_text(),
+        self.assertIn('value["b"]', receiver_source(),
                       'the top bar\'s item of a missed ring says so with `b` (doorbell.Doorbells.bar_item), which the '
                       'receiver reads to open that ring again: change both')
 
@@ -350,6 +353,25 @@ class TheAutomations(unittest.TestCase):
             'data': {'entity_id': 'lock.front_door'}, 'button2_text': 'Not now'}}]}
         self.assertEqual(automations.checked('alert', buttons)['actions'], buttons['actions'])
 
+    def test_an_automation_of_a_source_may_ask_for_a_word_and_for_something_that_is_on(self):
+        zoom = {'alias': 'Zoom', 'triggers': [{'trigger': 'event', 'event_type': 'esp_screens_event', 'event_data': {'source': 'zoom', 'event': 'planned'}}],
+                'conditions': [{'condition': 'template', 'value_template': "{{ 'voice-over' in trigger.event.data.title | lower }}"},
+                               {'condition': 'state', 'entity_id': 'light.studio', 'state': 'on'}],
+                'actions': [{'event': 'esp_screens_action', 'event_data': {'source': 'zoom', 'action': 'join', 'screen': 'studio-screen', 'microphone': False}}]}
+        self.assertEqual(automations.checked('zoom', zoom)['conditions'], zoom['conditions'])
+        self.assertEqual(automations.kind_of(automations.new_id('zoom')), 'zoom')
+        for wrong in ([{'condition': 'state', 'entity_id': 'light.studio'}], [{'condition': 'or', 'conditions': []}], ['x'], {'condition': 'state'},
+                      [{'condition': 'template', 'value_template': 'x' * 301}]):
+            with self.assertRaises(ValueError):
+                automations.checked('zoom', {**zoom, 'conditions': wrong})
+        self.assertTrue(automations.checked('doorbell', {**self.automation, 'conditions': zoom['conditions']})['conditions'])
+        # An action of its own source and no other, whatever the source is called.
+        for kind in ('washer', 'doorbell', 'Zoom', '../x'):
+            with self.assertRaises(ValueError):
+                automations.checked(kind, zoom)
+        self.assertEqual(automations.kind_of(automations.new_id('my_washer_2')), 'my_washer_2')
+        self.assertEqual(automations.events_of(zoom), {'esp_screens_action zoom'})
+
     def test_the_list_by_id_and_by_name(self):
         states = {'automation.tessera_doorbell': {'state': 'on', 'attributes': {'id': 'tessera_doorbell_0a1b2c3d', 'friendly_name': 'Tessera: Doorbell'}},
                   'automation.by_hand': {'state': 'off', 'attributes': {'id': '1700000000', 'friendly_name': 'Tessera: made by hand'}},
@@ -405,6 +427,7 @@ class TheManager(unittest.TestCase):
         manager.doorbells = doorbell.Doorbells()
         manager.sent_messages, manager.broadcasts = [], []
         manager.calls = calls.Calls()  # no call up: a ring holds none (tests/test_call_door.py)
+        manager.zoom = types.SimpleNamespace(ends=dict)  # no Zoom bridge (docs/ZOOM.md)
 
         async def send_auxiliary(inbox, message, action, request):
             manager.sent_messages.append((inbox, message))

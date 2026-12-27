@@ -6,15 +6,16 @@
 //
 // show(): an alert comes. It claims the glass (glass_owner.h) and has it unless something higher stands there: the
 // alarm's keypad, a doorbell's ring, a call. Then it waits, whole, and shows when that goes; nothing of it blinks under
-// a keypad. The card is made (glass.prepare: its keys and places, the frame for a camera's picture), filled (glass.fill)
-// and revealed, and the screen lights: an alert lights a screen in standby, a standby by hand too, and holds it lit for
-// as long as it stands (up(), which the standby asks). What someone had open on the page stays as it was, under it.
+// a keypad. The card is made (glass.prepare: its keys and places, the frame for a camera's picture), filled
+// (glass.fill) and revealed, and the screen lights: an alert lights a screen in standby, a standby by hand too, and
+// holds it lit for as long as it stands (up(), which the standby asks). What someone had open on the page stays as it
+// was, under it.
 //
 // Several at once (firmware 0.78.0+; before, a new alert replaced the one that was up, which was lost): the card shows
 // one, the rest wait behind it, MOST at most. An alert for a doorbell goes first (a screen without live pictures shows
 // a ring as an alert, `doorbell`), and of the others the newest. When the one on the card ends the next is there. The
-// same title again is the same news: it takes the place of the one that stood, which reports "replaced", and so does the
-// oldest one when there are more than MOST.
+// same title again is the same news: it takes the place of the one that stood, which reports "replaced", and so does
+// the oldest one when there are more than MOST.
 //
 // It ends (dismiss) by its OK ("ok"), its second button ("button2"), its time running out ("timeout", when it has
 // one; the time counts from its arrival, also while it waits), or from Home Assistant ("remote"): the action
@@ -23,15 +24,16 @@
 // screen's own (own_next) reports nothing: no automation takes it for its own. With the last one gone what hung on the
 // card is taken away, the backlight is back at its brightness and the standby time starts again.
 //
-// A flash: the backlight blinks `blinks` times when the alert is first on the glass, BLINK_DARK_MS dark and BLINK_LIT_MS
-// lit each. The number is the board's: a backlight that must never go dark gives 0, and the card itself is the signal.
+// A flash: the backlight blinks `blinks` times when the alert is first on the glass, BLINK_DARK_MS dark and
+// BLINK_LIT_MS lit each. The number is the board's: a backlight that must never go dark gives 0, and the card itself is
+// the signal.
 //
 // Who may ask what. The actions, scripts and the card's two keys of packages/core.yaml call show, dismiss, flash,
-// timeout and report; the op "alert" of the app calls next_is_doorbell and dismiss_titled, its op "camera" picture(). The
-// standby ends the alerts (a standby by hand) and asks up(). The glass's owner calls turn(). What draws on the card
+// timeout and report; the op "alert" of the app calls next_is_doorbell and dismiss_titled, its op "camera" picture().
+// The standby ends the alerts (a standby by hand) and asks up(). The glass's owner calls turn(). What draws on the card
 // hangs on the glass and only asks: the camera's picture (camera_answer_lvgl.h), a plugin's on_alert (glass.arrived), a
-// change of look (color()). A doorbell's live view and a call are no alerts: each is a view of its own in glass_owner.h,
-// and neither calls in here.
+// change of look (color()). A doorbell's live view and a call are no alerts: each is a view of its own in
+// glass_owner.h, and neither calls in here.
 //
 // Free of LVGL and ESPHome. packages/core.yaml binds the glass at boot (`the().glass`) and one script of it is the
 // timer (`later`, due()). tests/test_alert_life.cpp runs every rule above, the meeting with the standby and with the
@@ -59,28 +61,30 @@ constexpr uint32_t ANNOUNCED_MS = 20000;
 
 // What only the firmware around this can do. Plain function pointers, each a no-op until packages/core.yaml binds it.
 struct Glass {
-  void (*take)(screen_alert::Alert &) = [](screen_alert::Alert &) {};   // an alert arrived: what was announced for it
-                                                                 // beforehand, the camera of its picture
-  void (*arrived)() = []() {};                                   // the same moment, for the plugins (on_alert)
+  void (*take)(screen_alert::Alert &) = [](screen_alert::Alert &) {};  // an alert arrived: what was announced for it
+                                                                       // beforehand, the camera of its picture
+  void (*arrived)() = []() {};                                         // the same moment, for the plugins (on_alert)
   void (*prepare)(const screen_alert::Alert &) = [](const screen_alert::Alert &) {};  // the card's keys and places,
-                                                                 // and the frame of its picture
+                                                                                      // and the frame of its picture
   void (*fill)(const screen_alert::Alert &) = [](const screen_alert::Alert &) {};     // its words and its colour
-  void (*reveal)(bool) = [](bool) {};                            // the card comes (true) or goes
-  void (*cover)() = []() {};                                     // the card goes at once, under a view that came
-  void (*pile)(size_t, uint32_t, uint32_t) = [](size_t, uint32_t, uint32_t) {};  // so many more wait behind the one on
-                                                                 // the card, and the colours of the next two
-  void (*clear)() = []() {};                                     // what hung on the card goes: a camera's picture
+  void (*reveal)(bool) = [](bool) {};                                                 // the card comes (true) or goes
+  void (*cover)() = []() {};  // the card goes at once, under a view that came
+  void (*pile)(size_t, uint32_t, uint32_t) = [](size_t, uint32_t, uint32_t) {
+  };  // so many more wait behind the one on
+      // the card, and the colours of the next two
+  void (*clear)() = []() {};                                          // what hung on the card goes: a camera's picture
   void (*picture)(const std::string &) = [](const std::string &) {};  // the link of the card's picture came
   void (*gone)(const screen_alert::Alert &) = [](const screen_alert::Alert &) {};  // an alert ended, on the card or
-                                                                 // behind it: its picture may go
-  void (*wake)() = []() {};                                      // the screen lights; what is open stays open
-  void (*stir)() = []() {};                                      // the standby time counts from now
-  void (*light)(int, int) = [](int, int) {};                     // the backlight to a level (percent), over so many ms
-  void (*report)(const char *, const std::string &) = [](const char *, const std::string &) {};  // an ending and
-                                                                 // the alert's title, to Home Assistant
-  void (*later)(uint32_t) = [](uint32_t) {};                     // due() after so many ms; a new ask replaces the last
-  uint32_t (*now)() = []() -> uint32_t { return 0; };            // the clock, for a turn of the glass's owner
-  void (*say)(const char *) = [](const char *) {};               // one line for the log
+                                                                                   // behind it: its picture may go
+  void (*wake)() = []() {};                   // the screen lights; what is open stays open
+  void (*stir)() = []() {};                   // the standby time counts from now
+  void (*light)(int, int) = [](int, int) {};  // the backlight to a level (percent), over so many ms
+  void (*report)(const char *, const std::string &) = [](const char *, const std::string &) {
+  };  // an ending and
+      // the alert's title, to Home Assistant
+  void (*later)(uint32_t) = [](uint32_t) {};           // due() after so many ms; a new ask replaces the last
+  uint32_t (*now)() = []() -> uint32_t { return 0; };  // the clock, for a turn of the glass's owner
+  void (*say)(const char *) = [](const char *) {};     // one line for the log
 };
 
 class Life {
@@ -90,14 +94,17 @@ class Life {
   int blinks = 4;
 
   // ---- to read, never to write ----
-  bool up() const { return !list_.empty(); }         // an alert stands, on the glass or waiting under a higher view
+  bool up() const { return !list_.empty(); }  // an alert stands, on the glass or waiting under a higher view
   size_t count() const { return list_.size(); }
-  bool stands(uint32_t number) const {               // the alert of this number has not ended
-    for (const auto &e : list_) if (e.number() == number) return true;
+  bool stands(uint32_t number) const {  // the alert of this number has not ended
+    for (const auto &e : list_)
+      if (e.number() == number) return true;
     return false;
   }
   const std::string &title() const { return front() ? front()->alert.title : none(); }  // the one on the card
-  uint32_t color() const { return front() ? front()->alert.color : 0; }  // its colour as it named it; 0: the normal card
+  uint32_t color() const {
+    return front() ? front()->alert.color : 0;
+  }  // its colour as it named it; 0: the normal card
 
   // The next alert is the screen's own: it reports nothing to Home Assistant.
   void own_next() { own_next_ = true; }
@@ -121,8 +128,8 @@ class Life {
     e.until = now + static_cast<uint32_t>(given.timeout_seconds) * 1000UL;
     glass.take(e.alert);
     char line[160];
-    std::snprintf(line, sizeof(line), "show \"%s\" timeout=%d flash=%d buttons=%d", given.title.c_str(), given.timeout_seconds,
-                  static_cast<int>(given.flash), given.button2.empty() ? 1 : 2);
+    std::snprintf(line, sizeof(line), "show \"%s\" timeout=%d flash=%d buttons=%d", given.title.c_str(),
+                  given.timeout_seconds, static_cast<int>(given.flash), given.button2.empty() ? 1 : 2);
     glass.say(line);
     glass.arrived();
     // The same news again, or one too many: the one it replaces is gone before the new one stands.
@@ -271,8 +278,10 @@ class Life {
     const Entry *next = nullptr, *last = nullptr, *f = front();
     for (const auto &e : list_) {
       if (&e == f) continue;
-      if (!next || goes_before(e, *next)) { last = next; next = &e; }
-      else if (!last || goes_before(e, *last)) last = &e;
+      if (!next || goes_before(e, *next)) {
+        last = next;
+        next = &e;
+      } else if (!last || goes_before(e, *last)) last = &e;
     }
     glass.pile(list_.size() - 1, next ? next->alert.color : 0, last ? last->alert.color : 0);
   }
@@ -340,7 +349,10 @@ class Life {
     const uint32_t had = front()->number();
     std::vector<Entry> ended;
     for (size_t i = 0; i < list_.size();) {
-      if (!asked(ask, list_[i])) { ++i; continue; }
+      if (!asked(ask, list_[i])) {
+        ++i;
+        continue;
+      }
       ended.push_back(std::move(list_[i]));
       list_.erase(list_.begin() + i);
     }

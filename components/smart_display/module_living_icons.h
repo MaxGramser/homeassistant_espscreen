@@ -18,8 +18,9 @@ namespace living_icons {
 void dress(lv_obj_t *label, bool runs);
 // Whether this screen's pill slides: else a mode's own key carries its colour.
 bool slides();
-// The pill of a thermostat's bar stands under `keys[chosen]` (-1: no mode), slid there from where it was. It is drawn by
-// `track`, behind the keys, and the keys' icon and word take `on` as it comes under them, `off` beside it.
-void pill(lv_obj_t *track, const std::string &entity, lv_obj_t *const *keys, int count, int chosen, uint32_t colour, uint32_t on, uint32_t off);
+// The pill of a thermostat's bar stands under `keys[chosen]` (-1: no mode), slid there from where it was. It is drawn
+// by `track`, behind the keys, and the keys' icon and word take `on` as it comes under them, `off` beside it.
+void pill(lv_obj_t *track, const std::string &entity, lv_obj_t *const *keys, int count, int chosen, uint32_t colour,
+          uint32_t on, uint32_t off);
 }  // namespace living_icons
 #endif

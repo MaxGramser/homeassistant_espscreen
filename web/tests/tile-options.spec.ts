@@ -262,7 +262,7 @@ describe("the tile panel", () => {
     useInventoryStore().inventory.screens[0].firmware = "0.7.0";
     let panel = mount(TileInspector, { props: { tile: current(tile)! } });
     const tap = () => panel.findAll(".prop").find((f) => f.text().replace(/^[^\p{L}\d]+/u, "").startsWith("On tap"))!;
-    expect(tap().findAll(".seg button").map((b) => b.text())).toEqual(["On / off", "Run automation actions", "View only", "Perform action"]);
+    expect(tap().findAll(".seg button").map((b) => b.text())).toEqual(["On / off", "Run automation actions", "View only", "Perform action", "Something else"]);
     expect(tap().find(".seg button[aria-pressed='true']").text()).toBe("On / off");
     await tap().findAll(".seg button").find((b) => b.text() === "Run automation actions")!.trigger("click");
     expect(useUiStore().notice).toBeNull();
@@ -522,8 +522,8 @@ describe("a plugin's tile (GitHub #224)", () => {
     expect(canonicalOptions(tile, { size: "square", controls: "none", inline: "none", icon: "mdi:trash-can" }))
       .toEqual({ size: "square", icon: "mdi:trash-can" });
   });
-  it("names the options core.py's PLUGIN_TILE_OPTIONS names", () => {
-    const core = readFileSync("../screen_manager/app/core.py", "utf8");
+  it("names the options core/plugin_tiles.py's PLUGIN_TILE_OPTIONS names", () => {
+    const core = readFileSync("../screen_manager/app/core/plugin_tiles.py", "utf8");
     const listed = /^PLUGIN_TILE_OPTIONS = \{([^}]*)\}/m.exec(core)![1].match(/'([a-z_]+)'/g)!.map((word) => word.slice(1, -1));
     expect([...PLUGIN_TILE_OPTIONS].sort()).toEqual(listed.sort());
   });

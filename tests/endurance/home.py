@@ -59,7 +59,8 @@ class NoInternet:
 
 def app(folder, said):
     """The app over that home, its page with `page.js` before the editor's own script. `said` gets what the page says."""
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     manager = Manager(home_assistant(), Path(folder) / 'screens.json')
     manager.plugins.http = NoInternet()
     names = [entity for entity, _, _ in entities()]

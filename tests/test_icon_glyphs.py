@@ -45,8 +45,8 @@ class OneSizeOnEveryButton(unittest.TestCase):
         glyph_to_glyphinfo, face = esphome()
         view = (ROOT / 'components/smart_display/button_view.cpp').read_text()
         times = int(re.search(r'inline int icon_box\(int ih\) \{ return ih \* (\d+); \}', view)[1])
-        center_icon = re.search(r'inline void center_icon\(lv_obj_t \*icon\)\{.*?\n\}', runtime_source(), re.S)[0]
-        share = int(re.search(r'const int limit=side\*(\d+)/100;', center_icon)[1])
+        center_icon = re.search(r'inline void center_icon\(lv_obj_t \*icon\) \{.*?\n\}', runtime_source(), re.S)[0]
+        share = int(re.search(r'const int limit = side \* (\d+) / 100;', center_icon)[1])
         # The fixed set and the widest of the icons a screen can take of its own, at every board's icon fonts.
         codes = sorted({code.upper() for code in tile_icons.GLYPHS.values()} | widest(face.units_per_EM))
         self.assertGreater(len(codes), len(tile_icons.GLYPHS))

@@ -6,6 +6,9 @@ import { t } from "../i18n";
 import type { FlashState } from "../flasher/session";
 
 const props = defineProps<{ state: FlashState }>();
+// The same installation again with every port in the browser's list: for a board whose USB chip is not one we know
+// (flasher/logic.ts SCREEN_PORTS). Straight from the click, since only a click opens that list.
+const emit = defineEmits<{ every: [] }>();
 const line = computed(() => {
   const s = props.state;
   if (s.phase === "failed") return t(`editor.webflash.errors.${s.problem || "failed"}`, { error: s.detail, ...s.params });
@@ -25,6 +28,7 @@ const hints = computed(() => props.state.phase === "failed" && props.state.probl
     <small v-if="state.phase === 'writing' || state.phase === 'erasing'">{{ t("editor.webflash.keep_open") }}</small>
     <ul v-if="hints.length" id="webflash-hints">
       <li v-for="hint in hints" :key="hint">{{ hint }}</li>
+      <li>{{ t("editor.webflash.only_usb") }} <button type="button" class="btn link mini" id="webflash-every" @click="emit('every')">{{ t("editor.webflash.every_port") }}</button></li>
     </ul>
   </div>
 </template>

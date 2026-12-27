@@ -78,7 +78,7 @@ To go back, stop the dev app and start the stable one. When it starts, it points
 again (both lines say its tag, below), and the screen's next update builds that release.
 
 How the app knows: the Supervisor names an app `<hash>_<slug>`, where the hash comes from the repository URL as it
-was added. `screen_manager/app/core.py` (`CHANNELS`) knows the two hashes of this repository. An app from any other
+was added. `screen_manager/app/core/release.py` (`CHANNELS`) knows the two hashes of this repository. An app from any other
 URL (a local copy, a fork) has no channel: new screens build from main and existing ones keep their `ref:`, so a
 screen pointed at dev or `release-candidate` by hand stays there. Without a Supervisor, `SCREEN_CHANNEL` says it
 (`core.start_channel`): the Docker image of dev, `:dev`, carries `SCREEN_CHANNEL=dev`, so Docker has the dev app too
@@ -132,6 +132,10 @@ release" below, and `tools/release.py status` says which of the two it is.
    hours), so start it first and run the upgrade test meanwhile. When a fix cannot wait that long,
    `publish --without-ci` says so in so many words: use it only with the whole check passed on the commit, the upgrade
    test done, and a change small enough to say why the boards will build, and read the run to its end afterwards.
+   The same command has GitHub build the quick start's firmware for this version (docs/PREBUILT.md), some 15 minutes.
+   `publish` waits for every board of it: an app offers the quick start of its own version only. When a board failed,
+   `tools/release.py prebuilt` builds that one again; `publish --without-prebuilt` goes out without, and New screen says
+   "still building" until the tag's own run is done.
 5. **The upgrade test.** `tools/release.py candidate` pushes the branch `release-candidate`: this commit with the
    published packages pointing at it, so a test screen builds the release from GitHub, the way it will from main.
    docs/TESTING.md, "6. The upgrade", is the test: the test Home Assistant (the owner's home Home Assistant, with
@@ -205,7 +209,8 @@ when a firmware source changed.
      and that the bundle in `screen_manager/app/static` in Git is that build.
 
    It runs no C++ tests, no preview tests, no firmware builds and no renders.
-4. **Commit and push**: `Release X.Y.Z (firmware A.B.C): what it brings`, with the firmware number main has.
+4. **Commit and push**: `Release X.Y.Z (firmware A.B.C): what it brings`, with the firmware number main has. Then
+   `tools/release.py prebuilt`: the quick start's firmware for this version, some 15 minutes, which `publish` waits for.
 5. **Publish.** Write the GitHub release notes in a file, then `tools/release.py publish --notes <file> --yes`. It asks
    for no CI run and no `release-candidate`, and takes neither `--without-ci` nor `--without-upgrade-test`: it runs
    `tools/check.sh --app` on the pushed commit itself, and publishes only when every check passed. Everything else is
@@ -355,6 +360,15 @@ CYD 5 KB) kept it at 1.5 KB. The ESP32-P4 is RISC-V and has no such limit.
 On 2026-12-12 the drawn covers (docs/COVERS.md) failed the link on the 4-inch Guition: their views went to
 `cover_view.cpp`, and the tightest margin is `render_flip`, 27.9 KB there and 19.0 KB on the Sticky. They cost the CYD
 15.0 KB of flash.
+On 2026-12-22 the clock's faces, once in small functions of their own, left the 4-inch Guition 5.7 KB (`render_flip`):
+they went to `clock_tile.cpp`, and every margin is over the floor again.
+On 2026-12-24 a CYD with one of many plugins in it, the empty template too, failed the link at -4.2 KB
+(`vacuum_card_shape`, GitHub #616), where the CYD without one still had 22.8 KB: only the Guition was built with a
+plugin. The vacuum card went to `vacuum_view.cpp`, and `tools/check.sh --firmware` builds the CYD with a plugin too
+and measures that build's margin. The CYD then reads 17.0 KB without a plugin and 16.5 KB with one. In those maps the
+linker puts the literals of many functions together in pools, C code of ESP-IDF and LVGL among them, so the tightest
+are no longer functions of main.cpp, and a plugin took 0.5 KB of the margin instead of 27. The unit costs the CYD 1.5
+KB of flash.
 A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says
 `#define SD_GLOBALS_ELSEWHERE` before its first include: the headers' globals with a constructor are defined in
 main.cpp alone (`components/smart_display/sd_global.h`). As `inline` variables they gave every such unit its own
@@ -444,7 +458,7 @@ new one and stopped at "CMake configure failed", on packages that had built the 
 - **ESP-IDF's own Python packages** (esptool, the component manager that picks every registry version, the size and
   monitor tools) are installed by ESPHome at a machine's first build, under a list of constraints it downloads.
   Espressif's list moves (between 2026-10-23 and 2026-12-07 it raised the component manager and esptool), so the app
-  sets `ESP_IDF_CONSTRAINTS_MIRRORS` (`idf_constraints()` in `firmware.py`) to this repository's frozen list,
+  sets `ESP_IDF_CONSTRAINTS_MIRRORS` (`idf_constraints()` in `firmware/environment.py`) to this repository's frozen list,
   `screen_manager/idf/espidf.constraints.v<ESP-IDF major.minor>.txt`, as an asset of the app's own GitHub release and
   then of the latest one (`tools/release.py publish` puts every list on the release it makes). Never from
   raw.githubusercontent.com: it sends text gzipped under the length of the gzipped bytes, and ESPHome holds the
@@ -476,7 +490,7 @@ board: `main.cpp` holds the screen's own name, keys, Wi-Fi and language. `.githu
 every board on every push that changes `screen_manager/config.yaml` (every release), in the app's own
 image (the `FROM` of `screen_manager/Dockerfile`) with the app's own paths, through the app's own `Firmware` class
 (`tools/build_cache.py`). Each board's ccache becomes `ccache-<board>-esphome-<version>.tar.gz` on the pre-release
-`build-cache`; a board that fails keeps its previous one.
+`build-cache`; a build that fails runs once more, and a board that fails twice keeps its previous one.
 
 Before a build the app (`screen_manager/app/build_cache.py`) fetches its board's cache when the release has a newer
 one than it unpacked last, unpacks it into `/data/idf/ccache` and builds as before. Two ccache options in
@@ -534,7 +548,7 @@ http://localhost:5173 with hot reload and proxies `/api` to a server on 127.0.0.
 home). `npm test` runs the Vitest suite in `web/tests` (grid and top bar rules, the store, the components in jsdom),
 `npm run check` type-checks the page and its tests (`tsconfig.tests.json`), `npm run build` does the same and writes
 the page into `screen_manager/app/static` (clearing `assets/` first). Vite names every file after a hash of its content, which is what keeps a browser
-from combining an old script with a new page; `server.py` serves `index.html` as built and `/assets/`.
+from combining an old script with a new page; `routes/page.py` serves `index.html` as built and `/assets/`.
 Everything the page asks for is a relative URL (`api/...`, `./assets/...`), so it works under Home
 Assistant's ingress path as well as on a bare localhost. The Python tests read the source through
 `tests/editor_sources.py`.

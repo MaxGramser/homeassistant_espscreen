@@ -9,13 +9,14 @@
 //   rolling_line::roll(label, Roll().ends(card_edges));         // a part that knows its own ground (a card's picture)
 //   rolling_line::roll(label, Roll().at_glance());              // LVGL's own pace, no pause to read
 //
-// What it knows: LVGL's own circular scroll (LV_LABEL_LONG_SCROLL_CIRCULAR) and a label's offset in it (lvgl_private.h),
-// whether the glass is still (screen_motion::still) and the look a part is painted in (theme::LookOf). What it does not
-// know: cards, tiles, pictures or the top bar. What a line stands on is a question handed in (`Roll::edges`): the
-// default, drawn_under(), looks at what LVGL draws under the line, which is right for any part laid out freely; a card
-// that knows where its picture lies asks that instead (runtime_tiles' marquee() and on_picture()).
-// What proves it: the host render's marquee round (tools/render/run.py --only marquee, a tile's name, a player and a
-// plugin's line) and the layout audit's rule that a line wider than its box rolls or has dots (tests/test_layout_audit.py).
+// What it knows: LVGL's own circular scroll (LV_LABEL_LONG_SCROLL_CIRCULAR) and a label's offset in it
+// (lvgl_private.h), whether the glass is still (screen_motion::still) and the look a part is painted in
+// (theme::LookOf). What it does not know: cards, tiles, pictures or the top bar. What a line stands on is a question
+// handed in (`Roll::edges`): the default, drawn_under(), looks at what LVGL draws under the line, which is right for
+// any part laid out freely; a card that knows where its picture lies asks that instead (runtime_tiles' marquee() and
+// on_picture()). What proves it: the host render's marquee round (tools/render/run.py --only marquee, a tile's name, a
+// player and a plugin's line) and the layout audit's rule that a line wider than its box rolls or has dots
+// (tests/test_layout_audit.py).
 #include <algorithm>
 #include <cstdint>
 #include "lvgl.h"
@@ -38,7 +39,8 @@ inline void ease(lv_event_t *e) {
   if (!a || a->start_value != 0 || a->end_value >= 0 || a->path_cb == lv_anim_path_ease_in_out) return;
   a->path_cb = lv_anim_path_ease_in_out;
   // A roll under way that LVGL made anew (a style refreshed around it, as a press of the card does) has its offset on
-  // the even pace: drawn so, the words jumped for one frame. They stand where the curve has them, in this frame already.
+  // the even pace: drawn so, the words jumped for one frame. They stand where the curve has them, in this frame
+  // already.
   if (a->act_time > 0) reinterpret_cast<lv_label_t *>(label)->offset.x = lv_anim_path_ease_in_out(a);
 }
 
@@ -64,6 +66,7 @@ inline void soft_edge(lv_layer_t *layer, const lv_area_t &area, lv_color_t groun
     lv_draw_rect(layer, &d, &piece);
   }
 }
+
 // The width of a soft edge: about 3 mm on every glass.
 inline int soft_edge_width() { return ui::px(ui::large() ? 24 : 16); }
 
@@ -90,10 +93,12 @@ inline Under painted(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
   const bool straight = line.y1 >= r.y1 + corner && line.y2 <= r.y2 - corner;
   const int in = straight ? 0 : corner * 3 / 10;  // a corner's arc is this far in on its diagonal
   const bool whole = r.x1 + in <= line.x1 && line.x2 <= r.x2 - in && r.y1 <= line.y1 && line.y2 <= r.y2;
-  if (opa < LV_OPA_MAX || !whole || lv_obj_get_style_bg_grad_dir(o, LV_PART_MAIN) != LV_GRAD_DIR_NONE) return Under::MIXED;
+  if (opa < LV_OPA_MAX || !whole || lv_obj_get_style_bg_grad_dir(o, LV_PART_MAIN) != LV_GRAD_DIR_NONE)
+    return Under::MIXED;
   ground = lv_obj_get_style_bg_color(o, LV_PART_MAIN);
   return Under::PLAIN;
 }
+
 // What a part drawn before the line paints under it: its topmost child first, then itself.
 inline Under part_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
   if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return Under::NOTHING;
@@ -101,6 +106,7 @@ inline Under part_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) 
     if (const Under under = part_under(lv_obj_get_child(o, i), line, ground); under != Under::NOTHING) return under;
   return painted(o, line, ground);
 }
+
 // The ground under a label from what LVGL draws there: the parts before it, each from its topmost child down, then
 // its parent, and so on up. True with `ground` set when it is one plain colour under the whole line.
 inline bool drawn_under(lv_obj_t *label, lv_color_t &ground) {
@@ -122,7 +128,8 @@ inline bool drawn_under(lv_obj_t *label, lv_color_t &ground) {
 // has no animation and so no band. The roll is LVGL's own: its offset is the label's, its round the animation's.
 // `find` says what the line stands on (drawn_under, or a part's own rule), false to keep its clean cut. Drawn in the
 // look of the card the label stands in (theme::LookOf), as every draw callback is (tests/test_card_look.py).
-template <class Ground> inline void edges(lv_event_t *e, Ground find) {
+template <class Ground>
+inline void edges(lv_event_t *e, Ground find) {
   auto *label = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   theme::LookOf look(label);
   lv_anim_t *a = lv_anim_get(label, nullptr);
@@ -138,6 +145,7 @@ template <class Ground> inline void edges(lv_event_t *e, Ground find) {
   if (lead > 0) soft_edge(layer, {r.x1, r.y1, r.x1 + lead - 1, r.y2}, ground, LV_GRAD_DIR_HOR, true);
   soft_edge(layer, {r.x2 - band + 1, r.y1, r.x2, r.y2}, ground, LV_GRAD_DIR_HOR, false);
 }
+
 // The soft ends of a line on whatever LVGL draws under it.
 inline void edges_drawn_under(lv_event_t *e) { edges(e, drawn_under); }
 
@@ -151,10 +159,20 @@ struct Roll {
   // The draw callback of its soft ends: edges_drawn_under, or a part's own that calls edges() with its rule.
   // Each has its setter below, so a call says only what differs: roll(label, Roll().when(ready).ends(card_edges)).
   lv_event_cb_t edges = edges_drawn_under;
-  Roll &at_glance() { reading_pause = false; return *this; }
-  Roll &when(bool now) { ready = now; return *this; }
-  Roll &ends(lv_event_cb_t draw) { edges = draw; return *this; }
+  Roll &at_glance() {
+    reading_pause = false;
+    return *this;
+  }
+  Roll &when(bool now) {
+    ready = now;
+    return *this;
+  }
+  Roll &ends(lv_event_cb_t draw) {
+    edges = draw;
+    return *this;
+  }
 };
+
 // Let `label` roll by when it is wider than its room, from now on: a text set later rolls or stands by the same rule.
 // Called again it changes nothing, so a part that lays itself out anew may call it each time.
 inline void roll(lv_obj_t *label, const Roll &how = {}) {

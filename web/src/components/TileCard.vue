@@ -11,6 +11,7 @@ import TileFace from "./TileFace.vue";
 import TileResize from "./TileResize.vue";
 import { useUiStore } from "../stores/ui";
 import { placeTile, removeTile } from "../editor/tiles";
+import { placeOfTile } from "../editor/places";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
 import { useInspectorStore } from "../stores/inspector";
@@ -60,7 +61,9 @@ const classes = computed(() => ({ placeholder: props.placeholder || (!props.prev
 const sections = useSectionGrid();
 const style = computed(() => {
   const at = props.at < 0 ? 0 : props.at, column = at % grid.value.columns, row = Math.floor(at % grid.value.slots / grid.value.columns);
-  const sg = sections?.value ?? PLAIN_GRID, m = sg.margins(column, row, shape.value.columns, shape.value.rows);
+  const sg = sections?.value ?? PLAIN_GRID, ring = sg.ring?.(column, row);
+  if (ring) return ring;
+  const m = sg.margins(column, row, shape.value.columns, shape.value.rows);
   return { gridColumn: `${column + 1} / span ${shape.value.columns}`, gridRow: `${row + 1} / span ${shape.value.rows}`, ...glassMargins(m) };
 });
 
@@ -75,7 +78,9 @@ async function onKey(e: KeyboardEvent) {
   }
   // Up and down are a row of the screen's grid, whatever its columns; left and right one cell.
   const g = grid.value;
-  const step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -g.columns, ArrowDown: g.columns } as Record<string, number>)[e.key];
+  // A widget steps over the whole of the next one, which starts under its last row.
+  const down = placeOfTile(props.tile)?.place === "widgets" ? shape.value.rows : 1;
+  const step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -g.columns, ArrowDown: down * g.columns } as Record<string, number>)[e.key];
   if (!step) return;
   e.preventDefault();
   // A full card moves by the page.

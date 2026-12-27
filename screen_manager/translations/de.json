@@ -237,8 +237,7 @@
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
       "updating": "Wird aktualisiert...",
-      "confirmed": "Von Home Assistant bestätigt",
-      "no_answer": "Keine Antwort"
+      "no_response": "Keine Reaktion"
     },
     "alert": {
       "notification": "Benachrichtigung",
@@ -779,6 +778,21 @@
       "missed_at": "Verpasster Anruf",
       "no_screens": "Kein Bildschirm zum Anrufen"
     },
+    "zoom": {
+      "people": "Im Meeting",
+      "everyone": "Alle",
+      "speaker": "Sprecher",
+      "mute_all": "Alle stummschalten",
+      "waits": "Möchte beitreten",
+      "hand": "Hebt die Hand",
+      "speaks": "Spricht",
+      "pinned": "Angeheftet",
+      "asked": "Um Ton gebeten",
+      "host": "Host",
+      "nobody": "Noch niemand sonst da",
+      "options": "Optionen",
+      "sound": "Ton"
+    },
     "clock_page": {
       "title": "Uhr",
       "today": "Heute",
@@ -996,7 +1010,13 @@
         "build_ended": "Dieser Build ist bereits beendet.",
         "log_gone": "Dieses Build-Protokoll wird nicht mehr aufbewahrt.",
         "friendly_name_quote": "Der Name eines Bildschirms darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
-        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2."
+        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2.",
+        "prebuilt": {
+          "building": "GitHub erstellt den Schnellstart dieser Version noch. Versuche es später erneut oder erstelle die Software selbst.",
+          "missing": "Der Schnellstart ist gerade nicht verfügbar. Erstelle die Software selbst.",
+          "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht. Erstelle die Software selbst.",
+          "revision": "Der Schnellstart passt nicht zum Chip auf diesem Board. Erstelle die Software selbst."
+        }
       },
       "updates": {
         "automatic": "Wähle für automatische Updates an oder aus.",
@@ -1425,7 +1445,7 @@
         },
         "tap_sound": {
           "label": "Tippton",
-          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
+          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt."
         },
         "greys": {
           "label": "Graustufen",
@@ -1714,6 +1734,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Jetzt",
+        "none": "Kein Meeting"
+      },
       "builtin": {
         "clock": "Uhr",
         "nightstand": "Nachttischuhr",
@@ -1889,6 +1913,28 @@
     },
     "sounds": {
       "test": "Klingelton-Test"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Eine Automatisierung bringt einen Bildschirm in dein Zoom-Meeting. Mikrofon, Ton und Kamera bleiben aus, außer du schaltest sie ein.",
+        "planned": "Zur geplanten Zeit",
+        "planned_hint": "Auch wenn noch niemand da ist",
+        "started": "Wenn es wirklich beginnt",
+        "started_hint": "Etwa eine halbe Minute, nachdem jemand dabei ist",
+        "ended": "Wenn es vorbei ist",
+        "ended_hint": "Etwa eine halbe Minute, nachdem alle gegangen sind",
+        "title": "Titel",
+        "meeting": "Meeting",
+        "meeting_hint": "Die Nummer, oder next für das nächste in deiner Liste",
+        "start": "Geplante Zeit",
+        "join": "An einem Meeting teilnehmen",
+        "join_hint": "Er wacht auf und geht in das Meeting.",
+        "microphone": "Mikrofon",
+        "speaker": "Ton",
+        "camera": "Kamera",
+        "leave": "Das Meeting verlassen",
+        "leave_hint": "Für die anderen geht das Meeting weiter"
+      }
     }
   },
   "editor": {
@@ -2013,7 +2059,10 @@
         "downloaded": "Firmware heruntergeladen. Spiele sie mit ESPHome Web auf den Bildschirm.",
         "not_flashed": "Noch nicht installiert: Firmware & USB → {file}.",
         "adding": "Im WLAN. Wird eingerichtet...",
-        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten."
+        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten.",
+        "broken_off": "Noch nicht auf dem Bildschirm.",
+        "stopped": "Die Installation wurde angehalten.",
+        "resume": "Weiter installieren"
       },
       "copy_api_key": "API-Schlüssel kopieren",
       "files": "Bildschirmdateien herunterladen",
@@ -2402,7 +2451,9 @@
         "card": "„{name}“, eine eigene Ansicht auf dem Bildschirm",
         "bar": "Element der Kopfleiste „{name}“",
         "settings": "Einstellungen",
-        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins"
+        "settings_where": "Auf der Einstellungsseite des Bildschirms und hier, in den Details im Tab Plugins",
+        "tells": "Kann eine Automatisierung starten: {name}",
+        "does": "Eine Automatisierung kann auslösen: {name}"
       },
       "may": {
         "title": "Was es darf",
@@ -3095,6 +3146,13 @@
         "hold_timer": "Halte die Kachel gedrückt, um den Timer abzubrechen.",
         "detail_no_toggle": "Ein Tippen öffnet die Karte und schaltet nicht mehr ein oder aus. Mit {auto} schaltet ein Tippen, und Gedrückthalten öffnet die Karte."
       },
+      "press": {
+        "custom": "Etwas anderes",
+        "hold": "Beim Halten",
+        "this_tile": "Diese Kachel",
+        "parts": "Die Tasten und Regler auf der Kachel funktionieren weiter. Hier geht es um den Rest der Kachel.",
+        "needs_firmware": "Die Firmware dieses Bildschirms kann das noch nicht: Drücke beim Bildschirm auf „Aktualisieren“. Bis dahin öffnet ein Tippen die Karte der Kachel, und Halten tut, was es immer tat."
+      },
       "guard": {
         "label": "Hier entriegeln",
         "confirm": "Nach Bestätigen",
@@ -3494,6 +3552,8 @@
         "who": "Ruft an",
         "who_hint_all": "Ein Tippen öffnet die Liste der Bildschirme.",
         "who_hint_one": "Ein Tippen ruft diesen Bildschirm sofort an.",
+        "who_hint_zoom": "Die Kachel sagt, welches Meeting und wann. Ein Tipp und du bist dabei.",
+        "next_zoom": "Das nächste Zoom-Meeting",
         "everyone": "Aus der Liste wählen",
         "kind": "Art des Anrufs",
         "kind_hint": "Video braucht das Plugin Screen camera mit dem Teil Video auf beiden Bildschirmen, sonst wird es ein Anruf mit Ton.",
@@ -3543,6 +3603,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Groß",
         "kinds": {
+          "card": "Ihre Karte öffnen",
           "none": "Nichts",
           "page": "Zu einer Seite",
           "back": "Zurück",
@@ -4149,6 +4210,10 @@
         "mismatch_text": "{name} hat mit einem anderen Fingerabdruck geantwortet als dem, den du geprüft hast. Wenn du ihn neu installiert hast, kopple ihn erneut.",
         "send": "Bildschirme auf diesem Server bauen",
         "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
+        "symbols": "Debug-Informationen behalten",
+        "symbols_hint": "Um die Ursache eines Absturzes zu finden. Einschalten und den Bildschirm aktualisieren: Die Datei zum Lesen des nächsten Absturzes bleibt dann hier. Downloads dauern länger.",
+        "symbols_kept": "Vom letzten Build behalten. Diese Dateien enthalten dein WLAN-Passwort und die Schlüssel des Bildschirms: Teile sie nur mit jemandem, dem du vertraust.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
         "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
@@ -4312,10 +4377,10 @@
         "PANEL": "Display-Panel"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
+        "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm einen anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
         "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
-        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
+        "PANEL": "GX ist fast immer richtig: Seeed baut es seit Juli 2025 ein. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4505,23 +4570,32 @@
         },
         "lead": {
           "build": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Du kannst dieses Fenster schließen: Es läuft weiter.",
-          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass diese Seite offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
+          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass Tessera offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
           "write": "Lass das Kabel stecken, bis das fertig ist.",
           "write_self": "Lade die Datei herunter und spiele sie mit ESPHome Web auf den Bildschirm. Diese Seite erkennt den Bildschirm, sobald er im Wi-Fi ist.",
           "wifi": "Er startet und verbindet sich mit deinem Wi-Fi. Das dauert meist weniger als eine Minute.",
           "wifi_calibrate": "Er startet und verbindet sich mit deinem Wi-Fi. Zuerst bittet er dich, auf ein paar Fadenkreuze zu tippen: So lernt er, wo dein Finger ist.",
-          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun."
+          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun.",
+          "build_quick": "Die fertige Software wird geholt und bekommt Name und WLAN deines Bildschirms. Das dauert meist weniger als eine Minute."
         },
         "steps": {
           "build": "Software erstellen",
           "write": "Auf den Bildschirm spielen",
           "write_self": "Du spielst sie auf den Bildschirm",
           "wifi": "Starten und mit deinem Wi-Fi verbinden",
-          "ha": "Zu Home Assistant hinzufügen"
+          "ha": "Zu Home Assistant hinzufügen",
+          "build_quick": "Software wird vorbereitet"
         },
         "may_close": "du kannst dieses Fenster schließen",
-        "keep_open_title": "Lass diese Seite offen",
-        "keep_open": "Diese Seite spielt die Software selbst auf den Bildschirm, sobald sie gebaut ist. Wenn du diesen Tab schließt, die Seite verlässt oder der Computer in den Ruhezustand geht, wird nichts geschrieben. Lass auch das USB-Kabel stecken.",
+        "keep_open_title": "Lass Tessera offen",
+        "keep_open": "Sieh dich ruhig in Tessera um: Das hier läuft weiter. Wenn du diesen Tab schließt, in Home Assistant etwas anderes öffnest oder der Computer in den Ruhezustand geht, hört es auf. Lass auch das USB-Kabel stecken.",
+        "goes_on": "{name} läuft im Hintergrund weiter. Lass Tessera offen.",
+        "back_to": "Zurück zur Installation",
+        "stopped": "Die Installation von {name} wurde angehalten.",
+        "resume_title": "{name} ist noch nicht fertig",
+        "resume_lead": "Was schon erstellt wurde, bleibt erhalten. Schließe den Bildschirm mit dem USB-Kabel an diesen Computer an und mach weiter.",
+        "resume_go": "Verbinden und weiter",
+        "resume_later": "Später",
         "show_log": "Was genau passiert",
         "to_pages": "Seiten erstellen",
         "another": "Noch einen Bildschirm hinzufügen",
@@ -4530,6 +4604,31 @@
           "wifi": "In deinem WLAN",
           "ha": "In Home Assistant",
           "actions": "Darf dein Zuhause steuern"
+        },
+        "way": {
+          "title": "Wie möchtest du ihn installieren?",
+          "lead": "Die Software für diesen Bildschirm ist fertig. Der Schnellstart ist am besten, außer du willst gleich Plugins oder hast eigenes YAML.",
+          "lead_build": "Die Software für diesen Bildschirm wird erst für dich erstellt. Das funktioniert genauso gut, dauert nur länger.",
+          "quick": "Schnellstart",
+          "quick_detail": "Fertige Software, in wenigen Minuten auf deinem Bildschirm.",
+          "recommended": "Empfohlen",
+          "build": "Selbst erstellen",
+          "build_detail": "Erst für diesen Bildschirm erstellt, dann installiert.",
+          "build_instead": "Doch selbst erstellen",
+          "points": {
+            "ready": "Nichts muss erstellt werden, deshalb geht es sehr schnell",
+            "own": "Bekommt Name, WLAN und Sprache deines Bildschirms",
+            "camera": "Screen camera ist enthalten",
+            "later": "Plugins kannst du später mit einem Update hinzufügen",
+            "plugins": "Wähle jetzt Plugins, dann sind sie gleich dabei",
+            "override": "Nötig, wenn du eigenes YAML nutzt (lokaler Override)",
+            "slow": "Langsam: oft 5 bis 20 Minuten, bevor installiert wird"
+          },
+          "why": {
+            "building": "GitHub erstellt den Schnellstart dieser Version noch. Das kann eine halbe Stunde dauern. Diese Seite merkt, wenn er fertig ist, oder du erstellst die Software jetzt selbst.",
+            "missing": "Der Schnellstart ist gerade nicht verfügbar. Selbst erstellen geht immer.",
+            "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht, deshalb bekommt dieser Bildschirm eigene Software."
+          }
         }
       },
       "no_usb": {
@@ -5010,7 +5109,9 @@
       },
       "group_ha": "Am Home-Assistant-Rechner angeschlossen",
       "group_here": "An diesem Computer angeschlossen",
-      "group_wifi": "Über WLAN"
+      "group_wifi": "Über WLAN",
+      "only_usb": "Ist dein Bildschirm nicht in der Liste? Der Browser zeigt jetzt nur USB-Anschlüsse.",
+      "every_port": "Alle Anschlüsse zeigen"
     },
     "first_drawing": {
       "tiles": "Deine Kacheln werden aufgebaut",
@@ -5387,7 +5488,8 @@
           "doorbell": "Startet, wenn diese Türklingel klingelt (Doorbell rang von Home Assistant).",
           "event": "Startet jedes Mal, wenn dieses Event auslöst.",
           "on": "Startet, wenn dies angeht.",
-          "press": "Startet bei jedem Druck darauf."
+          "press": "Startet bei jedem Druck darauf.",
+          "signal": "Startet jedes Mal, wenn das passiert."
         },
         "back": "Zurück",
         "next": "Weiter",
@@ -5639,6 +5741,43 @@
       "contrast_hint": "Das Feld in der Gegenfarbe der Seite, dunkel am Tag und hell im Dunkelmodus, damit dieser Bereich hervorsticht.",
       "contrast_tiles": "Kacheln auch im Kontrast",
       "contrast_tiles_hint": "Der ganze Bereich im anderen Aussehen, die Karten der Kacheln auch: dunkle Karten auf dunklem Feld am Tag, helle im Dunkelmodus."
+    },
+    "places": {
+      "gear": "Diese Seite einrichten",
+      "gear_aria": "Seite {page} einrichten",
+      "console": "Konsole",
+      "widgets": "Seitenleiste",
+      "light": "Helle Konsole",
+      "bar_settings": "Einstellungen der oberen Leiste",
+      "pager_settings": "Dock und Seiten",
+      "page_settings": "Seiteneinstellungen",
+      "add": "Hinzufügen",
+      "inside": "Inhalt",
+      "ground": "Hintergrund",
+      "ground_dark": "Dunkel",
+      "ground_light": "Hell",
+      "takes_console": "Heizung, Lampen, Musik, ein Staubsauger, Schlösser und Vorhänge, jeweils als Ring zum Drehen.",
+      "takes_widgets": "Informationen zum Lesen: Uhrzeit, Wetter, Kalender, eine Aufgabenliste, Sensoren und Widgets von Plugins.",
+      "room_console": "{n} von {most} Ringen belegt",
+      "room_widgets": "{n} von {most} Zeilen belegt",
+      "remove_console": "Konsole entfernen",
+      "remove_widgets": "Seitenleiste entfernen",
+      "for_console": "Für die Konsole",
+      "for_widgets": "Für die Seitenleiste",
+      "show_all": "Wieder alles zeigen",
+      "only_widgets": "Dieses Widget passt nur in die Seitenleiste.",
+      "turn_on_console": "Konsole einschalten",
+      "turn_on_widgets": "Seitenleiste einschalten",
+      "not_in_console": "Das passt nicht in die Konsole. Die Bibliothek zeigt jetzt, was passt.",
+      "not_in_widgets": "Das passt nicht in die Seitenleiste. Die Bibliothek zeigt jetzt, was passt.",
+      "no_glass": "Dieser Bildschirm ist dafür zu klein.",
+      "page_full": "Für die Kacheln, die Platz machen müssen, ist keine Seite mehr frei.",
+      "there": "Diese Seite hat schon eine.",
+      "console_full": "Die Konsole ist voll. Ziehe eine Kachel auf einen Ring, um sie zu tauschen.",
+      "column_full": "Die Seitenleiste ist voll. Mache zuerst ein Widget niedriger.",
+      "moved_on": "Kacheln auf Seite {page} verschoben: {n}",
+      "off_with_widgets": "Seitenleiste entfernt, mit den Widgets, die nur dort passen: {n}",
+      "update_screen": "Dieser Bildschirm zeichnet das noch nicht. Aktualisiere seine Firmware, um es auf dem Glas zu sehen."
     },
     "auto": {
       "groups": {
@@ -6147,6 +6286,41 @@
           "text": "Du siehst, was auf der SD-Karte ist, sobald der Bildschirm zurück ist."
         }
       }
+    },
+    "signals": {
+      "create": "Automatisierung erstellen",
+      "title": "Neue Automatisierung: {name}",
+      "description": "In Tesseras Ereignissen erstellt: {name}.",
+      "steps": {
+        "when": {
+          "title": "Wann?",
+          "help": "Was die Automatisierung startet."
+        },
+        "only": {
+          "title": "Nur wenn etwas an ist?",
+          "help": "Zum Beispiel das Licht im Studio. Du kannst es weglassen oder später in Home Assistant weitere Bedingungen hinzufügen."
+        },
+        "what": {
+          "title": "Was soll passieren?",
+          "help": "Was der Bildschirm dann tut."
+        },
+        "screen": {
+          "title": "Welcher Bildschirm?",
+          "help": "Nur Bildschirme, die das können, stehen hier."
+        },
+        "with": {
+          "title": "Wie?",
+          "help": "Was du aus lässt, bleibt aus."
+        }
+      },
+      "contains": "Nur mit diesen Worten in „{field}“",
+      "contains_hint": "Leer lassen für jedes Mal. Großschreibung spielt keine Rolle.",
+      "pick_only": "Licht, Schalter oder Sensor wählen",
+      "only": "Nur solange dies an ist",
+      "nothing": "Nichts",
+      "no_screen": "Gerade kann das kein Bildschirm. Er muss online sein und die neueste Firmware haben.",
+      "tells": "Was es Home Assistant mitteilt",
+      "tells_hint": "Um eine eigene Automatisierung zu starten: Füge dort einen Auslöser hinzu, wähle in seinem Menü Als YAML bearbeiten und füge dies ein."
     }
   }
 }

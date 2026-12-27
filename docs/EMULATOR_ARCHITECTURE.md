@@ -49,7 +49,9 @@ the next board added gets one by itself. The glass's pixels and the grid are no 
 when a preview starts (`preview_init`).
 
 The editor asks for its board's profile (`profileOf` in `web/src/model/preview.ts`, from `web/src/wasm/renderer.json`). A
-glass without a board of its own (a preview screen sized by hand) takes the board that stands for its density.
+glass without a board of its own (a preview screen sized by hand) takes the board that stands for its density. A screen
+of another project's firmware (TECHO5 on an Echo Show) may have a density no board has, or say none; it is drawn at the
+nearest density the preview has in its look (`previewShapeOf`).
 
 The editor lays a page out (where a card lies, what a finger drags) with the same numbers, and
 `web/tests/firmware-geometry.spec.ts` asks the real preview for every board, lying down and standing up, with and without
@@ -434,7 +436,7 @@ worker at the root of its site that passes every request under `/api/` on, and t
 `/api/hassio_ingress/`. Safari does not end a request that goes through a worker when the page aborts it: its
 connection stays taken until the app answers, and for good on one that died while the Mac slept. With six to a host,
 the editor stopped loading after a few of them (measured in WebKit, 2026-12-17). The app serves a worker of its own at
-`sw.js` (`server.py` `own_worker`) that the editor registers first thing for its own address (`own-worker.ts`): the
+`sw.js` (`routes/page.py` `own_worker`) that the editor registers first thing for its own address (`own-worker.ts`): the
 narrowest worker serves a page, this one claims it at once, and it has no fetch handler, so the browser sends the
 editor's requests itself. To ever take it away, serve a `sw.js` that unregisters itself.
 

@@ -9,11 +9,8 @@ import { nodeOf, pluginOfTile } from "../model/plugins";
 import { answered } from "../model/within";
 import type { Screen } from "../types";
 import type { PluginCode } from "../wasm/load";
-import renderer from "../wasm/renderer.json";
+import { PREVIEW_NUMBER } from "../wasm/plugin-abi";
 import { usePluginsStore } from "./plugins";
-
-// The number a module must carry to be loaded into this editor's preview (web/wasm/toolchain.py plugin_abi).
-export const PREVIEW_NUMBER: string = (renderer as { plugin_abi?: string }).plugin_abi || "";
 
 // The app answers in a moment. What takes longer than this is not waited for: the pages are drawn without the plugins' code,
 // whose tiles stand with their names, and once more with it when it comes after all.

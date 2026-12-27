@@ -12,7 +12,7 @@ is required"). Trying again never helps. Saving once on the grid the screen has 
 - `screen_manager/app/page_service.py` `save_pages`: a save with an `adaptation` is refused when nothing is stored
   (`not previous`), because the expected `from` is the stored layout's `sourceGrid`, which a screen without a saved
   layout has none of. The editor's `from` (web/src/stores/document.ts) is the screen's default grid (`source_grid`,
-  `record_grid(inbox, None)` in server.py), so it can never match.
+  `record_grid(inbox, None)` in manager/grids.py), so it can never match.
 - The check came with f6c155f2 (2026-09-24), when a grid changed only when a screen reported another one, which needs a
   stored layout. The grid picker (35116f9a, app 0.4.85) made a grid change before the first save possible. No test
   covers it: every API test starts from a stored layout (tests/test_page_api.py `asyncSetUp`).
@@ -32,5 +32,5 @@ is required"). Trying again never helps. Saving once on the grid the screen has 
 ## Pointers
 
 `screen_manager/app/page_service.py` (`save_pages`), `screen_manager/app/layout_store.py` (`save`),
-`screen_manager/app/server.py` (`chosen_grid`, `takes_grid`, `record_grid`, `verified_grid`),
+`screen_manager/app/manager/grids.py` (`chosen_grid`, `takes_grid`, `record_grid`, `verified_grid`),
 `web/src/stores/document.ts` (the adaptation a save sends).
