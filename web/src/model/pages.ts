@@ -118,10 +118,14 @@ export const navigationFooter = (layout: PageLayout, settings: NavigationSetting
 export function reachability(layout: PageLayout, settings: NavigationSettings) {
   const edges = new Map(layout.pages.map((page) => [page.id, new Set<string>()]));
   for (const page of layout.pages) {
-    const intents: NavigationIntent[] = [{ kind: "home" }, { kind: "back" }, { kind: "previous" }, { kind: "next" }, { kind: "swipe-previous" }, { kind: "swipe-next" },
-      ...allTiles(page).map((tile): NavigationIntent => ({ kind: "tile", tileId: tile.id }))];
+    const intents: NavigationIntent[] = [{ kind: "home" }, { kind: "back" }, { kind: "previous" }, { kind: "next" }, { kind: "swipe-previous" }, { kind: "swipe-next" }];
     for (const intent of intents) edges.get(page.id)!.add(navigationTarget(layout, page.id, intent, settings));
+    // Go home and Go back on a tap or a hold: back walks the way the page was reached, which began at Home.
+    for (const { interaction: { button } } of allTiles(page)) for (const press of [button?.tap, button?.hold])
+      if (press?.local === "home" || press?.local === "back") edges.get(page.id)!.add(layout.homePageId);
   }
+  // Every tile that goes to a page, by the one list the map draws: a Go to page tile, and any tap or hold (GitHub #627).
+  for (const { from, to } of connections(layout)) edges.get(from)?.add(to);
   function visit(reverse: boolean) {
     const seen = new Set([layout.homePageId]), queue = [layout.homePageId];
     for (let i = 0; i < queue.length; i++) {

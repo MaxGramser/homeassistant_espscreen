@@ -133,6 +133,33 @@ describe("page-owned document operations", () => {
     second.navigation.excludeFromPagination = true;
     expect(reachability(layout, { pageButtons: true, swipe: true, homeButton: true }).unreachable).toEqual([first.id, third.id]);
   });
+  it('counts the tap and the hold of any tile as a way to a page and back (GitHub #627)', () => {
+    const layout = emptyLayout('House'), settings = { pageButtons: true, swipe: true, homeButton: false };
+    const second = emptyPage(), third = emptyPage(), [first] = layout.pages;
+    second.navigation.excludeFromPagination = third.navigation.excludeFromPagination = true;
+    layout.pages.push(second, third);
+    const tile = (content: PageTile['content'], button: PageTile['interaction']['button']): PageTile => ({ ...homeTile(), content, interaction: { button } });
+    const key = { kind: 'builtin', name: 'button' } as PageTile['content'], light = { kind: 'entity', entityId: 'light.desk' } as PageTile['content'];
+    expect(reachability(layout, settings).unreachable).toEqual([second.id, third.id]);
+    first.tiles = [tile(key, { tap: { page: second.id } })];
+    expect(reachability(layout, settings).unreachable).toEqual([third.id]);
+    second.tiles = [tile(light, { hold: { action: 'light.turn_on', target: 'light.desk', page: third.id } })];
+    expect(reachability(layout, settings).unreachable).toEqual([]);
+  });
+  it('knows Go home and Go back on a tile as a way home (GitHub #627)', () => {
+    const layout = emptyLayout('House'), settings = { pageButtons: false, swipe: false, homeButton: false };
+    const second = emptyPage(), [first] = layout.pages;
+    layout.pages.push(second);
+    const press = (button: PageTile['interaction']['button']): PageTile => ({ ...homeTile(), content: { kind: 'entity', entityId: 'light.desk' }, interaction: { button } });
+    first.tiles = [press({ tap: { page: second.id } })];
+    expect(reachability(layout, settings)).toEqual({ unreachable: [], noWayHome: [second.id] });
+    for (const button of [{ tap: { local: 'home' as const } }, { hold: { local: 'back' as const } }, { hold: { page: first.id } }]) {
+      second.tiles = [press(button)];
+      expect(reachability(layout, settings)).toEqual({ unreachable: [], noWayHome: [] });
+    }
+    second.tiles = [press({ tap: { local: 'standby' } })];
+    expect(reachability(layout, settings).noWayHome).toEqual([second.id]);
+  });
   it('has a page bar with more than one page, unless the screen turned it off', () => {
     const layout = fixture(), settings = { pageButtons: true, swipe: true, homeButton: true };
     expect(navigationFooter(layout, settings)).toBe(true);
