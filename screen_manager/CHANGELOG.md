@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.134 (firmware 0.82.0)
 - **No more warning about a page a tile leads to.** The editor said there was no route to a page that is not in the page dots, also when a button went there, or any other tile with a tap or a hold of your own. It now counts those, and a tile that goes back or to Home counts as a way home. Updating the app is enough (GitHub #627).
 
 ## 0.4.133 (firmware 0.82.0)
