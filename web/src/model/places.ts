@@ -3,6 +3,7 @@
 // the page as a section is (model/sections.ts), with a `place` instead of a title. What a glass has room for is the
 // firmware's own rule, in millimetres (components/smart_display/spot_rule.h; web/tests/places.spec.ts holds the two
 // together); what each takes, and how the page makes room, is here and only here. Pure: the draft in, an edit out.
+import { columnFaces } from "./catalogue";
 import { dimensions, isKey, sizeOf } from "./layout";
 import { instanceId, adaptGrid, arrangeTiles, projectLayout } from "./pages";
 import { sectionsOf, tilesIn } from "./page-tiles";
@@ -51,18 +52,18 @@ export function takes(place: Place, entity: string, plugin?: readonly string[] |
 }
 /** A plugin's tile made for a place alone: never among a page's own tiles. */
 export const onlyInPlaces = (plugin?: readonly string[] | null) => Boolean(plugin?.length && !plugin.includes("grid"));
-/** The looks a clock and the weather have in the column beside its own words (spot_view.cpp own_look): every one but those
- * that are a ground themselves, and the small ring a card has beside a name. Any other tile there has one look. */
-const NOT_IN_COLUMN: Record<string, readonly string[]> = { "screen.clock": ["lcd", "pride"], weather: ["watch", "sky"] };
-const barred = (entity: string) => NOT_IN_COLUMN[entity] ?? NOT_IN_COLUMN[entity.split(".")[0]];
-export const looksInPlace = (place: Place, entity: string) => place === "widgets" && Boolean(barred(entity));
-export const lookInColumn = (entity: string, display: string) => !barred(entity)?.includes(display);
-/** A clock or the weather as it comes into the column: with the column's own words, whatever look its card had. The other
- * looks are chosen there. */
+/** The looks a tile has in the column (the catalogue's `column`), the column's own words first; none for one that is drawn
+ * there one way. */
+const looks = (entity: string) => (takes("widgets", entity) ? columnFaces(entity.split(".")[0]!) : []);
+export const looksInPlace = (place: Place, entity: string) => place === "widgets" && looks(entity).length > 0;
+export const lookInColumn = (entity: string, display: string) => !looks(entity).length || looks(entity).includes(display);
+/** A tile as it comes into the column: with the column's own words, whatever look its card had. The other looks are chosen
+ * there. */
 export function dressed(tile: Tile): Tile {
-  if (!barred(tile.entity) || !tile.options?.display) return tile;
+  const [words] = looks(tile.entity);
+  if (!words || !tile.options?.display) return tile;
   const { display: _display, ...options } = tile.options;
-  return { ...tile, options: tile.entity === "screen.clock" ? { ...options, display: "digital" } : options };
+  return { ...tile, options: words === "standard" ? options : { ...options, display: words } };
 }
 const HIGH: Record<string, number> = { weather: 2, calendar: 2, todo: 2 };
 
@@ -317,11 +318,10 @@ export function putIntoPlace(layout: Layout, grid: PageGrid, tile: Tile, id: str
   const seats = seatsNow(layout, grid, block.page, moving), list = seats[block.place]!.tiles;
   const before = tilesOfPlace(layout, block, grid), under = target >= 0 ? before.findIndex((tile) => tile.slot === target) : -1;
   if (block.place === "console") {
-    // `after`: let go on the right half of an instrument, so behind it. Counted among the others, without itself.
-    const ahead = before.slice(0, under + (after ? 1 : 0)).filter((tile) => !same(tile, moving)).length;
-    // An instrument of this console takes the seat it is let go on, wherever that leaves it: behind the ones it passed.
-    const own = before.findIndex((tile) => same(tile, moving)), stays = own >= 0 && (own < under || own === ahead);
-    const slots = rules.room.slots(block.columns), spot = under < 0 ? list.length : stays ? under : ahead;
+    // An instrument of this console takes the seat it is let go on. One from elsewhere comes before the one there, or
+    // behind it when let go on its right half (`after`).
+    const own = before.some((tile) => same(tile, moving)), slots = rules.room.slots(block.columns);
+    const spot = under < 0 ? list.length : own || !after ? under : under + 1;
     let freed: Tile | undefined;
     if (list.length < slots) list.splice(spot, 0, moving);
     else if (under < 0) return { refused: "editor.places.console_full" };

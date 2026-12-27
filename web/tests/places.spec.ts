@@ -88,11 +88,16 @@ describe("a page with places", () => {
     expect(next.tiles).toHaveLength(3);
     expect(tilesOfPlace(next, next.sections![0]!, grid).map((one) => one.entity)).toContain(out.entity);
   });
-  it("puts a tile dropped on the right half of the first ring behind it", () => {
-    const layout = made(addPlace(page(tile("light.a", 0), tile("light.b", 1), tile("light.c", 2)), grid, 0, "console", rules(), [])), block = layout.sections![0]!;
-    const [a, , c] = tilesOfPlace(layout, block, grid);
-    const next = made(putIntoPlace(layout, grid, c!, block.id, a!.slot, rules(), true));
-    expect(tilesOfPlace(next, next.sections![0]!, grid).map((one) => one.entity)).toEqual(["light.a", "light.c", "light.b"]);
+  it("puts a tile from the page before the ring it is dropped on, or behind it on its right half", () => {
+    const layout = made(addPlace(page(tile("light.a", 0), tile("light.b", 1), tile("light.c", 12)), grid, 0, "console", rules({ slots: () => 2 }), [])), block = layout.sections![0]!;
+    const inside = tilesOfPlace(layout, block, grid), out = layout.tiles.find((one) => !inside.includes(one))!;
+    const order = (after: boolean) => {
+      const next = made(putIntoPlace(layout, grid, out, block.id, inside[0]!.slot, rules(), after));
+      return tilesOfPlace(next, next.sections![0]!, grid).map((one) => one.entity);
+    };
+    const [first, second] = inside.map((one) => one.entity);
+    expect(order(false)).toEqual([out.entity, first, second]);
+    expect(order(true)).toEqual([first, out.entity, second]);
   });
   it("gives a ring its neighbour's seat on whichever half it is let go", () => {
     const layout = made(addPlace(page(tile("light.a", 0), tile("light.b", 1), tile("light.c", 2)), grid, 0, "console", rules(), [])), block = layout.sections![0]!;

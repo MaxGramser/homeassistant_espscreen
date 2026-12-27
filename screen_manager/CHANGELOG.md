@@ -6,6 +6,7 @@
 - **Plugins can make widgets for the sidebar**, and read a news feed (plugin API 0.36).
 - **The words of a climate card's modes are always whole.** Fan modes and swing modes that did not fit beside each other were cut; they now open as a list.
 - **No dark block beside an open card.** Where something moved on the page, such as a weather icon, that part went twice as dark when a card or an alert opened over it.
+- **A finger that slides over a tile no longer switches it.** Only a very quick wipe was told from a tap; now a finger that moved more than 5 mm before it let go never taps, on every screen.
 - **The page bar's settings button is larger and stays put.** It went away as you moved the pointer onto it; now you can click it.
 
 ## 0.4.134 (firmware 0.82.0)

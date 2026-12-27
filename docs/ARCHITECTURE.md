@@ -313,7 +313,8 @@ only within 400 ms, so what listened for that was dead under a slow finger; a pa
 instead: `kit::taps`, `kit::repeats` (- and +: a tap, the start of a hold and every repeat) or `kit::taps_and_holds` (a
 tile: the hold opens its card). A part of the last kind on which this hold means nothing says so
 (`screen_input::slow_press.nothing_held()`), and the lift is its tap. A slow finger can change its mind: past 400 ms it is
-no tap once it slid off the part or moved more than 5 mm, so a slow swipe over a list opens nothing. That rule stands
+no tap once it slid off the part. Quick or slow, a finger that let go more than 5 mm from where it came down did not tap,
+so a swipe over a list opens nothing and a slide over a tile switches nothing. That rule stands
 once, on the pointer (`touch_input::listen`, `SlowPress` in `screen_input.h`), and goes for the page bar and the YAML's
 `on_click` as well. `web/wasm/test_keys_held.mjs`, and `tools/compare_glass.py --held` for every key of every card.
 

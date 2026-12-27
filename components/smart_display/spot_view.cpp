@@ -160,7 +160,7 @@ static void paint_open(lv_layer_t *layer, const View &v, int cx, int cy, float l
   }
   if (std::isfinite(v.now)) on(v.now, r, std::max(4, v.thick / 2), theme::hex(theme::INK));
   if (std::isfinite(level) && v.turns) {
-    on(level, r, v.thick * 2, theme::hex(theme::INK));
+    on(level, r, v.thick * 2, theme::hex(theme::KNOB));
     on(level, r, v.thick * 2 - 2 * std::max(2, v.thick / 4), v.ring);
   }
 }
@@ -629,11 +629,13 @@ bool tap(Widgets &w, const Tile &t) {
 }
 
 // ---- The widgets: words on the page
-// A clock and the weather in a look of their own (its `display`) are drawn as on any tile, straight on the page. Not a
-// look that is a ground itself: the flag, the LCD's plate, the sky.
+// A tile in a look of its own (its `display`) that the column takes (the catalogue's `column`) is drawn as on any tile,
+// straight on the page.
 static bool own_look(const Tile &t) {
-  if (t.is_clock()) return !t.display.empty() && t.display != "digital" && t.display != "lcd" && t.display != "pride";
-  return t.domain() == Domain::WEATHER && (t.display == "forecast" || t.display == "hourly");
+  if (t.domain() == Domain::SCREEN && !t.is_clock()) return false;
+  for (const auto &look : tile_catalogue::COLUMN)
+    if (look.domain == t.domain() && t.display == look.key) return true;
+  return false;
 }
 
 bool widget(const Tile &t) {

@@ -1702,6 +1702,8 @@ bool has_seconds(Face face) {
   return false;
 }
 
+bool to_edges(Face face) { return face == RIM || face == FAN; }
+
 void draw_face(lv_obj_t *stage, Face face, const Room &room, const Tones &k, const esphome::ESPTime &now,
                const SunTimes &day, bool seconds) {
   // Seconds only where the face has them and the glass moves; a still glass prints the minute.

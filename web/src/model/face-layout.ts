@@ -3,6 +3,7 @@
 // holds it without a firmware: what goes in first, what waits for the next round, and that one tile the rules of a
 // layout refuse never takes the others with it.
 import { arrangeTiles, clone, emptyLayout, emptyPage, instanceId, keepTiles, validatePages } from "./pages";
+import { withPageOnly } from "./faces";
 import rules from "./page-rules.json";
 import type { Asked } from "../stores/faces";
 import type { PageGrid, PageLayout, PageTile, SectionBlock, Tile } from "../types";
@@ -31,8 +32,7 @@ export function placeFaces(asks: Asked[], room: FaceRoom, drawn: (key: string) =
     return true;
   };
   for (const ask of [...asks].sort((a, b) => rank(a) - rank(b))) {
-    // An instrument is as wide as the others on its console leave it: the draft draws it, never a page of its own.
-    if (ask.within?.ring) continue;
+    if (withPageOnly(ask)) continue;
     const many = 1 + (ask.keys?.length ?? 0);
     if (ask.columns > columns || ask.rows > rows || tiles + many > room.tiles) continue;
     if (holders.has(ask.tile.entity)) continue;

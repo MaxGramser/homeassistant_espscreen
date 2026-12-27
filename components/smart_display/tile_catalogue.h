@@ -40,6 +40,10 @@ inline constexpr Control INLINE[] = {{Domain::COVER, "position"}, {Domain::FAN, 
 // The clock's faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).
 inline constexpr const char *CLOCK_SECONDS[] = {"analog", "dial", "fan", "onedot", "pride", "stack", "lcd"};
 
+// The faces each type has in a page's widget column too, beside the column's own words (catalogue `displays` `column`,
+// spot_view.cpp).
+inline constexpr Control COLUMN[] = {{Domain::SCREEN, "analog"}, {Domain::SCREEN, "dial"}, {Domain::SCREEN, "flip"}, {Domain::SCREEN, "stack"}, {Domain::SCREEN, "corner"}, {Domain::SCREEN, "ring"}, {Domain::SCREEN, "fan"}, {Domain::SCREEN, "sun"}, {Domain::SCREEN, "words"}, {Domain::SCREEN, "wander"}, {Domain::SCREEN, "onedot"}, {Domain::WEATHER, "forecast"}, {Domain::WEATHER, "hourly"}};
+
 namespace alarm_control_panel {
 inline constexpr uint32_t ARM_AWAY = 2;
 inline constexpr uint32_t ARM_CUSTOM_BYPASS = 16;

@@ -241,6 +241,8 @@ const crumbs = computed(() => [
 ]);
 // What a place draws is its own (docs/PAGES.md): no card, so no background, and its words are neither chosen nor rolled.
 const inPlace = computed(() => Boolean(panel.value.place));
+// The words and the ground of a card are chosen here where the tile is a card: not in a place, as a key or on the bedside clock.
+const asCard = computed(() => !bedside.value && !key.value && !inPlace.value);
 // In a page's console a tile has one look, and in its widget column only a clock and the weather have a choice.
 const lookShown = computed(() => (!panel.value.place || looksInPlace(panel.value.place, props.tile.entity)) && !goesTo.value && !bedside.value && !key.value && (props.tile.entity !== "screen.settings" || display.value === "live" || domain.value === "sensor"));
 // A card of one cell offers controls only for a type the screen lays out by its room (a cover, firmware 0.57.0).
@@ -322,7 +324,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
       </PropRow>
     </Section>
     <ButtonSection v-if="buttonTile" :tile="tile" />
-    <Section v-if="(lookShown || (!bedside && !key && !inPlace)) && !calendarCard && !textTile && !buttonTile" :title="t('editor.tile.sections.look')">
+    <Section v-if="(lookShown || asCard) && !calendarCard && !textTile && !buttonTile" :title="t('editor.tile.sections.look')">
       <p v-if="textEntity" class="hint">{{ t(scr.currentScreen?.text_edit === false ? "editor.tile.text_entity.view_only" : "editor.tile.text_entity.edit") }}</p>
       <p v-if="energyTile" class="hint">{{ t(scr.supports(0, 47, 0) ? "editor.tile.energy.hint" : "editor.tile.energy.needs_firmware") }}</p>
       <PropRow v-if="energyTile" :label="t('editor.tile.energy.flow.label')" icon="flash" :hint="t('editor.tile.energy.flow.hint')">
@@ -336,7 +338,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
         :model-value="tile.options?.seconds === true" @update:model-value="(on: boolean) => setTileOption(tile, 'seconds', on || undefined)" />
       <!-- A bedside clock and its keys have no second line: the clock draws the time, a key its name alone. A meter
            writes its value and name itself. Used today and Solar today draw the day's number and its hours. -->
-      <PropRow v-if="!bedside && !key && !inPlace && !mapCard && !energyTile && !meterCard && !dayTile" :label="t('editor.tile.sub.label')" icon="text-short" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">
+      <PropRow v-if="asCard && !mapCard && !energyTile && !meterCard && !dayTile" :label="t('editor.tile.sub.label')" icon="text-short" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">
         <ChoiceField :choices="subList" :value="subKind" :tile="tile" preview-key="sub" :sample="subSample" :aria-label="t('editor.tile.sub.label')" @pick="pickSubKind" />
         <template v-if="subKind === 'attr' || subKind === 'text' || lineParts" #note>
           <UiChips v-if="lineParts" class="sub-parts" :model-value="climateParts(sub, domain)" :chips="linePartChips" :label="t('editor.tile.sub.parts_aria')"
@@ -351,10 +353,10 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
       </PropRow>
       <!-- A name and a second line too wide for the tile roll by, round and round, and stand still when they fit
            (firmware dev, Tile::name_scroll and sub_scroll); off, they end in dots. On unless "off" is stored. -->
-      <SwitchRow v-if="!scr.paper && !bedside && !key && !inPlace && !mapCard && !energyTile && !meterCard" class="name-scroll-choice" :label="t('editor.tile.scroll.name')"
+      <SwitchRow v-if="!scr.paper && asCard && !mapCard && !energyTile && !meterCard" class="name-scroll-choice" :label="t('editor.tile.scroll.name')"
         :description="t('editor.tile.scroll.name_hint')" :model-value="tile.options?.name_scroll !== 'off'"
         @update:model-value="(on) => setTileOption(tile, 'name_scroll', on ? undefined : 'off')" />
-      <SwitchRow v-if="!scr.paper && !bedside && !key && !inPlace && !mapCard && !energyTile && !meterCard && !dayTile && subKind !== 'none'" class="sub-scroll-choice" :label="t('editor.tile.scroll.line')"
+      <SwitchRow v-if="!scr.paper && asCard && !mapCard && !energyTile && !meterCard && !dayTile && subKind !== 'none'" class="sub-scroll-choice" :label="t('editor.tile.scroll.line')"
         :description="t('editor.tile.scroll.line_hint')" :model-value="tile.options?.sub_scroll !== 'off'"
         @update:model-value="(on) => setTileOption(tile, 'sub_scroll', on ? undefined : 'off')" />
       <PrecisionRow v-if="lookShown && precisionShown" :entity="tile.entity" />

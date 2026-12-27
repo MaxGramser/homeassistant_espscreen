@@ -10,7 +10,7 @@ import { spanOf } from "./sizes";
 // the entity's capabilities, so the editor reads it from those.
 type Needs = { actions?: { action: string; field?: string }[]; features?: string[]; attributes?: string[]; history?: string; unless?: Needs; device?: string[] };
 type Screen = { firmware?: string; feature?: string; pictures?: boolean; else?: string };
-type Option = { key: string; needs?: Needs; screen?: Screen; sizes?: { full: boolean }; wide?: boolean; rows?: number; of?: string[];
+type Option = { key: string; needs?: Needs; screen?: Screen; sizes?: { full: boolean }; wide?: boolean; column?: boolean; rows?: number; of?: string[];
   one_row?: string; fallback?: string; range?: { when?: Needs; screen?: Screen }; room?: Screen };
 // What one tile of a type keeps in the memory inside a screen's chip (firmware 0.34.0+, model/memory.ts).
 export type TypeMemory = { bytes: number; extras: boolean };
@@ -48,6 +48,12 @@ export const controlOption = (domain: string, key: string | null | undefined) =>
 export const displayOption = (domain: string, key: string | null | undefined) => TYPES[domain]?.displays.find((item) => item.key === key);
 /** A display that needs a card of two columns or more (`wide`: a forecast by day or by hour, the sun's path). */
 export const wideDisplay = (domain: string, key: unknown) => Boolean(displayOption(domain, typeof key === "string" ? key : null)?.wide);
+/** The faces a type has in a page's widget column (catalogue `column`), its first, the column's own words, before them;
+ * none for a type that is drawn there one way. */
+export const columnFaces = (domain: string) => {
+  const own = (TYPES[domain]?.displays ?? []).filter((item) => item.column).map((item) => item.key);
+  return own.length ? [displayKeys(domain)[0]!, ...own] : [];
+};
 /** Home Assistant's feature bits of a type by their names (catalogue/_ha.json, from its source), joined. */
 export const bits = (domain: string, ...names: string[]) => names.reduce((sum, name) => sum | (TYPES[domain]?.features[name] ?? 0), 0);
 

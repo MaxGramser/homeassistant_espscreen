@@ -22,7 +22,7 @@ import { useSight } from "../composables/useSight";
 import { SAMPLE_PLACE } from "../composables/useSectionGrid";
 import { useTileAsk } from "../composables/useTileAsk";
 import { t } from "../i18n";
-import { keyRoom } from "../model/faces";
+import { keyRoom, withPageOnly } from "../model/faces";
 import { domainInfo, keysOf } from "../model/layout";
 import { useFace, useFacesStore, type Box } from "../stores/faces";
 import { useDocumentStore } from "../stores/document";
@@ -64,8 +64,9 @@ const unknown = computed(() => !props.placed && !props.tile.id && !entities.isLe
 watch(() => unknown.value && !far.value, (ask) => { if (ask) entities.learnSoon(props.tile.entity); }, { immediate: true });
 const ask = computed(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed), offeredIn?.value)));
 const { face, key: faceKey } = useFace(() => ask.value);
-// An instrument of a console: its picture is never pressed into the width the others leave it.
-const ring = computed(() => Boolean(ask.value?.within?.ring));
+// How the picture fills the card while it is still the one of other cells: a card made smaller shows the part that fits,
+// and an instrument of a console stays whole and round. A card shown off its page has corners of its own.
+const fill = computed(() => ({ instrument: Boolean(ask.value && withPageOnly(ask.value)), loose: Boolean(ask.value?.within?.alone) && !props.placed }));
 for (const [on, place] of [[seen, "sight"], [near, "near"]] as const) {
   watch(() => (on.value ? faceKey.value : ""), (now, before) => { if (before) faces.stands(place, before, false); if (now) faces.stands(place, now, true); });
   onBeforeUnmount(() => { if (on.value && faceKey.value) faces.stands(place, faceKey.value, false); });
@@ -134,7 +135,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
 <template>
   <span ref="here" class="face-here" aria-hidden="true"></span>
   <template v-if="face">
-    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale, cut: face.stale && face.smaller && !ring, instrument: ring, loose: ask?.within?.alone && !placed }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
+    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale, cut: face.stale && face.smaller && !fill.instrument, ...fill }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
     <span v-if="parts.icon" class="face-part ic" :style="place(parts.icon)" aria-hidden="true"></span>
     <span v-if="parts.name" class="face-part nm" :style="place(parts.name)" aria-hidden="true"></span>
     <template v-if="editable">

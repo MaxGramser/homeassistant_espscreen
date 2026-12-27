@@ -43,7 +43,7 @@ MEMORY = {'bytes', 'extras'}
 MOST_BYTES = 16384
 # The keys of a remote's card (keypad): up, down, left, right and OK always, the rest where the remote has them.
 KEYPAD_KEYS = ('up', 'down', 'left', 'right', 'ok', 'back', 'home', 'play', 'volume_up', 'volume_down', 'mute')
-OPTION = {'needs', 'screen', 'sizes', 'wide', 'rows', 'of', 'one_row', 'fallback', 'range', 'room'}
+OPTION = {'needs', 'screen', 'sizes', 'wide', 'column', 'rows', 'of', 'one_row', 'fallback', 'range', 'room'}
 # The small slider beside a tile's name (`inline`) says which of the type's controls it is (`control`): the screen draws
 # that control's slider there (tile_controls::inline_kind), the editor its picture (layout.ts inlineControlKind).
 INLINE = {'control', 'needs'}
@@ -231,6 +231,8 @@ def normalise(tile, types, translations, facts, commands=None):
             out['sizes'] = {'full': bool(value['sizes']['full'])}
         if value.get('wide'):
             out['wide'] = True
+        if value.get('column'):
+            out['column'] = True
         if 'rows' in value:
             out['rows'] = int(value['rows'])
         if 'of' in value:
@@ -436,6 +438,11 @@ def header(catalogue):
     lines += ['// The clock\'s faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).',
               'inline constexpr const char *CLOCK_SECONDS[] = {' + ', '.join(
                   f'"{key}"' for key in catalogue['domains']['screen'].get('clock', {}).get('seconds', [])) + '};', '']
+    lines += ['// The faces each type has in a page\'s widget column too, beside the column\'s own words (catalogue `displays` `column`,',
+              '// spot_view.cpp).',
+              'inline constexpr Control COLUMN[] = {' + ', '.join(
+                  f'{{Domain::{d.upper()}, "{item["key"]}"}}' for d, data in catalogue['domains'].items()
+                  for item in data['displays'] if item.get('column')) + '};', '']
     keywords ={'switch', 'case', 'default', 'delete', 'new', 'register', 'template', 'this', 'union', 'volatile'}
     for domain, data in catalogue['domains'].items():
         if not data['features']:

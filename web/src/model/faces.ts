@@ -17,6 +17,9 @@ export const keyRoom = (entity: string): number => (rules.keyHolders as Record<s
 const TEMPLATE_TILE = "screen.text";
 const firstTemplate = () => `# ${t("editor.tile.text.examples.now")}\n{{ now().strftime('%H:%M') }}`;
 
+/** Whether a card is drawn with its page alone: an instrument of a console is as wide as the others on it leave it, so it
+ * has no drawing apart from the draft. */
+export const withPageOnly = (ask: Pick<FaceAsk, "within">) => Boolean(ask.within?.ring);
 /** The question for a tile's card at its cells, or null for a plugin's tile whose code the preview does not have.
  * `pluginBy`: what draws a plugin's tile, the plugin's own code in the preview (stores/plugin-code.ts drawnBy). A plugin
  * without it (one that brings hardware or makes entities of its own runs on a screen only) has no card here: the

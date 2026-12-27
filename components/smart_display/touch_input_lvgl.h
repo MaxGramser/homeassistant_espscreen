@@ -48,8 +48,8 @@ inline void screen_point(int &x, int &y) {
   if (to_screen) to_screen(x, y);
 }
 
-// How far a finger that only rests may wander before its lift is no tap.
-constexpr int SLOW_PRESS_SLACK_MM = 5;
+// How far a finger that only rests may wander before its lift is no tap, quick or slow.
+constexpr int TAP_SLACK_MM = 5;
 
 // Whether the finger came down on a slider or a dial: a drag that starts there is that control's, also in the band
 // along an edge (on small glass a lamp's brightness bar reaches down into the bottom one). The camera and other
@@ -89,7 +89,7 @@ inline void slow_press_event(lv_event_t *e) {
   if (code == LV_EVENT_PRESSED) return press.down(at.x, at.y);
   if (code == LV_EVENT_LONG_PRESSED) return press.rests();
   using Lift = screen_input::SlowPress::Lift;
-  const auto lift = press.lifts(at.x, at.y, lv_obj_hit_test(part, &at), ui::mm(SLOW_PRESS_SLACK_MM));
+  const auto lift = press.lifts(at.x, at.y, lv_obj_hit_test(part, &at), ui::mm(TAP_SLACK_MM));
   if (lift == Lift::TAP) return;
   lv_indev_stop_processing(input);
   if (lift == Lift::SHORT_TAP) lv_obj_send_event(part, LV_EVENT_SHORT_CLICKED, input);
@@ -100,7 +100,7 @@ inline void listen() {
   for (auto *input = lv_indev_get_next(nullptr); input; input = lv_indev_get_next(input)) {
     if (lv_indev_get_type(input) != LV_INDEV_TYPE_POINTER) continue;
     lv_indev_remove_event_cb_with_user_data(input, slow_press_event, nullptr);
-    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_LONG_PRESSED, LV_EVENT_CLICKED})
+    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_LONG_PRESSED, LV_EVENT_SHORT_CLICKED, LV_EVENT_CLICKED})
       lv_indev_add_event_cb(input, slow_press_event, code, nullptr);
   }
 }
