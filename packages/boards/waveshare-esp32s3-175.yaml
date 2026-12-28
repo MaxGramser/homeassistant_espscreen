@@ -25,6 +25,10 @@ packages:
   standby_key: !include ../features/standby-key.yaml
   # The QMI8658 wakes the screen when the board is picked up.
   wake_when_moved: !include ../features/wake-when-moved.yaml
+  # The two microphones (an ES7210) and the loudspeaker (an ES8311) as the screen's audio: parts,
+  # with their wiring below (docs/PROFILES.md, "Parts").
+  microphones: !include ../hardware/parts/es7210.yaml
+  speaker: !include ../hardware/parts/es8311.yaml
 
 substitutions:
   BOARD_ID: "waveshare175"
@@ -32,6 +36,20 @@ substitutions:
   DEVICE_FRIENDLY_NAME: "My Waveshare 1.75"
   STANDBY_KEY_PIN: GPIO0
   WAKE_WHEN_MOVED_AT_FIRST: RESTORE_DEFAULT_ON
+
+  # The audio: the ES8311 that drives the speaker and the ES7210 that reads the two microphones share
+  # touch_bus (0x18 and 0x40) and one I2S bus. Pins from Waveshare's schematic, hardware reference and BSP.
+  # The NS4150B amplifier enable is GPIO46, active high, declared as board_speaker_amp below.
+  AUDIO_I2C: touch_bus
+  AUDIO_MCLK_PIN: GPIO42
+  AUDIO_BCLK_PIN: GPIO9
+  AUDIO_LRCLK_PIN: GPIO45
+  AUDIO_DOUT_PIN: GPIO8
+  AUDIO_DIN_PIN: GPIO10
+  # MIC3 is the ES8311 playback reference, through the schematic's AEC attenuator
+  # (R37/R44 2.2k, R38/R45 10k, R39/R46 20k, R40 4.3k). 24 dB is the gain the other
+  # Waveshare ES8311 + ES7210 boards use for an attenuated reference; not measured here.
+  AUDIO_REFERENCE_GAIN: "24dB"
 
   # An AMOLED wears where it stays lit: standby after a minute, and dark.
   AUTO_DIM_TIMEOUT: "60"
@@ -197,3 +215,12 @@ binary_sensor:
     id: board_battery_charging
     name: "Battery Charging"
     device_class: battery_charging
+
+# The NS4150B speaker amplifier enable, GPIO46, high for on (Waveshare schematic and BSP PA_CTRL).
+# Kept on: the default echo-cancelling transport runs the speaker bus all the time.
+switch:
+  - platform: gpio
+    id: board_speaker_amp
+    internal: true
+    pin: GPIO46
+    restore_mode: ALWAYS_ON
