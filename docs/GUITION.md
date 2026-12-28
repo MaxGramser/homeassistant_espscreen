@@ -55,7 +55,7 @@ at six or fewer, or with **Page buttons** off, and the tiles then grow to 218 ×
 the columns and rows, from one by one up to three columns of five. Four rows fit eight smaller tiles on a page, about
 11 mm high, for a screen with many switches; three keep them larger and easier to read. The screen takes the new grid
 with the next save, without a new build, and the layout moves along: what no longer fits on a page moves on to a new
-page after it. New screen starts every Guition on three rows and offers another grid under Advanced.
+page after it. New screen starts every Guition on three rows.
 
 <img src="images/guition-four-rows.png" width="100%" alt="The same thirteen tiles on the 4-inch Guition, rendered from the firmware: three pages with three rows each above, and three pages with four rows below, where the tiles are smaller and the same tiles need fewer pages">
 
@@ -68,6 +68,16 @@ The backlight dims through ESPHome's own light transition (1.5 s to standby, 80 
 wake). Firmware 0.2.13-0.2.56 used the LEDC hardware fader (`backlight_fade.h`) instead;
 0.2.57 went back to ESPHome's transition, because that fader reached into ESPHome's LEDC
 output, which ESPHome 2026.8 no longer allows.
+
+The backlight's PWM runs at 150 Hz with a floor of 1 %, as ESPHome's own device page has it: some batches of this
+board cannot follow a fast PWM and look off below 85-95 % at 20 kHz (firmware before 0.3.5). Other batches whine
+audibly at anything under 20 kHz, and on some the floor of 1 % is under the driver's start, so the glass is black
+below about 25 %. No marking tells the batches apart, so both are a setting of the screen since firmware 0.60.0,
+under **Extras** on the screen's settings page, under Screen settings in the app, and as entities of the screen in
+Home Assistant: **Backlight PWM** (150 Hz, 15 kHz or 20 kHz) and **Dimmest level** (1 to 10 %). Both take effect
+at once and are kept over a restart. Pick 20 kHz when the screen whines, 15 kHz when 20 kHz does not dim it evenly,
+and raise the dimmest level when the lowest brightness is black or flickers. The `BACKLIGHT_FREQUENCY` override
+(docs/EASY_SETUP.md) still sets the value the screen boots with, and stays the first choice of the extra.
 
 The existing tile actions, climate control, and vacuum card are preserved.
 Every card type works in all 48 positions.
@@ -218,6 +228,17 @@ a656c793c422848b5ad72bc16545fb92c844b7dfba029f4e4399d22444a9e046
 This copy is private, belongs only to the tested board, and is not
 committed or exported. Recovery happens at address 0, with the same
 115200-baud command as the factory image, but with this recovery file.
+
+## The draw buffer
+
+LVGL draws into a buffer of an eighth of the screen (`LVGL_BUFFER_SIZE: "12%"`, 57.6 KB), which ESPHome puts in the
+memory inside the chip. Until release 0.4.113 it was a quarter, 115 KB of the about 166 KB the chip has free at boot:
+a screen with nine pages, 24 tiles and three plugins stood at 29 to 31 KB free at rest (9 KB at its lowest since boot),
+under the 43 KB a camera stream opens with (`live_view.cpp`), so a camera tile kept its stills. With an eighth the same
+screen stood at 112 KB free (74 KB at its lowest) and its camera tile ran live at 5 to 6 pictures a second, the S3's
+ceiling for a tile. LVGL flushes the areas of an ordinary frame in pieces of at most about 20,000 pixels
+(docs/SWIPE_PROFILE.md), which an eighth (28,800 pixels) still holds whole; a page that is drawn whole takes eight
+pieces instead of four.
 
 ## RGB memory settings
 

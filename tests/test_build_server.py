@@ -1,4 +1,4 @@
-"""Builds on a build server (build_server.py, docs/BUILDS.md "On a build server"): pairing, the link, a build sent and
+"""Builds on a build server (build_server/, docs/BUILDS.md "On a build server"): pairing, the link, a build sent and
 fetched back, every way it falls back to a build here, and how Firmware uses what came back. A small receiver in this
 file speaks the server's side of Device Builder's peer link (Noise XX, then encrypted JSON frames)."""
 import asyncio
@@ -11,6 +11,8 @@ from pathlib import Path
 import sys
 import tarfile
 import tempfile
+import time
+import types
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
@@ -24,6 +26,11 @@ if HAS_DEPS:
     from build_server import BuildServer, Failed, Fallback, Refused
 
 
+def untar(data):
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as tar:
+        return {member.name: tar.extractfile(member).read() for member in tar.getmembers()}
+
+
 def tarball(files):
     out = io.BytesIO()
     with tarfile.open(fileobj=out, mode='w:gz') as tar:
@@ -34,6 +41,18 @@ def tarball(files):
     return out.getvalue()
 
 
+# What a build server sends when it could not install the app's ESPHome, shaped as one on ESPHome Device Builder
+# 2026.10.1 sent it for ESPHome 2026.11.1 (2026-11-28): its own sentence, then the end of its pip run, which begins in
+# the middle of a line, lists pages of what pip collected and says why it stopped in its last lines. The last lines
+# here are made up (the real ones were cut off, which is what this holds against), and so is the index's password.
+NO_INSTALL_WHY = "ERROR: Could not build wheels for example-package, which is required to install pyproject.toml-based projects"
+NO_INSTALL = ('failed to install esphome==2026.11.1 for a remote build (exit 1): .7.2 (from esphome==2026.11.1)\n'
+              '  Using cached argcomplete-3.8.0-py3-none-any.whl.metadata (16 kB)\n'
+              'Looking in indexes: https://builder:hunter2@pypi.example.org/simple\n'
+              + ''.join(f'Collecting package-{n}==1.{n}.0 (from esphome==2026.11.1)\n  Using cached package_{n}-1.{n}.0-py3-none-any.whl.metadata (4 kB)\n'
+                        for n in range(40))
+              + NO_INSTALL_WHY)
+
 ARTIFACTS = {'storage.json': json.dumps({'name': 'kitchen'}).encode(), 'idedata.json': b'{}',
              'build/firmware.factory.bin': b'F' * 3000, 'build/kitchen.bin': b'O' * 2000,
              'build/firmware.elf': b'E' * 5000, 'build/partition_table/partition-table.bin': b'P' * 3072}
@@ -41,7 +60,7 @@ ARTIFACTS = {'storage.json': json.dumps({'name': 'kitchen'}).encode(), 'idedata.
 
 class Receiver:
     """The server's side: one static key, pairing by a one-time key or by a person (`accept`), and builds whose outcome
-    the test chooses (`outcome`: completed, failed, provision, drop)."""
+    the test chooses (`outcome`: completed, failed, provision, drop, or hold: it runs until the app cancels it)."""
 
     def __init__(self):
         self.private = bytes(range(1, 33))
@@ -52,6 +71,7 @@ class Receiver:
         self.version = '2026.9.1'
         self.targets = []
         self.jobs = []   # the target of each submitted job: compile, or clean first for a fresh build
+        self.cancelled, self.running = [], asyncio.Event()   # the jobs the app cancelled (cancel_job); one runs
 
     @property
     def pin(self):
@@ -139,10 +159,16 @@ class Receiver:
                     if self.outcome == 'drop':
                         await ws.close()
                         return
+                    if self.outcome == 'hold':
+                        self.running.set()
+                        continue
                     status = {'completed': 'completed', 'failed': 'failed', 'provision': 'failed'}[self.outcome]
                     await send({'type': 'job_state_changed', 'job_id': header['job_id'], 'status': status,
-                                'error_message': 'compile failed' if status == 'failed' else '',
+                                'error_message': NO_INSTALL if self.outcome == 'provision' else 'compile failed' if status == 'failed' else '',
                                 **({'failure_reason': 'provision'} if self.outcome == 'provision' else {})})
+            elif kind == 'cancel_job':
+                self.cancelled.append(frame['job_id'])
+                await send({'type': 'job_state_changed', 'job_id': frame['job_id'], 'status': 'cancelled', 'error_message': ''})
             elif kind == 'download_artifacts':
                 data = tarball(ARTIFACTS)
                 chunks = [data[i:i + 1000] for i in range(0, len(data), 1000)]
@@ -165,14 +191,14 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.server = BuildServer(self.data, version='2026.9.0')
         self.bundle_calls = []
 
-        async def bundle(profile, root, env, log):
-            self.bundle_calls.append(profile.name)
+        async def bundle(profile, root, env, log, symbols=False):
+            self.bundle_calls.append((profile.name, symbols))
             return tarball({'manifest.json': b'{"manifest_version": 1}', profile.name: b'esphome: {}'})
-        self.original_bundle = build_server.make_bundle
-        build_server.make_bundle = bundle
+        self.original_bundle = build_server.server_build.make_bundle
+        build_server.server_build.make_bundle = bundle
 
     async def asyncTearDown(self):
-        build_server.make_bundle = self.original_bundle
+        build_server.server_build.make_bundle = self.original_bundle
         await self.server.stop()
         await self.receiver.close()
         self.folder.cleanup()
@@ -281,6 +307,70 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.server.last['where'], 'server')
         self.assertIsNone(self.server.building)
 
+    async def test_with_debug_information_kept_the_elf_comes_back_where_a_crash_is_read(self):
+        from reports.crashes import Decoder
+        await self.paired()
+        await self.build()
+        self.assertEqual((self.server.view()['symbols'], self.server.view()['kept']), (False, []))
+        self.assertTrue(self.server.set_symbols(True)['symbols'])
+        self.assertTrue(BuildServer(self.data, version='2026.9.0').symbols)   # stored
+        await self.build(text='esphome: {name: again}')
+        self.assertEqual([symbols for _, symbols in self.bundle_calls], [False, True])
+        elf = self.server.symbols_of('kitchen')
+        self.assertEqual(elf.read_bytes(), ARTIFACTS['build/firmware.elf'])
+        self.assertEqual(Decoder(self.data).elf('kitchen'), elf)
+        self.assertEqual(self.server.view()['kept'], [{'name': 'kitchen', 'bytes': elf.stat().st_size}])
+        for other in ('..', '../kitchen', 'porch', ''):
+            self.assertIsNone(self.server.symbols_of(other))
+        # Off again: the next build leaves none, and the old one goes with its images.
+        self.server.set_symbols(False)
+        await self.build(text='esphome: {name: third}')
+        self.assertIsNone(self.server.symbols_of('kitchen'))
+
+    async def test_a_flood_of_lines_leaves_the_app_its_turn(self):
+        # A server that compiled ahead of a slow network sends hundreds of lines at once. An alarm waits for none of it:
+        # at home they held the app for 1.1 s (2026-12-13). Neither a frame nor a line that is already here may be taken
+        # without the loop going round.
+        async def longest_wait(work):
+            waits, done = [0.0], asyncio.ensure_future(work)
+            while not done.done():
+                begun = time.monotonic()
+                await asyncio.sleep(0)
+                waits.append(time.monotonic() - begun)
+            await done
+            return max(waits)
+
+        class Here:   # a websocket whose frames are all in already: taking one never waits
+            def __init__(self, frames):
+                self.frames = iter(frames)
+
+            def __aiter__(self):
+                return self
+
+            async def __anext__(self):
+                for frame in self.frames:
+                    return types.SimpleNamespace(type=build_server.link.aiohttp.WSMsgType.BINARY, data=frame)
+                raise StopAsyncIteration
+
+            async def close(self):
+                pass
+
+        def slowly(value):
+            time.sleep(0.002)
+            return value
+        frames = [b'{}'] * 150
+        link = build_server.Link(Here(frames), types.SimpleNamespace(decrypt=lambda data: slowly({'type': 'job_output'})), {})
+        self.assertLess(await longest_wait(link.run(lambda: None)), 0.1, 'frames')
+        job = types.SimpleNamespace(events=asyncio.Queue())
+        for number in range(150):
+            job.events.put_nowait(('output', f'line {number}'))
+        job.events.put_nowait(('state', {'status': 'completed'}))
+        logs = []
+        build = object.__new__(build_server.server_build.ServerBuild)
+        build.name, build.log = 'Workshop PC', lambda line: logs.append(slowly(line))
+        self.assertLess(await longest_wait(build.follow(job, lambda step: None)), 0.1, 'lines')
+        self.assertEqual(logs, [f'line {number}' for number in range(150)])
+
     async def test_the_same_yaml_again_takes_the_build_just_made(self):
         # An update builds, then installs: the second asks the server nothing when the YAML did not change.
         await self.paired()
@@ -311,6 +401,49 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         await self.build(text=tagged)
         self.assertEqual(len(self.receiver.bundles), 2)
 
+    async def test_a_release_candidate_pushed_anew_builds_again(self):
+        # 2026-12-01: installs from release-candidate, pushed anew for every change of a release, ended well with the
+        # firmware of the day before, because only main and dev counted as branches.
+        await self.paired()
+        candidate = ('substitutions:\n  GITHUB_REF: "release-candidate"\npackages:\n  display:\n'
+                     '    url: https://github.com/example/screens\n    ref: release-candidate\n')
+        await self.build(text=candidate)
+        digest, images, pin, at = self.server.built['kitchen.yaml']
+        self.server.built['kitchen.yaml'] = (digest, images, pin, at - build_server.REUSE_MOVING_SECONDS - 1)
+        logs = []
+        await self.build(logs, text=candidate)
+        self.assertEqual(len(self.receiver.bundles), 2)
+        self.assertFalse(any('the same as in the build' in line for line in logs))
+
+    def test_a_ref_moves_unless_it_is_a_release_tag_or_a_full_commit(self):
+        profile = self.data / 'ref.yaml'
+        commit = '256c44ea0f3b9d1e5a7c8b6d4e2f0a1b3c5d7e9f'
+        package = 'packages:\n  display:\n    url: https://github.com/example/screens\n    ref: {}\n'
+
+        def moves(text):
+            profile.write_text(text)
+            return build_server.follows_branch(profile)
+
+        for ref in ('main', 'dev', 'release-candidate', 'hotfix-blue-screen', 'someones-branch', '"dev"', "'main'",
+                    'release-candidate   # the upgrade test', '${GITHUB_REF}', 'v1.2.3', 'screens-v', 'screens-v0.57.0-rc1',
+                    commit[:7], commit[:12], commit[:39], commit + 'a', commit[:39] + 'g', ''):
+            self.assertTrue(moves(package.format(ref)), ref)
+        for ref in ('screens-v0.57.0', 'screens-v0.4.110', '"screens-v0.57.0"', "'screens-v0.57.0'",
+                    'screens-v0.57.0   # the release this app is', commit, f'"{commit}"', f'{commit} # pinned by hand'):
+            self.assertFalse(moves(package.format(ref)), ref)
+        # Every ref the YAML names: the components and fonts come from GITHUB_REF.
+        tagged = package.format('screens-v0.57.0')
+        self.assertFalse(moves('substitutions:\n  GITHUB_REF: "screens-v0.57.0"\n' + tagged))
+        self.assertTrue(moves('substitutions:\n  GITHUB_REF: "release-candidate"\n' + tagged))
+        self.assertTrue(moves(tagged + '  plugin:\n    url: https://github.com/example/plugins\n    ref: main\n'))
+        self.assertFalse(moves(tagged.replace('\n', '\r\n')))
+        # A YAML that names no ref says nothing of its sources, and one that cannot be read neither.
+        self.assertTrue(moves('esphome: {}'))
+        self.assertTrue(moves('packages:\n  display: github://example/screens/packages/guition.yaml@dev\n'))
+        self.assertTrue(build_server.follows_branch(self.data / 'gone.yaml'))
+        profile.write_bytes(b'\xff\xfe ref: \xff')
+        self.assertTrue(build_server.follows_branch(profile))
+
     async def test_a_build_that_fails_on_the_server_fails(self):
         await self.paired()
         self.receiver.outcome = 'failed'
@@ -324,6 +457,26 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
             await self.build()
         self.assertEqual(caught.exception.reason, 'provision')
         self.assertEqual(self.server.last['where'], 'here')
+        # What the server said goes to the card with the reason, whole: only that line says what the server lacks, and
+        # the card's advice to update the server stands on it (BuildServerCard.vue).
+        self.assertEqual(self.server.last['reason'], 'provision')
+        said = self.server.last['detail']
+        self.assertEqual(self.server.view()['last']['detail'], said)
+        # Kept at both ends: the server's own sentence, and the last lines of its pip run, where the reason stands.
+        # Cut at 300 characters from the start, all that was left was what pip had collected.
+        self.assertTrue(said.startswith('failed to install esphome==2026.11.1 for a remote build (exit 1):'), said[:80])
+        self.assertTrue(said.endswith(NO_INSTALL_WHY), said[-120:])
+        self.assertLessEqual(len(said), build_server.SAID_MAX)
+        self.assertGreater(len(NO_INSTALL), build_server.SAID_MAX, 'the sample is longer than what is kept')
+        self.assertEqual(caught.exception.detail, said, "the build's log gets the same words")
+        # A short message is kept whole, and a password in an index's address never reaches the page.
+        self.assertEqual(build_server.said('  failed to install esphome==2026.11.1 (exit 1): no network  '),
+                         'failed to install esphome==2026.11.1 (exit 1): no network')
+        self.assertEqual(build_server.said('Looking in indexes: https://builder:hunter2@pypi.example.org/simple'),
+                         'Looking in indexes: https://pypi.example.org/simple')
+        self.assertNotIn('hunter2', build_server.said(NO_INSTALL[:build_server.SAID_MAX]))
+        self.assertEqual(build_server.said(None), '')
+        self.assertIn('update ESPHome on the build server', build_server.FALLBACK_NOTES['provision'])
 
     async def test_a_link_that_drops_during_the_build_falls_back(self):
         await self.paired()
@@ -331,6 +484,29 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(Fallback) as caught:
             await self.build()
         self.assertEqual(caught.exception.reason, 'lost')
+        # Only a server that could not install ESPHome has its words kept for the card.
+        self.assertNotIn('detail', self.server.last)
+
+    async def test_a_build_cancelled_in_the_app_is_cancelled_on_the_server(self):
+        """GitHub #499: a person cancels a build that runs on the server (BuildQueue.cancel stops its task); the server
+        is told to cancel its job, and the link stays up for the next build."""
+        await self.paired()
+        self.receiver.outcome = 'hold'
+        task = asyncio.get_running_loop().create_task(self.build())
+        await asyncio.wait_for(self.receiver.running.wait(), 5)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        for _ in range(100):
+            if self.receiver.cancelled:
+                break
+            await asyncio.sleep(0.02)
+        self.assertEqual(len(self.receiver.cancelled), 1)
+        self.assertIsNone(self.server.building)
+        self.assertEqual(self.server.connection, 'online')
+        self.receiver.outcome = 'completed'
+        images = await self.build()
+        self.assertTrue(images['factory'].is_file())
 
     async def test_off_or_away_the_build_falls_back(self):
         with self.assertRaises(Fallback) as caught:
@@ -394,6 +570,26 @@ class BundleTest(unittest.TestCase):
             # A screen without such plugins keeps ESPHome's bundle as it is.
             plain = tarball({'manifest.json': b'{}', 'k.yaml': b''})
             self.assertEqual(build_server.bundle_folder_plugins(plain, root, 'k'), plain)
+
+    def test_the_server_links_without_debug_symbols_and_the_screens_own_yaml_stays(self):
+        # Device Builder 1.30 packs the ELF twice and refuses over 256 MiB: every P4 build of ours was.
+        flag = 'build_flags: ["-Wl,--strip-debug"]'
+        text = 'substitutions:\n  A: "1"\n\nesphome:\n  name: "k"\n\npackages:\n  display: x\n'
+        bundle = tarball({'manifest.json': b'{}', 'k.yaml': text.encode(), 'secrets.yaml': b'a: b\n'})
+        files = untar(build_server.bundle.link_with(bundle, 'k.yaml', '-Wl,--strip-debug'))
+        self.assertEqual(files['k.yaml'].decode(), text.replace('esphome:\n', f'esphome:\n  {flag}\n'))
+        self.assertEqual((files['manifest.json'], files['secrets.yaml']), (b'{}', b'a: b\n'))
+        def flagged(text):
+            return build_server.bundle.with_link_flag(text, '-Wl,--strip-debug')
+        self.assertEqual(flagged('esphome: # mine\n\n  # the name\n    name: k\n'),
+                         f'esphome: # mine\n\n  # the name\n    {flag}\n    name: k\n')
+        # Build flags further on, of something else, are not the screen's own.
+        self.assertIn(flag, flagged('esphome:\n  name: k\n  platformio_options:\n    build_flags: [-DA]\n'))
+        # What it does not know it leaves alone, and the build goes as it is.
+        for other in ('esphome:\n  name: k\n  build_flags:\n    - -DA\n', 'esphome: !include e.yaml\n', 'packages:\n  a: b\n',
+                      'esphome:\napi:\n  port: 1\n'):
+            self.assertEqual(flagged(other), other)
+        self.assertEqual(build_server.bundle.link_with(bundle, 'other.yaml', '-Wl,--strip-debug'), bundle)
 
     def test_only_plain_files_inside_the_folder_are_staged(self):
         with tempfile.TemporaryDirectory() as folder:

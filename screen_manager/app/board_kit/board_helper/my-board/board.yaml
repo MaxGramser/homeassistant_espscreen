@@ -1,0 +1,70 @@
+# Your board: how it is wired, and which of Tessera's parts it uses (AGENTS.md, step 5). What stands here is a Guition
+# ESP32-S3-4848S040 (4 inch, 480 x 480) as an example: replace every line that differs, and take out what your board does not
+# have. packages/boards/ has an example for every kind of chip and display Tessera ships.
+packages:
+  # The chip and its memory: esp32s3-rgb.yaml, esp32s3.yaml, esp32p4-c6.yaml or cyd-2432s028.yaml (a plain ESP32).
+  hardware: !include ../hardware/esp32s3-rgb.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
+  # The sizes on the glass: standard.yaml, or compact.yaml for a small one.
+  look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  # These need PSRAM.
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+  snapshot: !include ../features/snapshot.yaml
+
+substitutions:
+  BOARD_ID: "my-board"
+  DEVICE_NAME: "my-board"
+  DEVICE_FRIENDLY_NAME: "My board"
+
+  # The panel's own pixels, and its diagonal in pixels divided by its inches.
+  PANEL_W: "480"
+  PANEL_H: "480"
+  DISPLAY_DPI: "170"
+  # Tiles across and down.
+  GRID_COLS: "2"
+  GRID_ROWS: "3"
+  # With PSRAM; without it leave these three out.
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+  # The draw buffer, a share of the screen kept inside the chip.
+  LVGL_BUFFER_SIZE: "12%"
+
+esp32:
+  flash_size: 16MB
+
+logger:
+  hardware_uart: UART0
+
+spi:
+  id: lcd
+  clk_pin: GPIO48
+  mosi_pin: GPIO47
+
+i2c:
+  id: touch_bus
+  sda: GPIO19
+  scl:
+    number: GPIO45
+    ignore_strapping_warning: true
+  scan: true
+
+output:
+  - platform: ledc
+    pin: GPIO38
+    id: gpio_backlight_pwm
+    frequency: 150 Hz
+    min_power: 0.01
+    zero_means_zero: true
+
+display:
+  - platform: mipi_rgb
+    model: GUITION-4848S040
+    id: my_display
+    spi_id: lcd
+    update_interval: never
+    auto_clear_enabled: false

@@ -21,7 +21,6 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'screen_manager/app'
 sys.path.insert(0, str(APP))
-sys.path.insert(0, str(ROOT / 'tests'))
 import core  # noqa: E402
 import header_bar  # noqa: E402
 import history_card  # noqa: E402
@@ -35,7 +34,8 @@ HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     import test_scaling
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
 
 ENGLISH = TRANSLATIONS.flat['en']
 PLACEHOLDER = re.compile(r'\{([a-z_]+)\}')

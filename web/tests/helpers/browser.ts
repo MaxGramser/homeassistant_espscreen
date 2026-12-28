@@ -117,6 +117,14 @@ const global = globalThis as Record<string, unknown>;
 /** Puts what jsdom lacks in place, once per test file (tests/setup.ts). */
 export function installBrowser() {
   global.EventSource ??= FakeEventSource;
+  // Node from 25 on has a localStorage and sessionStorage of its own, which without a file to keep them in have no
+  // getItem or setItem, and they stand in the way of jsdom's: every test of something the browser keeps failed there
+  // ("localStorage.setItem is not a function"). The page's storage is jsdom's, on whatever Node the tests run.
+  const page = (global.jsdom as { window?: Window } | undefined)?.window;
+  for (const name of ["localStorage", "sessionStorage"] as const) {
+    if (page && typeof (global[name] as Storage | undefined)?.getItem !== "function")
+      Object.defineProperty(globalThis, name, { configurable: true, get: () => page[name] });
+  }
   // Node has a BroadcastChannel of its own, between threads: the tests take the one above, which they can see into.
   global.BroadcastChannel = FakeBroadcastChannel;
   global.ResizeObserver ??= class extends InertObserver {};
@@ -164,4 +172,18 @@ export function liveListeners(target: EventTarget) {
     return remove(name, listener, options);
   });
   return () => [...live.entries()].filter(([, set]) => set.size).map(([name]) => name).sort();
+}
+
+/** Every watched element is in sight, as jsdom has no layout to say it; `see(false)` takes them all out of it. */
+export function inSight() {
+  type Tell = (entries: { isIntersecting: boolean; time: number; target?: Element }[]) => void;
+  const told = new Map<Tell, Set<Element>>();
+  let now = true, time = 0;
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private tell: Tell) {}
+    observe(target: Element) { told.set(this.tell, (told.get(this.tell) ?? new Set()).add(target)); this.tell([{ isIntersecting: now, time: ++time, target }]); }
+    unobserve(target: Element) { told.get(this.tell)?.delete(target); }
+    disconnect() { told.delete(this.tell); }
+  });
+  return { see(on: boolean) { now = on; for (const [tell, seen] of told) for (const target of seen) tell([{ isIntersecting: on, time: ++time, target }]); } };
 }

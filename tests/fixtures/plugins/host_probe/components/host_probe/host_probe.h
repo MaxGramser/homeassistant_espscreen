@@ -21,12 +21,18 @@ class HostProbe : public Component, public tessera::Plugin {
   void on_step(const tessera::Step &step) override;
   bool settings(tessera::SettingsPage &page) override;
   void on_message(JsonObjectConst message) override;
+  // An action of an automation (0.35): logged, and told back as the event `said`.
+  void on_action(const char *action, JsonObjectConst fields) override;
   // The first tile made asks the app one question (tessera::send); the answer comes back in on_message.
   void ask_once();
   // What happened at boot, before the harness could listen: said again with every tile made (the "status" line).
   bool ready_ = false, interval_ = false, set_up_ = false;
   int updates_ = 0, early_ = 0;   // early_: moments of the plugin that came before its setup()
   unsigned rows_ = 0;
+  // A hidden part of tile 0 the plugin paints from its own moment (on_interval), not a call of the tile: the role it
+  // asks for is in the look of the card the part stands in (docs/THEME.md "A card's look", ui::set_color's LookOf).
+  lv_obj_t *tile0_mark_ = nullptr;
+  uint32_t tile0_ink_ = 0;
 
  private:
   bool asked_ = false, interval_said_ = false, bar_said_ = false, toggle_ = false;

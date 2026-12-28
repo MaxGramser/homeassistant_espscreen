@@ -2,11 +2,9 @@
 // light, what an update brings and the home page the overview draws, from the screen and the facts handed in.
 import { describe, expect, it } from "vitest";
 import { t } from "../src/i18n";
-import { homeView, SMALLEST } from "../src/model/overview";
-import { buildProgress, explainsItself, firmwareVersion, languageOnly, needsAttention, pendingText, rowStatus, screenBoardName, screenIcon, screenLight,
-  screenSubline, updateNotes, updateState, whatsNew, type StatusFacts } from "../src/model/screen-status";
+import { buildProgress, explainsItself, firmwareVersion, headStatus, languageOnly, needsAttention, pendingText, rowStatus, screenBoardName, screenLight,
+  screenSubline, updateNotes, updateState, whatsNew, type HeadFacts, type StatusFacts } from "../src/model/screen-status";
 import type { LineBuild, Screen } from "../src/types";
-import { screenFixture } from "./helpers/fixtures";
 
 const NOW = Date.UTC(2026, 9, 10);
 const quiet: StatusFacts = { build: null, asked: false, language: "Nederlands", now: NOW };
@@ -22,6 +20,25 @@ describe("a screen's status", () => {
     expect(screenSubline(screen({ online: false }), quiet)).toEqual({ kind: "down", text: t("editor.common.offline") });
     expect(needsAttention(screen({ online: false }), quiet)).toBe(true);
     expect(screenLight(screen({ virtual: true, online: false }), quiet)).toBe("ok");
+  });
+
+  it("is no screen that is away while its update restarts it: it says the restart", () => {
+    const building: StatusFacts = { ...quiet, build: { by: "update", state: "running", stage: "upload", phase: "install" } };
+    const away = screen({ online: false });
+    expect(screenLight(away, building)).toBe("update");
+    expect(screenSubline(away, building)).toEqual({ kind: "update", text: t("editor.update.restarting") });
+    expect(rowStatus(away, "running")).toBe("running");
+    expect(buildProgress(away, building)!.text).toBe(t("editor.update.restarting"));
+    expect(buildProgress(screen(), building)!.text).toBe(t("editor.update.writing"));
+    // Built ahead in a round, waiting for its turn to install.
+    const ready: StatusFacts = { ...quiet, build: { by: "update", state: "running", stage: null, phase: "ready" } };
+    expect(buildProgress(screen(), ready)).toEqual({ percent: 55, text: t("editor.update.phases.ready") });
+    // A plugin build waiting for the screen to confirm says so too.
+    const confirming: StatusFacts = { ...quiet, build: { by: "plugins", state: "running", stage: null, phase: "verify" } };
+    expect(buildProgress(screen(), confirming)!.text).toBe(t("editor.update.phases.verify"));
+    expect(buildProgress(away, confirming)!.text).toBe(t("editor.update.restarting"));
+    // Waiting its turn while away is away: nothing installs on it yet.
+    expect(rowStatus(away, "queued")).toBe("down");
   });
 
   it("offers an update, names a new language alone by its name, and says why one cannot be built here", () => {
@@ -65,33 +82,6 @@ describe("a screen's status", () => {
   });
 });
 
-describe("the overview's home page of a screen", () => {
-  it("draws the home page on its own grid and glass, with its keys, its title and the home key", () => {
-    const hall = screenFixture(screen({ firmware: "0.3.0", shape: { width: 800, height: 480, columns: 3, rows: 2, dpi: 133, look: "standard" },
-      layout: { title: "Hall", page_titles: ["", "Lights"], tiles: [{ entity: "light.a", name: "", slot: 0 }, { entity: "light.b", name: "", slot: 6 }] } }));
-    const view = homeView(hall)!;
-    expect(view.tiles.map(({ tile }) => tile.entity)).toEqual(["light.a"]);
-    expect(view.grid).toEqual({ columns: 3, rows: 2, slots: 6 });
-    expect(view.title).toBe("Hall");
-    expect(view.compact).toBe(false);
-    expect(view.style["--mockup-width"]).toBe("500px");
-    expect(view.home).toBe(true);
-    expect(homeView({ ...hall, settings: { values: { home_button: false } } } as unknown as Screen)!.home).toBe(false);
-    expect(homeView({ ...hall, firmware: "0.2.99" })!.home).toBe(false);
-    const record = hall.page_document as any;
-    record.layout.homePageId = record.layout.pages[1].id;
-    expect(homeView(hall)!.tiles.map(({ tile }) => tile.entity)).toEqual(["light.b"]);
-    expect(homeView(hall)!.title).toBe("Lights");
-  });
-
-  it("draws a screen of no known shape as the smallest one, and none without a page document", () => {
-    const bare = screenFixture(screen({ shape: undefined }));
-    expect(homeView(bare)!.shape).toEqual(SMALLEST);
-    expect(homeView(bare)!.compact).toBe(true);
-    expect(homeView(screen())).toBeNull();
-  });
-});
-
 describe("a screen's row in the sidebar (screen-status.ts)", () => {
   const screen = (more: Partial<Screen> = {}) => ({ id: "s", name: "S", online: true, layout: { title: "", tiles: [] }, ...more }) as Screen;
   it("says one thing on its right: virtual, away, building, its update's button, a failure or a wait", () => {
@@ -104,11 +94,8 @@ describe("a screen's row in the sidebar (screen-status.ts)", () => {
       explainsItself(screen({ update_in_tessera: true } as any), "available")]).toEqual([true, true, false, true]);
   });
 
-  it("draws a known board's icon and names it, a screen standing up as a phone", () => {
+  it("names a board this app knows, and no other", () => {
     const catalog = { name: "Brand", inch: 4 } as any;
-    expect(screenIcon(screen({ board: "b", shape: { width: 480, height: 480, columns: 2, rows: 3, catalog } as any }))).toBe("F0ECE");
-    expect(screenIcon(screen({ shape: { width: 480, height: 800, columns: 2, rows: 3 } as any }))).toBe("F011C");
-    expect(screenIcon(screen())).toBe("F0A07");
     expect(screenBoardName(screen({ board: "b", shape: { width: 480, height: 480, columns: 2, rows: 3, catalog } as any }))).toBe(t("editor.installer.board_title", { name: "Brand", inch: "4" }));
     expect(screenBoardName(screen())).toBe("");
   });
@@ -121,7 +108,13 @@ describe("a screen's row in the sidebar (screen-status.ts)", () => {
 
   it("follows a screen on its way in until Home Assistant has it", () => {
     expect(pendingText({ file: "a.yaml" })).toBe(t("editor.sidebar.pending.not_flashed", { file: "a.yaml" }));
+    expect(pendingText({ file: "a.yaml" }, { state: "running" })).toBe(t("editor.update.building"));
+    expect(pendingText({ file: "a.yaml" }, { state: "queued", place: 2 })).toBe(t("editor.build.waiting_place", 2));
+    expect(pendingText({ file: "a.yaml" }, { state: "success" })).toBe(t("editor.sidebar.pending.not_flashed", { file: "a.yaml" }));
     expect(pendingText({ file: "a.yaml", downloaded: true })).toBe(t("editor.sidebar.pending.downloaded"));
+    // This page writes it over the cable: no file to put on it by hand, and then it only has to come up.
+    expect(pendingText({ file: "a.yaml", friendly: "Hall", downloaded: true }, null, { file: "a.yaml", done: false })).toBe(t("editor.installer.flow.now.write", { name: "Hall" }));
+    expect(pendingText({ file: "a.yaml", downloaded: true }, null, { file: "a.yaml", done: true })).toBe(t("editor.sidebar.pending.installed"));
     expect(pendingText({ file: "a.yaml", installed: true, downloaded: true })).toBe(t("editor.sidebar.pending.installed"));
     expect(pendingText({ file: "a.yaml", installed: true, seen: true })).toBe(t("editor.sidebar.pending.adding"));
     expect(pendingText({ file: "a.yaml", seen: true, pairing: "failed" })).toBe(t("editor.sidebar.pending.failed"));
@@ -162,5 +155,36 @@ describe("a build that ends while the page is open", () => {
     expect(buildEndText([{ screen: hall, by: "update", outcome: "ready" }, { screen: desk, by: "plugins", outcome: "failed" }]))
       .toEqual({ text: t("editor.build.build_failed", { name: "Desk" }), failed: true });
     expect(buildEndText([{ screen: hall, by: "update", outcome: "failed" }])!.text).toBe(t("editor.build.update_failed", { name: "Hall" }));
+  });
+});
+
+describe("the pill in a screen's head", () => {
+  const calm: HeadFacts = { away: false, restarting: false, dirty: false, saved: false, memory: null, none: false };
+  const said = (more: Partial<HeadFacts> = {}, of: Partial<Screen> = {}) =>
+    headStatus(screen({ in_sync: true, ...of }), { ...calm, ...more });
+
+  it("is quiet while nothing is wrong, and says a save arrived", () => {
+    expect(said()).toEqual({ kind: "fine", text: "Online · All saved" });
+    expect(said({ saved: true })).toEqual({ kind: "good", text: "Saved · sent to screen" });
+    expect(said({}, { in_sync: false })).toEqual({ kind: "update", text: "Sending" });
+    // A new screen has nothing on its way: it waits for its first tiles.
+    const fresh = { in_sync: false, delivery: "Choose your first tiles", layout: { title: "", tiles: [], pages: 1 } } as Partial<Screen>;
+    expect(said({}, fresh)).toEqual({ kind: "fine", text: "Choose your first tiles" });
+  });
+
+  it("says the worst that is going on: away before memory, memory before unsaved changes", () => {
+    const over = { level: "over" as const, share: 1.18 };
+    expect(said({ dirty: true })).toEqual({ kind: "warn", text: "Unsaved changes" });
+    expect(said({ dirty: true, memory: { level: "close", share: 0.86 } })).toEqual({ kind: "warn", text: "Memory 86 %" });
+    expect(said({ dirty: true, memory: over })).toEqual({ kind: "bad", text: "Full · 118 %" });
+    expect(said({ memory: over, none: true })).toEqual({ kind: "bad", text: "No room" });
+    expect(said({ dirty: true, memory: over, restarting: true })).toEqual({ kind: "update", text: "Updating" });
+    expect(said({ dirty: true, memory: over, restarting: true, away: true })).toEqual({ kind: "off", text: "Offline" });
+    expect(said({ memory: { level: "fine", share: 0.4 } }).kind).toBe("fine");
+  });
+
+  it("calls a preview a preview", () => {
+    expect(said({}, { virtual: true, in_sync: false }).kind).toBe("fine");
+    expect(said({ dirty: true }, { virtual: true })).toEqual({ kind: "warn", text: "Unsaved changes" });
   });
 });

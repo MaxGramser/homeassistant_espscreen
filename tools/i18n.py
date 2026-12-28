@@ -193,7 +193,7 @@ EITHER_PLACEHOLDER = {'screen.date.top_bar': {'weekday', 'weekday_min', 'day', '
 # English that stays in the firmware on purpose, with why. Everything else a screen shows comes from the translations,
 # and `lint` fails on a new English text in the code, so it never slips back in.
 LINT_KEEP = {
-    # Statuses the app reads and acts on (screen_manager/app/server.py RESEND_STATES, the "Error" prefix): protocol.
+    # Statuses the app reads and acts on (screen_manager/app/manager/delivery.py RESEND_STATES, the "Error" prefix): protocol.
     'Synced', 'Loading tiles', 'Layout received', 'Resend needed', 'Ready for tile configuration',
     'Use the Easy Setup profile', 'Swipe test started', 'Heap walked', 'Kept pages set', 'no answer', 'Error: message too large',
     'Error: invalid message', 'Error: protocol version', 'Error: screen settings', 'Error: outdated tile',
@@ -203,6 +203,7 @@ LINT_KEEP = {
     'Configuration problem. Update add-on.', 'Session:', 'Error: obsolete message',
     'Error: layout', 'Error: invalid layout', 'Error: incomplete layout', 'Error: insufficient layout memory',
     'Error: outdated tile or configuration in state',
+    'Error: grid', 'Error: sections', 'Restarting', 'Call bench', 'layout applied, ',  # the last a log line
     # Only a log line or the rate limiter's reason shows these.
     # The live view's log of what lies over a live tile (runtime_tiles.h, drawn_over).
     'the top layer', 'the system layer', 'something on the page', 'another screen',
@@ -220,15 +221,23 @@ LINT_KEEP = {
     'ring buffer', 'took a long time',
     # The rate limiter's reason for a tap on the top bar's doorbell item (runtime_tiles.h, allowed()).
     'header doorbell',
-    # Who woke the screen, in the log (packages/core.yaml, wake_from's source).
-    'Home Assistant',
+    # Who woke the screen or sent it to standby, in the log (packages/core.yaml, wake_from's and standby_by_hand's source),
+    # and the log lines the standby writes with them (screen_standby.h, through the glass's say()).
+    'Home Assistant', "Home Assistant's Sleep", "the board's key", 'the home key held', "Home Assistant's Motion", 'the board moved',
+    'a key of the board',
+    'Wake from %s held: standby by hand, waiting for %u s without movement', 'Wake from %s, screen %s', 'in standby',
+    'Standby from %s ignored: touch calibration is running', 'Standby from %s',
+    # The glass owner's log of which view makes way for which (glass_owner.h).
+    'a popup', 'the list to call', 'a camera', 'an alert', 'a call', 'the doorbell', 'the alarm',
+    '%s waits: %s has the glass', '%s makes way for %s', '%s has the glass again', 'a view that came before it',
+    # An alert's log line on a board without a backlight to blink (alert_life.h, through the glass's say()).
+    'no backlight blinks on this board',
     # The picture loader's log of a picture's steps (picture_loader.h, note()).
     'not wanted now', 'asks again', 'breaks off for the glass', 'load failed',
     'history range', 'card button ', 'header navigation', 'header item', 'media key ', 'screensaver play', 'screensaver mute', 'let go', 'too short (', 'already handled in this contact',
     'same button within the debounce window', 'no runtime tiles', 'setting off', 'screen dimmed', 'card open',
     'detail card open', 'camera open', 'a slider is being dragged', 'settings page open', 'alert showing', 'USB calibration ready; no tile actions',
     'GT911 touch test ready; no tile actions', 'ST7121 touch test ready; no tile actions',
-    'My M5Stack Tab5',
     'configuration not ready',
     'UI_TEST START: page/overlay render stress, no HA actions', 'Color', 'Color temperature', 'Brightness',
     # A plugin's action of JSON values (plugin_action.h, plugin API 0.12): JSON's true and false as Home Assistant's Python
@@ -240,39 +249,68 @@ LINT_KEEP = {
     'Error', 'Starting', 'Enabled', 'Bypass',
     # Home Assistant's own values and units the code compares with, not words it shows.
     'None', 'Auto', 'Wh',
+    'card key ',  # what the touch guard calls a key of a card in the log
     # Placeholders of the YAML tree that the runtime tiles replace before a screen shows them, and profile defaults.
     'Lamp', 'Plug', 'Evening', 'All off', 'AC', 'Vacuum', 'Tile 7', 'Tile 8', 'Tile 9', 'Tile 10', 'Light', 'Light Color',
     'Climate', 'Example lamp', 'My CYD', 'My Guition', 'My Guition 4.3', 'My Guition 5', 'My Guition 10', 'My Guition 10 V3', 'My Guition 10 V2', 'My Guition 7', 'My Guition 7 V2', 'My Waveshare', 'My Waveshare 5', 'My Waveshare 7', 'My Waveshare 7B', 'My Waveshare 4.3C', 'My Waveshare 4B', 'My Waveshare P4', 'My Hosyond', 'My Guition 3.5', 'My Sunton 7', 'My reTerminal D1001', 'My CrowPanel 10',
     'My Waveshare 4', 'My SenseCAP Indicator', 'My Freenove 4', 'My WT32-SC01 Plus', 'My Waveshare P4 7B', 'My Panlee 7',
     'My Waveshare P4 7', 'My Waveshare 10',
+    'Climate', 'Example lamp',
 }
 LINT_FILES = ('components/smart_display/*.h', 'packages/core.yaml', 'packages/boards/*.yaml', 'packages/looks/*.yaml',
               'packages/features/*.yaml', 'packages/hardware/*.yaml')
+
+# The check of a page's drawing: it reads what LVGL drew and says in the log what is wrong with it.
+LINT_LEAVES = {'geometry_check_lvgl.h'}
+
+
+def linted_files():
+    """The files lint() reads. Left out: lab boards (packages/boards/lab-*.yaml), which the responsive lab writes and
+    never releases, and every log-only header (*_log.h, such as redraw_log.h): its words are what a developer reads in
+    the log, never what a screen shows, so they stay English without a line each in LINT_KEEP.
+    tests/test_log_words.py holds that a *_log.h knows nothing that draws or translates. LINT_LEAVES names the one
+    header that draws nothing of its own and still says what is wrong to a developer."""
+    for pattern in LINT_FILES:
+        for path in sorted(ROOT.glob(pattern)):
+            if not path.name.startswith('lab-') and not path.name.endswith('_log.h') and path.name not in LINT_LEAVES:
+                yield path
+
+
+def board_names():
+    """Each board file's DEVICE_FRIENDLY_NAME ("My CYD"): a new screen's name until New screen gives it the person's,
+    in English in the firmware's YAML. Read from the board files, so a new board needs no line in LINT_KEEP."""
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import profiles
+    return {profiles.substitutions_of(path).get('DEVICE_FRIENDLY_NAME') for path in (ROOT / 'packages' / 'boards').glob('*.yaml')
+            if not path.name.startswith('lab-')} - {None}
 
 
 def lint():
     """English words in the firmware's code that should be a key of the translations' `screen` section."""
     literal = re.compile(r'"((?:[^"\\]|\\.)*)"')
+    keep = LINT_KEEP | board_names()
     found = []
-    for pattern in LINT_FILES:
-        for path in sorted(ROOT.glob(pattern)):
-            # Lab boards (packages/boards/lab-*.yaml) are written by the responsive lab and never released.
-            if path.name.startswith('lab-'):
+    for path in linted_files():
+        logs = False  # inside a log statement or a static_assert, which goes on over more lines
+        for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+            stripped = line.strip()
+            logs = logs or path.suffix != '.yaml' and ('ESP_LOG' in line or 'static_assert' in line)
+            if logs:
+                logs = not stripped.split('  //')[0].endswith((';', '\\'))
                 continue
-            for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
-                stripped = line.strip()
-                # Comments, logs, and Home Assistant's entity names (renaming one gives it a new entity id).
-                if stripped.startswith(('//', '#', '*')) or 'ESP_LOG' in line or 'static_assert' in line or re.match(r'\s*name: "', line):
+            # Comments, logs, and Home Assistant's entity names (renaming one gives it a new entity id).
+            if stripped.startswith(('//', '#', '*')) or 'ESP_LOG' in line or 'static_assert' in line or re.match(r'\s*name: "', line):
+                continue
+            code = line.split('//')[0]
+            if path.suffix == '.yaml':
+                code = re.split(r'\s#', code)[0]
+            for match in literal.finditer(code):
+                text = match.group(1)
+                # Code in a string, or a font's file name (a look's TILE_NAME_FONT_FILE): never a word on the glass.
+                if text in keep or re.search(r'[();]|::|->|\$\{|\.ttf$', text):
                     continue
-                code = line.split('//')[0]
-                if path.suffix == '.yaml':
-                    code = re.split(r'\s#', code)[0]
-                for match in literal.finditer(code):
-                    text = match.group(1)
-                    if text in LINT_KEEP or re.search(r'[();]|::|->|\$\{', text):
-                        continue
-                    if re.match(r'^[A-Z][a-z]', text) or re.search(r'[A-Za-z]{2,} [a-z]{2,}', text):
-                        found.append(f'{path.relative_to(ROOT)}:{number}: "{text}"')
+                if re.match(r'^[A-Z][a-z]', text) or re.search(r'[A-Za-z]{2,} [a-z]{2,}', text):
+                    found.append(f'{path.relative_to(ROOT)}:{number}: "{text}"')
     for line in found:
         print('English in the firmware (a key of screen_manager/translations/en.json, or tools/i18n.py LINT_KEEP):', line)
     return 1 if found else 0
@@ -291,11 +329,20 @@ def ha_sources():
         sources[f'climate_fan.{mode}'] = f'component.climate.entity_component._.state_attributes.fan_mode.state.{mode}'
     for mode in ('on', 'off', 'both', 'vertical', 'horizontal'):
         sources[f'climate_swing.{mode}'] = f'component.climate.entity_component._.state_attributes.swing_mode.state.{mode}'
+    # The names of those rows, and of a humidifier's and a water heater's: what a row with more choices than its segments
+    # hold says on its key and over its list.
+    sources['climate_row.fan_mode'] = 'component.climate.entity_component._.state_attributes.fan_mode.name'
+    sources['climate_row.swing_mode'] = 'component.climate.entity_component._.state_attributes.swing_mode.name'
+    sources['climate_row.mode'] = 'component.humidifier.entity_component._.state_attributes.mode.name'
+    sources['climate_row.operation_mode'] = 'component.water_heater.entity_component._.state_attributes.operation_mode.name'
     # A humidifier's modes and what it is doing (firmware 0.42.0+); an integration's own modes stay as it reports them.
     for mode in ('normal', 'eco', 'away', 'boost', 'comfort', 'home', 'sleep', 'auto', 'baby'):
         sources[f'humidifier_mode.{mode}'] = f'component.humidifier.entity_component._.state_attributes.mode.state.{mode}'
     for action in ('humidifying', 'drying', 'idle', 'off'):
         sources[f'humidifier_action.{action}'] = f'component.humidifier.entity_component._.state_attributes.action.state.{action}'
+    # A water heater's operation modes, which are its states (firmware 0.72.0+).
+    for mode in ('off', 'electric', 'gas', 'heat_pump', 'eco', 'performance', 'high_demand'):
+        sources[f'water_heater.{mode}'] = f'component.water_heater.entity_component._.state.{mode}'
     for state in ('open', 'closed', 'opening', 'closing'):
         sources[f'cover.{state}'] = f'component.cover.entity_component._.state.{state}'
     for state in ('playing', 'paused', 'idle', 'standby'):
@@ -359,7 +406,7 @@ def frontend_words(url, codes):
 
 def ha_words(write):
     """screen.ha of every language from a Home Assistant (HA_URL and HA_TOKEN, or .esphome/ha_url and ha_token): its own
-    words for states, English included, so a screen says what Home Assistant says (Max, app 0.2.90)."""
+    words for states, English included, so a screen says what Home Assistant says (app 0.2.90)."""
     import asyncio
     import os
     try:

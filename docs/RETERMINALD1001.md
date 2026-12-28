@@ -14,15 +14,16 @@ ESP32-C6 for Wi-Fi, running on a 2500 mAh battery. Board key `reterminald1001`, 
 | Wi-Fi | ESP32-C6 over SDIO, GPIO6-11, reset GPIO13 | `hardware/esp32p4-c6.yaml` with this board's pins |
 | Power, resets | XL9535 expander on GPIO20/21 (`board_bus`) | the board file |
 | Backlight | PWM on GPIO14, at 1220 Hz | `features/backlight.yaml` |
-| Battery | voltage on GPIO18 through a divider of two, charging on GPIO15 | `features/battery-adc.yaml` with Seeed's discharge curve |
+| Battery | voltage on GPIO18 through a divider of two, charging on GPIO15 | `features/battery-adc.yaml` with Seeed's discharge curve, `features/battery-settles.yaml` |
 | Speaker | ES8311 and an NS4150B, on its own I2S bus | `features/audio.yaml`, with its volume under Extras |
 | Microphones | two, through an ES7210, on a second I2S bus | `features/audio.yaml` |
 | Motion | LSM6DS3TR-C at 0x6A | its temperature, and Wake when moved |
-| Clock | PCF8563 at 0x51 | keeps the time while Home Assistant is away |
-| Button | GPIO3, high while pressed | the core's Wake and Sleep |
+| Clock | PCF8563 at 0x51 | keeps the time while Home Assistant is away, `features/clock-chip.yaml` |
+| Button | GPIO3, high while pressed | the standby key, `features/standby-key.yaml` |
 | RGB LED | GPIO22, 36, 23, lit low | `features/rgb-led.yaml` |
 | Camera | SC2356, 1 MIPI-CSI lane, SCCB 0x36 on `touch_bus`, power on expander pins 1, 3 and 11 | powered by the board file, driven by the Screen camera plugin (below) |
-| SD card, LTE, LoRa | | not configured |
+| SD card | CLK GPIO43, CMD 44, D0 39, D3 42, detect 45, power 46, regulator 4 | for plugins, over SPI (docs/SD_CARD.md) |
+| LTE, LoRa | | not configured |
 
 ## Things to know
 
@@ -39,15 +40,24 @@ ESP32-C6 for Wi-Fi, running on a 2500 mAh battery. Board key `reterminald1001`, 
   curve, and a charging cell reads above what it holds: about 0.1 V from the charge current at once, and more that
   fades over minutes, so after half an hour on the charger the level ran 15 % ahead. Pausing the charger for a reading
   (pin 12) takes away only the first part: on the bench 3.704 V while charging, 3.586 V 0.2 s into a pause and still
-  3.570 V after a minute. So while the battery charges the board file gives no level (Home Assistant shows it as
-  unknown, the top bar the charging bolt without a number), and measures again, once a minute, two minutes after
+  3.570 V after a minute. So while the battery charges the screen gives no level
+  (`features/battery-settles.yaml`: Home Assistant shows it as unknown, the top bar the charging bolt without a
+  number), and measures again, once a minute, two minutes after
   charging stops: against the steady fall of the screen's use, the cell read 48 mV high a minute after unplugging,
   6 mV at two minutes and nothing at three. On the battery the level only goes down.
 - **The log is on USB.** `hardware/esp32p4-c6.yaml` puts the log on UART0, whose pins on the ESP32-P4 are GPIO37 and
   GPIO38, the touch bus on this board; UART0 there crashed the first boot. The board file moves the log to the USB port.
 - **16 MB of the 32.** ESPHome takes OTA on 32 MB of flash only with ESP-IDF's experimental features, so the firmware
   uses the first 16 MB, as the other P4 boards do.
-- **Wake when moved** feels the board itself: picked up, moved or knocked. It does not see someone walking past.
+- **Wake when moved** feels the board itself: picked up, tilted, turned or knocked. It does not see someone walking
+  past. The board reads its LSM6DS3TR-C ten times a second and hands every reading to
+  `features/wake-when-moved.yaml`, whose detector (`components/smart_display/moved.h`, `tests/test_moved.cpp`) keeps a
+  resting value per axis and says the board moved when one turns by more than 3 degrees a second or moves by more
+  than 0.06 g. Both come from a D1001 on a desk (`tests/data/moved_d1001.csv`): at rest it read at most 0.86 degrees a
+  second and 0.021 g, picked up gently at least 22 degrees a second and 0.17 g. With Debug mode on, the log shows the
+  largest movement of each second, to measure another board the same way.
+  ESPHome's `motion` reports acceleration in g, not in m/s²: the first version compared two readings with 1.0, a whole
+  g, which only shaking reached. The log names the axis and how far it moved (tag `moved`, at most once in two seconds).
 
 ## The camera
 

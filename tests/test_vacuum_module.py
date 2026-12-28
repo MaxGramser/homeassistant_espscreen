@@ -163,12 +163,13 @@ class Map(unittest.TestCase):
 
 
 @unittest.skipUnless(importlib.util.find_spec('aiohttp'), 'needs aiohttp')
-class Editor(unittest.IsolatedAsyncioTestCase):
-    """What the editor's mockup of a robot's larger tile asks the app (api/vacuum/preview), and which of its faces the
-    editor may offer (api/capabilities): a map and routines only where the robot's device holds them."""
+class House(unittest.TestCase):
+    """What a robot's larger tile gets from the registry and the states of the house (Manager.vacuum_block), and which of
+    its faces the editor may offer (api/capabilities): a map and routines only where the robot's device holds them."""
 
     def manager(self, tmp, routines=True):
-        from server import HomeAssistant, Manager
+        from home_assistant import HomeAssistant
+        from manager import Manager
         states, device, _ = robot()
         states['select.robot_cleaning_mode'] = {'state': 'vac_and_mop', 'attributes': {'options': ['vacuum', 'vac_and_mop', 'mop']}}
         device = device + [entry('select.robot_cleaning_mode', translation_key='cleaning_mode')]
@@ -178,20 +179,17 @@ class Editor(unittest.IsolatedAsyncioTestCase):
         ha.registry, ha.states, ha.areas, ha.floors, ha.devices = device, states, AREAS, FLOORS, [{'id': 'dev', 'name': 'Robot'}]
         return Manager(ha, Path(tmp) / 'screens.json')
 
-    async def test_the_preview_says_what_the_tile_draws(self):
+    def test_the_tile_gets_what_the_house_has_of_the_robot(self):
         import tempfile
-        from server import create_app
-        from aiohttp.test_utils import TestClient, TestServer
+        import core
         with tempfile.TemporaryDirectory() as tmp:
             m = self.manager(tmp)
-            async with TestClient(TestServer(create_app(m, True))) as client:
-                answer = await (await client.get(f'/api/vacuum/preview?entity={ROBOT}')).json()
-                wrong = await client.get('/api/vacuum/preview?entity=light.kitchen')
-        self.assertTrue(answer['map'])
-        self.assertEqual([room[0] for room in answer['rooms']], ['Living room', 'Kitchen'])
-        self.assertEqual(answer['routines'], ['Kitchen clean'])
-        self.assertEqual((answer['modes'], answer['mode']), ('vbm', 1))
-        self.assertEqual(wrong.status, 400)
+            card = m.vacuum_block(ROBOT)
+            extras = core.vacuum_extras({'entity': ROBOT}, m.ha.states, m.device_entries(ROBOT))
+        self.assertTrue(card['map'])
+        self.assertEqual([row[1] for row in card['rooms']], ['Living room', 'Kitchen'])
+        self.assertEqual([row[1] for row in card['rt']], ['Kitchen clean'])
+        self.assertEqual((extras['mode']['r'], extras['mode']['s']), ('vbm', extras['mode']['o'][1]))
 
     def test_a_face_is_offered_where_the_device_holds_it(self):
         import tempfile

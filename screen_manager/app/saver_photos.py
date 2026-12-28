@@ -4,10 +4,11 @@ after the other, each over the whole glass.
 The folder is any media source Home Assistant has: an album, a person or a tag of Immich, a folder under /media,
 Synology Photos. The app reads it through Home Assistant's own websocket (`media_source/browse_media`, a few levels deep,
 at most MAX_PHOTOS photos), keeps the list for an hour, and per screen walks it: shuffled without a repeat until every
-photo stood once, or in the folder's order. The next photo is fetched and read before its turn (`media_source/
-resolve_media` names its address, Home Assistant serves it with the app's own token), so the screen changes at once when
-its time comes: the message's mark changes only once the photo is here, and the screen loads it under the one that
-stands, as a player's next cover.
+photo stood once, or in the folder's order. A screen remembers only what it showed and picks each next photo from the
+list as it is then, so a photo that came or went counts at once (GitHub #590). The next photo is fetched and read before
+its turn (`media_source/resolve_media` names its address, Home Assistant serves it with the app's own token), so the
+screen changes at once when its time comes: the message's mark changes only once the photo is here, and the screen loads
+it under the one that stands, as a player's next cover.
 
 Nothing of a photo is logged: no name, no address, no folder. The photos are kept in memory only, the two of each
 screen (the one on the glass and the next), and a link to one ends as every camera link does."""
@@ -15,12 +16,15 @@ import asyncio
 import hashlib
 import logging
 import random
+import re
 import time
 
 LOG = logging.getLogger(__name__)
 
-# How many photos of a folder the app walks, how deep it looks into folders in it, and how many folders it opens.
-MAX_PHOTOS = 500
+# How many photos of a folder the app walks, how deep it looks into folders in it, and how many folders it opens. Home
+# Assistant answers with a whole folder whatever we keep of it, and what is kept is a name per photo: a low limit saves
+# nothing, and hides every photo that is added after it.
+MAX_PHOTOS = 5000
 MAX_DEPTH = 3
 MAX_BROWSES = 40
 # How long a folder's list is kept before the app reads it again (new photos in an album).
@@ -32,6 +36,23 @@ MAX_PHOTO_BYTES = 25 * 1024 * 1024
 MAX_MISSES = 5
 FAIL_SECONDS = 60
 FETCH_SECONDS = 30
+
+
+# An address in an error's message (a photo's address names it, and carries Home Assistant's signature for it).
+ADDRESS = re.compile(r"[a-z][a-z0-9+.-]*://\S+|(?<![\w])/\S+|\S*authSig=\S*", re.IGNORECASE)
+REASON_CHARS = 160
+
+
+def reason(error):
+    """Why a photo was passed over, for the log (GitHub #496): the error's kind and its message, an HTTP error's status
+    and reason, with every address taken out, so the log says what went wrong and never which photo."""
+    status = getattr(error, 'status', None)
+    if isinstance(status, int):
+        text = f'{status} {getattr(error, "message", "") or ""}'.strip()
+    else:
+        text = str(error)
+    text = ADDRESS.sub('<address>', text).strip()[:REASON_CHARS]
+    return f'{type(error).__name__}: {text}' if text else type(error).__name__
 
 
 def is_photo(child):
@@ -61,12 +82,13 @@ class Folder:
 
 class Show:
     """One screen's walk through its folder: the photo on the glass and the next one, each with its picture."""
-    __slots__ = ('source', 'order', 'deck', 'at', 'current', 'current_raw', 'shown_at', 'next', 'next_raw', 'task',
-                 'misses', 'waited_at', 'every')
+    __slots__ = ('source', 'order', 'shown', 'round', 'last', 'at', 'current', 'current_raw', 'shown_at', 'next',
+                 'next_raw', 'task', 'misses', 'waited_at', 'every')
 
     def __init__(self, source, order):
         self.source, self.order = source, order
-        self.deck, self.at = [], 0
+        self.shown, self.round = set(), set()  # shuffled: what had its turn this round, and what the round began with
+        self.last, self.at = None, 0           # in order: the photo that had its turn last, and where the next one was
         self.current, self.current_raw, self.shown_at = None, None, 0.0
         self.next, self.next_raw, self.task = None, None, None
         self.misses, self.waited_at = 0, 0.0
@@ -87,6 +109,9 @@ class Photos:
         it holds right there. Raises what Home Assistant said when it cannot be browsed."""
         answer = await self.request('media_source/browse_media', media_content_id=content_id)
         children = (answer or {}).get('children') or []
+        if content_id in self.folders:
+            # Someone looks at it in the editor: the screens that show it read it again as well.
+            self.folders[content_id].read_at = 0.0
         return {'id': (answer or {}).get('media_content_id', content_id), 'title': (answer or {}).get('title', ''),
                 'folders': [{'id': c['media_content_id'], 'title': c.get('title') or '', 'thumbnail': bool(c.get('thumbnail'))}
                             for c in children if is_folder(c)],
@@ -140,19 +165,23 @@ class Photos:
     changed = None  # set by the app: a pass of every screen, for a folder read or a photo that came
 
     # ----- one screen -----
-    def _deal(self, show, photos):
-        """The next round through the folder: shuffled (never the photo on the glass first), or in its order."""
-        deck = list(photos)
-        if show.order == 'shuffle':
-            self.rng.shuffle(deck)
-            if len(deck) > 1 and show.current and deck[0] == show.current:
-                deck.append(deck.pop(0))
-        show.deck, show.at = deck, 0
-
-    def _upcoming(self, show, photos):
-        if show.at >= len(show.deck) or set(show.deck) - set(photos):
-            self._deal(show, photos)
-        return show.deck[show.at] if show.deck else None
+    def _pick(self, show, photos):
+        """The photo that comes next, of the folder as it is now. In order: the one after the last, or what took its place
+        when that one is gone. Shuffled: one that had no turn this round, first of all one that came since it began."""
+        if show.order != 'shuffle':
+            at = photos.index(show.last) + 1 if show.last in photos else show.at
+            show.at = at % len(photos)
+            show.last = photos[show.at]
+            return show.last
+        left = [photo for photo in photos if photo not in show.shown]
+        if not left:  # a new round, never with the photo that had the last turn first
+            left = [photo for photo in photos if photo != show.last] or photos
+            show.shown = set()
+        if not show.shown:
+            show.round = set(photos)
+        show.last = self.rng.choice([photo for photo in left if photo not in show.round] or left)
+        show.shown.add(show.last)
+        return show.last
 
     def state(self, inbox, choice, every=None):
         """What the photos step of a screen shows now ({'ready', 'mark', 'index', 'count', 'album'}), and the walk on:
@@ -174,16 +203,13 @@ class Photos:
         if not photos:
             return {'ready': False}
         if show.next is None and show.misses < MAX_MISSES:
-            show.next = self._upcoming(show, photos)
-            show.at += 1
+            show.next = self._pick(show, photos)
         due = show.current is None or now - show.shown_at >= every
         if due and show.next_raw is not None:
             show.current, show.current_raw, show.shown_at = show.next, show.next_raw, now
             show.next, show.next_raw = None, None
             show.misses = 0
-            if show.misses < MAX_MISSES:
-                show.next = self._upcoming(show, photos)
-                show.at += 1
+            show.next = self._pick(show, photos)
         if show.next is not None and show.next_raw is None and (show.task is None or show.task.done()):
             if show.misses < MAX_MISSES or now - show.waited_at >= FAIL_SECONDS:
                 if show.misses >= MAX_MISSES:
@@ -217,14 +243,13 @@ class Photos:
                 show.misses += 1
                 show.next = None
                 # What went wrong, never which photo (its name or address).
-                LOG.info('Screensaver photos: a photo was passed over (%s%s)', type(error).__name__,
-                         f' {error.status}' if isinstance(getattr(error, 'status', None), int) else '')
+                LOG.info('Screensaver photos: a photo was passed over (%s)', reason(error))
                 if show.misses >= MAX_MISSES:
                     show.waited_at = self.clock()
                     folder = self.folders.get(show.source)
                     if folder:
                         folder.read_at = 0.0  # read the folder again: photos may have gone
-                    LOG.info('Screensaver photos: %d photos in a row could not be had (%s)', show.misses, type(error).__name__)
+                    LOG.info('Screensaver photos: %d photos in a row could not be had (%s)', show.misses, reason(error))
             return
         if self.shows.get(inbox) is show and show.next == wanted:
             show.next_raw = raw

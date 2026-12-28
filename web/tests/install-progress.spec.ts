@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { t } from "../src/i18n";
 import { afterBrowserBuild } from "../src/model/firmware-job";
-import { buildShare, followDetail, followTitle, installProgress, memoryNote, readyShare, writeShare } from "../src/model/install-progress";
+import { buildShare, followDetail, furthest, installProgress, memoryNote, readyShare, writeShare } from "../src/model/install-progress";
 
 const states = (p: ReturnType<typeof installProgress>) => p.steps.map((step) => `${step.key}:${step.state}${step.percent !== null ? `:${step.percent}` : ""}`);
 
@@ -11,6 +11,11 @@ describe("the steps of an installation", () => {
   it("reads ninja's count while it builds, and esptool's percentage while it writes", () => {
     expect(buildShare(["INFO Compiling app...", "[312/1184] Building C object a.c.obj", "[592/1184] Building C object b.c.obj"])).toBe(0.5);
     expect(buildShare(["INFO Reading configuration"])).toBeNull();
+    // One file's warnings pushed the count out of the log's last lines: the bar stays where the build was.
+    const noise = Array.from({ length: 300 }, () => "note: declared here"), job = { state: "running", stage: "compile" } as any;
+    const seen = furthest(null, buildShare(["[1112/1184] Building CXX object main.cpp.obj"]));
+    expect(states(installProgress(job, noise, { counted: seen }))[1]).toBe("build:running:94");
+    expect(furthest(seen, buildShare(["[592/1184] Building C object b.c.obj"]))).toBe(seen);
     expect(writeShare(["Connecting....", "Writing at 0x00064000... (58 %)"])).toBe(0.58);
     expect(writeShare(["Uploading: [=====     ] 45%"])).toBe(0.45);
     expect(writeShare(["Wrote 1581184 bytes"])).toBe(1);
@@ -77,7 +82,6 @@ describe("the steps of an installation", () => {
     expect(states(waiting)).toEqual(["prepare:waiting", "build:waiting", "write:waiting", "restart:waiting", "done:waiting"]);
     const follow = { saved: false, running: true, waiting: true, ahead: 2, ok: false, download: false, browser: false, writing: false,
       calibrate: false, built: false, stopped: false, name: "Hall", file: "hall.yaml" };
-    expect(followTitle(follow)).toBe(t("editor.installer.progress.waiting"));
     expect(followDetail(follow)).toBe(t("editor.installer.detail.waiting", 2));
     expect(followDetail({ ...follow, browser: true, ahead: 1 })).toBe(t("editor.installer.detail.waiting_browser", 1));
     expect(afterBrowserBuild("queued", "waiting")).toBeNull();

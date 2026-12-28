@@ -6,8 +6,9 @@ from pathlib import Path
 import sys
 import unittest
 
+from firmware_sources import receiver_source
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "screen_manager/app"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core import NO_TITLE_MIN_FIRMWARE, Grid, firmware_features, min_firmware, validate_layout
 from layout_migrations import migrate_legacy
 from page_layout import compile_tiles, validate_document
@@ -50,7 +51,7 @@ class NoTitleTests(unittest.TestCase):
         self.assertFalse(firmware_features(None)["no_title"])
 
     def test_the_screen_keeps_an_empty_title_empty(self):
-        receiver, model = source("components/smart_display/page_receiver.cpp"), source("components/smart_display/runtime_model.h")
+        receiver, model = receiver_source(), source("components/smart_display/runtime_model.h")
         self.assertIn("model.title = title;", receiver)
         self.assertNotIn("status_home", receiver)
         self.assertIn("title = name;", model)

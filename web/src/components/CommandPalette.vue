@@ -14,6 +14,7 @@ import { paletteGroups, paletteItems, rememberChoice, type PaletteActions, type 
 import { text as pluginText } from "../model/plugins";
 import { needsUpdate } from "../model/screen-status";
 import { SETTING_GROUPS, settingLabel, type SettingRow } from "../model/settings";
+import { screenPartOf } from "../model/settings-parts";
 import { glyph } from "../model/topbar";
 import type { Screen } from "../types";
 import { useUiStore } from "../stores/ui";
@@ -28,6 +29,7 @@ import { useRegionStore } from "../stores/region";
 import { addTile } from "../editor/tiles";
 import { showTile } from "../editor/tile-entity";
 import { useDocumentStore } from "../stores/document";
+import { exportLayout } from "../editor/layout-files";
 
 const ui = useUiStore();
 const entities = useEntitiesStore();
@@ -61,7 +63,7 @@ const actions: PaletteActions = {
   showTab: (tab) => { ui.go(""); ui.tab = tab; },
   save: () => doc.save(),
   identify: (screen) => scr.identify(screen),
-  exportLayout: () => doc.exportLayout(),
+  exportLayout: () => exportLayout(),
   addTile: (id) => addTile(id),
   update: (screen) => builds.startUpdate(screen),
   updateAll: async () => {
@@ -70,13 +72,21 @@ const actions: PaletteActions = {
   },
   installSetAside: () => plugins.installTray(),
   showTile: (screen, tileId) => { void showTile(screen, tileId); },
-  openSetting: (screen, key) => onScreen(screen, () => { ui.go(""); ui.tab = "settings"; settings.spotlight = key; }),
+  // A setting opens the part of the Settings tab that shows it, and its row is marked there (SettingRows).
+  openSetting: (screen, key) => onScreen(screen, async () => {
+    await ui.go("");
+    ui.tab = "settings";
+    const part = screenPartOf(key);
+    if (part) await ui.openScreenSettings(part);
+    settings.spotlight = key;
+  }),
   openPlugin: (id) => { plugins.focus = id; ui.go("#plugins"); },
+  openWelcome: () => ui.openWelcome(),
   addPlugin: (id) => {
     const screen = scr.currentScreen, plugin = plugins.index.find((p) => p.id === id);
     if (!screen || !plugin) return;
     plugins.setAside(screen, plugin);
-    ui.go(""); ui.tab = "plugins"; plugins.focus = id;
+    void session.openTab(screen.id, "plugins", id);
   },
 };
 

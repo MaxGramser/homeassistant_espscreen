@@ -4,7 +4,8 @@
     python tools/estimate_tile_memory.py light               one type
     python tools/estimate_tile_memory.py --state state.json  an entity of your own: {"entity", "state", "attributes"}
                                                              (and "forecast"/"hourly" for a weather entity, "events"
-                                                             for a calendar: Home Assistant's calendar.get_events)
+                                                             for a calendar: Home Assistant's calendar.get_events,
+                                                             "items" for a to-do list: its todo/item/subscribe)
 
 The add-on's own code builds the state message of the tile (Manager.tile_message with a stand-in Home Assistant), and a
 model of the firmware's storage prices what the screen keeps of it on a board with PSRAM, which is what a type's `memory:
@@ -26,6 +27,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 sys.path.insert(0, str(ROOT / 'tests'))
+from core import TEXT_DOMAINS  # noqa: E402
+from firmware_sources import receiver_source  # noqa: E402
+
 EXAMPLES = ROOT / 'tools/tile_memory_examples.json'
 
 # The firmware's storage, as the bench measured it (2026-10-03, docs/TILE_MEMORY.md "Measuring a price"): std::string keeps
@@ -37,16 +41,17 @@ MODEL = {'inline': 15, 'block': 10, 'slot': 24, 'number': 4, 'record': 64, 'choi
 # What the firmware reads of a state message, read from its own source, so the estimate follows the firmware: the
 # attributes (`a`) and extras (`x`) it takes, the longest text it keeps of each (string(..., N)), and the lists it keeps as
 # one text (list(...): a thermostat's modes). Anything else in a message reaches the screen and is gone with the message.
-RECEIVER = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
-READS = {'a': set(re.findall(r'\ba\["(\w+)"\]', RECEIVER)),
-         # A vacuum's rows are read by name through choice("mode", ...), the rest of the extras by extra["name"].
-         'x': set(re.findall(r'\bextra\["(\w+)"\]', RECEIVER)) | set(re.findall(r'\bchoice\("(\w+)"', RECEIVER))}
+RECEIVER = receiver_source()
 # A vacuum's rows, each a Choice in a list of its own (runtime_model.h).
-CHOICES = set(re.findall(r'\bchoice\("(\w+)"', RECEIVER))
+CHOICES = set(re.findall(r'\bread_choice\(next, extra\["(\w+)"\]', RECEIVER))
+READS = {'a': set(re.findall(r'\ba\["(\w+)"\]', RECEIVER)),
+         'x': set(re.findall(r'\bextra\["(\w+)"\]', RECEIVER))}
 CAPS = {key: int(n) for key, n in re.findall(r'string\((?:a|extra)\["(\w+)"\],\s*(\d+)\)', RECEIVER)}
 JOINED = set(re.findall(r'list\(a\["(\w+)"\]\)', RECEIVER))
 # The longest text and the most items the firmware keeps where its source names no number of its own.
 TEXT_MOST, LIST_MOST = 160, 16
+# A text's state (text, input_text) is kept whole on a board with its field (tile_controls.h TEXT_BYTES, module text_edit).
+TEXT_STATE_MOST = int(re.search(r'TEXT_BYTES = (\d+);', (ROOT / 'components/smart_display/tile_controls.h').read_text())[1])
 
 
 def text(value, model=MODEL, most=TEXT_MOST):
@@ -77,7 +82,8 @@ def kept(value, model=MODEL, most=TEXT_MOST):
 def price(message, model=MODEL):
     """What one tile keeps of its state message, by the model: its entity, name and state, the attributes and extras the
     firmware reads, and a sensor's history."""
-    total = model['tile'] + sum(text(message.get(key) or '', model) for key in ('entity', 'name', 'state'))
+    total = model['tile'] + sum(text(message.get(key) or '', model) for key in ('entity', 'name'))
+    total += text(message.get('state') or '', model, TEXT_STATE_MOST if str(message.get('entity', '')).startswith(TEXT_DOMAINS) else TEXT_MOST)
     for part in ('a', 'x'):
         for key, value in (message.get(part) or {}).items():
             if key not in READS[part]:
@@ -132,7 +138,7 @@ async def messages(examples):
     """The state message the add-on builds for each example, as a screen running the newest firmware gets it."""
     import test_scaling
     from manager_fixtures import with_screen_grid
-    from server import Manager
+    from manager import Manager
     ha = test_scaling.fake_ha(firmware='0.34.0')
     forecasts = {}
     for example in examples:
@@ -153,6 +159,10 @@ async def messages(examples):
     with tempfile.TemporaryDirectory() as folder:
         manager = Manager(with_screen_grid(ha), Path(folder) / 'screens.json')
         out = []
+        # A to-do list's items, as Home Assistant's todo/item/subscribe sends them.
+        for example in examples:
+            if example.get('items'):
+                manager.todos.received(example['entity'], {'items': example['items']})
         for example in examples:
             if example['entity'].startswith('sensor.'):
                 manager.histories[(example['entity'], 24)] = (0, [round(20 + n / 10, 1) for n in range(24)])

@@ -10,17 +10,24 @@
 packages:
   # The chip and its memory for an RGB panel, as on the other ESP32-S3 boards with one.
   hardware: !include ../hardware/esp32s3-rgb.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
+  # The BOOT key, GPIO0, as the standby key: a press puts the screen in standby or wakes it.
+  # GPIO0 also reaches the MAX98357 amplifier's bit clock, which no board file drives; a speaker would take the pin from the key.
+  standby_key: !include ../features/standby-key.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "sunton8048s070"
   DEVICE_NAME: "sunton8048s070-new"
   DEVICE_FRIENDLY_NAME: "My Sunton 7"
+  STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
 
   # The glass: the panel's own pixels and its density, 933 diagonal pixels over 7.0 inches.
   PANEL_W: "800"
@@ -52,7 +59,6 @@ esp32:
   flash_size: 16MB
 
 logger:
-  tx_buffer_size: 2048
   # The one USB port goes through a USB-to-UART chip, not the chip's own USB, so the log goes out over UART0.
   hardware_uart: UART0
 
@@ -76,11 +82,7 @@ output:
 # pixels of the panel, 0 to 799 by 0 to 479; the range is stated so a chip that carries a generic resolution in its own
 # configuration still maps onto the glass (GitHub #78).
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms
+  - id: !extend ts_touch
     calibration:
       x_min: 0
       x_max: ${PANEL_W}

@@ -11,7 +11,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
-sys.path.insert(0, str(ROOT / 'tests'))
 import ha_catalogue  # noqa: E402
 import header_bar  # noqa: E402
 import history_card  # noqa: E402
@@ -19,7 +18,7 @@ from core import rounded_state, state_message, vacuum_extras  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
     from test_ha_capabilities import fake_ha
 
 WORDS = {
@@ -95,7 +94,7 @@ class WordsBeyondTiles(unittest.TestCase):
         mode = {'state': 'vac_and_mop', 'attributes': {'options': ['vacuum', 'vac_and_mop']}}
         self.assertEqual(header_bar.value('select.s8_mode', mode, CLEANING, words=WORDS), ('Vacuum and mop', None))
         self.assertEqual(header_bar.value('select.s8_mode', mode, CLEANING), ('vac_and_mop', None), 'without words as before')
-        # The bar's own short words stay until Max chooses: Returning, Auto. A binary sensor says what its tile says, Home
+        # The bar's own short words stay until the owner chooses: Returning, Auto. A binary sensor says what its tile says, Home
         # Assistant's word for its class from the translations (screen.ha.binary, app 0.2.90).
         self.assertEqual(header_bar.value('vacuum.s8', {'state': 'returning', 'attributes': {}}, None, words=WORDS), ('Returning', None))
         self.assertEqual(header_bar.value('climate.hall', {'state': 'heat_cool', 'attributes': {}}, None, words=WORDS), ('Auto', None))
@@ -120,7 +119,7 @@ class WordsBeyondTiles(unittest.TestCase):
     def test_vacuum_chips_take_home_assistants_word_where_the_screen_has_no_label(self):
         device = [{'entity_id': 'vacuum.s8', 'platform': 'roborock', 'translation_key': 'roborock'},
                   {'entity_id': 'select.s8_mop_intensity', 'platform': 'roborock', 'translation_key': 'mop_intensity'}]
-        states = {'vacuum.s8': {'state': 'docked', 'attributes': {'fan_speed_list': ['quiet', 'balanced', 'off_raise_main_brush']}},
+        states = {'vacuum.s8': {'state': 'docked', 'attributes': {'supported_features': 32, 'fan_speed_list': ['quiet', 'balanced', 'off_raise_main_brush']}},
                   'select.s8_mop_intensity': {'state': 'mild', 'attributes': {'options': ['mild', 'vac_followed_by_mop']}}}
         extra = vacuum_extras({'entity': 'vacuum.s8'}, states, device)
         self.assertEqual((extra['fan']['l'], extra['water']['l']), (['Quiet', 'Normal', 'Off raise main brush'], ['Mild', 'Vac followed by mop']))
@@ -151,12 +150,31 @@ class TileMessages(unittest.IsolatedAsyncioTestCase):
             ha.state_words = {}
             self.assertNotIn('x', await m.tile_message(2, {'entity': 'cover.curtains', 'name': ''}), 'no words: the raw state, as before')
 
+    async def test_a_select_card_lists_its_options_in_home_assistants_words(self):
+        # A select whose integration names its options: the card's words travel as x.ol, one per option in their
+        # order, and the options themselves stay what a tap sends.
+        with tempfile.TemporaryDirectory() as tmp:
+            ha = fake_ha()
+            ha.state_words = WORDS
+            ha.states['select.s8_mode'] = {'state': 'vacuum', 'attributes': {'options': ['vacuum', 'vac_and_mop', 'custom']}}
+            ha.registry.append({'entity_id': 'select.s8_mode', 'platform': 'roborock', 'translation_key': 'cleaning_mode'})
+            ha.states['select.plain'] = {'state': 'a', 'attributes': {'options': ['a', 'b']}}
+            m = Manager(ha, Path(tmp) / 'screens.json')
+            mode = await m.tile_message(0, {'entity': 'select.s8_mode', 'name': ''})
+            self.assertEqual(mode['a']['options'], ['vacuum', 'vac_and_mop', 'custom'], 'the values the screen sends stay')
+            self.assertEqual(mode['x']['ol'], ['Vacuum only', 'Vacuum and mop', 'custom'], 'an option without a word keeps its value')
+            self.assertEqual(mode['x']['w'], 'Vacuum only')
+            plain = await m.tile_message(1, {'entity': 'select.plain', 'name': ''})
+            self.assertNotIn('ol', plain.get('x', {}), 'no option has a word: the card lists the values, as before')
+        self.assertIsNone(ha_catalogue.option_words('select.s8_mode', ['vacuum'], {}, None, {}))
+        self.assertIsNone(ha_catalogue.option_words('sensor.washer', ['rinsing'], {}, None, WORDS))
+
     async def test_the_top_bar_timeline_and_vacuum_card_get_the_words_from_the_app(self):
         with tempfile.TemporaryDirectory() as tmp:
             ha = fake_ha()
             ha.state_words = WORDS
             ha.states['select.s8_mode'] = {'state': 'vac_and_mop', 'attributes': {'options': ['vacuum', 'vac_and_mop']}}
-            ha.states['vacuum.s8'] = {'state': 'docked', 'attributes': {'fan_speed_list': ['balanced', 'off_raise_main_brush']}}
+            ha.states['vacuum.s8'] = {'state': 'docked', 'attributes': {'supported_features': 32, 'fan_speed_list': ['balanced', 'off_raise_main_brush']}}
             # The mode select sits on another device here: with one on the robot's device, suction off belongs to Mop.
             ha.registry += [{'entity_id': 'select.s8_mode', 'device_id': 'hall', **CLEANING},
                             {'entity_id': 'vacuum.s8', 'device_id': 's8', 'platform': 'roborock', 'translation_key': 'roborock'}]

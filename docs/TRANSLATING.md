@@ -110,6 +110,8 @@ tight on every board. A language written in another script brings its letters al
   so a screen built in Russian carries the Cyrillic letters and every other screen carries none of them.
 - The app keeps those letters in what it sends to that screen alone: names and state words in Cyrillic reach a Russian
   screen, and other screens get them left out as before (`header_bar.SCRIPT_GLYPHS`, `clean_text`).
+- The editor's preview draws the screens of every language with one set of fonts, so it carries the letters of every
+  list (`web/wasm/preview_profiles.py`, `every_script`; `web/wasm/test_letters.mjs` draws each language's).
 - `tools/i18n.py check` accepts the letters of a language's own script in its screen texts. A test keeps the lists in the
   firmware and the app equal, and the languages `SCRIPT_GLYPHS` takes equal to the files that name that script.
 
@@ -131,13 +133,22 @@ list of its own in both places, letters the text font (Roboto) has.
 
 ### Plurals
 
+A language's `_meta.plural` names its rule. The languages column names every language ESP Screens has
+(`screen_manager/translations/`), and after them, in italics, languages that would take the same rule.
+
 | Rule | Languages | Forms |
 | --- | --- | --- |
-| `one_other` | English, Dutch, German, Italian, Spanish, Portuguese (Portugal), the Nordic languages | one \| other: `1 hour ago \| {n} hours ago` |
-| `one_upto_1` | French, Brazilian Portuguese | the first form for 0 and 1 |
+| `one_other` | English (US and UK), Dutch, German, Hungarian, Italian, Portuguese, Spanish; _the Nordic languages_ | one \| other: `1 hour ago \| {n} hours ago` |
+| `one_upto_1` | French; _Brazilian Portuguese_ | the first form for 0 and 1 |
 | `slavic_pl` | Polish | one \| few (2-4, 22-24, ...) \| many |
-| `east_slavic` | Russian, Ukrainian | one \| few \| many |
-| `none` | Chinese, Japanese, Korean | one form |
+| `east_slavic` | Russian; _Ukrainian_ | one \| few \| many |
+| `none` | _Chinese, Japanese, Korean_ | one form |
+
+The rules are written four times, each where it runs: `PLURAL_RULES` in `components/smart_display/screen_text_gen.py`
+(the screens, as C++), `PLURAL` in `screen_manager/app/i18n.py`, `PLURAL_RULES` in `web/src/i18n.ts`, and the number of
+forms of each in `FORMS` of `tools/i18n.py`. `tests/test_language_region.py` holds them to one another: the same names,
+the same form for every number from -30 to 130, and as many forms as `FORMS` says; and it fails when this table leaves
+out a language file from the row of its rule.
 
 ### The `_meta` block
 
@@ -181,7 +192,9 @@ firmware update.
 - **Before a release:**
   - `python3 tools/i18n.py check`: keys, placeholders, plurals, letters the screens can't draw, long screen texts.
   - `python3 tools/i18n.py lint`: English left in the firmware's code. What stays English on purpose is listed in
-    `LINT_KEEP`, with the reason.
+    `LINT_KEEP`, with the reason. Words that only a log line says live in a log-only header, a file whose name ends
+    in `_log.h` (such as `redraw_log.h`, why every card is drawn again), which the lint leaves out by rule. Such a
+    header knows nothing that draws or translates, and `tests/test_log_words.py` holds it to that.
   - `python3 tools/i18n.py header --check`.
 - **Refreshing the words from Home Assistant and the calendar:**
 
@@ -194,7 +207,7 @@ firmware update.
   add its code to `HA_LANGUAGES` in `tools/i18n.py` and run `cldr --write` for its clock and numbers.
 - **What stays English everywhere:**
   - the names of the screens' own entities in Home Assistant (renaming one gives it a new entity id). The add-on
-    also finds a screen by the names of its diagnostic entities (`NAME_*` in `screen_manager/app/core.py`: Tile
+    also finds a screen by the names of its diagnostic entities (`NAME_*` in `screen_manager/app/core/screens.py`: Tile
     settings, Screen firmware, Device name, Screen board, ...). If one must change, keep the old name in its
     `NAME_*` pair, and for Tile settings `Manager.follow_renamed_inboxes` as well, since the stored layouts are
     keyed by its entity id. A new unit or device class for an existing sensor needs a new entity, because Home

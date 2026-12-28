@@ -1,5 +1,14 @@
 # Tessera: the full reference
 
+> [!IMPORTANT]
+> # LOOKING FOR FUNDING
+>
+> I have a day job that pays the bills, and it comes first. Tessera keeps getting bigger, and I simply don't have the time it needs. To keep it alive, I need funding: so I can give it the time it deserves, or hire someone to help. Help now with a donation, or mail me an offer or an idea.
+>
+> **[Sponsor on GitHub](https://github.com/sponsors/MaxGramser)** · **[Buy me a coffee](https://buymeacoffee.com/f5j9jnkmhpv)** · **[Mail an offer or idea](mailto:maxgramser@gmail.com?subject=Funding%20for%20Tessera%3A%20an%20offer%20or%20an%20idea)**
+>
+> Max, maker of Tessera
+
 <sub>Tessera is the new name for ESP Screens. Since app 0.3.18 Home Assistant shows the app as Tessera Screen Manager and its panel as Tessera. More on the [Tessera website](https://tessera-maxgramser.on-forge.com).</sub>
 
 <sub>Looking for e-ink? [Tesserae (tesserae.ink)](https://tesserae.ink) is a separate open-source project with a similar name, for calm dashboards on e-ink panels. Tessera is for colour LCD touch screens.</sub>
@@ -25,6 +34,9 @@ on the screen itself, and how updates work.
   [experimental Waveshare 4B](docs/WAVESHARE4B.md), the [experimental Waveshare 4 V4.0](docs/WAVESHARE4V4.md), the [experimental SenseCAP Indicator](docs/SENSECAP_INDICATOR.md) and the [experimental Waveshare P4](docs/WAVESHAREP4.md) (48 tiles), nine on the
   [M5Stack Tab5](docs/TAB5.md), the Waveshare 4.3-inch, the [experimental Waveshare 4.3C](docs/WAVESHARE43C.md), the [Waveshare 5-inch](docs/WAVESHARE5.md), the [experimental Guition 4.3-inch](docs/JC4880P443.md) and the [experimental Guition 5-inch](docs/JC8048W550.md), twenty-five on the 10.1-inch Guition, the [experimental CrowPanel 10.1-inch](docs/CROWPANEL101.md) and the [experimental Waveshare 10.1-inch](docs/WAVESHARE101.md), sixteen on the
   [experimental Waveshare 7-inch](docs/WAVESHARE7.md), the [experimental Waveshare 7B](docs/WAVESHARE7B.md), the [experimental Waveshare P4 7B](docs/WAVESHAREP47B.md), the [experimental Waveshare P4 7-inch](docs/WAVESHAREP47.md) the [experimental Sunton 7-inch](docs/SUNTON8048S070.md) and the [experimental Panlee 7-inch](docs/ZX7D00CE01S.md), and four on the [Waveshare 3.5-inch](docs/WAVESHARE35.md), the [experimental Freenove 4-inch](docs/FREENOVEFNK0104S.md) and the [experimental WT32-SC01 Plus](docs/WT32SC01PLUS.md) (32), lying down, where each starts (the Grid button gives
+  [experimental Waveshare 4B](docs/WAVESHARE4B.md), the [experimental Waveshare 4 V4.0](docs/WAVESHARE4V4.md), the [SenseCAP Indicator](docs/SENSECAP_INDICATOR.md) and the [experimental Waveshare P4](docs/WAVESHAREP4.md) (48 tiles), nine on the
+  [M5Stack Tab5](docs/TAB5.md), the Waveshare 4.3-inch, the [experimental Waveshare 4.3C](docs/WAVESHARE43C.md), the [Waveshare 5-inch](docs/WAVESHARE5.md), the [Guition 4.3-inch](docs/JC4880P443.md), the [experimental Waveshare P4 4.3-inch](docs/WAVESHAREP443.md) and the [experimental Guition 5-inch](docs/JC8048W550.md), twenty-five on the 10.1-inch Guition, the [experimental CrowPanel 10.1-inch](docs/CROWPANEL101.md) and the [experimental Waveshare 10.1-inch, with either chip revision](docs/WAVESHARE101.md), sixteen on the
+  [experimental Waveshare 7-inch](docs/WAVESHARE7.md), the [experimental Waveshare 7B](docs/WAVESHARE7B.md), the [experimental Waveshare P4 7B](docs/WAVESHAREP47B.md), the [experimental Waveshare P4 7-inch](docs/WAVESHAREP47.md) and the [experimental Sunton 7-inch](docs/SUNTON8048S070.md), and four on the [Waveshare 3.5-inch](docs/WAVESHARE35.md), the [experimental Freenove 4-inch](docs/FREENOVEFNK0104S.md) and the [experimental WT32-SC01 Plus](docs/WT32SC01PLUS.md) (32), lying down, where each starts (the Grid button gives
   a screen another, below). A page need not be full: every screen has eight pages from firmware 0.18.0, where
   a bigger grid had fewer before (three on the 10.1-inch Guition, then five by four). Firmware 0.2.62+; twenty tiles before.
   Search by entity, device, or room, and drag to reorder. A whole page moves the same way: drag it by its
@@ -82,7 +94,7 @@ on the screen itself, and how updates work.
   small panel with just those sliders; touching anywhere beside the panel closes
   it. A group with more lamps than fit on the glass is paged, the same way as the
   tile pages.
-- **More cards:** climate, humidifiers and dehumidifiers, vacuum, fan, cover, media player, sensors,
+- **More cards:** climate, water heaters, humidifiers and dehumidifiers, vacuum, fan, cover, media player, sensors,
   select/input_select, number/input_number, switches, scenes, scripts, and
   buttons.
 - **Special cards (firmware 0.2.14+):** a **clock** (digital or analog)
@@ -210,6 +222,10 @@ on the screen itself, and how updates work.
   Guition shows fan and swing right away on a card of their own, the CYD behind ···.
   A thermostat tile of two rows (firmware 0.3.3) has a − / + stepper and a mode bar with heat and
   cool first; a tap on its circle turns it on or off.
+- **Water heaters** (firmware 0.72.0), such as a boiler on an ESPHome relay and temperature sensor: the thermostat's tile
+  and card. The tile says its mode, the temperature it is set to and the water's ("Eco · 55° · Now 48.5°"); the card has the
+  temperature between − / +, the power key, its modes with Home Assistant's icons and colours, and Away mode where it has
+  one. A double-width tile takes − / + or the mode keys, a larger one both.
 - **Humidifiers and dehumidifiers** (firmware 0.42.0), such as a dehumidifier on a smart plug with Home
   Assistant's Generic hygrostat: the thermostat's tile and card in percent. The tile says what it is doing and
   the humidity now ("Drying · 68%"); the card has the target humidity in Home Assistant's ring between − / +
@@ -410,10 +426,13 @@ a ready-to-paste example, and all fields, icons, and colors. It starts with a wi
 for you, called "Tessera: <name>", or send a test alert now. The same page has **Doorbell**, a doorbell's ring with its
 camera live on the ESP32-P4 screens (docs/DOORBELL.md).
 Home Assistant asks for all seven fields; leave a field empty (`""`, `0`, `false`) if you
-don't use it. A new alert replaces the current one. Every end is reported as the event
+don't use it. Several alerts pile up (firmware 0.78.0+): the newest is in front, the edges of the next two
+stand out under it in their own colours, and OK shows the one behind. There are five at most, and the same
+title again takes the place of the earlier one, so a reminder that repeats never fills the pile. Older firmware
+keeps one alert, the newest. Every end is reported as the event
 **`esphome.screen_alert`** with `action` (`ok`, `button2`, `timeout`, `replaced`, or `remote`), `title`,
 `screen`, and the `device_id` that Home Assistant adds, so an automation can wait for OK.
-**`esphome.<screen>_dismiss_alert`** clears the card remotely. With the event for every screen, the
+**`esphome.<screen>_dismiss_alert`** clears every alert remotely. With the event for every screen, the
 button can also perform a Home Assistant action of your choice (below).
 
 ### All screens at once
@@ -434,8 +453,20 @@ actions:
       flash: true
 ```
 
-**`esp_screens_dismiss_alert`** clears the alert on every screen. The app has to be running
-for these two events; the per-screen actions work without it.
+**`esp_screens_dismiss_alert`** clears the alerts on every screen, or with **`title`** only the one with that
+title, wherever it waits in the pile. An automation that a press on one screen starts (the event
+`esphome.screen_alert` with `action: ok`), so that the alert goes from the others too, needs no title: the app
+sees which press started it and ends that alert alone. The app has to be running for these two events; the
+per-screen actions work without it.
+
+### What goes before an alert
+
+An alert never stands in the way of something that cannot wait. When an alarm counts someone in or goes off, its
+keypad takes the glass, and a doorbell's ring and a call between screens go before an alert as well. The alert
+waits, silent and whole, and is there again as soon as the glass is free: nothing is reported and no other screen
+loses it. Its timeout runs on meanwhile. The order, highest first: the alarm's keypad, a doorbell, a call, an
+alert, a plugin's popup. What you had open yourself, such as a tile's card or the settings, is still there after
+them; only the alarm's keypad closes it (firmware 0.78.0+).
 
 ### One screen through the event
 
@@ -516,7 +547,7 @@ screen) is in [docs/CAMERA.md](docs/CAMERA.md).
 From app 0.2.91 the event takes an **`action`**: a Home Assistant action the app performs when the
 button is pressed, on whichever screen, once per alert. **`data`** gives the action's fields. The
 screen itself only reports the press (the `esphome.screen_alert` event it always sent), so this works
-with every screen from firmware 0.2.31 and needs no update. A timeout, a new alert over it or
+with every screen from firmware 0.2.31 and needs no update. A timeout or
 `esp_screens_dismiss_alert` leaves the action unperformed. The per-screen actions have no `action`
 field; for one screen, add `screen` to the event.
 
@@ -595,8 +626,8 @@ written until you press the button.
 
 ## Wake and sleep from an automation
 
-Every screen has two buttons in Home Assistant (firmware 0.2.45+). An automation presses them
-with the `button.press` action:
+Every screen has these buttons in Home Assistant (firmware 0.2.45+, Motion 0.64.0+). An automation presses
+them with the `button.press` action:
 
 - **`button.<screen>_wake`** lights the screen up: a screen in standby goes to its normal brightness
   (the second hand of an analog clock runs again), and the standby time starts counting again. On a
@@ -607,9 +638,13 @@ with the `button.press` action:
   time runs out, and also works with **Auto standby** off. The screen stays in standby until someone
   taps it, **Wake** is pressed or an alert comes in; switching Auto standby off doesn't end it. An alert
   that is showing closes (reported as `remote`).
+- **`button.<screen>_motion`** is Wake for an automation that runs on motion (firmware 0.64.0+). It wakes the
+  screen the same way, except right after someone sent the screen to standby by hand (Sleep, the board's key or the
+  home button held): the person is still walking away, so Motion waits until it has not been pressed for a minute,
+  and the next press after that lights the screen. Wake always wakes, at once.
 
-Neither button saves anything on the screen, so an automation may press them as often as it likes,
-on every motion too. That is the difference with the **Auto standby** switch, which is a setting.
+No button saves anything on the screen, so an automation may press them as often as it likes,
+on every motion too: press Motion for that. That is the difference with the **Auto standby** switch, which is a setting.
 To reach several screens at once, list their buttons:
 
 ```yaml
@@ -622,19 +657,25 @@ actions:
 ```
 
 Don't target an area or a device with `button.press`: that presses every other button there too,
-the Wake and Sleep of the same screen included.
+the Wake, Motion and Sleep of the same screen included.
 
 ## Open a page from an automation
 
 Every screen has the action **`esphome.<screen>_show_page`** (firmware 0.2.87+). It puts one page of the
 screen's tiles in front, the way a **Go to page** tile does when someone taps it: the screen wakes if it
-was in standby, an open card or the settings page closes, and that page is shown. `page` is the number the
-editor shows, 1 for the first page; a number past the last page opens the last page.
+was in standby, an open card or the settings page closes, and that page is shown.
+
+`page` is the page's id or its number. The id is sixteen characters that stay with the page however you
+order your pages and whichever others you remove: copy it in the editor, under the page's settings, or read
+it from `page_list` in the screen's sensor. Use it in automations. When that page is removed, the action
+opens nothing. A number is the page's place, 1 for the first page, and a number past the last page opens the
+last page; after you reorder or remove pages the same number opens another page. A page's id needs the
+firmware that came with it: an older screen takes numbers alone.
 
 ```yaml
 action: esphome.living_room_screen_show_page
 data:
-  page: 4
+  page: "3f9a0c1d2e4b5a67"   # or a number, such as 4
 ```
 
 Put a full-page player on page 4 and let an automation call this when the player starts an album, or open
@@ -807,7 +848,7 @@ screens read main. This project works on `dev` and moves main only for a release
 made](docs/RELEASING.md)). A release bumps the add-on version in `screen_manager/config.yaml` and logs the change in
 the CHANGELOG, otherwise the HA App store won't offer an update. A change to the
 screen also gets a new firmware number: in `packages/core.yaml` and `FIRMWARE_VERSION` in
-`screen_manager/app/core.py` when it reaches every board, or in the board file alone when it is a fix for one
+`screen_manager/app/core/versions.py` when it reaches every board, or in the board file alone when it is a fix for one
 board, so the other screens are not asked to update. `tools/affected_boards.py` says which, and
 [releases per board](docs/BOARD_RELEASES.md) is the recipe.
 

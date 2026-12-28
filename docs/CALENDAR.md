@@ -33,6 +33,7 @@ on show (Up next, Day, Week or Month), Today, and back and forward. A narrow scr
   and the week opens an hour before now. Glass too small for a readable week shows the week as colour without words.
 - **Day**: a strip of the week's days with a dot per calendar that has something that day; a tap on a day shows it.
   On tall glass the day is a timeline you can scroll, else a list of blocks in the calendars' colours.
+  A day with more events than fit scrolls, and so does Up next (GitHub #589).
 - **Month**: the month at a glance. Large cells show the first titles, small cells a dot per calendar. On wide glass
   the chosen day's events stand beside the month, on square glass under it.
 - **Calendars**: the view key's choice lists the card's calendars under the views when it has more than one. A tap
@@ -88,6 +89,10 @@ It follows Home Assistant's rules: a start without a time is an all-day event wh
 times keeps its own time zone and is shown in Home Assistant's, and a calendar's colour is the one set for it in Home
 Assistant, else the colour Home Assistant's calendar panel gives it.
 
+A title, a place and the notes are written as the screen can draw them: an emoji in a title becomes the icon that
+stands for it on a screen that draws icons in a text ("🎂 Anna" on a birthdays calendar shows a cake before the name),
+and a character the screen cannot draw is left out (docs/ICONS.md, "An icon in a text").
+
 The events travel in the tile's state message (`x.cal`), nearest first, within a fixed budget of the message; an event
 that does not fit is counted and shown as "more", never dropped in silence. A screen without PSRAM keeps up to 48
 events, one with PSRAM up to 80, and the app sends no more than the screen keeps, the nearest first.
@@ -108,7 +113,7 @@ left, the events the app left out too, without naming the week ("40 more").
 
 | Part | File |
 |---|---|
-| The views and the full screen, planned | `components/smart_display/calendar_card.h` |
+| The views and the full screen, planned | `components/smart_display/calendar_card.h`, with the columns, the week and the month in `calendar_grid.h` |
 | Painting a plan, one object per card | `components/smart_display/calendar_paint.h`, `calendar_view.cpp` |
 | Fetching, filtering and packing the events | `screen_manager/app/calendar_feed.py` |
 | The type | `catalogue/calendar.yaml` |

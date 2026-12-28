@@ -76,7 +76,32 @@ static void inside(const Scene &sc, int w, int h, const char *where) {
     if (b.x < 0 || b.y < -2 || b.x + b.w > w + 1 || b.y + b.h > h + 2) { fprintf(stderr, "%s: box %d,%d %dx%d leaves %dx%d\n", where, b.x, b.y, b.w, b.h, w, h); assert(false); }
   for (auto &t : sc.texts) assert(t.x >= -1 && t.x + t.w <= w + 2);
 }
+// What differs between two plans (changed): matched by what a shape is, not where it stands in the list, so a shape
+// added in the middle marks itself and not every shape after it; a change of layering marks all of both.
+static void changes() {
+  Measure m;
+  for (int f = 0; f < FACES; ++f) m.line[f] = 20;
+  Scene a;
+  for (int i = 0; i < 6; ++i) {
+    Box b; b.x = 10; b.y = 10 + 40 * i; b.w = 200; b.h = 30; a.boxes.push_back(b);
+    Text t; t.x = 20; t.y = 15 + 40 * i; t.w = 150; t.s = "Row " + std::to_string(i); a.texts.push_back(t);
+  }
+  assert(changed(a, a, m).empty());
+  Scene b = a;
+  Box mark; mark.x = 180; mark.y = 95; mark.w = 20; mark.h = 20; mark.radius = 10;
+  b.boxes.insert(b.boxes.begin() + 2, mark);
+  b.texts[4].paint = Paint{MUTED, 0};
+  const Area c = changed(a, b, m);
+  // The mark (180..199, 95..114) and the fifth row's words with a glyph's slack (16..173, 171..198); the sixth row stays.
+  assert(c.x1 == 16 && c.x2 == 199 && c.y1 == 95 && c.y2 == 198);
+  Scene lifted = a;
+  lifted.lift();
+  const Area all = changed(a, lifted, m);
+  assert(all.y1 <= 10 && all.y2 >= 10 + 40 * 5 + 30 - 1);
+}
+
 int main() {
+  changes();
   const Data d = demo();
   const Words wd = words();
   const Options o;
@@ -91,6 +116,10 @@ int main() {
   for (const auto &b : BOARDS) {
     ui::configure(b.dpi, b.look);
     const Measure m = measure(b);
+    // A date too long for its line loses whole words, and a dash that is left hanging.
+    assert(whole_words(m, SMALL, "Wed 14 Oct", m.width(SMALL, "Wed 14 O")) == "Wed 14");
+    assert(whole_words(m, SMALL, "28 Oct – 3 Nov", m.width(SMALL, "28 Oct –")) == "28 Oct");
+    assert(whole_words(m, SMALL, "Wed 14 Oct", m.width(SMALL, "Wed 14 Oct")) == "Wed 14 Oct");
     // Words wrap at spaces only: a word wider than the box stands alone and ends in dots.
     for (auto &row : wrap(m, LABEL, "Dinner with friends tonight", 3 * b.sizes[LABEL], 2)) assert(m.width(LABEL, row) <= 3 * b.sizes[LABEL]);
     assert(fit(m, SMALL, "A very long title that never fits", 40).find("...") != std::string::npos);
@@ -112,11 +141,15 @@ int main() {
       plan_full(f, m, b.width, b.height, 14, d, now, o, wd, "Family", st);
       inside(f.fixed, b.width, b.height, b.name);
       if (f.sh > 0) {
-        // The hours scroll: the whole day is there, and it opens before now.
-        assert(f.scroll.height > f.sh && f.scroll_to > 0 && f.scroll_to <= f.scroll.height - f.sh);
+        // The hours scroll: the whole day is there, and it opens before now. A list opens at its top.
+        assert(f.scroll.height > f.sh && (f.rows ? f.scroll_to == 0 : f.scroll_to > 0) && f.scroll_to <= f.scroll.height - f.sh);
         inside(f.scroll, f.sw, f.scroll.height, b.name);
       }
       st.menu = true; plan_full(f, m, b.width, b.height, 14, d, now, o, wd, "Family", st);
+      // Every view can be chosen on every glass: a CYD lying down had no room for Month until 2026-12-25.
+      int offered = 0;
+      for (auto &hit : f.overlay.hits) offered += hit.kind == HIT_VIEW;
+      assert(offered == 4);
       assert(!f.overlay.hits.empty());
       st.menu = false; st.sheet = s.now; plan_full(f, m, b.width, b.height, 14, d, now, o, wd, "Family", st);
       inside(f.overlay, b.width, b.height, b.name);
@@ -137,6 +170,31 @@ int main() {
     for (bool from_monday : {false, true}) {
       const auto here = days_shown(0, from_monday), next = days_shown(1, from_monday), back = days_shown(-1, from_monday);
       assert(!here.empty() && next.front() == here.back() + 1 && back.back() == here.front() - 1);
+    }
+    // A day with an event every hour (GitHub #589): the day and Up next scroll through all of them on small glass, and
+    // no event is left out of either.
+    {
+      Data full_day = d;
+      full_day.events.clear();
+      for (int hour = 0; hour < 20; ++hour) {
+        Event e;
+        e.start = 24 * 60 + hour * 60; e.end = e.start + 45; e.title = "Event " + std::to_string(hour);
+        full_day.events.push_back(e);
+      }
+      for (View view : {UP_NEXT, DAY}) {
+        Full f;
+        State st; st.view = view; st.day = 1;
+        plan_full(f, m, b.width, b.height, 14, full_day, now, o, wd, "Family", st);
+        if (f.sh > 0) inside(f.scroll, f.sw, f.scroll.height, b.name);
+        const bool hours = f.sh > 0 && !f.rows;  // tall glass shows the hours
+        std::vector<int> seen;
+        for (auto *sc : {&f.fixed, &f.scroll})
+          for (auto &hit : sc->hits) if (hit.kind == HIT_EVENT) seen.push_back(hit.arg);
+        std::sort(seen.begin(), seen.end());
+        seen.erase(std::unique(seen.begin(), seen.end()), seen.end());
+        assert(seen.size() == full_day.events.size());
+        if (std::string(b.name).rfind("cyd", 0) == 0) assert(f.rows || hours);
+      }
     }
     // A view of fewer days than seven is named by their count on its key and in the view choice, not "Week".
     {

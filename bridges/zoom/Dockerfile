@@ -1,0 +1,12 @@
+FROM ubuntu:22.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+  g++ pkg-config libturbojpeg0-dev libcairo2-dev fonts-dejavu-core libglib2.0-dev ca-certificates pulseaudio pulseaudio-utils dbus file \
+  libxcb1 libx11-xcb1 libxcb-xfixes0 libxcb-shape0 libxcb-shm0 libxcb-randr0 libxcb-image0 libxcb-keysyms1 \
+  libxcb-xtest0 libxcb-icccm4 libxcb-sync1 libxcb-render-util0 libxcb-xinerama0 libxcb-cursor0 libxcb-render0 \
+  libxkbcommon0 libxkbcommon-x11-0 libdbus-1-3 libgbm1 libgl1 libegl1 libdrm2 libgssapi-krb5-2 libfontconfig1 \
+  libasound2 libpulse0 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libatk1.0-0 libatk-bridge2.0-0 \
+  libcups2 libxi6 libxss1 libsm6 libice6 \
+ && rm -rf /var/lib/apt/lists/*
+RUN useradd -m zoom
+USER zoom
+WORKDIR /work

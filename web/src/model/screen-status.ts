@@ -7,6 +7,7 @@ import { t } from "../i18n";
 import { boardTitle } from "./boards";
 import { versionAtLeast } from "./layout";
 import type { Build, BuildServerStep, ChangelogSection, LineBuild, Screen, ServerSide } from "../types";
+import type { MemoryUse } from "./memory";
 
 // The firmware version a screen's features go by, as the add-on works it out (firmware_known, app 0.2.78; null when it
 // can't tell). A screen entry without the field goes by the firmware text, as before.
@@ -18,13 +19,18 @@ export const firmwareVersion = (screen: Screen | undefined) =>
 // an install from Firmware & USB). `asked`: the page just asked to build it, for the moment until the add-on names it.
 export type Building = { build: Build | null; asked: boolean };
 export const isBuilding = ({ build, asked }: Building) => build?.state === "running" || asked;
+/** A screen that is away because its build is installing on it: it restarts with the new firmware, which takes it off
+ * the network for a while (longer on a slow upload or a large P4 image). Said as an update on its way, never as
+ * "offline", which would read as broken. */
+export const restarting = (screen: Screen, building: Building) => !screen.online && !screen.virtual && isBuilding(building);
+export const restartingText = () => t("editor.update.restarting");
 // What a running update is doing, by its phase.
 export const phaseText = (phase: string | undefined) =>
-  ["install", "verify", "settle"].includes(phase || "") ? t(`editor.update.phases.${phase}`) : t("editor.update.starting");
+  ["install", "verify", "settle", "ready"].includes(phase || "") ? t(`editor.update.phases.${phase}`) : t("editor.update.starting");
 // What a running build is doing, in words: an update's phase, or what a plugin build or an install is.
 export function buildText(screen: Screen, build: Build | null) {
   if (!build || build.by === "update") return phaseText(build?.phase ?? screen.update?.phase);
-  return t(build.by === "plugins" ? "editor.build.plugins" : "editor.build.install");
+  return t(build.by === "plugins" ? "editor.build.plugins" : build.by === "icons" ? "editor.build.icons" : "editor.build.install");
 }
 /** A build that waits its turn in the add-on's line: how many builds are before it (the one that runs counts). */
 export const waitingText = (build: Pick<Build, "place"> | null | undefined) => t("editor.build.waiting_place", Math.max(1, build?.place || 1));
@@ -33,17 +39,21 @@ export function buildProgress(screen: Screen, building: Building): { percent: nu
   if (!isBuilding(building)) return null;
   const { build } = building;
   const stage = build?.stage ?? undefined;
-  const phase = build?.by === "update" || !build ? (build?.phase ?? screen.update?.phase) : "install";
-  if (phase === "verify") return { percent: 78, text: phaseText("verify") };
-  if (phase === "settle") return { percent: 92, text: phaseText("settle") };
-  if (stage === "upload") return { percent: 66, text: t("editor.update.writing") };
+  const away = !screen.online;
+  // An update's phase, or a plugin build's own wait for the screen (verify); anything else installs.
+  const phase = build?.by === "update" || !build ? (build?.phase ?? screen.update?.phase) : build.phase === "verify" ? "verify" : "install";
+  // Built ahead in a round: it installs once every screen before it passed its check (docs/BUILDS.md, "Building ahead").
+  if (phase === "ready") return { percent: 55, text: phaseText("ready") };
+  if (phase === "verify") return { percent: 78, text: away ? restartingText() : phaseText("verify") };
+  if (phase === "settle") return { percent: 92, text: away ? restartingText() : phaseText("settle") };
+  if (stage === "upload") return { percent: 66, text: away ? restartingText() : t("editor.update.writing") };
   const server = serverStep(build);
   if (server) return server;
   if (stage) return { percent: 40, text: t("editor.update.building") };
   return { percent: 12, text: buildText(screen, build) };
 }
 
-// A compile on the build server (the add-on's build_server.py): its step and the server's name, or why it runs here after
+// A compile on the build server (the add-on's build_server/): its step and the server's name, or why it runs here after
 // all. Null for a build that never asked the server.
 const SERVER_PERCENT: Record<BuildServerStep, number> = { bundle: 16, send: 22, queued: 28, build: 42, fetch: 60 };
 export function serverStep(build: ServerSide | null | undefined): { percent: number; text: string } | null {
@@ -87,6 +97,7 @@ export function updateState(screen: Screen, facts: StatusFacts): UpdateState | n
 // The light beside the icon: green when all is well, amber when an update waits or runs, red when the screen is away.
 export const screenLight = (screen: Screen, facts: StatusFacts) => {
   if (screen.virtual) return "ok";
+  if (restarting(screen, facts)) return "update";
   if (!screen.online) return "down";
   const kind = updateState(screen, facts)?.kind;
   return kind === "available" || kind === "blocked" || kind === "running" || kind === "queued" ? "update" : kind === "failed" ? "down" : "ok";
@@ -94,6 +105,7 @@ export const screenLight = (screen: Screen, facts: StatusFacts) => {
 // One quiet line under the name, only when there is something to say; a healthy screen shows its name alone.
 export const screenSubline = (screen: Screen, facts: StatusFacts): { kind: string; text: string } | null => {
   if (screen.virtual) return { kind: "ok", text: t("editor.preview.virtual") };
+  if (restarting(screen, facts)) return { kind: "update", text: buildProgress(screen, facts)?.text || restartingText() };
   if (!screen.online) return { kind: "down", text: t("editor.common.offline") };
   const u = updateState(screen, facts);
   // An update nothing here can build is still an update: the line names it, the details say why it waits.
@@ -128,8 +140,10 @@ export function whatsNew(screen: Screen, changelog: ChangelogSection[] | undefin
 export type RowStatus = "virtual" | "down" | "running" | "update" | "failed" | "waiting" | "";
 export function rowStatus(screen: Screen, kind: UpdateState["kind"] | undefined): RowStatus {
   if (screen.virtual) return "virtual";
+  // A screen that restarts with its new firmware is away for a while: its build, not "offline".
+  if (kind === "running") return "running";
   if (!screen.online) return "down";
-  if (kind === "running" || kind === "queued") return "running";
+  if (kind === "queued") return "running";
   if (kind === "available" && screen.update?.profile) return "update";
   if (kind === "failed") return "failed";
   return kind === "blocked" || kind === "available" ? "waiting" : "";
@@ -141,9 +155,6 @@ export const explainsItself = (screen: Screen, kind: UpdateState["kind"] | undef
   ["failed", "blocked"].includes(kind || "") || Boolean(screen.update_in_tessera && kind === "available");
 // A board this app knows carries its catalog entry in its shape (boards.json, app 0.2.129), which also names it.
 const knownBoard = (screen: Screen) => (screen.board && screen.shape?.catalog?.name ? screen.shape.catalog : null);
-/** The icon of a screen's row: a phone for a screen standing up, a panel with tiles for a board this app knows, a
- * monitor for one it does not. */
-export const screenIcon = (screen: Screen) => (screen.shape && screen.shape.height > screen.shape.width ? "F011C" : knownBoard(screen) ? "F0ECE" : "F0A07");
 /** The board a screen is, by its name and the size of its glass; nothing for a board this app does not know. */
 export const screenBoardName = (screen: Screen) => { const board = knownBoard(screen); return board ? boardTitle(board) : ""; };
 /** What the update brings, in the sidebar: the new language first, when the version changes as well, then the
@@ -154,11 +165,18 @@ export function updateNotes(screen: Screen, notes: readonly string[], languageTe
   return [...(screen.update?.language && !languageOnly(screen) ? [languageText] : []), ...notes.filter((line) => !/^(Tested|Getest)\b/i.test(line)).map(headline)];
 }
 /** A screen on its way in (app 0.4.73): Tessera adds one Home Assistant found by itself and says so while it does, and
- * that it is up to the person when Home Assistant asks something only they can answer. */
-export type Pending = { installed?: boolean; downloaded?: boolean; file: string; seen?: boolean; pairing?: string | null };
-export const pendingText = (p: Pending) => p.pairing === "failed" ? t("editor.sidebar.pending.failed")
+ * that it is up to the person when Home Assistant asks something only they can answer. While its build waits or runs
+ * (`build`, the line's) it says that: it is being made, not left; and so while this page writes it over the cable (`here`). */
+export type Pending = { friendly?: string; installed?: boolean; downloaded?: boolean; file: string; seen?: boolean; pairing?: string | null };
+export const pendingBuilds = (build?: Pick<LineBuild, "state"> | null) => build?.state === "queued" || build?.state === "running";
+export type WrittenHere = { file: string; done: boolean } | null;
+export const pendingText = (p: Pending, build?: Pick<LineBuild, "state" | "place"> | null, here?: WrittenHere, goesOn = false) => build?.state === "queued" ? waitingText(build)
+  : pendingBuilds(build) ? t("editor.update.building")
+  : p.pairing === "failed" ? t("editor.sidebar.pending.failed")
   : p.seen ? t("editor.sidebar.pending.adding")
-  : p.installed ? t("editor.sidebar.pending.installed")
+  : here?.file === p.file && !here.done ? t("editor.installer.flow.now.write", { name: p.friendly || p.file })
+  : p.installed || here?.file === p.file ? t("editor.sidebar.pending.installed")
+  : goesOn ? t("editor.sidebar.pending.broken_off")
   : p.downloaded ? t("editor.sidebar.pending.downloaded")
   : t("editor.sidebar.pending.not_flashed", { file: p.file });
 
@@ -194,4 +212,28 @@ export function buildEndText(ends: readonly BuildEnd[]): { text: string; failed:
   const names = ends.map((end) => end.screen.name);
   if (!names.length) return null;
   return { text: names.length === 1 ? t("editor.build.ready", { name: names[0] }) : t("editor.build.ready_several", { names: names.join(", ") }), failed: false };
+}
+
+// ---- The one pill in a screen's head (docs/PAGES.md, "The head and the toolbar") ----
+// The head says one thing about its screen, the worst that is going on, and is quiet while nothing is: the screen away,
+// restarting with its update, a layout larger than its memory, one that comes close, changes that are not sent, a
+// layout on its way, one that just arrived, or nothing at all. `none`: the screen has no memory to speak of
+// (model/memory.ts noRoom), which a share past ten times the room does not say.
+export type HeadFacts = { away: boolean; restarting: boolean; dirty: boolean; saved: boolean; memory: Pick<MemoryUse, "level" | "share"> | null; none: boolean };
+/** A new screen has no tiles yet, so nothing is on its way to it: the add-on's own word (choose your first tiles). */
+const untouched = (screen: Screen) => Boolean(!screen.in_sync && screen.delivery && screen.layout && !screen.layout.tiles?.length);
+/** What a screen that does not hold its layout yet waits for. */
+export const sendingText = (screen: Screen) => untouched(screen) ? screen.delivery! : t("editor.screen_view.sending");
+export type HeadStatus = { kind: "off" | "update" | "bad" | "warn" | "good" | "fine"; text: string };
+export function headStatus(screen: Screen, facts: HeadFacts): HeadStatus {
+  if (facts.away && !screen.virtual) return { kind: "off", text: t("editor.common.offline") };
+  if (facts.restarting && !screen.virtual) return { kind: "update", text: t("editor.update.restarting_short") };
+  const level = facts.memory?.level, n = facts.memory ? Math.min(999, Math.round(facts.memory.share * 100)) : 0;
+  if (level === "over" || level === "full") return { kind: "bad", text: facts.none ? t("editor.memory.none") : t("editor.screen_view.status.full", { n }) };
+  if (level === "close") return { kind: "warn", text: t("editor.screen_view.status.close", { n }) };
+  if (facts.dirty) return { kind: "warn", text: t("editor.common.unsaved") };
+  if (screen.virtual) return facts.saved ? { kind: "good", text: t("editor.preview.saved") } : { kind: "fine", text: t("editor.preview.virtual") };
+  if (!screen.in_sync) return { kind: untouched(screen) ? "fine" : "update", text: sendingText(screen) };
+  if (facts.saved) return { kind: "good", text: t("editor.screen_view.sent") };
+  return { kind: "fine", text: `${t("editor.common.online")} · ${t("editor.screen_view.all_saved")}` };
 }

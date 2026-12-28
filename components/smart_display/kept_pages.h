@@ -25,12 +25,16 @@ namespace kept_pages {
 // of a layout, which prepares every page (docs/KEPT_PAGES.md, "Prepared pages"). Until GitHub #183's round: seven.
 constexpr size_t MAX_KEPT = page_protocol::MAX_PAGES - 1;
 constexpr size_t NONE = MAX_KEPT;
+// PSRAM another kept page may never take: the pictures
+// (picture_store.h), a camera full screen and an alert's picture live there too. Measured on the 4-inch Guition
+// (2026-09-26): about 5.6 MB of its 8 MB are free with a layout loaded.
+constexpr size_t KEEP_RESERVE = 2u << 20;
 
 // Where a page's cards come from when it goes on the glass.
 struct Visit {
-  size_t entry = NONE;   // the entry whose cards go on the glass and that takes the page leaving it; NONE: keep nothing
-  bool kept = false;     // those cards already show the page, drawn up to change number `synced`
-  bool build = false;    // the entry has no cards yet: make a set before the exchange
+  size_t entry = NONE;  // the entry whose cards go on the glass and that takes the page leaving it; NONE: keep nothing
+  bool kept = false;    // those cards already show the page, drawn up to change number `synced`
+  bool build = false;   // the entry has no cards yet: make a set before the exchange
   uint32_t synced = 0;
 };
 
@@ -47,13 +51,13 @@ struct Changes {
 
 struct Shelf {
   struct Entry {
-    int page = -1;         // the page these cards show; -1 for cards that belong to no page (yet, or any more)
-    bool built = false;    // the entry has a set of cards
-    uint32_t synced = 0;   // the change number its cards are drawn up to
-    uint32_t used = 0;     // when it was last shown, to choose which page gives its cards up
+    int page = -1;        // the page these cards show; -1 for cards that belong to no page (yet, or any more)
+    bool built = false;   // the entry has a set of cards
+    uint32_t synced = 0;  // the change number its cards are drawn up to
+    uint32_t used = 0;    // when it was last shown, to choose which page gives its cards up
   };
   std::array<Entry, MAX_KEPT> entries{};
-  size_t capacity = 0;     // pages kept beside the one on the glass: 0 on a board without room for them
+  size_t capacity = 0;  // pages kept beside the one on the glass: 0 on a board without room for them
   uint32_t turns = 0;
 
   // `page` goes on the glass and `leaving`, drawn up to `leaving_synced`, comes off it. The entry that holds `page`
@@ -66,28 +70,40 @@ struct Shelf {
     size_t oldest = NONE, empty = NONE;
     for (size_t i = 0; i < room; ++i) {
       const auto &e = entries[i];
-      if (e.built && e.page == page) { v.entry = i; break; }
-      if (!e.built) { if (empty == NONE) empty = i; continue; }
+      if (e.built && e.page == page) {
+        v.entry = i;
+        break;
+      }
+      if (!e.built) {
+        if (empty == NONE) empty = i;
+        continue;
+      }
       // Cards that belong to no page go first, then the page shown longest ago.
       const bool free = e.page < 0, free_oldest = oldest != NONE && entries[oldest].page < 0;
-      if (oldest == NONE || (free && !free_oldest) || (free == free_oldest && e.used < entries[oldest].used)) oldest = i;
+      if (oldest == NONE || (free && !free_oldest) || (free == free_oldest && e.used < entries[oldest].used))
+        oldest = i;
     }
     if (v.entry != NONE) {
       v.kept = true;
       v.synced = entries[v.entry].synced;
     } else if (empty != NONE) {
-      v.entry = empty; v.build = true;
+      v.entry = empty;
+      v.build = true;
     } else {
       v.entry = oldest;
     }
     if (v.entry == NONE) return v;
     auto &e = entries[v.entry];
-    e.page = leaving; e.built = true; e.synced = leaving_synced; e.used = ++turns;
+    e.page = leaving;
+    e.built = true;
+    e.synced = leaving_synced;
+    e.used = ++turns;
     return v;
   }
   bool keeps(int page) const { return held(page) != NONE; }
   size_t held(int page) const {
-    for (size_t i = 0; i < capacity && i < MAX_KEPT; ++i) if (entries[i].built && entries[i].page == page) return i;
+    for (size_t i = 0; i < capacity && i < MAX_KEPT; ++i)
+      if (entries[i].built && entries[i].page == page) return i;
     return NONE;
   }
   // How many entries hold a page.
@@ -97,6 +113,8 @@ struct Shelf {
     return n;
   }
   // The layout or the grid changed: no kept page is what it was. The cards stay for the next pages to use.
-  void forget() { for (auto &e : entries) e.page = -1; }
+  void forget() {
+    for (auto &e : entries) e.page = -1;
+  }
 };
 }  // namespace kept_pages

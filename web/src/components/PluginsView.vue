@@ -17,11 +17,12 @@ import PluginMaker from "./PluginMaker.vue";
 import PluginTray from "./PluginTray.vue";
 import Icon from "./ui/Icon.vue";
 import UiMenu from "./ui/UiMenu.vue";
+import UiMenuCheck from "./ui/UiMenuCheck.vue";
 import UiMenuItem from "./ui/UiMenuItem.vue";
 import UiMenuLabel from "./ui/UiMenuLabel.vue";
 import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
 import UiSwitch from "./ui/UiSwitch.vue";
-import { DropdownMenuCheckboxItem, DropdownMenuItemIndicator, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "reka-ui";
+import { DropdownMenuItemIndicator, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "reka-ui";
 import { useUiStore } from "../stores/ui";
 import { useBuildsStore } from "../stores/builds";
 import { usePluginsStore } from "../stores/plugins";
@@ -31,11 +32,12 @@ const builds = useBuildsStore();
 const plugins = usePluginsStore();
 
 plugins.loadPlugins();
-// Three tabs by what a plugin adds (read from its manifest), so a countdown is never found among a board's audio parts,
-// and what is on a screen now; under them the topics its makers gave, as chips; a search looks through every tab.
-const TABS = [...PLUGIN_TYPES, "in_use"] as const;
+// All of them first, so the store opens on everything it has; then a tab for each kind of plugin by what it adds (read
+// from its manifest), so a countdown is never found among a board's audio parts, and what is on a screen now; under them
+// the topics its makers gave, as chips; a search looks through every tab.
+const TABS = ["all", ...PLUGIN_TYPES, "in_use"] as const;
 type Tab = (typeof TABS)[number];
-const tab = ref<Tab>("tiles");
+const tab = ref<Tab>("all");
 const chosenTopics = ref<string[]>([]);
 // Most liked first by default; or the best rated, the most used, the newest, or by name. Tessera's recommendation
 // (featured.yaml) breaks a tie. A plugin with too few ratings for an average goes after those with one.
@@ -55,7 +57,7 @@ const fittingOnly = ref(true);
 const query = ref("");
 const everything = computed(() => [...plugins.index, ...plugins.allTests()]);
 const inUse = (plugin: Plugin) => plugins.realScreens().some((screen) => plugins.installedOn(screen, plugin.id));
-const inTab = (plugin: Plugin, key: Tab) => (key === "in_use" ? inUse(plugin) : (plugin.type || "functions") === key);
+const inTab = (plugin: Plugin, key: Tab) => (key === "all" ? true : key === "in_use" ? inUse(plugin) : (plugin.type || "functions") === key);
 const matches = (plugin: Plugin) => {
   const words = queryWords(query.value);
   const topics = (plugin.topics || []).map((name) => t(`editor.plugins.topics.${name}`)).join(" ");
@@ -104,6 +106,9 @@ const open = computed(() => everything.value.find((plugin) => plugin.id === open
 // The tray folds to its head while details are open, and opens again when they close.
 function show(plugin: Plugin) { openId.value = plugin.id; panel.value = "plugin"; plugins.tray.open = false; }
 function close() { panel.value = null; openId.value = null; plugins.tray.open = true; }
+// A plugin that left the list while its details were open (Remove, a test folder that went) closes them: the details are
+// gone before their own close could reach this page, which left an empty column.
+watch(open, (plugin) => { if (panel.value === "plugin" && !plugin) close(); });
 // ⌘K sends a person to a plugin: its details open once the page has it (the screen's Plugins tab does the same).
 watch(() => [plugins.focus, everything.value.length] as const, ([id]) => {
   const plugin = id ? everything.value.find((p) => p.id === id) : null;
@@ -161,11 +166,8 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
             </template>
             <template v-if="topics.length">
               <UiMenuLabel>{{ t("editor.plugins.topic_filter") }}</UiMenuLabel>
-              <DropdownMenuCheckboxItem v-for="item in topics" :key="item.name" class="ui-menu-item pb-check" :data-topic="item.name"
-                :model-value="chosenTopics.includes(item.name)" @update:model-value="(on: boolean) => toggleTopic(item.name, on)" @select="(e: Event) => e.preventDefault()">
-                <span class="pb-tick"><DropdownMenuItemIndicator><Icon name="check" /></DropdownMenuItemIndicator></span>
-                <span class="ui-menu-text">{{ t(`editor.plugins.topics.${item.name}`) }}</span><small class="ui-menu-end">{{ item.n }}</small>
-              </DropdownMenuCheckboxItem>
+              <UiMenuCheck v-for="item in topics" :key="item.name" :data-topic="item.name" :hint="String(item.n)"
+                :model-value="chosenTopics.includes(item.name)" @update:model-value="(on: boolean) => toggleTopic(item.name, on)">{{ t(`editor.plugins.topics.${item.name}`) }}</UiMenuCheck>
               <UiMenuSeparator />
             </template>
             <UiMenuLabel>{{ t("editor.plugins.made_by.label") }}</UiMenuLabel>
@@ -177,10 +179,7 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
             </DropdownMenuRadioGroup>
             <template v-if="plugins.realScreens().length">
               <UiMenuSeparator />
-              <DropdownMenuCheckboxItem v-model="fittingOnly" class="ui-menu-item pb-check" id="plugin-fitting" @select="(e: Event) => e.preventDefault()">
-                <span class="pb-tick"><DropdownMenuItemIndicator><Icon name="check" /></DropdownMenuItemIndicator></span>
-                <span class="ui-menu-text">{{ t("editor.plugins.fitting_only") }}</span>
-              </DropdownMenuCheckboxItem>
+              <UiMenuCheck v-model="fittingOnly" id="plugin-fitting">{{ t("editor.plugins.fitting_only") }}</UiMenuCheck>
             </template>
             <template v-if="pills.length">
               <UiMenuSeparator />

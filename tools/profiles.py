@@ -21,6 +21,11 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / 'packages/core.yaml'
 
+
+def addon_esphome():
+    """The ESPHome the app ships and builds with: the FROM of screen_manager/Dockerfile."""
+    return re.search(r'(?m)^FROM ghcr\.io/esphome/esphome:(\d+\.\d+\.\d+)', (ROOT / 'screen_manager/Dockerfile').read_text()).group(1)
+
 # The boards that ship: boards.yaml, the catalog, in the order New screen offers them. Each entry is keyed by the word
 # ESP Screens knows a board by and names its file under packages/boards/. A screen installed from ESP Screens builds
 # from packages/<key>.yaml over GitHub, and a build from a checkout from checkout/<key>.yaml (checkout/README.md).
@@ -38,16 +43,21 @@ NAMES = PROFILES + PACKAGES
 # flash budget) and the Guition 4848S040 (ESP32-S3, square RGB glass, the bench board) always, then the 10.1-inch Guition
 # (ESP32-P4, MIPI-DSI, the largest glass and grid) and the 7-inch Waveshare (ESP32-S3 with a 4 MB app slot, 800 x 480).
 SAMPLE = ('cyd', 'guition', 'jc8012p4a1', 'waveshare7')
-# The boards a change that reaches every board builds on an ESPHome older than the add-on's, the packages' min_version
-# (app 0.4.41): what an older ESPHome refuses is a newer option or API in the shared YAML and C++, the same on every
-# board, so one board says it. The CYD, for its flash budget. tools/affected_boards.py --older-sample adds a board for a
-# changed file the CYD doesn't build (a feature package, another board's file), and CI builds every board on both
-# ESPHomes each night.
-MIN_VERSION_SAMPLE = ('cyd',)
 # The boards a render check draws the UI on: the smallest glass, one in the middle and the largest.
 RENDER_SAMPLE = ('cyd', 'guition', 'jc8012p4a1')
 ENTRIES = {**{profile: board for board, _, profile in BOARD_TABLE},
            **{f'packages/{board}.yaml': board for board, _, _ in BOARD_TABLE}}
+
+
+# A board that is not of this repository (add_board): where its includes are read from.
+BESIDE = {}
+
+
+def add_board(board, path, entry):
+    """Read a board of someone's own (docs/OWN_BOARDS.md) like one of the catalog: its file, anywhere on disk, with the
+    includes it would have under packages/boards/. `entry` is what boards.yaml would say of it."""
+    path = Path(path).resolve()
+    CATALOG[board], BOARDS[board], BESIDE[path] = {**entry, 'file': str(path)}, path, ROOT / 'packages/boards'
 
 
 def board_of(name):
@@ -59,7 +69,7 @@ def packages_of(path, *, all_variants=False):
     block = re.search(r'^packages:\n(.*?)(?=^[a-z_0-9]+:|\Z)', Path(path).read_text(), re.M | re.S)
     if not block:
         return []
-    includes = re.findall(r'!include (\S+)', block[1])
+    includes, folder = re.findall(r'!include (\S+)', block[1]), BESIDE.get(Path(path).resolve(), Path(path).parent)
     if all_variants:
         # Metadata must also know components/settings in opt-in transports. This only
         # enumerates sibling YAML files; normal resolution still uses the board's default.
@@ -67,16 +77,16 @@ def packages_of(path, *, all_variants=False):
         for include in includes:
             if '${' in include:
                 pattern = re.sub(r'\$\{\w+\}', '*', include)
-                found.extend(sorted(Path(path).parent.glob(pattern)))
+                found.extend(sorted(folder.glob(pattern)))
             else:
-                found.append(Path(path).parent / include)
+                found.append(folder / include)
         return [item.resolve() for item in found]
     if any('${' in include for include in includes):
         # A path worked out from the file's own substitutions, as ESPHome does it: the board file's own values, which
         # a screen's YAML may change when it is built.
         values = evaluate(substitutions_of(path))
         includes = [_render(include, values, strict=False) for include in includes]
-    return [(Path(path).parent / include).resolve() for include in includes]
+    return [(folder / include).resolve() for include in includes]
 
 
 def chain(path, *, all_variants=False):
@@ -103,6 +113,25 @@ def flash_mb(board):
         if size:
             found = int(size[1])
     return found
+
+
+def smallest_flash(board):
+    """The smallest flash chip a board is offered with (its choice FLASH_SIZE in boards.yaml), as "8MB"; empty for a board
+    with one size. Its firmware has to fit that one too, so tools/check.sh builds the board for it (GitHub #618)."""
+    sizes = (CATALOG.get(board, {}).get('choices') or {}).get('FLASH_SIZE') or []
+    return min(map(str, sizes), key=lambda size: int(size.removesuffix('MB')), default='')
+
+
+def esphome_floor(board, tree=ROOT):
+    """The oldest ESPHome a board builds with, as "2026.11.0": the newest `esphome: min_version` that its files (the
+    board file and everything it includes) and the core state. One rule for every reader: New screen leaves out a board
+    the app's ESPHome is too old for (boards.json `esphome`, firmware.offered), and tools/check.sh and the host render
+    skip its build on an older ESPHome. `tree` is another checkout of the same boards (tools/render/run.py --tree)."""
+    tree = Path(tree)
+    paths = [*chain(tree / 'packages/boards' / CATALOG[board]['file']), tree / 'packages/core.yaml']
+    found = [tuple(map(int, match.groups())) for path in paths if path.exists()
+             for match in re.finditer(r'(?m)^  min_version: (\d+)\.(\d+)\.(\d+)', path.read_text())]
+    return '.'.join(map(str, max(found))) if found else ''
 
 
 def hotspot(board):
@@ -133,12 +162,37 @@ def modules(board):
     return _modules().modules_for(tier(board))
 
 
+def still(board):
+    """Whether a board's glass is one of ink, on which nothing moves: its files state the inks it prints (PAPER_INKS)."""
+    return bool(int(str(substitutions(BOARDS[board]).get('PAPER_INKS', '0')).strip('"') or 0))
+
+
+def preview_lacks(board):
+    """What the editor's firmware preview of this board does not draw, as the features a screen says in its hello
+    (modules.py `hello`): those of the modules the preview of its tier is built without (web/wasm/toolchain.py
+    preview_modules). The app shapes what it sends such a preview by them, as it does for a screen by its hello
+    (core.PreviewFeatures), so a board with 4 MB of flash is shown what its own screens are sent."""
+    table, has = _modules(), set(modules(board))
+    lacks = {feature for name, module in table.MODULES.items() if not (module['preview'] and name in has)
+             for feature in module['hello']}
+    # A glass of ink says none of what moves (packages/core.yaml, docs/PAPER.md).
+    return sorted(lacks | (set(table.MOVING) if still(board) else set()))
+
+
 def wide_slots(board):
     """Whether a board's flash takes the wide table (firmware 0.33.1+ of those boards): its files include packages/hardware/flash-4mb.yaml,
     as every board with 4 MB of flash does. Its update slots are then 2,031,616 bytes in place of ESPHome's 1,835,008,
     and a screen's own YAML lets ESP Screens replace the table of one that is out there over Wi-Fi
     (`ota: allow_partition_access`, docs/FLASH_LAYOUT.md)."""
     return any(path.name == 'flash-4mb.yaml' for path in chain(BOARDS[board]))
+
+
+def look(board):
+    """The look a board includes, `standard` or `compact` (packages/looks/, exactly one per board)."""
+    looks = [path.stem for path in chain(BOARDS[board]) if path.parent.name == 'looks']
+    if len(looks) != 1:
+        raise ValueError(f'{board} includes {len(looks)} looks: {looks}')
+    return looks[0]
 
 
 def battery(board):
@@ -213,7 +267,9 @@ def _jinja():
             raise SystemExit('tools/profiles.py needs jinja2 to work out the sizes a look computes: pip install jinja2 '
                              '(or run with PYTHON=.venv-portal/bin/python)') from error
         import math
-        _JINJA = jinja2.Environment(variable_start_string='${', variable_end_string='}', block_start_string='<%',
+        from jinja2.sandbox import SandboxedEnvironment
+        # In the sandbox, as ESPHome's own: the expressions may be of a board someone else made (add_board).
+        _JINJA = SandboxedEnvironment(variable_start_string='${', variable_end_string='}', block_start_string='<%',
                                     block_end_string='%>', undefined=jinja2.StrictUndefined)
         _JINJA.globals.update({'math': math, 'ord': ord, 'chr': chr, 'len': len})
     return _JINJA
@@ -283,8 +339,9 @@ def substitutions(name):
 
 
 def board_values(board):
-    """A board's substitutions as a screen of that board sees them, through its checkout entry."""
-    return substitutions(PROFILES[[b for b, _, _ in BOARD_TABLE].index(board)])
+    """A board's substitutions as a screen of that board sees them: the board file over the core. What an entry adds
+    (where the fonts come from) is no size of the board's."""
+    return evaluate({**raw_substitutions(CORE), **raw_substitutions(BOARDS[board])})
 
 
 def resolve(source, values):
@@ -304,9 +361,10 @@ def resolved(name):
 def glyphs(source, font):
     """The characters `font` carries in `source` (packages/core.yaml or a profile's text): its glyph list and those of its
     extras, or None. Each list is read as YAML: it holds a ']' and a backslash of its own (firmware 0.36.0+), so a
-    pattern up to the first ']' cuts it."""
+    pattern up to the first ']' cuts it. The bits a pixel are the core's `${FONT_TEXT_BPP}` as written, or the number
+    a board fills in (resolved(): 4 on a glass that is lit, 1 on paper)."""
     flow = r'(\[(?:\'[^\']*\'|"(?:[^"\\]|\\.)*"|[^\]\'"])*\])'
-    block = re.search(r'id: ' + font + r'\n    size: [^\n]+\n    bpp: 4\n    glyphs: ' + flow
+    block = re.search(r'id: ' + font + r'\n    size: [^\n]+\n    bpp: (?:\$\{FONT_TEXT_BPP\}|\d+)\n    glyphs: ' + flow
                       + r'((?:\n    extras:)?(?:\n      - file: [^\n]+\n        glyphs: ' + flow + r')*)', source)
     if not block:
         return None
@@ -318,5 +376,14 @@ def glyphs(source, font):
 def merged(name):
     """Closer to what ESPHome builds: the chain's files without their substitutions blocks, every ${NAME} filled in.
     For a check that counts things, so a hook's definition in a board or feature file is not counted next to its use."""
-    without = [re.sub(r'^substitutions:\n(.*?)(?=^[a-z_0-9]+:|\Z)', '', path.read_text(), count=1, flags=re.M | re.S) for path in files(name)]
-    return resolve('\n'.join(without), substitutions(name))
+    return _merged(files(name), substitutions(name))
+
+
+def merged_board(board):
+    """The same of a board without an entry of its own: the core and the board file's chain."""
+    return _merged([CORE, *chain(BOARDS[board])], board_values(board))
+
+
+def _merged(paths, values):
+    without = [re.sub(r'^substitutions:\n(.*?)(?=^[a-z_0-9]+:|\Z)', '', path.read_text(), count=1, flags=re.M | re.S) for path in paths]
+    return resolve('\n'.join(without), values)

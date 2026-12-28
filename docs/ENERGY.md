@@ -15,10 +15,11 @@ The add-on asks Home Assistant for its Energy settings (`energy/get_prefs`) and 
   its power sensors in a list of its own (`power`), and the card adds those up as Home Assistant's frontend did then;
 - the battery's charge (`stat_soc`), combined as Home Assistant's energy distribution card combines it: weighted by each
   battery's usable capacity (`capacity`), a battery without one counting as the mean of the others;
-- the devices with a power sensor (`device_consumption`), split as Home Assistant's live view splits them
-  (`buildSankeyDeviceNodes` in common/sankey.ts): a device that is part of another one (`included_in_stat`) is already
-  in the value of the first device up its chain that the view draws; with none drawn above it, it stands under the
-  house itself. A sensor without a number counts as 0 W.
+- the devices with a power sensor (`device_consumption`), split as Home Assistant's list of devices splits them
+  (hui-energy-devices-graph-card.ts): a device is its own power less that of the devices right behind it
+  (`included_in_stat`, the upstream device in the Energy settings), never below 0, so a panel of 100 W with a device of
+  30 W behind it shows as 70 W beside that device. A device behind one without a power sensor counts with the first one
+  up its chain that has one, and with none it stands under the house itself. A sensor without a number counts as 0 W.
 
 `screen_manager/app/energy_flow.py` works out the moment step for step as Home Assistant's frontend does
 (`_computePowerData` in hui-power-sankey-card.ts):
@@ -113,7 +114,10 @@ the CYD standing up, two columns of the whole height on the Waveshare 4.3-inch. 
 ### A tap
 
 A tap on a circle with a sensor behind it opens that sensor's history card, as a circle of Home Assistant's live view
-opens its more-info. The house and Other have no sensor of their own, so a tap on them does nothing. A source with
+opens its more-info. A screen with the energy history (module energy_history, 8 MB of flash or more) opens that instead,
+and it is the whole card's card: a circle opens its own part (the house, the grid and the battery what the house used,
+the sun what it made, a device what it took, Other the devices), a tap anywhere else or a hold the house's use, a day, a
+week, a month or a year at a time (docs/ENERGY_HISTORY.md). The house and Other have no sensor of their own, so a tap on them does nothing. A source with
 more than one power sensor (two solar arrays, two grid connections) opens their sum, as Home Assistant's "Power
 sources" graph adds them up (power-sources-graph-data.ts): the add-on sends a key of its own for the sum
 (`energy_flow.SUMS`) and answers its history from the sensors' hourly statistics for a day or a week and from their
@@ -123,7 +127,7 @@ energy card, as it answers the history of a tile.
 ## On the wire
 
 The card is a screen card, `screen.energy`, whose state message carries the moment in `x` (`energy_flow.payload`,
-read by `page_receiver.cpp`):
+read by `receive_types.h`):
 
 | key | what |
 |---|---|
@@ -147,6 +151,6 @@ the other screen cards.
 - `screen_manager/app/energy_flow.py` and `tests/test_energy_flow.py` (with `tests/fixtures/energy/`) for what the card
   says.
 - `components/smart_display/energy_card.h` and `tests/test_energy_card.cpp` for where things go.
-- `energy_view.cpp` for how it is painted.
+- `energy_view.cpp` and `energy_flow.h` for how it is painted.
 - `web/src/model/ui-scale.ts` (`ENERGY_MIN_MM`) together with `MIN_*_MM`: a parity test compares them.
 - `tools/render/energy_tiles.py` renders the card on any board with the real firmware.

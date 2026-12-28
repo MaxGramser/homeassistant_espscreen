@@ -118,6 +118,13 @@ def main():
             for file in files:
                 if not (ROOT / file).exists():
                     fail(f'{name} includes a file that does not exist: {file}')
+    # Every icon at the large size too (packages/features/large-icons.yaml): on each board with room for it, which is where
+    # the editor offers it (own_icons in boards.json), and never on 4 MB of flash.
+    for board, path in boards.items():
+        has, room = ROOT / 'packages/features/large-icons.yaml' in profiles.chain(path), profiles.flash_mb(board) > 4
+        if has != room:
+            fail(f'{path.relative_to(ROOT)} ' + ('lacks features/large-icons.yaml, which every board with more than 4 MB of flash includes'
+                 if room else 'includes features/large-icons.yaml, which does not fit 4 MB of flash'))
     for path in sorted((ROOT / 'packages').rglob('*.yaml')):
         text = without_comments(path.read_text())
         for needle, why in (('!secret', 'a secret'), ('type: local', 'a local component path')):

@@ -1,10 +1,13 @@
-// The glass every panel kind shares (glass.h says what and why): the one-writer lock with LVGL's refresh hooks, the count
-// of who keeps a stream waiting, and the rooms LVGL keeps out of. What a panel kind adds, the panel ESPHome's display made
-// and its frame buffer, is its own file's: glass_dsi.cpp for a P4's MIPI-DSI panel, glass_rgb.cpp for an S3's RGB panel.
-// Moved out of glass_dsi.cpp as it was: the lock's reach, the keep-out's rule and the invalidations are unchanged.
+// The glass every panel kind shares (glass.h says what and why): the one-writer lock with LVGL's refresh hooks, the
+// count of who keeps a stream waiting, and the rooms LVGL keeps out of. What a panel kind adds, the panel ESPHome's
+// display made and its frame buffer, is its own file's: glass_dsi.cpp for a P4's MIPI-DSI panel, glass_rgb.cpp for an
+// S3's RGB panel. Moved out of glass_dsi.cpp as it was: the lock's reach, the keep-out's rule and the invalidations are
+// unchanged.
 #include "glass.h"
 #if (defined(GLASS_DSI) || defined(GLASS_RGB)) && defined(SCREEN_PICTURES)
+#include <algorithm>
 #include <atomic>
+#include <cstring>
 
 #include "esphome/components/lvgl/lvgl_esphome.h"
 #include "esphome/core/log.h"
@@ -16,6 +19,10 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
+#if defined(GLASS_DSI)
+#include <esp_cache.h>
+#include <sdkconfig.h>
+#endif
 
 namespace glass {
 
@@ -30,12 +37,13 @@ void bind(esphome::lvgl::LvglComponent *component) {
   lvgl = component;
   if (!lock) lock = xSemaphoreCreateRecursiveMutex();
 }
+
 bool bound() { return lvgl != nullptr; }
 int turn() { return lvgl ? static_cast<int>(lvgl->get_rotation()) : 0; }
 
 // ---- One writer at a time ----
 // Who holds it, for the count of who keeps a stream waiting (Held below): LVGL's refresh, a stream, or another writer
-// (a still's decode, a page's picture ahead). Set and cleared by the holder only, at its outermost hold.
+// (a still's decode, the veil). Set and cleared by the holder only, at its outermost hold.
 static std::atomic<uint8_t> holder{NOBODY};
 static int depth = 0;  // the holder's own nesting; only the task that holds the lock touches it
 void hold() {
@@ -43,16 +51,19 @@ void hold() {
   xSemaphoreTakeRecursive(lock, portMAX_DELAY);
   if (depth++ == 0) holder.store(OTHER, std::memory_order_relaxed);
 }
+
 bool try_hold() {
   if (!lock || xSemaphoreTakeRecursive(lock, 0) != pdTRUE) return false;
   if (depth++ == 0) holder.store(OTHER, std::memory_order_relaxed);
   return true;
 }
+
 void release() {
   if (!lock) return;
   if (--depth == 0) holder.store(NOBODY, std::memory_order_relaxed);
   xSemaphoreGiveRecursive(lock);
 }
+
 // ---- Who keeps a stream waiting (glass.h, Held) ----
 // LVGL's side on the main loop only; the streams' waits and the PPA's calls from any task, so all of it atomic.
 struct Count {
@@ -61,8 +72,7 @@ struct Count {
     n.fetch_add(1, std::memory_order_relaxed);
     us.fetch_add(t, std::memory_order_relaxed);
     uint32_t most = most_us.load(std::memory_order_relaxed);
-    while (t > most && !most_us.compare_exchange_weak(most, t, std::memory_order_relaxed)) {
-    }
+    while (t > most && !most_us.compare_exchange_weak(most, t, std::memory_order_relaxed)) {}
   }
   void take(uint32_t &n_out, uint32_t &us_out, uint32_t &most_out) {
     n_out = n.exchange(0, std::memory_order_relaxed);
@@ -70,6 +80,7 @@ struct Count {
     most_out = most_us.exchange(0, std::memory_order_relaxed);
   }
 };
+
 static Count refreshes, flushes, turns, behind_lvgl, behind_stream, behind_other;
 static std::atomic<bool> flushing{false};
 static std::atomic<TaskHandle_t> flusher{nullptr};
@@ -80,19 +91,23 @@ static void hold_glass(lv_event_t *) {
   holder.store(LVGL, std::memory_order_relaxed);
   refresh_from = esp_timer_get_time();
 }
+
 static void release_glass(lv_event_t *) {
   refreshes.add(static_cast<uint32_t>(esp_timer_get_time() - refresh_from));
   release();
 }
+
 static void flush_start(lv_event_t *) {
   flusher.store(xTaskGetCurrentTaskHandle(), std::memory_order_relaxed);
   flush_from = esp_timer_get_time();
   flushing.store(true, std::memory_order_release);
 }
+
 static void flush_finish(lv_event_t *) {
   flushing.store(false, std::memory_order_relaxed);
   flushes.add(static_cast<uint32_t>(esp_timer_get_time() - flush_from));
 }
+
 IRAM_ATTR Holder holder_now() { return static_cast<Holder>(holder.load(std::memory_order_relaxed)); }
 IRAM_ATTR bool flushing_now() { return flushing.load(std::memory_order_relaxed); }
 static bool holding = false;  // LVGL holds the glass while it refreshes, from the first stream or still on and for good
@@ -107,6 +122,7 @@ bool watch() {
   }
   return true;
 }
+
 uint32_t hold_counted() {
   const uint8_t before = holder.load(std::memory_order_relaxed);
   const int64_t asked = esp_timer_get_time();
@@ -116,10 +132,13 @@ uint32_t hold_counted() {
   (before == LVGL ? behind_lvgl : before == STREAM ? behind_stream : behind_other).add(waited);
   return waited;
 }
+
 void engine_took(uint32_t us) {
-  if (flushing.load(std::memory_order_acquire) && flusher.load(std::memory_order_relaxed) == xTaskGetCurrentTaskHandle())
+  if (flushing.load(std::memory_order_acquire) &&
+      flusher.load(std::memory_order_relaxed) == xTaskGetCurrentTaskHandle())
     turns.add(us);
 }
+
 Held held_since() {
   Held h;
   uint32_t n = 0, lvgl_waits = 0, stream_waits = 0;
@@ -159,6 +178,7 @@ struct RoomState {
   // draws as ever, a spinner turning while the camera comes.
   std::atomic<bool> armed{false};
 };
+
 static RoomState rooms[MAX_ROOMS];
 static bool filtering = false;
 static lv_area_t lv_rect(const Rect &r) { return {r.x, r.y, r.x + r.w - 1, r.y + r.h - 1}; }
@@ -168,16 +188,19 @@ static Rect spot_of(RoomState &s) {
   taskEXIT_CRITICAL(&s.spot_lock);
   return spot;
 }
+
 static void set_spot(RoomState &s, const Rect &spot) {
   taskENTER_CRITICAL(&s.spot_lock);
   s.spot = spot;
   taskEXIT_CRITICAL(&s.spot_lock);
 }
+
 // What LVGL keeps out of: where the stream's last picture lies.
 static lv_area_t room_of(RoomState &s) {
   const Rect spot = spot_of(s);
   return lv_rect(spot.empty() ? s.area : spot);
 }
+
 static void invalidate(const lv_area_t &part) { lv_inv_area(lv_display_get_default(), &part); }
 static bool covered(const lv_area_t &a) {
   for (auto &o : rooms) {
@@ -188,6 +211,7 @@ static bool covered(const lv_area_t &a) {
   }
   return false;
 }
+
 // `area` less every streaming room, as up to MAX_PIECES rectangles; -1 when that takes more.
 constexpr int MAX_PIECES = LV_INV_BUF_SIZE;
 static lv_area_t pieces[MAX_PIECES], next_pieces[MAX_PIECES], kept[LV_INV_BUF_SIZE];
@@ -206,9 +230,11 @@ static int cut_out(const lv_area_t &area) {
         next_pieces[made++] = r;
         continue;
       }
-      const lv_area_t parts[4] = {{r.x1, r.y1, r.x2, room.y1 - 1}, {r.x1, room.y2 + 1, r.x2, r.y2},
-                                  {r.x1, common.y1, room.x1 - 1, common.y2}, {room.x2 + 1, common.y1, r.x2, common.y2}};
-      const bool there[4] = {r.y1 < room.y1, r.y2 > room.y2, r.x1 < room.x1, r.x2 > room.x2};
+      const lv_area_t parts[4] = {{r.x1, r.y1, r.x2, room.y1 - 1},
+                                  {r.x1, room.y2 + 1, r.x2, r.y2},
+                                  {r.x1, common.y1, room.x1 - 1, common.y2},
+                                  {room.x2 + 1, common.y1, r.x2, common.y2}};
+      const bool there[4] = {r.y1<room.y1, r.y2> room.y2, r.x1<room.x1, r.x2> room.x2};
       for (int k = 0; k < 4; ++k) {
         if (!there[k]) continue;
         if (made == MAX_PIECES) return -1;
@@ -220,6 +246,7 @@ static int cut_out(const lv_area_t &area) {
   }
   return count;
 }
+
 static void keep_out(lv_event_t *) {
   lv_display_t *display = lv_display_get_default();
   int count = 0;
@@ -255,6 +282,7 @@ static void keep_out(lv_event_t *) {
   }
   display->inv_p = count;
 }
+
 static void filter_when_rooms() {
   bool any = false;
   for (auto &s : rooms) any = any || s.used;
@@ -282,17 +310,23 @@ Room reserve(const Rect &area) {
   ESP_LOGW(TAG, "no room for another stream");
   return -1;
 }
-static RoomState *room_at(Room room) { return room >= 0 && room < MAX_ROOMS && rooms[room].used ? &rooms[room] : nullptr; }
+
+static RoomState *room_at(Room room) {
+  return room >= 0 && room < MAX_ROOMS && rooms[room].used ? &rooms[room] : nullptr;
+}
+
 void place(Room room, const Rect &spot) {
   RoomState *s = room_at(room);
   if (!s) return;
   set_spot(*s, spot);
   s->armed = true;  // from now on LVGL draws nothing here
 }
+
 bool armed(Room room) {
   RoomState *s = room_at(room);
   return s && s->armed;
 }
+
 void disarm(Room room, bool under_glass) {
   RoomState *s = room_at(room);
   if (!s) return;
@@ -302,6 +336,7 @@ void disarm(Room room, bool under_glass) {
   if (under_glass) release();
   if (was_armed) invalidate(lv_rect(s->area));
 }
+
 void follow(Room room) {
   RoomState *s = room_at(room);
   if (!s || !s->armed) return;
@@ -312,6 +347,7 @@ void follow(Room room) {
     s->spot_told = spot;
   }
 }
+
 void give_back(Room room) {
   RoomState *s = room_at(room);
   if (!s) return;
@@ -319,12 +355,120 @@ void give_back(Room room) {
   s->used = false;
   filter_when_rooms();
 }
+
+void redraw(Room room) {
+  RoomState *s = room_at(room);
+  if (s && !s->area.empty()) invalidate(lv_rect(s->area));
+}
+
 void redraw_all() {
   lv_display_t *display = lv_display_get_default();
   if (!display) return;
   const lv_area_t whole = {0, 0, lv_display_get_horizontal_resolution(display) - 1,
                            lv_display_get_vertical_resolution(display) - 1};
   invalidate(whole);
+}
+
+// ---- A veil, past LVGL (glass.h) ----
+// A P4's panel reads the frame buffer from PSRAM past the cache, so what the CPU wrote is written back. An S3's panel
+// reads it through the cache (glass_rgb.cpp).
+static void written(uint16_t *from, size_t bytes) {
+#if defined(GLASS_DSI)
+  esp_cache_msync(from, bytes, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
+#else
+  (void) from;
+  (void) bytes;
+#endif
+}
+
+int streaming(Rect *spots, int most) {
+  int n = 0;
+  for (auto &s : rooms) {
+    if (!s.used || !s.armed) continue;
+    if (spots && n < most) {
+      const Rect spot = spot_of(s);
+      spots[n] = spot.empty() ? s.area : spot;
+    }
+    ++n;
+  }
+  return n;
+}
+
+bool drawing() { return lvgl && !lvgl->is_paused(); }
+bool veilable() {
+  if (!direct() || !frame_buffer() || lvgl->is_paused()) return false;
+  for (auto &s : rooms)
+    if (s.used && s.armed) return false;
+  return true;
+}
+
+bool veil(const Rect &keep, uint16_t scrim, uint8_t opa, bool on) {
+  const Panel p = panel();
+  auto *fb = static_cast<uint16_t *>(frame_buffer());
+  if (!veilable()) return false;
+  hold();
+  if (!veilable()) {  // a stream armed its room while this waited for the glass
+    release();
+    return false;
+  }
+  const int64_t started = esp_timer_get_time();
+  const Rect k = keep.empty() ? Rect{} : on_panel(keep, turn(), p.w, p.h);
+  const int left = std::min(std::max(k.x, 0), p.w), right = std::min(std::max(k.x + k.w, 0), p.w);
+  const uint8_t mix = veil_mix(opa);
+  // The way back has a division in it: per colour once here, instead of per pixel.
+  uint16_t reds[32] = {}, greens[64] = {}, blues[32] = {};
+  if (!on) {
+    for (int v = 0; v < 32; ++v) {
+      reds[v] = unveiled(static_cast<uint16_t>(v << 11), scrim, mix) & 0xF800;
+      blues[v] = unveiled(static_cast<uint16_t>(v), scrim, mix) & 0x001F;
+    }
+    for (int v = 0; v < 64; ++v) greens[v] = unveiled(static_cast<uint16_t>(v << 5), scrim, mix) & 0x07E0;
+  }
+  const auto one = [&](uint16_t pixel) -> uint16_t {
+    const uint16_t native = p.swapped ? static_cast<uint16_t>(pixel << 8 | pixel >> 8) : pixel;
+    const uint16_t out =
+        on ? veiled(native, scrim, mix)
+           : static_cast<uint16_t>(reds[native >> 11] | greens[(native >> 5) & 63] | blues[native & 31]);
+    return p.swapped ? static_cast<uint16_t>(out << 8 | out >> 8) : out;
+  };
+  // Two pixels at a time: a page is mostly long runs of one colour, so the last sum is asked for again far more often
+  // than not, and the loop is what is left to save beside the memory.
+  uint32_t last_in = ~static_cast<uint32_t>(0), last_out = 0;
+  const auto pass = [&](uint16_t *row, int n) {
+    if (n > 0 && (reinterpret_cast<uintptr_t>(row) & 2)) {
+      *row = one(*row);
+      ++row;
+      --n;
+    }
+    auto *word = reinterpret_cast<uint32_t *>(row);
+    for (int i = 0; i < n / 2; ++i) {
+      const uint32_t pair = word[i];
+      if (pair != last_in) {
+        last_in = pair;
+        last_out = one(static_cast<uint16_t>(pair)) | static_cast<uint32_t>(one(static_cast<uint16_t>(pair >> 16)))
+                                                          << 16;
+      }
+      word[i] = last_out;
+    }
+    if (n & 1) row[n - 1] = one(row[n - 1]);
+  };
+  // The time goes to the memory (36 ms for a frame of 800 x 1280 on a P4, on one core or on two, 2026-11-10), and a
+  // frame lasts 17: spread over the glass the pixels that changed so far read as a dim on its way, and not as an edge.
+  for (int first : {0, 2, 1, 3}) {
+    for (int row = first; row < p.h; row += 4) {
+      uint16_t *line = fb + static_cast<size_t>(row) * p.w;
+      if (!k.empty() && row >= k.y && row < k.y + k.h) {
+        pass(line, left);
+        pass(line + right, p.w - right);
+      } else {
+        pass(line, p.w);
+      }
+    }
+    written(fb, static_cast<size_t>(p.w) * p.h * 2);
+  }
+  release();
+  ESP_LOGD(TAG, "veil %s in %d ms", on ? "on" : "off", static_cast<int>((esp_timer_get_time() - started) / 1000));
+  return true;
 }
 
 }  // namespace glass

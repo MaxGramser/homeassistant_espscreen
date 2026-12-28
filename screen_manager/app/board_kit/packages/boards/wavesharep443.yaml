@@ -1,0 +1,110 @@
+# ESP Screens - Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, experimental: a 4.3-inch 480 x 800 MIPI-DSI panel (ST7701) with
+# GT911 capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
+# Hardware reference: https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4.3.htm
+#
+# Not the ESP32-S3-Touch-LCD-4.3 (waveshare43, an RGB panel on an ESP32-S3) and not the Guition JC4880P443, whose glass
+# has the same size and controller but whose reset, backlight and audio are wired otherwise.
+#
+# From community members who ran it on their boards, both with chip revision v3.2: @whistlevisor (GitHub #536: display,
+# touch, speaker, microphones, standby key) and @tuct (the backlight below, a second board). The project has not tried
+# it on one. docs/WAVESHAREP443.md says who tried what. The microSD slot and the MIPI-CSI camera port are not configured.
+#
+# A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
+# features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board is
+# added. Two entry files include this one: checkout/wavesharep443.yaml (a build on this computer) and
+# packages/wavesharep443.yaml (the package a screen builds from over GitHub).
+packages:
+  # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, pin for pin the other Waveshare P4 panels'.
+  hardware: !include ../hardware/esp32p4-c6.yaml
+  flash: !include ../hardware/flash-32mb.yaml
+  # The GT911. Neither its reset nor its interrupt is wired to the chip.
+  touch_panel: !include ../hardware/parts/gt911.yaml
+  look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+  snapshot: !include ../features/snapshot.yaml
+  # The speaker and the microphones as on the Waveshare P4 86 panel, declared once for the boards wired the same way
+  # (hardware/wavesharep4-audio.yaml): the codecs, the transport, the microphone settings and the amplifier.
+  audio: !include ../hardware/wavesharep4-audio.yaml
+  # The BOOT key, GPIO35, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "wavesharep443"
+  DEVICE_NAME: "wavesharep443-new"
+  DEVICE_FRIENDLY_NAME: "My Waveshare P4 4.3"
+  STANDBY_KEY_PIN: GPIO35                        # the standby key (features/standby-key.yaml)
+
+  # The glass: the panel's own pixels and its density, 933 diagonal pixels over 4.3 inches.
+  PANEL_W: "480"
+  PANEL_H: "800"
+  DISPLAY_DPI: "216.966"
+  # The LVGL angle that lays this panel out lying down (800 x 480). Standing up is a quarter further.
+  ROTATION_LANDSCAPE: "90"
+  # The tile grid: columns and rows of cells lying down, and standing up, as on the Waveshare 4.3 with the same glass.
+  GRID_COLS: "3"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  # More tiles and pages than the 64 and eight of a board without PSRAM (firmware 0.34.0+): an ESP32-P4 has the PSRAM and
+  # the memory inside the chip for them, and the memory budget (tile_memory.h) says how many of them a layout really takes.
+  SCREEN_MAX_TILES: "256"
+  SCREEN_MAX_PAGES: "16"
+  SCREEN_MAX_BAR_ITEMS: "12"                    # a wider top bar where the glass has the width for it
+  LVGL_BUFFER_SIZE: "50%"                        # LVGL's draw buffer as a share of the screen, in PSRAM
+
+  # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides")
+  # The backlight's PWM, far above the 160 Hz corner of the board's filter (below) and above hearing.
+  BACKLIGHT_FREQUENCY: "20000Hz"
+  # The lowest lit level, as a share of the LED current. Where the current reaches zero differs from unit to unit: one
+  # was lit at 1 %, another went dark below 3 %. A unit whose low levels are dark wants this higher.
+  BACKLIGHT_MIN_POWER: "0.05"
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+# ESPHome's own mipi_dsi platform has no model of this panel's name, but its `JC4880P443`, the ST7701 of the Guition 4.3,
+# draws this glass correctly on the boards that ran it. The reset pin is this board's.
+display:
+  - platform: mipi_dsi
+    id: my_display
+    model: JC4880P443
+    reset_pin: GPIO27
+    update_interval: never
+    auto_clear_enabled: false
+
+# The backlight: an AP3032 LED driver with two lines from the chip (Waveshare's schematic).
+# - GPIO26 (LCD_BL_PWM) dims. A filter (10 kOhm, 100 nF) makes a voltage of the PWM, which shifts the driver's feedback:
+#   low is full current, so the output is inverted. High only comes near zero current, so this pin alone cannot be
+#   trusted to darken the glass.
+# - GPIO33 (BL_EN) is the driver's own switch: pulled up on the board, and off while held low. Open drain, because the
+#   pull-up goes to 5 V.
+# gpio_backlight_pwm, the output features/backlight.yaml makes the light, is the two together: 0 switches the driver
+# off, any other level sets the PWM and lets the driver run.
+output:
+  - platform: ledc
+    id: backlight_dim_pwm
+    pin: GPIO26
+    inverted: true
+    frequency: ${BACKLIGHT_FREQUENCY}
+  - platform: gpio
+    id: backlight_enable
+    pin:
+      number: GPIO33
+      mode:
+        output: true
+        open_drain: true
+  - platform: template
+    id: gpio_backlight_pwm
+    type: float
+    min_power: ${BACKLIGHT_MIN_POWER}
+    zero_means_zero: true
+    write_action:
+      - lambda: |-
+          id(backlight_dim_pwm)->set_level(state);
+          id(backlight_enable)->set_state(state > 0.0f);

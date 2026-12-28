@@ -94,6 +94,35 @@ int main(){
   assert(cover_tile::layout({0,0,132,50},40,4,13,80,true,0,true,0,3).tier==cover_tile::SWAP);
   assert(cover_tile::layout({0,0,208,94},48,8,16,96,true,0,true,0,3).tier==cover_tile::ROWS);
   assert(cover_tile::layout({0,0,424,180},48,8,16,96,true,0,true,0,3).tier==cover_tile::COLUMNS_SIDE);
+  // A cover's position as a window (docs/COVERS.md): inside the card, apart from the slats and the keys, never lower than
+  // asked, and no wider than its proportions let it be. Keys the tile chose are never left out for a window.
+  unsigned windows=0,with_slats=0,with_keys=0;
+  for(int touch:{28,39,48,60})for(int width=20;width<1200;width+=37)for(int height=20;height<760;height+=23)
+  for(int keys:{0,2,3})for(int most:{3,100})for(int flags=0;flags<8;++flags){
+    const bool tilt=flags&1,chosen=(flags&2)&&keys,one_row=flags&4;const int least=touch*9/7;
+    const auto l=cover_tile::window_layout({0,0,width,height},touch,8,least,tilt,keys,chosen,one_row,most);
+    if(!l.fits){assert(l.tier==cover_tile::NONE);continue;}
+    const auto &g=l.groups[0].control,&s=l.groups[1].control,&k=l.groups[2].control;
+    assert(l.tier==cover_tile::WINDOW&&inside(g,width,height)&&g.h>=least&&g.w<=most*g.h&&g.w>=least);
+    if(!s.empty()){assert(tilt&&inside(s,width,height)&&s.w>=touch&&g.right()<s.x&&s.y==g.y&&s.h==g.h);++with_slats;}
+    if(!k.empty()){assert(inside(k,width,height)&&g.bottom()<k.y&&l.groups[2].keys==keys&&k.h>=cover_tile::bar_height(touch)&&k.w>=keys*cover_tile::bar_height(touch)+(keys-1)*8);++with_keys;}
+    assert(!chosen||!k.empty());
+    ++windows;
+  }
+  assert(windows>1000&&with_slats>100&&with_keys>100);
+  // The slats alone (a blind that only turns them, docs/COVERS.md): one window in the cover's place, as group 1, as high
+  // as the body and as wide as its proportions let it be, never lower than asked or narrower than a finger.
+  unsigned alone=0;
+  for(int touch:{28,39,48,60})for(int width=20;width<1200;width+=37)for(int height=20;height<760;height+=23)for(int most:{3,100}){
+    const int least=touch*9/7;
+    const auto l=cover_tile::window_layout({0,0,width,height},touch,8,least,true,0,false,false,most,0,true);
+    if(!l.fits){assert(l.tier==cover_tile::NONE&&(height<least||width<std::max(least,touch)));continue;}
+    const auto &s=l.groups[1].control;
+    assert(l.tier==cover_tile::WINDOW&&l.groups[1].slider&&l.groups[0].control.empty()&&l.groups[2].control.empty());
+    assert(inside(s,width,height)&&s.h==height&&s.w==std::min(width,most*height)&&s.w>=touch&&s.x==(width-s.w)/2);
+    ++alone;
+  }
+  assert(alone>1000);
   // The slats: within the slider, as many as fit at their pitch, flat when open and steep when closed.
   for(int w:{30,60,96,180})for(int h:{30,80,240,500})for(float tilt:{0.0f,45.0f,100.0f}){
     const auto s=cover_tile::slats(w,h,tilt,12,6);
@@ -120,5 +149,24 @@ int main(){
   Metrics spacious{424,204,21,19,54,8,47,400,{47,47},2};
   assert(layout(spacious).fits);
   assert(fits_text({0,0,80,40},79,39));assert(!fits_text({0,0,80,40},81,39));
+  // The keys of a cover's own card beside its window (cover_tile::card_keys): whole keys in one stack; a little lower
+  // where three of them just miss (a 3.5-inch lying down); the slats' keys in a stack of their own; rows where those are
+  // wide enough, and where two stacks would be narrower than a finger.
+  {
+    using cover_tile::card_keys;
+    const auto whole=card_keys(140,220,62,12,46,297,3,0),low=card_keys(142,198,62,12,46,297,3,0),six=card_keys(142,198,62,12,46,297,3,3);
+    assert(whole.columns==1&&whole.h==62&&whole.w==140);
+    assert(low.columns==1&&low.h==58&&low.w==142);
+    assert(six.columns==2&&six.h==58&&six.w==65);
+    assert(card_keys(500,198,62,12,46,297,3,3).columns==0);
+    assert(card_keys(90,198,62,12,46,297,3,3).columns==0);
+    assert(card_keys(142,120,62,12,46,297,3,0).columns==0&&card_keys(142,198,62,12,46,297,0,0).columns==0);
+    for(int w=60;w<700;w+=7)for(int h=60;h<700;h+=7)for(int n:{0,2,3})for(int t:{0,2,3}){
+      const auto k=card_keys(w,h,62,12,46,297,n,t);
+      if(!k.columns)continue;
+      const int high=k.columns==2?std::max(n,t):n+t;
+      assert(k.w>0&&k.h>=46&&k.h<=62&&k.columns*k.w+(k.columns-1)*12<=w&&high*k.h+(high-1)*12<=h);
+    }
+  }
   std::printf("tall tile geometry: %u valid arrangements checked\n",checked);
 }

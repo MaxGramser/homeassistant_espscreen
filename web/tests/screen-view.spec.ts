@@ -14,6 +14,7 @@ import { setTileOption } from "../src/editor/tiles";
 import { useDocumentStore } from "../src/stores/document";
 import { useInspectorStore } from "../src/stores/inspector";
 import { forgetCopied } from "../src/editor/clipboard";
+import { useUiStore } from "../src/stores/ui";
 
 let doc: ReturnType<typeof useDocumentStore>;
 beforeEach(() => { doc = useDocumentStore(); });
@@ -96,6 +97,35 @@ describe("the layout's keys", () => {
     const field = document.createElement("input");
     document.body.append(field);
     expect(key("a", field).defaultPrevented).toBe(false);
+    view.unmount();
+  });
+  it("pastes tiles over the library's empty search when a cell is marked, and leaves a typed search its paste (GitHub #474)", async () => {
+    fakeApi({ states: { states: {} }, capabilities: { capabilities: {} } });
+    useInventoryStore().inventory.screens[0].firmware = "0.56.0";
+    const view = mount(ScreenView, { attachTo: document.body });
+    forgetCopied();
+    const insp = useInspectorStore(), ui = useUiStore();
+    key("a");
+    key("c");
+    // A cell marked on the page puts the cursor in the search (DevicePage.vue pickCell).
+    insp.insert = { kind: "cell", slot: 3 };
+    const search = document.createElement("input");
+    search.id = "search";
+    document.body.append(search);
+    ui.search = "";
+    expect(key("v", search).defaultPrevented).toBe(true);
+    await flushPromises();
+    expect(doc.layout!.tiles.map((tile) => [tile.entity, tile.slot])).toEqual([["light.a", 0], ["light.a", 3]]);
+    // Something typed in it: the field's own paste.
+    ui.search = "kit";
+    insp.insert = { kind: "cell", slot: 4 };
+    expect(key("v", search).defaultPrevented).toBe(false);
+    // Nothing marked and nothing chosen: the field's own paste too.
+    ui.search = "";
+    insp.insert = null;
+    insp.selectTiles([]);
+    expect(key("v", search).defaultPrevented).toBe(false);
+    search.remove();
     view.unmount();
   });
 });

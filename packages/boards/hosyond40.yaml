@@ -7,6 +7,13 @@
 # (lcdwiki, "4.0inch ESP32-32E Display") and from the first working configuration a community member shared for it
 # (GitHub #42). docs/PROFILES.md says how the files of a screen fit together.
 ############################################################
+esphome:
+  # The 4 MB boards build on ESPHome 2026.9.0, the add-on's, from release 0.4.91: on 2026.6.2 the same firmware is 65 KB
+  # larger (CI's min_version build, 2026-10-29: cyd 1,984,496 bytes = 97.7 % of its slot, hosyond40 98.3 %, against
+  # 95.8 and 96.4 % expected on 2026.9.0), past the 97 % the flash budget never ships (docs/RELEASING.md). A board
+  # file's min_version wins over the core's; whoever builds with an older ESPHome elsewhere updates it first.
+  min_version: 2026.9.0
+
 packages:
   # How every board's firmware is built (ESP-IDF, as ESPHome recommends it).
   build: !include ../hardware/esp-idf.yaml
@@ -19,12 +26,15 @@ packages:
   self_test: !include ../features/self-test.yaml
   # The light on the RGB LED on the board (the outputs are below).
   led: !include ../features/rgb-led.yaml
+  # The BOOT key, GPIO0, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "hosyond40"
   DEVICE_NAME: "hosyond40-new"
   DEVICE_FRIENDLY_NAME: "My Hosyond"
+  STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
   # The bedside clock draws with the display step this board has anyway: its own digits, a page tall, cost about 40 KB of
   # a 4 MB board's slot, which is close to full (looks/shared/digits.yaml).
   BEDSIDE_OWN_DIGITS: "0"

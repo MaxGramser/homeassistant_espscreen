@@ -4,13 +4,11 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DevicePage from "../src/components/DevicePage.vue";
-import TileCard from "../src/components/TileCard.vue";
 import PageInspector from "../src/components/PageInspector.vue";
 import { validatePages } from "../src/model/pages";
 import { tileCost } from "../src/model/memory";
 import type { Question } from "../src/composables/useConfirm";
 import { answerDialogs } from "./helpers/dialogs";
-import { useEntitiesStore } from "../src/stores/entities";
 import { useScreenStore } from "../src/stores/screen";
 import { useSessionStore } from "../src/stores/session";
 import { useInventoryStore } from "../src/stores/inventory";
@@ -71,18 +69,6 @@ describe("the editor", () => {
     expect(doc.dirty).toBe(false);
   });
 
-  it("draws the second line the tile panel chose on the mockup: nothing, own words or a value", () => {
-    useEntitiesStore().liveStates["light.a"] = { state: "on", word: "On", a: { brightness: 128 } };
-    const card = (sub?: string) => mount(TileCard, { props: { tile: { ...doc.layout!.tiles[0], options: sub ? { sub } : {} }, at: 0 } }).find(".st");
-    // A light that is on says its brightness, as the glass does (runtime_tiles render).
-    expect(card().text()).toBe("50%");
-    expect(card("none").exists()).toBe(false);
-    expect(card("text:Sofa left").text()).toBe("Sofa left");
-    expect(card("attr:brightness").text()).toBe("128");
-    // A value Home Assistant does not report leaves the line to the screen, as on the glass.
-    expect(card("attr:effect").text()).toBe("50%");
-  });
-
   it("never pushes a wide tile onto a new page to make room for a single one (app 0.4.2)", () => {
     // Page 1 is full: A B / W W / C E.
     useInventoryStore().inventory.screens[0] = screenFixture({ ...useInventoryStore().inventory.screens[0], layout: { title: "Home", tiles: [
@@ -116,13 +102,12 @@ describe("the editor", () => {
     screen.dock = false;
     let view = mount(PageInspector, { props: { id } });
     expect(view.find(".dock-field").exists()).toBe(false);
-    expect(view.find("#page-part-dock").exists()).toBe(false);
+    expect(view.find("#page-dock").exists()).toBe(false);
     view.unmount();
     screen.dock = true;
     view = mount(PageInspector, { props: { id } });
-    // The Dock is a part of the small page at the head of the settings (app 0.4.89): chosen there, its field shows.
-    expect(view.find(".dock-field").exists()).toBe(false);
-    await view.find("#page-part-dock").trigger("click");
+    // The Dock is a group of the page's settings: the Dock in small with this page marked in it, and its field under it.
+    expect(view.findAll("#page-dock .mini-dock .dock-chip.me")).toHaveLength(1);
     const modes = () => view.findAll(".dock-field .seg button");
     expect(modes().map((b) => b.attributes("aria-pressed"))).toEqual(["true", "false", "false"]);
     expect(view.find(".dock-field .picker").exists()).toBe(false);
@@ -154,24 +139,6 @@ describe("the editor", () => {
     await input.setValue("Study ");
     expect((input.element as HTMLInputElement).value).toBe("Study ");
     expect(doc.document!.pages[1].topbar.title).toEqual({ source: "text", text: "Study" });
-  });
-
-  it("draws an on/off or run card two rows tall as one big key from firmware 0.17.0, and keeps controls where chosen", () => {
-    const card = (tile: any) => mount(TileCard, { props: { tile: { ...doc.layout!.tiles[0], ...tile }, at: 0 } });
-    const square = { entity: "light.a", options: { size: "square" } };
-    // Firmware 0.4.0 keeps the switch.
-    expect(card(square).classes()).not.toContain("big-key");
-    useInventoryStore().inventory.screens[0].firmware = "0.17.0";
-    for (const tile of [square, { entity: "light.a", options: { size: "tall" } }, { entity: "script.night", options: { size: "square" } }]) {
-      const view = card(tile);
-      expect(view.classes(), tile.entity).toContain("big-key");
-      expect(view.find(".tog").exists()).toBe(false);
-      expect(view.find(".nm").exists()).toBe(true);
-    }
-    // A slider, a single cell or another domain keeps today's card.
-    expect(card({ entity: "light.a", options: { size: "square", inline: "slider" } }).classes()).not.toContain("big-key");
-    expect(card({ entity: "light.a", options: {} }).classes()).not.toContain("big-key");
-    expect(card({ entity: "cover.c", options: { size: "square" } }).classes()).not.toContain("big-key");
   });
 
   it("empties the screen title from firmware 0.17.0, which shows the logo alone, and keeps it on older firmware", async () => {

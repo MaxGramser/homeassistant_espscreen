@@ -1,0 +1,34 @@
+# Water heater (a boiler). Home Assistant: homeassistant/components/water_heater.
+# Home Assistant's own facts for it (flags, actions) come from its source: catalogue/_ha.json (tools/read_ha_source.py).
+# docs/CATALOGUE.md says what every key means.
+#
+# The screen draws it with the thermostat's parts, as Home Assistant's own thermostat card takes both: the temperature it
+# is set to between - and +, its operation modes as the mode bar, the circle switches it on and off. Its away mode is a
+# row of its card.
+domain: water_heater
+shelf: wide                 # the size the library shows it at
+firmware: 0.72.0
+memory: {bytes: 192, extras: true}
+# The attributes a tile of it sends beside every tile's (catalogue/_tile.yaml): its operation modes and its away mode. The
+# mode it is in is its state.
+attributes: [operation_list, away_mode]
+displays:
+  standard: {}
+  watch: {}
+# A tile that grows suggests the temperature with the mode keys, else the temperature.
+grow: [setpoint_mode, setpoint]
+controls:
+  # The temperature it is set to between - and + (Home Assistant's target-temperature feature, style buttons). It has no
+  # range to set: target_temp_low and target_temp_high are only reported (water_heater.set_temperature takes one).
+  setpoint:
+    needs: {actions: [water_heater.set_temperature], features: [TARGET_TEMPERATURE]}
+    fallback: none
+  # Its operation modes (water-heater-operation-modes).
+  mode:
+    needs: {actions: [water_heater.set_operation_mode], features: [OPERATION_MODE]}
+    fallback: none
+  setpoint_mode:
+    of: [setpoint, mode]
+    rows: 2
+    one_row: setpoint
+    fallback: mode

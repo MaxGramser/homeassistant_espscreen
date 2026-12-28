@@ -1,14 +1,18 @@
 <script setup lang="ts">
-// The build server (the add-on's build_server.py, docs/BUILDS.md "On a build server"): build firmware on a faster
+// The build server (the add-on's build_server/, docs/BUILDS.md "On a build server"): build firmware on a faster
 // computer that runs ESPHome Desktop or ESPHome Device Builder. Not paired: where it is, then its fingerprint to compare,
 // then (unless a headless server's one-time key let Tessera in at once) the wait for the person to accept Tessera on the
-// server. Paired: whether it is there, whether builds go to it, what it builds now and how the last build went. Every
-// state comes from the live inventory (`build_server`), so the card follows the add-on without asking.
+// server. Paired: whether it is there, whether builds go to it, what it builds now and how the last build went. A
+// server that could not install the ESPHome Tessera builds with cannot build until that is put right: the card says
+// so, with what to do and what the server said. A server on another ESPHome than Tessera's is fine as it is, since
+// it installs Tessera's beside its own. Every state comes from the live inventory (`build_server`), so the card
+// follows the add-on without asking.
 import { computed, ref, watch } from "vue";
 import { send } from "../api";
 import { useBusy } from "../composables/useBusy";
 import { useConfirm } from "../composables/useConfirm";
 import { t } from "../i18n";
+import { needsUpdate } from "../model/build-server";
 import type { BuildServerPreview, BuildServerView, Fingerprint } from "../types";
 import Icon from "./ui/Icon.vue";
 import UiSwitch from "./ui/UiSwitch.vue";
@@ -21,6 +25,7 @@ const { confirm } = useConfirm();
 const { busy, run } = useBusy();
 
 const DOCS = "https://github.com/MaxGramser/homeassistant_espscreen/blob/main/docs/BUILDS.md#on-a-build-server";
+const UPDATING = "https://github.com/MaxGramser/homeassistant_espscreen/blob/main/docs/BUILDS.md#when-it-builds-here-instead";
 const HEADLESS = "esphome-device-builder --remote-build-only <folder>";
 
 const view = computed<BuildServerView | undefined>(() => inv.inventory.build_server);
@@ -80,12 +85,25 @@ async function setEnabled(enabled: boolean) {
   try { inv.takeBuildServer(await run(() => send<BuildServerView>("build-server", "PUT", { enabled }))); } catch (e: any) { ui.toast(e.message); }
 }
 
+async function setSymbols(symbols: boolean) {
+  try { inv.takeBuildServer(await run(() => send<BuildServerView>("build-server", "PUT", { symbols }))); } catch (e: any) { ui.toast(e.message); }
+}
+const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / 1e6));
+
 // ---- What the card says about a paired server ----
+// The server could not install the ESPHome Tessera builds with (model/build-server.ts needsUpdate): every build runs
+// here until the server is updated. With what the server said, the end of its own pip run.
+const update = computed(() => {
+  const v = view.value;
+  if (!needsUpdate(v)) return null;
+  return { text: t("editor.settings.build_server.update_text", { name: server.value!.name, ours: v!.esphome }), said: v!.last!.detail || "" };
+});
 const status = computed(() => {
   const v = view.value;
   if (!v || !server.value) return null;
   if (pending.value) return { kind: "update", text: t("editor.settings.build_server.status.pending") };
   const c = v.connection;
+  if (c === "online" && update.value) return { kind: "update", text: t("editor.settings.build_server.status.update") };
   if (c === "online") return v.queue && !v.queue.idle && !v.building
     ? { kind: "update", text: t("editor.settings.build_server.status.busy") }
     : { kind: "good", text: t("editor.settings.build_server.status.online") };
@@ -149,10 +167,30 @@ const names = (print: Fingerprint) => print.map((e) => e.name).join(", ");
           <button type="button" class="btn quiet mini" :disabled="busy" @click="pairAgain">{{ t("editor.settings.build_server.pair_again") }}</button>
         </div>
 
+        <div v-if="update" class="bs-problem bs-update" id="build-server-update" role="status">
+          <Icon name="alert-circle-outline" />
+          <span>
+            {{ update.text }}
+            <a :href="UPDATING" target="_blank" rel="noopener">{{ t("editor.settings.build_server.update_how") }}</a>
+            <small v-if="update.said" class="bs-said">{{ update.said }}</small>
+          </span>
+        </div>
+
         <label class="bs-switch" for="build-server-enabled">
           <span class="sr-text"><b>{{ t("editor.settings.build_server.send") }}</b><small>{{ t("editor.settings.build_server.send_hint") }}</small></span>
           <UiSwitch id="build-server-enabled" :model-value="view!.enabled" :disabled="busy || !paired" @update:model-value="setEnabled" />
         </label>
+
+        <label class="bs-switch" for="build-server-symbols">
+          <span class="sr-text"><b>{{ t("editor.settings.build_server.symbols") }}</b><small>{{ t("editor.settings.build_server.symbols_hint") }}</small></span>
+          <UiSwitch id="build-server-symbols" :model-value="!!view!.symbols" :disabled="busy" @update:model-value="setSymbols" />
+        </label>
+        <div v-if="view!.kept?.length" class="bs-kept" id="build-server-kept">
+          <small>{{ t("editor.settings.build_server.symbols_kept") }}</small>
+          <div class="actions">
+            <a v-for="k in view!.kept" :key="k.name" class="btn quiet mini" :href="`api/build-server/symbols/${encodeURIComponent(k.name)}`" :download="`${k.name}.elf`"><Icon name="tray-arrow-down" />{{ t("editor.settings.build_server.symbols_file", { name: k.name, mb: megabytes(k.bytes) }) }}</a>
+          </div>
+        </div>
 
         <p v-if="buildingText" class="bs-building" id="build-server-building"><span class="spin small" aria-hidden="true"></span>{{ buildingText }}</p>
         <small v-else-if="lastText" id="build-server-last" :class="{ warn: view!.last?.where === 'here' || view!.last?.failed }">{{ lastText }}</small>

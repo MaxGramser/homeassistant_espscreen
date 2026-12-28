@@ -3,7 +3,6 @@ import tempfile
 import unittest
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_portal
 from core import TILE_BACKGROUNDS, validate_layout
 
@@ -41,7 +40,7 @@ class PaletteTests(unittest.IsolatedAsyncioTestCase):
     def test_none_hides_the_card_and_needs_firmware_0216(self):
         from core import min_firmware
         header=(Path(__file__).resolve().parents[1]/'components/smart_display/tile_palette.h').read_text()
-        self.assertIn('name=="none"',header)
+        self.assertIn('name == "none"',header)
         self.assertIsNone(TILE_BACKGROUNDS['none']['color'])
         for entity in ('screen.clock','light.a'):
             layout=validate_layout({'title':'Home','tiles':[{'entity':entity,'options':{'background':'none'}}]})

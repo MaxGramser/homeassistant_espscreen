@@ -10,21 +10,28 @@ import { iconGroupsMatching } from "../model/search";
 import Icon from "./ui/Icon.vue";
 import type { Tile } from "../types";
 import { useInventoryStore } from "../stores/inventory";
-import { useInspectorStore } from "../stores/inspector";
+import { useTilePreview } from "../composables/useTilePreview";
+import { withOption } from "../editor/tiles";
+import { useScreenIconsStore } from "../stores/screenIcons";
 
 const inv = useInventoryStore();
-const insp = useInspectorStore();
+const screenIcons = useScreenIconsStore();
 
 const props = defineProps<{ selected: string; automatic: string; autoLabel: string; allowNone?: boolean; tile?: Tile }>();
 const emit = defineEmits<{ (e: "pick", name: string): void }>();
 const query = ref("");
-function show(name: string | null) {
-  if (!props.tile?.id) return;
-  if (name && name !== props.selected) insp.optionPreview = { tileId: props.tile.id, key: "icon", value: name };
-  else if (insp.optionPreview?.key === "icon") insp.optionPreview = null;
-}
+const look = useTilePreview(() => props.tile);
+const show = (name: string | null) => look.show(props.tile && name && name !== props.selected ? withOption(props.tile, "icon", name) : null);
 function pick(name: string) { show(null); emit("pick", name); }
-const groups = computed(() => iconGroupsMatching(inv.inventory.icons?.groups || [], query.value));
+// The screen's own icons first, then the set; what every screen carries beyond its groups on a screen with room for more.
+const groups = computed(() => iconGroupsMatching([
+  ...(screenIcons.own.length ? [{ label: t("editor.icon.own"), icons: screenIcons.own }] : []),
+  ...(inv.inventory.icons?.groups || []),
+  ...(screenIcons.view?.room && inv.inventory.icons?.more?.length ? [{ label: t("editor.icon.more"), icons: inv.inventory.icons.more }] : []),
+], query.value));
+// There are hundreds: the group the pointer is in is drawn ahead, so only its first icon is waited for.
+const near = ref<string | null>(null);
+look.offer(() => (props.tile && near.value !== null ? (groups.value.find((group) => group.label === near.value)?.icons ?? []).map((icon) => withOption(props.tile!, "icon", icon.name)) : []));
 </script>
 
 <template>
@@ -37,7 +44,7 @@ const groups = computed(() => iconGroupsMatching(inv.inventory.icons?.groups || 
       <span class="mdi"></span><span>{{ t("editor.icon.none_text_only") }}</span>
     </button>
     <div class="icon-list">
-      <section v-for="group in groups" :key="group.label">
+      <section v-for="group in groups" :key="group.label" @pointerenter="near = group.label">
         <small>{{ group.label }}</small>
         <div class="icon-grid">
           <button v-for="icon in group.icons" :key="icon.name" type="button" class="icon-choice" :title="icon.label" :aria-label="t('editor.icon.aria', { name: icon.label })"

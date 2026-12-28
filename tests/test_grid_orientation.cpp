@@ -13,7 +13,7 @@
 using namespace runtime_tiles;
 
 static void the_grid_counts_like_the_manager_does() {
-  // Every rule here has a twin in screen_manager/app/core.py, class Grid, and a slot number means the same
+  // Every rule here has a twin in screen_manager/app/core/grid.py, class Grid, and a slot number means the same
   // thing on both sides of the wire. A screen holds 64 tiles at most, one dirty bit each, over eight pages whatever its grid.
   const Grid lying{2, 3};
   assert(lying.slots() == 6 && lying.pages() == 8 && lying.max_slots() == 48 && lying.max_tiles() == 48);

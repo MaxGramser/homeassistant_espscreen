@@ -63,7 +63,14 @@ describe("the bar's geometry", () => {
     const view = (item: HeaderItem) => (item.type === "analog" ? { analog: true, shown: true } : { icon: "F050F", text: "Open", shown: false });
     const lay = barLayout(items, LOOK_BARS.standard, "Home", view);
     expect(lay.placed.map((p) => p.index)).toEqual([1]);
-    expect(lay.placed[0].dial).toBeGreaterThan(0);
+    expect(lay.placed[0].width).toBeGreaterThan(0);
+  });
+  it("leaves the home key its room, so a page with one drops an item sooner", () => {
+    const items: HeaderItem[] = Array.from({ length: 6 }, (_, i) => ({ type: "entity", entity: `sensor.s${i}` }));
+    const view = () => ({ text: "1234.5 °C", shown: true });
+    const fits = (width: number, home: boolean) => barLayout(items, { ...LOOK_BARS.standard, width }, "Home", view, home).dropped.size === 0;
+    const least = (home: boolean) => { let width = 0; while (!fits(width, home)) width++; return width; };
+    expect(least(true)).toBeGreaterThanOrEqual(least(false) + LOOK_BARS.standard.mark + LOOK_BARS.standard.inset);
   });
   it("shortens a long name with an ellipsis, like LVGL", () => {
     const font = '500 27px "Bar Roboto"';

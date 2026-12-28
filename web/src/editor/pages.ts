@@ -53,22 +53,13 @@ export function removePage(page: number) {
 export function setHomePage(id: string) { return useDocumentStore().editDocument((draft) => { draft.homePageId = id; }); }
 export function connectTile(tileId: string, target: string | "home") {
   return useDocumentStore().editDocument((draft) => {
-    const tile = draft.pages.flatMap((page) => page.tiles).find((item) => item.id === tileId);
+    const tile = draft.pages.flatMap(pages.allTiles).find((item) => item.id === tileId);
     if (tile?.content.kind !== "navigation") throw new Error(t("addon.errors.pages.select_link"));
     tile.content.target = target === "home" ? { kind: "home" } : { kind: "page", pageId: target };
   });
 }
 export function setPageExcluded(id: string, excluded: boolean) {
   return useDocumentStore().editDocument((draft) => { const page = draft.pages.find((item) => item.id === id); if (page) page.navigation.excludeFromPagination = excluded; });
-}
-// The Dock shows a page unless it says otherwise; shown again, the key goes, so the document stays as it was.
-export function setPageInDock(id: string, shown: boolean) {
-  return useDocumentStore().editDocument((draft) => {
-    const page = draft.pages.find((item) => item.id === id);
-    if (!page) return;
-    if (shown) delete page.navigation.showInDock;
-    else page.navigation.showInDock = false;
-  });
 }
 // How a page stands in the Dock (DockField), in one edit: its picture, an icon of its own, or left out. Left out keeps
 // a chosen icon, so choosing the Dock again brings it back; its picture drops the icon.
@@ -82,15 +73,6 @@ export function setPageDock(id: string, mode: "picture" | "icon" | "hidden", ico
     else delete page.icon;
   });
 }
-// A page's own icon for the Dock, or "auto" for its picture: the key goes then, so the document stays as it was.
-export function setPageIcon(id: string, icon: string) {
-  return useDocumentStore().editDocument((draft) => {
-    const page = draft.pages.find((item) => item.id === id);
-    if (!page) return;
-    if (icon === "auto" || icon === "none") delete page.icon;
-    else page.icon = icon;
-  });
-}
 // A full copy of a page puts its tiles on the screen twice: a page tile when the firmware takes that (0.2.65), any other
 // entity from 0.16.0, but never a clock with keys, which is on a screen once.
 export function pageCopyable(page: PageTile[] | undefined) {
@@ -102,7 +84,8 @@ export function duplicateEditorPage(id: string, empty: boolean) {
   const doc = useDocumentStore(), document = doc.document, grid = doc.documentGrid;
   if (!document || !grid) return false;
   if (document.pages.length >= doc.editorLayout.grid.pages) { toast(t("addon.errors.pages.pages_full")); return false; }
-  const copied = empty ? 0 : (document.pages.find((page) => page.id === id)?.tiles.length || 0);
+  const source = empty ? undefined : document.pages.find((page) => page.id === id);
+  const copied = source ? pages.allTiles(source).length : 0;
   if ((doc.layout?.tiles.length || 0) + copied > doc.tileLimit) { toast(t("addon.errors.layout.tiles_max", doc.tileLimit)); return false; }
   try { return doc.applyDocument(pages.duplicatePage(document, doc.screenGridOf(grid), id, empty)); }
   catch (error: any) { toast(error.message); return false; }
@@ -144,8 +127,8 @@ export function pagesShown() {
   if (!layout) return 1;
   const shown = doc.editorLayout.pageCount(dragging.preview || entriesOf(layout), layout.pages);
   // While a tile is being dragged, one more page waits after the last one. A page on the move is looking for a place in
-  // the row it is already in, so the row stays as long as it is.
-  return dragging.active && !dragging.page && shown < grid.pages ? shown + 1 : shown;
+  // the row it is already in, and the Home label goes to a page that is there, so then the row stays as long as it is.
+  return dragging.active && !dragging.page && !dragging.home && shown < grid.pages ? shown + 1 : shown;
 }
 // What the screen's navigation settings (stores/settings.ts) leave out of reach: a page no button, swipe or Go to page
 // tile leads to, and one with no way back home.

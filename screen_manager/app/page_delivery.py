@@ -9,10 +9,11 @@ from copy import deepcopy
 import json
 import logging
 import re
+import time
 
-from core import (BAR_CARDS_FEATURE, ENTITY_REPEAT_MIN_FIRMWARE, FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FREE_PAGES_MIN_FIRMWARE,
+from core import (BAR_CARDS_FEATURE, sections_drawn, ENTITY_REPEAT_MIN_FIRMWARE, FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FREE_PAGES_MIN_FIRMWARE,
                   NIGHTSTAND_MIN_FIRMWARE, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES, STORE_MAX_TILES, is_key, repeated_entities, sizes_on)
-from page_layout import compile_tiles, fingerprint, grid_of_record, new_id
+from page_layout import compile_tiles, fingerprint, grid_of_record, new_id, drawn_sections, placed_tiles, sections_of
 from i18n import english
 import tile_icons
 
@@ -45,11 +46,19 @@ def bounded(message):
     return message
 
 
-def configuration(record, region, bar=()):
+def configuration(record, region, bar=(), sections=False, alarms=None):
     """Editor workspace and legacy device settings never change this revision. The tiles of the top bar a screen gets do
-    (`bar`, core.BAR_CARDS_FEATURE): a screen that starts to take them gets the layout again with them."""
+    (`bar`, core.BAR_CARDS_FEATURE): a screen that starts to take them gets the layout again with them. So do an alarm's
+    choices from the Events page (`alarms`, alarm_screens: its code length and whether this screen wakes for it), which
+    its tiles carry in their options: a change gives the screen its tiles again."""
+    # A screen that starts to draw sections gets the layout again with them (`sections`, its hello); a layout without
+    # sections keeps the revision it always had. So does one that starts to draw the console and the widget column.
+    pages = record["layout"]["pages"]
+    drawn = sections and any(sections_of(page) for page in pages)
+    places = sections > 1 and any("place" in section for page in pages for section in sections_of(page))
     return fingerprint({"layout": record["layout"], "grid": record["sourceGrid"], "region": region,
-                        **({"bar": [tile["entity"] for tile in bar]} if bar else {})})
+                        **({"bar": [tile["entity"] for tile in bar]} if bar else {}), **({"sections": 2 if places else True} if drawn else {}),
+                        **({"alarms": alarms} if alarms else {})})
 
 
 def appearance_configuration(record, region, initial_tiles):
@@ -60,14 +69,14 @@ def appearance_configuration(record, region, initial_tiles):
     for page_index, page in enumerate(layout['pages']):
         title = page['topbar'].pop('title')
         appearance['pages'].append({'p': page_index, 'title': title.get('text', '') if title['source'] == 'text' else ''})
-        for tile in sorted(page['tiles'], key=lambda tile: (tile['placement']['row'], tile['placement']['column'])):
+        for tile, _, _ in placed_tiles(page):
             tile['appearance'].pop('label')
             background = tile['appearance'].pop('background', 'auto')
             appearance['tiles'].append({'i': index, 'name': initial_tiles[index]['name'], 'background': background})
             index += 1
     # The keys of a bedside clock follow the placed tiles, in the order compile_tiles gives them: a name is paint too.
     for page in layout['pages']:
-        for tile in sorted(page['tiles'], key=lambda tile: (tile['placement']['row'], tile['placement']['column'])):
+        for tile, _, _ in placed_tiles(page):
             for child in tile.get('children', ()):
                 child['appearance'].pop('label')
                 appearance['tiles'].append({'i': index, 'name': initial_tiles[index]['name'], 'background': 'auto'})
@@ -75,7 +84,23 @@ def appearance_configuration(record, region, initial_tiles):
     return fingerprint({'layout': layout, 'grid': record['sourceGrid'], 'region': region}), appearance
 
 
-def page_message(page, index, items, *, initial):
+def section_wire(page, sums=None, sections=2):
+    """A page's sections as its message carries them to a screen that draws them (docs/PAGES.md "Sections"): [column,
+    row, columns, rows, icon codepoint, title, summary, options] each, the summary as the add-on formatted its entity's
+    state, the options as bits (1: the panel in contrast, 2: its tiles follow it, the whole section in the other look,
+    4: the page's console, 16: on a light ground, 8: its widget column). `sections`: what the screen draws
+    (core.sections_drawn)."""
+    sums = sums or []
+    return [[s["placement"]["column"], s["placement"]["row"], s["placement"]["columns"], s["placement"]["rows"],
+             tile_icons.carried(s.get("icon")) or "", s.get("title", ""), sums[i] if i < len(sums) else "",
+             (1 if s.get("contrast") else 0) | (2 if s.get("contrast") and s.get("contrastTiles") else 0)
+             | {"console": 4, "widgets": 8}.get(s.get("place"), 0) | (16 if s.get("light") else 0)]
+            for i, s in enumerate(sections_of(page)) if s in drawn_sections(page, sections)]
+
+
+def page_message(page, index, items, *, initial, sections=False, sums=None):
+    """`sections`: the screen draws sections (its hello names SECTIONS_FEATURE), so a page that has some says them; a
+    page without any, and every page to any other screen, says what it always did."""
     message = {"op": "page" if initial else "bar", "p": index, "items": items}
     if initial:
         title = page["topbar"]["title"]
@@ -86,9 +111,18 @@ def page_message(page, index, items, *, initial):
         if page["navigation"].get("showInDock") is False:
             message["dock"] = False
         # A page's own icon, which the Dock shows instead of its picture: its codepoint, as a tile's icon travels.
-        if page.get("icon") in tile_icons.GLYPHS:
-            message["icon"] = tile_icons.GLYPHS[page["icon"]]
+        icon = tile_icons.carried(page.get("icon"))
+        if icon:
+            message["icon"] = icon
+        if drawn_sections(page, sections):
+            message["sections"] = section_wire(page, sums, sections)
     return message
+
+
+def sums_messages(pages, sums, previous, sections=2):
+    """The pages whose section summaries changed since `previous`, one message each (op "sums")."""
+    return [{"op": "sums", "p": i, "t": [text for text, s in zip(texts, sections_of(pages[i])) if s in drawn_sections(pages[i], sections)]}
+            for i, texts in enumerate(sums) if i < len(pages) and drawn_sections(pages[i], sections) and (i >= len(previous) or previous[i] != texts)]
 
 
 def tile_message(message, tile, *, initial, holders=None):
@@ -112,6 +146,27 @@ def tile_message(message, tile, *, initial, holders=None):
         # resolved value, separate from the saved icon choice in configuration.
         message["icon"] = message.pop("o", {}).get("icon", "")
     return message
+
+
+# A screen whose hello names this takes a sensor's new state alone (op "value", firmware page_receiver.cpp): every message
+# is an action Home Assistant's recorder keeps, so a sensor that reports every second costs a short line there instead of
+# its tile's name, attributes and day of history each time (GitHub #539, docs/PAGES.md "A value alone").
+SHORT_VALUES_FEATURE = "short_values"
+SHORT_KEYS = ("state", "icon")
+
+
+def short_value(message, held):
+    """The op "value" in place of the state message `message`, when the screen holds `held` (the last state message it
+    acknowledged for this tile) and the two differ only in the state and the icon; else None, and the whole message goes.
+    Only a sensor's: what a finger controls goes whole, with what its wish waits for (docs/OPTIMISTIC.md)."""
+    if (held is None or message.get("op") != "state" or held.get("op") != "state"
+            or not str(message.get("entity", "")).startswith("sensor.")
+            or any(message.get(key) != held.get(key) for key in set(message) | set(held) if key not in SHORT_KEYS)):
+        return None
+    out = {"op": "value", "i": message["i"], "entity": message["entity"], "state": message["state"]}
+    if message.get("icon") != held.get("icon"):
+        out["icon"] = message.get("icon", "")
+    return out
 
 
 def bar_value_messages(bars, previous, stride=FIRMWARE_MAX_BAR_ITEMS):
@@ -139,21 +194,23 @@ def bar_value_messages(bars, previous, stride=FIRMWARE_MAX_BAR_ITEMS):
     return [*replacements, *grouped.values()]
 
 
-def prepare(inbox, record, region, values, bars, bar=()):
+def prepare(inbox, record, region, values, bars, bar=(), sections=False, sums=None, alarms=None):
     """Compile and bound the entire transaction before persistence or delivery.
 
     Initial states are supplied by the caller so this pure boundary has no HA
     side effects. The real delivery also checks refreshed values here. `bar`:
     the tiles of the top bar for a screen that takes them, after every other.
     """
-    revision = configuration(record, region, bar)
+    revision = configuration(record, region, bar, alarms=alarms)
     tiles = compile_tiles(record["layout"], grid_of_record(record)) + list(bar)
     pages = record["layout"]["pages"]
     if len(values) != len(tiles) or len(bars) != len(pages):
         raise Refused(english('addon.errors.pages.fields'))
     holders = {tile["entity"]: i for i, tile in enumerate(tiles) if not is_key(tile) and not tile.get("bar")}
     initial_tiles = [tile_message(value, tile, initial=True, holders=holders) for value, tile in zip(values, tiles)]
-    initial_bars = [page_message(page, i, bar, initial=True) for i, (page, bar) in enumerate(zip(pages, bars))]
+    sums = sums or []
+    initial_bars = [page_message(page, i, bar, initial=True, sections=sections, sums=sums[i] if i < len(sums) else None)
+                    for i, (page, bar) in enumerate(zip(pages, bars))]
     live_values = [tile_message(value, tile, initial=False) for value, tile in zip(values, tiles)]
     begin = {"op": "begin", "inbox": inbox, "title": record["layout"]["title"], "pages": len(pages),
              "tiles": len(tiles), "home": next(i for i, p in enumerate(pages) if p["id"] == record["layout"]["homePageId"]), **region}
@@ -165,10 +222,25 @@ def prepare(inbox, record, region, values, bars, bar=()):
 # own_camera: a tile of the screen's own camera is drawn on the screen from the camera itself (plugin API 0.22,
 # firmware live_view.h is_own), so the app answers such a tile "own:" (picture_service, Manager.own_camera_of).
 CAP_FLAGS = ("live", "speaker", "microphone", "echo_cancel", "camera", "own_camera")
-CAP_COUNTS = ("live_tiles", "psram_kb", "internal_kb", "text_tiles", "text_bytes")
+CAP_COUNTS = ("live_tiles", "psram_kb", "internal_kb", "text_tiles", "text_bytes", "todo_items")
 # picture_turn: the screen's glass is turned (LVGL's rotation: 90, 180 or 270 degrees) and it takes its live pictures
 # turned so, to copy them onto the glass straight (live_pictures.TURNS); 0 for one that is not, or does not say.
 PICTURE_TURNS = (90, 180, 270)
+
+
+# The features a screen can gain or lose while it runs, read at every ping too (PageSender.now): the sounds it plays as
+# files and whether its speaker is a buzzer, which a second chip that has to answer decides (firmware hw::speaker_now).
+LIVE_FEATURES = ("sounds", "buzzer")
+
+
+def steps_of(answer):
+    """The board's own steps a screen sees done (docs/BOARD_STEPS.md), from its hello or a ping: {step: what it found},
+    as the firmware of a second chip that answers. None for a screen that says nothing of steps: its firmware is from
+    before its board had any, so it cannot tell whether one is done."""
+    steps = answer.get("steps") if isinstance(answer, dict) else None
+    if not isinstance(steps, dict):
+        return None
+    return {key: value for key, value in steps.items() if isinstance(key, str) and isinstance(value, str) and len(key) <= 40 and len(value) <= 40}
 
 
 def caps_of(answer):
@@ -306,7 +378,10 @@ class Sender:
         self.confirmed = None
         self.failed_revision = None
         self.failure = None
-        self.values, self.bars = [], []
+        self.values, self.bars, self.sums = [], [], []
+        # The revision whose live values (`values`) the screen acknowledged and still holds after an answer that did not
+        # come, or None: the next delivery then sends only what it lacks (docs/PAGES.md, "An answer that does not come").
+        self.held = None
         self.phase = "waiting"
         self.protocol = None
         self.tile_sizes = {"single", "wide", "full"}
@@ -319,6 +394,16 @@ class Sender:
         self.tile_repeats = False
         self.free_pages = False
         self.features = set()
+        # The board's own steps the screen sees done, {step: what it found} (steps_of), from its hello and every ping;
+        # None until it said, and for a firmware that says nothing of steps.
+        self.steps = None
+        # Told the `storage` record of every hello and ping (docs/STORAGE.md): what is in the screen's slot, None for a
+        # firmware that says nothing of one. Set by the manager.
+        self.on_storage = None
+        # The features of its last hello, kept while it is offline (page_capabilities keeps them across restarts of the
+        # app): what a save is judged by while the screen is away, so a template, to-do or call tile is not refused as
+        # "needs newer firmware" only because the screen is off (GitHub #452). None until a hello named them.
+        self.last_features = None
         # What its hardware can do (caps_of): nothing until its hello.
         self.caps = caps_of({})
         # The plugin API the firmware offers and the plugins built into it (docs/PLUGINS.md): None and [] for a firmware
@@ -333,7 +418,20 @@ class Sender:
         self.grids = self.last_grids = None
         self.structure, self.appearance = None, None
 
+    def known_features(self):
+        """The features of the screen as last heard: its hello's while it is connected, the last hello's while it is away,
+        None when it never said (then no feature is held against a layout)."""
+        return self.features if self.protocol is not None else self.last_features
+
+    def timed_out(self):
+        """An answer did not come: the session ends, but what the screen can do and the values it acknowledged stay. The
+        next delivery opens with a hello, which says anew what it can do, and its begin says whether it still holds the
+        layout."""
+        self.session = self.confirmed = None
+        self.phase = "waiting"
+
     def disconnected(self):
+        self.held = None
         self.session = self.confirmed = self.protocol = None
         self.tile_sizes = {"single", "wide", "full"}
         self.bar_values = False
@@ -355,7 +453,7 @@ class Sender:
         request = new_id()
         # `features`: what this app reads (docs/PICTURES.md): "pictures", every picture asked as one question
         # (picture_question). Older firmware reads only the request.
-        hello = {"v": PROTOCOL, "op": "hello", "request": request, "features": ["pictures"]}
+        hello = {"v": PROTOCOL, "op": "hello", "request": request, "features": ["pictures", "words_shade"]}
         # `empty`: this app has no tiles for the screen yet (app 0.4.74), so its starting screen asks for them instead of
         # waiting for Tessera (firmware 0.45.0). Older firmware reads only the request.
         if empty:
@@ -384,10 +482,11 @@ class Sender:
             # and none of its own here. climate_range: a thermostat's range on its -/+. The older flags above stay.
             listed = answer.get("features")
             self.features = {name for name in listed if isinstance(name, str)} if isinstance(listed, list) else set()
+            self.last_features = set(self.features)
             # Its hardware's record (firmware hw.h): live video, speaker, microphone, echo cancellation, a camera of its
             # own, the live tiles it runs at once, its memory; from the features alone for an older firmware.
             caps = caps_of(answer)
-            if caps != getattr(self, "caps", None) and "caps" in answer:
+            if caps != self.caps and "caps" in answer:
                 LOG.info("%s: %s", self.name or "A screen", caps_line(caps))
             self.caps = caps
             # Plugins (docs/PLUGINS.md): the API it offers ("0.1") and what it runs, [{id, version, tiles}].
@@ -416,6 +515,26 @@ class Sender:
         if self.memory is None or self.memory["room"] is not None:
             self.last_memory = self.memory
         self.grids = self.last_grids = grids_of(answer)
+        self.now(answer)
+
+    def now(self, answer):
+        """What a screen can gain or lose while it runs, read from a hello and from every ping after it: whether its
+        speaker works (a buzzer on a second chip that came or went, firmware hw::speaker_now) and with it the features
+        of LIVE_FEATURES, and the board's own steps that it sees done (docs/BOARD_STEPS.md, the hello's `steps`).
+        Everything else of a hello holds for its session."""
+        if not isinstance(answer, dict):
+            return
+        listed = answer.get("features")
+        if isinstance(listed, list):
+            live = {name for name in listed if name in LIVE_FEATURES}
+            self.features = (self.features - set(LIVE_FEATURES)) | live
+            self.last_features = set(self.features)
+        record = answer.get("caps")
+        if isinstance(record, dict) and isinstance(self.caps, dict):
+            self.caps["speaker"] = record.get("speaker") is True
+        self.steps = steps_of(answer)
+        if self.on_storage:
+            self.on_storage(answer.get("storage"))
 
     async def probe(self, empty=False):
         async with self.lock:
@@ -428,7 +547,14 @@ class Sender:
         if self.sequence > 0xFFFFFFFF:
             raise DeliveryError("A fresh screen session is required")
         packet = bounded({**message, "v": PROTOCOL, "session": self.session, "seq": self.sequence, "rev": revision})
-        answer = await self.send(packet)
+        try:
+            answer = await self.send(packet)
+        except TimeoutError:
+            # Once more, the same packet to the byte: a screen that took it answers without doing it again
+            # (page_protocol::Packet::duplicate), and one that never got it takes it now. A screen that is gone fails on
+            # its hello, which is never sent twice.
+            LOG.info("%s did not answer %s in time; sent once more", self.name or "A screen", message["op"])
+            answer = await self.send(packet)
         if not isinstance(answer, dict) or any(answer.get(k) != v for k, v in
                 (("protocol", PROTOCOL), ("session", self.session), ("seq", self.sequence), ("rev", revision))):
             # Rejected packets do not advance the device's sequence. Preserve its
@@ -441,132 +567,74 @@ class Sender:
             raise DeliveryError(answer.get("status") or "Screen requested synchronization")
         return answer
 
-    async def synchronize(self, inbox, record, region, values, bars, alive=lambda: True, bar=()):
-        """values and bars are resolved snapshots for this validated document,
-        `bar` the tiles of the top bar the values end with (prepare).
+    async def _value(self, index, message, revision):
+        """One tile's value to the screen, when it has another one. The lock is the caller's."""
+        if message == self.values[index]:
+            return False
+        short = SHORT_VALUES_FEATURE in (self.features)
+        packet = (short_value(message, self.values[index]) if short else None) or message
+        # Unknown until its answer: lost, or on the screen with only the answer lost.
+        self.values[index] = None
+        await self._packet(packet, revision)
+        self.values[index] = deepcopy(message)
+        return True
+
+    async def hurry(self, index, tile, value, revision):
+        """A value that waits for no round (Manager.alarm_now), to a screen that holds this layout. `value` makes it, at
+        the moment it goes. A round that runs sends it itself between two of its messages (synchronize, `urgent`)."""
+        came = time.monotonic()
+        async with self.lock:
+            if not self.session or self.confirmed != revision or index >= len(self.values):
+                return None
+            mine = time.monotonic()
+            try:
+                message = tile_message(await value(), tile, initial=False)
+                made = time.monotonic()
+                # Where its time went, in milliseconds: its turn, making it, the screen's answer. None: it had it already.
+                return (round((mine - came) * 1000), round((made - mine) * 1000),
+                        round((time.monotonic() - made) * 1000)) if await self._value(index, message, revision) else None
+            except TimeoutError:
+                self.timed_out()
+                raise
+            except (Exception, asyncio.CancelledError):
+                self.disconnected()
+                raise
+
+    async def synchronize(self, inbox, record, region, values, bars, alive=lambda: True, bar=(), sums=None, alarms=None, urgent=None):
+        """The document on the screen, and its revision. The arguments are Delivery's.
 
         Every message is size-checked before begin. Optional histories/images
         may arrive later; tile configuration and an initial HA value may not.
         """
-        revision = configuration(record, region, bar)
-        if self.failed_revision == revision:
+        delivery = Delivery(self, inbox, record, region, values, bars, alive, bar, sums, alarms, urgent)
+        if self.failed_revision == delivery.revision:
             raise Refused(self.failure)
-        pages = record["layout"]["pages"]
         try:
-            begin, initial_tiles, initial_bars, live_values = prepare(inbox, record, region, values, bars, bar)
+            delivery.prepare()
         except Refused as error:
             # No begin was sent, so an already applied document remains valid.
             # Resolved live values may shrink again without a layout edit.
             self.failure, self.phase = error.message, "refused"
             raise
         async with self.lock:
-            def current():
-                if not alive(): raise Superseded("A newer saved layout is waiting")
             try:
-                current()
-                replace = self.confirmed != revision or not self.session
-                structure, appearance = (appearance_configuration(record, region, initial_tiles) if replace
-                                         else (self.structure, self.appearance))
-                if replace and self.session and self.confirmed and self.appearance_updates and structure == self.structure:
-                    update = {'op': 'appearance', 'base': self.confirmed, 'title': appearance['title'],
-                              'pages': [item for item, old in zip(appearance['pages'], self.appearance['pages']) if item != old],
-                              'tiles': [item for item, old in zip(appearance['tiles'], self.appearance['tiles']) if item != old]}
-                    try:
-                        bounded({**update, 'v': PROTOCOL, 'session': self.session, 'seq': 0xFFFFFFFF, 'rev': revision})
-                    except Refused:
-                        pass  # An unusually large paint edit uses the bounded full transaction.
-                    else:
-                        answer = await self._packet(update, revision)
-                        current()
-                        if not answer.get('applied'): raise DeliveryError('The appearance update was not activated')
-                        self.revision = revision
-                        replace = False
-                if replace:
-                    self.phase = "applying"
-                    if await self._hello() != PROTOCOL:
-                        raise Refused(english('editor.pages.update_notice'))
-                    # Tiles of the top bar only to a screen that still names them: one flashed back to an older firmware
-                    # gets the layout without them on the next round, which its hello now decides.
-                    if bar and BAR_CARDS_FEATURE not in self.features:
-                        raise Superseded("The screen takes no tiles of the top bar")
-                    # A screen that takes the layout's grid (firmware 0.53.0+) takes that grid's sizes; its hello names
-                    # those of the grid it is on.
-                    sizes = sizes_on(grid_of_record(record)) if self.grids is not None else self.tile_sizes
-                    if any(message["o"].get("size", "single") not in sizes for message in initial_tiles):
-                        raise Refused(english('addon.errors.pages.update_tall'))
-                    if not self.tile_keys and any("in" in message for message in initial_tiles):
-                        raise Refused(english('addon.errors.layout.firmware_first', version='.'.join(map(str, NIGHTSTAND_MIN_FIRMWARE))))
-                    if not self.tile_repeats and repeated_entities(initial_tiles):
-                        raise Refused(english('addon.errors.layout.firmware_first', version='.'.join(map(str, ENTITY_REPEAT_MIN_FIRMWARE))))
-                    # A plugin's tile goes only to a screen that offers the plugin API; one without the plugin itself draws
-                    # it as a plain card that says so (plugin_host.h), which is never an error.
-                    if "plugins" not in self.features and any(message.get("entity", "").startswith("plugin:") for message in initial_tiles):
-                        raise Refused(english('addon.errors.plugins.firmware'))
-                    if not self.free_pages and begin["pages"] > grid_of_record(record).legacy_pages:
-                        raise Refused(english('addon.errors.layout.firmware_first', version='.'.join(map(str, FREE_PAGES_MIN_FIRMWARE))))
-                    # Past this screen's own ceilings (64 and eight when it says none): refused here, before a begin the
-                    # screen would refuse with nothing more than "invalid layout".
-                    most_tiles = self.max_tiles or FIRMWARE_MAX_TILES
-                    most_pages = self.max_pages or FIRMWARE_MAX_PAGES
-                    if begin["tiles"] > most_tiles:
-                        raise Refused(english('addon.errors.layout.tiles_max', n=most_tiles))
-                    if begin["pages"] > most_pages:
-                        raise Refused(english('addon.errors.pages.pages_full'))
-                    most_items = self.max_bar_items or FIRMWARE_MAX_BAR_ITEMS
-                    if any(len(items) > most_items for items in bars):
-                        raise Refused(english('addon.errors.top_bar.full', n=most_items))
-                    # The grid the layout is counted on, to a screen that takes another (firmware 0.53.0+): it changes to it
-                    # under its loading screen before the tiles come. One its glass does not take is the editor's to fix.
-                    if self.grids is not None:
-                        source = record["sourceGrid"]
-                        # The way it is to hang (region "upright", app 0.4.85), else the way it hangs now.
-                        way = "portrait" if region.get("upright", self.grids["upright"]) else "landscape"
-                        if not grid_takes(self.grids, way, source["columns"], source["rows"]):
-                            raise Refused(english('addon.errors.pages.grid_range'))
-                        begin = {**begin, "grid": [source["columns"], source["rows"]]}
-                    current()
-                    answer = await self._packet(begin, revision)
-                    self.revision = revision
-                    current()
-                    if not answer.get("applied"):
-                        for message in [*initial_bars, *initial_tiles]:
-                            await self._packet(message, revision)
-                            current()
-                        answer = await self._packet({"op": "commit"}, revision)
-                        current()
-                    if not answer.get("applied"):
-                        raise DeliveryError("The complete page configuration was not activated")
-                    # What the screen keeps now: the grid it was just given (every answer says its grids; the memory
-                    # figures only a hello's or a ping's, so this is not heard()).
-                    if grids_of(answer) is not None:
-                        self.grids = self.last_grids = grids_of(answer)
-                    # A resumed active revision still needs the latest values.
-                    self.values, self.bars = [], []
-                for i, message in enumerate(live_values):
-                    if i >= len(self.values) or message != self.values[i]:
-                        await self._packet(message, revision)
-                        current()
-                updates = bar_value_messages(bars, self.bars, self.max_bar_items or FIRMWARE_MAX_BAR_ITEMS) if self.bar_values else (
-                    page_message(page, i, items, initial=False)
-                    for i, (page, items) in enumerate(zip(pages, bars))
-                    if i >= len(self.bars) or items != self.bars[i])
-                for message in updates:
-                    await self._packet(message, revision)
-                    current()
-                self.values, self.bars = deepcopy(live_values), deepcopy(bars)
-                self.confirmed, self.phase = revision, "applied"
-                self.structure, self.appearance = structure, appearance
-                self.failed_revision = self.failure = None
-                return revision
+                return await delivery.send()
             except Refused as error:
-                self.failed_revision, self.failure = revision, error.message
-                self.session = self.confirmed = None
-                self.phase = "refused"
+                self.failed_revision, self.failure = delivery.revision, error.message
+                self.forget("refused")
+                raise
+            except TimeoutError:
+                self.timed_out()
                 raise
             except (Exception, asyncio.CancelledError):
-                self.session = self.confirmed = None
-                self.phase = "waiting"
+                self.forget("waiting")
                 raise
+
+    def forget(self, phase):
+        """What the screen holds is not known any more; what it can do still is."""
+        self.held = None
+        self.session = self.confirmed = None
+        self.phase = phase
 
     async def ping(self):
         async with self.lock:
@@ -576,6 +644,9 @@ class Sender:
                 if not answer.get("applied"): raise DeliveryError("Screen needs synchronization")
                 self.heard(answer)
                 return True
+            except TimeoutError:
+                self.timed_out()
+                raise
             except (Exception, asyncio.CancelledError):
                 self.disconnected()
                 raise
@@ -583,7 +654,204 @@ class Sender:
     async def auxiliary(self, message, *, session, revision):
         """Drop a response if the request's view/configuration was superseded."""
         async with self.lock:
-            if self.session != session or self.confirmed != revision: return False
+            if not self.session or self.session != session or self.confirmed != revision: return False
             message = {k: v for k, v in message.items() if k not in ("v", "session", "seq", "rev")}
             await self._packet(message, revision)
             return True
+
+
+class Delivery:
+    """One round of a document to one screen: its paint alone when that is all that changed, else the whole layout, and
+    after it every value the screen has not acknowledged.
+
+    values and bars are resolved snapshots for this validated document, `bar` the tiles of the top bar the values end
+    with (prepare), `sums` the summaries of its sections and `alarms` what configuration() says of them. `alive()`: this
+    is still the document to send. `urgent` ({index: (tile, makes its value)}: an alarm's tiles): first, and again after
+    every message, each time as it is at that moment. What this round worked out earlier may be behind by now."""
+
+    def __init__(self, sender, inbox, record, region, values, bars, alive, bar, sums, alarms, urgent):
+        self.sender, self.inbox, self.record, self.region = sender, inbox, record, region
+        self.values, self.bars, self.bar, self.given_sums = values, bars, bar, sums or []
+        self.alive, self.alarms, self.urgent = alive, alarms, urgent or {}
+        self.pages = record["layout"]["pages"]
+        self.with_sections(sections_drawn(sender.features))
+
+    def with_sections(self, sections):
+        self.sections = sections
+        self.sums = self.given_sums if sections else []
+        self.revision = configuration(self.record, self.region, self.bar, sections, self.alarms)
+
+    def prepare(self):
+        self.begin, self.initial_tiles, self.initial_bars, self.live_values = prepare(
+            self.inbox, self.record, self.region, self.values, self.bars, self.bar, self.sections, self.sums, self.alarms)
+
+    def current(self):
+        if not self.alive():
+            raise Superseded("A newer saved layout is waiting")
+
+    async def packet(self, message):
+        answer = await self.sender._packet(message, self.revision)
+        self.current()
+        return answer
+
+    async def send(self):
+        sender = self.sender
+        self.current()
+        structure, appearance = sender.structure, sender.appearance
+        if sender.confirmed != self.revision or not sender.session:
+            structure, appearance = appearance_configuration(self.record, self.region, self.initial_tiles)
+            if not (sender.session and sender.confirmed and sender.appearance_updates and structure == sender.structure
+                    and await self.repaint(appearance)):
+                await self.send_layout()
+        await self.send_values()
+        await self.send_bars()
+        sender.confirmed, sender.phase = self.revision, "applied"
+        sender.structure, sender.appearance = structure, appearance
+        sender.failed_revision = sender.failure = None
+        return self.revision
+
+    async def repaint(self, appearance):
+        """The names and backgrounds that changed on a screen that has the rest already; False when that is too much for
+        one message, and the whole layout goes."""
+        sender = self.sender
+        changed = lambda part: [item for item, old in zip(appearance[part], sender.appearance[part]) if item != old]
+        update = {'op': 'appearance', 'base': sender.confirmed, 'title': appearance['title'],
+                  'pages': changed('pages'), 'tiles': changed('tiles')}
+        try:
+            bounded({**update, 'v': PROTOCOL, 'session': sender.session, 'seq': 0xFFFFFFFF, 'rev': self.revision})
+        except Refused:
+            return False
+        answer = await self.packet(update)
+        if not answer.get('applied'):
+            raise DeliveryError('The appearance update was not activated')
+        sender.revision = self.revision
+        return True
+
+    # ----- The whole layout
+
+    async def send_layout(self):
+        sender = self.sender
+        sender.phase = "applying"
+        if await sender._hello() != PROTOCOL:
+            raise Refused(english('editor.pages.update_notice'))
+        self.follow_hello()
+        self.check_features()
+        self.check_ceilings()
+        self.choose_grid()
+        self.current()
+        answer = await self.transaction()
+        # What the screen keeps now: the grid it was just given (every answer says its grids; the memory
+        # figures only a hello's or a ping's, so this is not heard()).
+        if grids_of(answer) is not None:
+            sender.grids = sender.last_grids = grids_of(answer)
+        # The page messages just sent carry the summaries as they are now.
+        sender.bars, sender.sums = [], deepcopy(self.sums)
+        sender.held = self.revision
+
+    def follow_hello(self):
+        """Sections (docs/PAGES.md "Sections") as this hello says: a screen first heard now, or flashed to firmware with or
+        without them, gets its pages' messages with or without them in this same round."""
+        sections = sections_drawn(self.sender.features)
+        if sections != self.sections and any(sections_of(page) for page in self.pages):
+            self.with_sections(sections)
+            self.prepare()
+
+    def check_features(self):
+        """Refuse what this firmware does not draw."""
+        sender, tiles = self.sender, self.initial_tiles
+        firmware_first = lambda version: Refused(english('addon.errors.layout.firmware_first', version='.'.join(map(str, version))))
+        # Tiles of the top bar only to a screen that still names them: one flashed back to an older firmware
+        # gets the layout without them on the next round, which its hello now decides.
+        if self.bar and BAR_CARDS_FEATURE not in sender.features:
+            raise Superseded("The screen takes no tiles of the top bar")
+        # A screen that takes the layout's grid (firmware 0.53.0+) takes that grid's sizes; its hello names
+        # those of the grid it is on.
+        sizes = sizes_on(grid_of_record(self.record)) if sender.grids is not None else sender.tile_sizes
+        if any(message["o"].get("size", "single") not in sizes for message in tiles):
+            raise Refused(english('addon.errors.pages.update_tall'))
+        if not sender.tile_keys and any("in" in message for message in tiles):
+            raise firmware_first(NIGHTSTAND_MIN_FIRMWARE)
+        if not sender.tile_repeats and repeated_entities(tiles):
+            raise firmware_first(ENTITY_REPEAT_MIN_FIRMWARE)
+        # A plugin's tile goes only to a screen that offers the plugin API; one without the plugin itself draws
+        # it as a plain card that says so (plugin_host.h), which is never an error.
+        if "plugins" not in sender.features and any(message.get("entity", "").startswith("plugin:") for message in tiles):
+            raise Refused(english('addon.errors.plugins.firmware'))
+        if not sender.free_pages and self.begin["pages"] > grid_of_record(self.record).legacy_pages:
+            raise firmware_first(FREE_PAGES_MIN_FIRMWARE)
+
+    def check_ceilings(self):
+        """Past this screen's own ceilings (64 and eight when it says none): refused here, before a begin the screen would
+        refuse with nothing more than "invalid layout"."""
+        most_tiles = self.sender.max_tiles or FIRMWARE_MAX_TILES
+        if self.begin["tiles"] > most_tiles:
+            raise Refused(english('addon.errors.layout.tiles_max', n=most_tiles))
+        if self.begin["pages"] > (self.sender.max_pages or FIRMWARE_MAX_PAGES):
+            raise Refused(english('addon.errors.pages.pages_full'))
+        if any(len(items) > self.most_bar_items for items in self.bars):
+            raise Refused(english('addon.errors.top_bar.full', n=self.most_bar_items))
+
+    @property
+    def most_bar_items(self):
+        return self.sender.max_bar_items or FIRMWARE_MAX_BAR_ITEMS
+
+    def choose_grid(self):
+        """The grid the layout is counted on, to a screen that takes another (firmware 0.53.0+): it changes to it under its
+        loading screen before the tiles come. One its glass does not take is the editor's to fix."""
+        grids = self.sender.grids
+        if grids is None:
+            return
+        source = self.record["sourceGrid"]
+        # The way it is to hang (region "upright", app 0.4.85), else the way it hangs now.
+        way = "portrait" if self.region.get("upright", grids["upright"]) else "landscape"
+        if not grid_takes(grids, way, source["columns"], source["rows"]):
+            raise Refused(english('addon.errors.pages.grid_range'))
+        self.begin = {**self.begin, "grid": [source["columns"], source["rows"]]}
+
+    async def transaction(self):
+        """begin, every page and tile, commit; begin alone when the screen says it still has this revision."""
+        sender = self.sender
+        answer = await sender._packet(self.begin, self.revision)
+        sender.revision = self.revision
+        self.current()
+        resumed = bool(answer.get("applied"))
+        if not resumed:
+            sender.held = None
+            for message in [*self.initial_bars, *self.initial_tiles]:
+                await self.packet(message)
+            answer = await self.packet({"op": "commit"})
+        if not answer.get("applied"):
+            raise DeliveryError("The complete page configuration was not activated")
+        # A resumed active revision still needs the latest values: all of them, or after an answer that did
+        # not come those the screen did not acknowledge. A screen that restarted holds no layout, so its
+        # begin is never a resumed one.
+        if not (resumed and sender.held == self.revision):
+            sender.values = []
+        return answer
+
+    # ----- What changes on it
+
+    async def send_values(self):
+        """The layout is on the screen: from here on each value counts as held once it is acknowledged."""
+        sender, values = self.sender, self.live_values
+        sender.held = self.revision
+        sender.values = [*sender.values[:len(values)], *[None] * (len(values) - len(sender.values))]
+        await self.alarms_first()
+        for i, message in enumerate(values):
+            if i not in self.urgent and await sender._value(i, message, self.revision):
+                self.current()
+                await self.alarms_first()
+
+    async def alarms_first(self):
+        for i, (tile, value) in self.urgent.items():
+            await self.sender._value(i, tile_message(await value(), tile, initial=False), self.revision)
+
+    async def send_bars(self):
+        """The top bars that changed, and the summaries of the sections."""
+        sender = self.sender
+        bars = bar_value_messages(self.bars, sender.bars, self.most_bar_items) if sender.bar_values else [
+            page_message(page, i, items, initial=False) for i, (page, items) in enumerate(zip(self.pages, self.bars))
+            if i >= len(sender.bars) or items != sender.bars[i]]
+        for message in [*bars, *sums_messages(self.pages, self.sums, sender.sums, self.sections)]:
+            await self.packet(message)
+        sender.sums, sender.bars = deepcopy(self.sums), deepcopy(self.bars)

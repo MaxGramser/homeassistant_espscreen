@@ -7,7 +7,8 @@ Everything here follows Home Assistant's frontend, so the card never asks a pers
   2026.3 a grid kept its power sensors in a list of its own (`power`), which the frontend of then added up;
 - a power sensor's value in W is `getPowerFromState` (the number, scaled by its unit's SI prefix);
 - the split of the moment is `_computePowerData` of hui-power-sankey-card.ts, step for step;
-- a device's name is `computeEnergyLabel`: its display name in the Energy settings, else the sensor's name.
+- a device's name is `computeEnergyDeviceLabels` for the power sensors (energy_history.labels), worked out by the
+  app, which has the registries: its name in the Energy settings, else its device's, else the sensor's.
 """
 from __future__ import annotations
 
@@ -174,8 +175,9 @@ def has_power(prefs: dict) -> bool:
     return any(sources(prefs, kind) for kind in ('grid', 'solar', 'battery'))
 
 
-def moment(prefs: dict, states: dict[str, dict]) -> Moment:
-    """The house now. `states` maps entity id to a Home Assistant state dict."""
+def moment(prefs: dict, states: dict[str, dict], labels: dict[str, str] | None = None) -> Moment:
+    """The house now. `states` maps entity id to a Home Assistant state dict; `labels` the devices' names by power
+    sensor (energy_history.labels)."""
     def watts(entity_id: str) -> float:
         value = power_w(states.get(entity_id))
         return value if value is not None else 0.0
@@ -236,81 +238,67 @@ def moment(prefs: dict, states: dict[str, dict]) -> Moment:
     weights = [(soc, c if isinstance(c, (int, float)) and c > 0 else mean) for soc, c in charged]
     m.soc = sum(soc * c for soc, c in weights) / sum(c for _, c in weights) if weights else None
 
-    m.devices = devices(prefs, states, m.home)
+    m.devices = devices(prefs, states, m.home, labels)
     m.small = small_devices(prefs, states, m.home)
     return m
 
 
 def _house_devices(prefs: dict, states: dict[str, dict], home: float):
-    """Home Assistant's split of the measured devices for its live view (buildSankeyDeviceNodes in common/sankey.ts):
-    the devices drawn straight from the house, as (place in the settings, preference, W), and the power of the small
-    ones it groups as "Other" under the house.
+    """The measured devices as Home Assistant's list of devices splits them (hui-energy-devices-graph-card.ts), with the
+    power of now: the devices with a place of their own, as (place in the settings, preference, W), and the power of
+    the small ones together, "Other".
 
-    A device is drawn when it has a power sensor and reaches 0.1 % of the house. One `included_in_stat` another hangs
-    under the first drawn device up its chain and is part of that one's value; with no drawn device above it, it stands
-    under the house itself. A small device under the house counts in Other, unless its chain reaches another small
-    device first, whose value already holds it. A sensor without a number counts as 0 W (getPowerFromState ?? 0)."""
+    A device's own power is its sensor's less that of the devices right behind it (`included_in_stat`), never below 0,
+    so a panel of 100 W with a device of 30 W behind it is 70 W beside that device (GitHub #632). A device behind one
+    without a power sensor counts with the first one up its chain that has one (resolveSankeyParents, common/sankey.ts).
+    Under 0.1 % of the house a device counts in Other. A sensor without a number counts as 0 W (getPowerFromState ?? 0)."""
     listed = [d for d in (prefs or {}).get('device_consumption') or [] if isinstance(d, dict)]
-    threshold = home * MIN_DEVICE_SHARE
-    by_stat = {d.get('stat_consumption'): d for d in listed if d.get('stat_consumption')}
+    above = {d.get('stat_consumption'): d.get('included_in_stat') for d in listed if d.get('stat_consumption')}
+    metered = {d.get('stat_consumption') for d in listed if d.get('stat_rate') and d.get('stat_consumption')}
+
+    def holder(stat):
+        """The first device up the chain with a power sensor, or None."""
+        seen, up = {stat}, above.get(stat)
+        while up and up not in seen:  # a hand-edited chain may run in a circle
+            if up in metered:
+                return up
+            seen.add(up)
+            up = above.get(up)
+        return None
+
     value = {id(d): power_w(states.get(d['stat_rate'])) or 0.0 for d in listed if d.get('stat_rate')}
-    drawn = {d.get('stat_consumption') for d in listed if id(d) in value and value[id(d)] >= threshold}
-    small = {d.get('stat_consumption') for d in listed if id(d) in value and id(d) not in drawn and d.get('stat_consumption') not in drawn}
-
-    def under_drawn(device):
-        current = device.get('included_in_stat')
-        for _ in range(len(listed)):  # a hand-edited chain may run in a circle
-            if not current:
-                return False
-            if current in drawn:
-                return True
-            above = by_stat.get(current)
-            if above is None:
-                return False
-            current = above.get('included_in_stat')
-        return False
-
-    def inside_small(device):
-        current = device.get('included_in_stat')
-        for _ in range(len(listed)):
-            if not current or current in drawn:
-                return False
-            if current in small:
-                return True
-            above = by_stat.get(current)
-            if above is None:
-                return False
-            current = above.get('included_in_stat')
-        return False
-
-    top, other = [], 0.0
+    behind: dict[str, float] = {}
+    for d in listed:
+        if id(d) in value and (up := holder(d.get('stat_consumption'))):
+            behind[up] = behind.get(up, 0.0) + max(value[id(d)], 0.0)
+    threshold = home * MIN_DEVICE_SHARE
+    own, other = [], 0.0
     for order, d in enumerate(listed):
-        if id(d) not in value or under_drawn(d):
+        if id(d) not in value:
             continue
-        if d.get('stat_consumption') in drawn:
-            top.append((order, d, value[id(d)]))
-        elif not inside_small(d):
-            other += value[id(d)]
-    return top, (other if other > 0 else 0.0)
+        watts = max(value[id(d)] - behind.get(d.get('stat_consumption'), 0.0), 0.0)
+        if watts >= threshold:
+            own.append((order, d, watts))
+        else:
+            other += watts
+    return own, other
 
 
 def small_devices(prefs: dict, states: dict[str, dict], home: float) -> float:
-    """The power of the small devices under the house, which Home Assistant's sankey shows as "Other"."""
+    """The power of the devices too small for a place of their own, "Other"."""
     return _house_devices(prefs, states, home)[1]
 
 
-def devices(prefs: dict, states: dict[str, dict], home: float) -> list[Device]:
-    """The devices Home Assistant's live view draws straight from the house, drawing power now, biggest first.
-
-    A device under another drawn one is part of that one's value and would otherwise be counted twice; the small ones
-    are `Moment.small`, "Other" (`_house_devices`). The card folds what has no place into "Other" itself."""
+def devices(prefs: dict, states: dict[str, dict], home: float, labels: dict[str, str] | None = None) -> list[Device]:
+    """The devices that draw power of their own now, biggest first (`_house_devices`); the small ones are
+    `Moment.small`, "Other". The card folds what has no place into "Other" itself."""
     out = []
     for order, d, watts in _house_devices(prefs, states, home)[0]:
         if watts <= 0:
             continue
         entity_id = d['stat_rate']
         attributes = (states.get(entity_id) or {}).get('attributes') or {}
-        name = d.get('name') or attributes.get('friendly_name') or entity_id
+        name = (labels or {}).get(entity_id) or d.get('name') or attributes.get('friendly_name') or entity_id
         out.append(Device(entity_id, name, attributes.get('icon') or 'mdi:flash', watts, order))
     out.sort(key=lambda dv: -dv.watts)
     return out
@@ -328,12 +316,12 @@ def _reading(state: dict | None) -> list[str]:
     return [str(state.get('state') or '')[:32], str(unit)[:16]]
 
 
-def payload(prefs: dict, states: dict[str, dict], glyph=None, home_name: str = '') -> dict:
+def payload(prefs: dict, states: dict[str, dict], glyph=None, home_name: str = '', labels: dict[str, str] | None = None) -> dict:
     """The energy card's `x` on the wire (firmware 0.47.0, page_receiver.cpp): what the house has (`h`), the power of
     each side (`p`), the flows between them (`f`), the batteries' charge (`c`), the sensor behind each source with its
     state (`e`, `u`) and the devices, biggest first (`d`, `o`). `glyph` maps an `mdi:` icon to the codepoint a screen
     draws, or None."""
-    m = moment(prefs, states)
+    m = moment(prefs, states, labels)
     w = lambda value: round(value, 1) if value > 0 else 0.0  # never -0.0
     out = {
         'h': (1 if m.has_solar else 0) | (2 if m.has_grid else 0) | (4 if m.has_battery else 0),

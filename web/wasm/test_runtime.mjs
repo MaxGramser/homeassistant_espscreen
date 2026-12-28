@@ -1,14 +1,13 @@
 // Runs the actual WebAssembly renderer, without Vue or a second tile renderer.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
 const width = Number(process.env.PREVIEW_WIDTH || 480), height = Number(process.env.PREVIEW_HEIGHT || 480);
 const columns = Number(process.env.PREVIEW_COLUMNS || 2), rows = Number(process.env.PREVIEW_ROWS || 3);
 const dpi = Number(process.env.PREVIEW_DPI || 170);
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(width, height, dpi, columns, rows), 1);
 let ms = 0;
 function tick(delta = 32) { ms += delta; m._preview_time(ms, 1789401840, 7200); m._preview_render(); }
@@ -133,16 +132,16 @@ if (!process.env.PREVIEW_MESSAGES) {
   tick();
   assert.equal(info().tiles[0].state, 'on');
   assert.equal(info().tiles[0].pending, false, 'the new word is the answer');
-  // No new word within two seconds of "it worked": the old stand comes back, as Home Assistant's toggle does.
+  // No new word within ten seconds, whatever Home Assistant answered: the old stand comes back (docs/OPTIMISTIC.md).
   touch();
   const quiet = nextAction();
   assert.equal(info().tiles[0].state, 'off');
   m.ccall('preview_action_response', null, ['number', 'number', 'string'], [quiet.call_id, 1, '']);
   receive({ ...confirmation, state: 'on', a: { brightness: 90 }, icon: o?.icon ?? '' });
-  tick(1500);
+  tick(9000);
   assert.equal(info().tiles[0].state, 'off');
-  tick(1000);
-  assert.equal(info().tiles[0].state, 'on', 'the old stand comes back two seconds after "it worked"');
+  tick(1500);
+  assert.equal(info().tiles[0].state, 'on', 'the old stand comes back after ten seconds');
   assert.equal(info().tiles[0].pending, false);
 }
 console.log(`PASS ${width}x${height} ${columns}x${rows}: firmware forecast, two tiles, backgrounds, navigation, edge swipe and command responses`);

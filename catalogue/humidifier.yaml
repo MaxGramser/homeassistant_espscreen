@@ -5,8 +5,13 @@
 # The screen draws it with the thermostat's parts: the humidity it is set to between - and +, the modes as the mode bar,
 # the circle switches it on and off, as Home Assistant's tile does.
 domain: humidifier
+shelf: wide                 # the size the library shows it at
 firmware: 0.42.0
 memory: {bytes: 192, extras: true}
+# The attributes a tile of it sends beside every tile's (catalogue/_tile.yaml): the range of the humidity it may be set to,
+# its modes and the one it is in, and what it is doing. Other types use the same names for other things (an
+# automation's `mode`), so only a humidifier sends them.
+attributes: [min_humidity, max_humidity, target_humidity_step, available_modes, mode, action]
 displays:
   standard: {}
   watch: {}

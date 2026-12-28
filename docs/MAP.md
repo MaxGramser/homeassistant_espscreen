@@ -89,6 +89,13 @@ someone moving never empties it. If Tessera cannot draw one at that moment, the 
 and then a little later each time, up to five minutes, and keeps the last map meanwhile. Older firmware asked once: a
 page with only maps then showed its plain tiles until the page was turned.
 
+A map can take a while to draw, longer on a slow host and on a large screen, whose full view has many more streets. It
+is drawn once for the screen's question, however long that takes: the screen goes on waiting and asks again after ten
+seconds, and that second question shares the drawing under way. The picture of that drawing is what the screen's first
+download gets, at once, because a download stops when its first bytes take more than four seconds. A map some streets
+were missing from is kept for a minute, so an open full view, which looks again every four seconds, does not draw it
+over and over.
+
 ## Light and dark
 
 The screen says which look it is in when it asks for its pictures, and gets the map drawn for that look, unless the tile
@@ -110,12 +117,12 @@ switching the look asks for the other map.
 | Piece | Where |
 | --- | --- |
 | Reading Home Assistant's vector tiles | `screen_manager/app/vector_tiles.py` |
-| The tiles through Home Assistant, cached | `screen_manager/app/map_tiles.py`, `HomeAssistant.map_tile` in `server.py` |
+| The tiles through Home Assistant, cached | `screen_manager/app/map_tiles.py`, `HomeAssistant.map_tile` in `home_assistant/pictures.py` |
 | Who is on it, framing, the movement mark, the drawing | `screen_manager/app/map_card.py` |
-| A screen's request, the full view, focus and its card, pictures, kept maps | `Manager.answer_live`, `answer_map_full`, `map_sheet`, `map_render`, `map_photos` in `server.py` |
+| A screen's request, the full view, focus and its card, pictures, kept maps | `answer_map_full`, `map_sheet`, `map_render`, `map_photos` in `manager/maps.py` |
 | The choices | `catalogue/person.yaml` (`map`), `core.validate_layout`, the map tile `screen.map` in `core.BUILTIN` |
 | The firmware | `Tile::is_map()`, `card_art`, `live_wanted` (the mark and `dark`), the tap into `camera_open`, `MapSheet` and `map_sheet_draw` in `components/smart_display` |
 | The editor | `TileInspector.vue`, `model/tile-options.ts`, `model/page-validation.ts` |
-| Tests and renders | `tests/test_map_card.py`, `tools/render/map_tiles.py` |
+| Tests and renders | `tests/test_map_card.py`, `tools/render/map_pages.py` |
 
 The picture pipeline the map shares is described in [CAMERA.md](CAMERA.md).

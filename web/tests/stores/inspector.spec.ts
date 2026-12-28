@@ -14,6 +14,7 @@ import type { Inventory, PageDocument, Screen, Tile } from "../../src/types";
 import { answerDialogs } from "../helpers/dialogs";
 import { fakeApi } from "../helpers/fake-api";
 import { openScreen, screenFixture } from "../helpers/fixtures";
+import { copyLayoutFrom } from "../../src/editor/layout-files";
 
 const screen = (id: string, tiles: Tile[] = [], pages = 1) =>
   screenFixture({ id, name: id, online: true, firmware: "0.53.0", layout: { title: id, tiles, pages } } as unknown as Screen);
@@ -29,7 +30,7 @@ describe("a tile's drawer", () => {
   it("closes when its tile is taken off, its page goes, or undo takes it back, and stays open while it changes", () => {
     const { doc, insp } = open(screen("hall", [{ entity: "light.a", name: "Lamp", slot: 0 }, { entity: "light.b", name: "", slot: 6 }], 2));
     insp.openTile(tileOf("light.a"));
-    insp.optionPreview = { tileId: tileOf("light.a").id!, key: "icon", value: "lamp" };
+    insp.optionPreview = { tileId: tileOf("light.a").id!, tile: { ...tileOf("light.a"), options: { icon: "lamp" } } };
     setTileName(tileOf("light.a"), "Reading lamp");
     expect([insp.inspector, doc.currentTile?.name]).toEqual([{ kind: "tile" }, "Reading lamp"]);
     removeTile(tileOf("light.a"));
@@ -68,7 +69,7 @@ describe("every drawer", () => {
     insp.openBar(0);
     insp.insert = { kind: "cell", slot: 2 };
     answerDialogs(true);
-    doc.copyLayoutFrom("desk");
+    copyLayoutFrom("desk");
     expect(doc.layout!.tiles.map((tile) => tile.entity)).toEqual(["light.b"]);
     expect([insp.inspector, insp.insertAt]).toEqual([null, 2]);
     expect((useInventoryStore().inventory.screens[1].page_document as PageDocument).layout.title).toBe("desk");
@@ -93,15 +94,17 @@ describe("every drawer", () => {
 
 describe("the place for the next tile", () => {
   it("is one at a time: a key place marked forgets a cell, and a tile added there forgets it", async () => {
-    const { doc, insp } = open(screen("bedroom", [{ entity: "screen.nightstand", name: "", slot: 0 }]));
-    insp.insert = { kind: "cell", slot: 4 };
+    // The bedside clock fills its page (GitHub #475): the cell marked is on the next page.
+    const { doc, insp } = open(screen("bedroom", [{ entity: "screen.nightstand", name: "", slot: 0, options: { size: "full" } }], 2));
+    const cell = doc.editorLayout.grid.slots + 4;
+    insp.insert = { kind: "cell", slot: cell };
     insp.insert = { kind: "key", holder: tileOf("screen.nightstand").id!, key: 0 };
     expect([insp.insertAt, insp.insertKey]).toEqual([-1, { holder: tileOf("screen.nightstand").id, key: 0 }]);
     await addTile("light.bedside");
     expect(tileOf("light.bedside")).toMatchObject({ in: "screen.nightstand", key: 0 });
     expect([insp.insert, doc.currentTile?.entity]).toEqual([null, "light.bedside"]);
-    insp.insert = { kind: "cell", slot: 4 };
+    insp.insert = { kind: "cell", slot: cell };
     await addTile("light.desk");
-    expect([tileOf("light.desk").slot, insp.insert]).toEqual([4, null]);
+    expect([tileOf("light.desk").slot, insp.insert]).toEqual([cell, null]);
   });
 });

@@ -17,25 +17,42 @@ export function previewProfiles(boards: Record<string, BoardChoice>): PreviewPro
     .map(([orientation, shape]) => ({
       key: `${board.key}-${orientation}`, board: board.key, name: `${board.name} ${board.model}`,
       orientation: orientation as Orientation,
-      shape: { ...shape!, dpi: board.dpi, look: board.look || "standard", ...(board.fonts ? { fonts: board.fonts } : {}),
-        ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), catalog: board },
+      // A board someone added may have a density the preview has no letters for: the nearest, as previewShapeOf.
+      shape: { ...shape!, board: board.key, dpi: nearestDpi(board.dpi, board.look || "standard") ?? board.dpi, look: board.look || "standard", ...(board.fonts ? { fonts: board.fonts } : {}),
+        ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), ...(board.inks ? { inks: board.inks } : {}), catalog: board },
     }))), customPreview];
 }
+
+/** What the preview draws a glass with (web/wasm/preview_profiles.py): the profile of its board, or of the board that
+ * stands for its density and look where it has none of its own. Undefined for a glass this build does not know. */
+export type GlassKind = Pick<ScreenShape, "board" | "dpi" | "look">;
+export const profileOf = ({ board, dpi, look }: GlassKind) => {
+  const fitting = renderer.profiles.filter((profile) => profile.dpi === dpi && profile.look === (look || "standard"));
+  return fitting.find((profile) => (profile.boards as string[]).includes(board ?? "")) ?? fitting[0];
+};
 
 export function validPreviewShape(shape: ScreenShape): boolean {
   return [shape.width, shape.height].every(n => Number.isInteger(n) && n >= 160 && n <= 2560)
     && [shape.columns, shape.rows].every(n => Number.isInteger(n) && n >= 1 && n <= 8)
     && shape.columns * shape.rows <= 64
-    && renderer.profiles.some(profile => profile.dpi === shape.dpi && profile.look === shape.look);
+    && !!profileOf(shape);
 }
 
-// A screen the renderer can draw: its canvas and density, on the grid its layout was made for. Null for a board whose
-// density or look the compiled preview does not know yet; the page then keeps its drawn mockup.
+// The density nearest to a glass's own that the preview has letters for, in its look: a screen of another project
+// (TECHO5 on an Echo Show) has a density no board of ours has, or says none. Undefined for a look nothing is built for.
+const nearestDpi = (dpi: number, look: string) => renderer.profiles.filter((profile) => profile.look === look).map((profile) => profile.dpi)
+  .sort((a, b) => Math.abs(a - dpi) - Math.abs(b - dpi))[0];
+
+// A screen the renderer can draw: its canvas and density, on the grid its layout was made for. A density it has no letters
+// for is drawn at the nearest it has: a picture a little off says more than none. Null for a screen without a density.
 export function previewShapeOf(screen: Pick<Screen, "shape">, grid?: PageGrid | null): ScreenShape | null {
   const shape = screen.shape;
   if (!shape?.dpi) return null;
+  const look = shape.look || "standard";
   const found: ScreenShape = { width: shape.width, height: shape.height, columns: grid?.columns ?? shape.columns,
-    rows: grid?.rows ?? shape.rows, dpi: shape.dpi, look: shape.look || "standard" };
+    rows: grid?.rows ?? shape.rows, dpi: nearestDpi(shape.dpi, look) ?? shape.dpi, look,
+    // A preview screen made before shapes named their board has it in its catalogue entry.
+    board: shape.board ?? (shape.catalog as { key?: string } | undefined)?.key };
   return validPreviewShape(found) ? found : null;
 }
 

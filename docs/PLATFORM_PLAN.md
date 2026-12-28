@@ -166,7 +166,7 @@ void release(Side, Role, id);
 Role holder(Side); bool held(Side); bool would_grant(Side, Role);
 ```
 
-The ranking as Max set it (2026-10-25), highest first: a doorbell's ring (and later its talk) takes everything and
+The ranking as the owner set it (2026-10-25), highest first: a doorbell's ring (and later its talk) takes everything and
 nothing takes it; the voice assistant takes the speaker from a camera's sound and gives it back after the session; a
 camera's sound takes the speaker from music, which does not start again by itself; short sounds (the tap, a plugin's
 click) and Home Assistant's announcements never claim, they mix on the announcement input over whatever plays. The
@@ -183,7 +183,7 @@ same role replaces its holder (a second camera's full view takes over from the f
   (`lost` stops the wake word, `regained` starts it) and BOTH for a session, on tessera-plugins dev.
 - The mixer and the half-duplex interval stay as they are: the owner decides who may start; the mixer mixes the
   announcement input over the media input as before.
-- Still to do: the IN side for the doorbell's talk (section 5). Proven on the D1001 (2026-10-25): music under a ring
+- The IN side: a ring's view holds both sides from the module for as long as the ring is up (module_doorbell, since 2026-11-10), its stream claims nothing. Proven on the D1001 (2026-10-25): music under a ring
   (the ring takes the speaker, the music stays paused after it), music started during a ring (refused, paused within a
   second), a ring while the wake word listens (the wake word rests during the ring, and "Okay Nabu" opened a session
   right after it, 12:46).
@@ -192,10 +192,8 @@ same role replaces its holder (a second camera's full view takes over from the f
   stream may go on under a popup is a question of its own, for later.
 - A ring's view claims the speaker and the microphone (live_view, role DOORBELL, both sides), so the wake word rests
   during a ring and listens again after it ("doorbell took the microphone from voice", "doorbell gave the microphone
-  back: voice has it again"; the voice plugin's claims, voice_assist 0.4.0). Open: the claim lives with the ring's
-  stream, so a stream that breaks and opens again claims anew (the same role replaces itself, harmless), and one that
-  ends while the ring's view stays (stills after three breaks) lets the wake word back under an open ring. The clean
-  way is module_doorbell holding the claim for as long as the ring is up, which waits for the talk's design (section 5).
+  back: voice has it again"; the voice plugin's claims, voice_assist 0.4.0). Since 2026-11-10 module_doorbell holds the claim for as long as the ring is up, so a stream that breaks no longer lets the
+  wake word back under an open ring.
 
 ### 3.5 Allocation as a seam
 
@@ -270,7 +268,7 @@ a ceiling, not the cap.
 
 **The engine's numbers (2026-10-28).** The cap and the pace are the picture engine's (`picture_engine::limits`): its
 `live_tiles` and `tile_budget_pps`, the pictures a second all streaming tiles share (`picture_engine::tile_pps`: the
-budget over the tiles, at least 2, at most `hw::LIVE_TILE_PPS`). A P4 has 4 and 24, so its four tiles keep 6 each as
+budget over the tiles, at least 2, at most `hw::LIVE_TILE_PPS`). A P4 has 4 and 40 (24 until 2026-11-09), so its four tiles keep 10 each as
 before. An ESP32-S3 with an RGB panel has 1 and 8 (docs/CAMERA.md, "Live on an ESP32-S3"): its CPU decodes every
 picture, and each live tile took about 11 KB of internal RAM for its connection's Wi-Fi and lwIP buffers, two tiles the
 lowest down to 16 KB and three to 3 KB on a Guition 4848S040. A second S3 tile waits for those buffers in PSRAM
@@ -290,8 +288,8 @@ The add-on knows every room it serves. Two rules it gains, both in `live_picture
 
 Done when: five tiles on a D1001 stream within the budget and `heap_watch` logs no failed allocation over an hour.
 
-Open, for the add-on: a camera's source that falls far behind. On 2026-10-25 at 14:23 camera.max fell up to 10 s
-behind ("Live camera.max video: 1.09 s behind the camera on average, 9.88 s at most"); its two live tiles on the D1001
+Open, for the add-on: a camera's source that falls far behind. On 2026-10-25 at 14:23 camera.hall fell up to 10 s
+behind ("Live camera.hall video: 1.09 s behind the camera on average, 9.88 s at most"); its two live tiles on the D1001
 went quiet, and the add-on answered their next streams 503 while the source connected again ("first WebRTC frame
 9.9 s"). The screen did as it should (stills at the tile's pace). Whether the add-on should cut a source that falls
 that far behind and start it again, and why WebRTC took ten seconds to give its first frame, is to be seen.
@@ -319,7 +317,7 @@ its stack, a stream that ends while the main loop is in a long lay-out), and the
 PSRAM is not free memory: it is one bus, and the panel reads its frame buffer out of it every refresh (glass.h, "The
 panel's share of the memory bus"; `glass::misses()` counts the frames it ran dry). The camera's frames, the JPEG
 decoder, the PPA, the H.264 encoder and lwIP's copies all ride the same bus, and when it is full the picture tears
-before anything else fails (Max, 2026-10-25, from the encoder's strip in PSRAM). So "to PSRAM" is a choice per buffer,
+before anything else fails (2026-10-25, from the encoder's strip in PSRAM). So "to PSRAM" is a choice per buffer,
 not a default:
 
 - A buffer that is read or written in a tight loop many times a second, or by a DMA that must not wait (the encoder's
@@ -350,7 +348,7 @@ PSRAM.
 
 ### 4.6 The whole field of view, binned in the sensor (later, after the sensing steps)
 
-Max wants a screen's own camera to show all it sees, not its middle. Scaling a larger mode down on the P4 is not the
+A screen's own camera has to show all it sees, not its middle. Scaling a larger mode down on the P4 is not the
 way: the PPA is one device for the video and the live tiles, and a forced pass of 1280 x 720 into 960 x 528 beside two
 live tiles took 77 to 89 ms a frame, the video fell from 12-13 to 7-9 fps and the tiles from 12-14 to 6-9 pictures a
 second (CAMERA.md, "What travels"; PICTURE_ARCHITECTURE.md 2.4). A sensor that bins 2 x 2 itself gives the whole field
@@ -365,7 +363,7 @@ in fewer bytes than today, so the bus, the ISP and the PPA get it for free. It i
 - One setting per screen, "Field of view: whole / sharp", whole by default once a binned mode exists; the editor shows
   the choice and nothing else.
 
-The sender of TR-YVP7YV, who also runs a Guition 10.1 and asked for its whole field of view (via Max, 2026-10-25), is the first to try it on an OV02C10, before it is anyone's default.
+A user with a Guition 10.1 who asked for its whole field of view (2026-10-25) is the first to try it on an OV02C10, before it is anyone's default.
 
 **Step 0, the SC202CS, measured (2026-10-25, the home reTerminal D1001, a test build not committed).** We have no
 register map of the SC202CS, only its kinship with SmartSens' SC200AI, whose binned 960 x 540 mode is in Rockchip's
@@ -446,6 +444,13 @@ the tiles and LVGL (up to 0.74 s measured).
 
 ### 4.7 Open on the P4 (2026-10-27)
 
+- **A last unit a little over the FIFO stalls too, with bursts of 64 bytes (2026-11-08).** A bare ESP-IDF test on a reTerminal D1001
+  (revision 1.3), a PPA copy turned 90 beside a frame buffer copy and a cache write-back, 20 s a shape: 240x134 (1536 bits),
+  240x135 and 240x199 (1792) never came back within about 20 copies; 240x128, 129, 136 and 140 and last units of 1728, 1920 and
+  2112 bits came back thousands of times; 240x135 came back with bursts of 128 bytes and stalled at once with 32. The same
+  shapes on a Guition 10.1 V3 (revision 3.2) never stalled. `ppa_guard.h` (`STALL_BITS`) cuts a block up to 1792 bits. A straight copy with the same output stalls the same: a live tile's picture of 135x240, sent turned for a turned glass, restarted a D1001 on the real firmware (2026-11-09).
+  A lock around the 2D-DMA's clients also ended the stall in the test, but not on the real firmware, and is not in.
+
 - **LVGL's areas in blocks of 16 (`draw_rounding: 16`) are not in.** On a turned glass it leaves the PPA no thin strip
   to turn, and 40 held top bars on a reTerminal D1001 froze it no more, but the guard (`ppa_guard.h`, a last unit the
   size of the 2D-DMA's FIFO counts as a stall) did the same alone, and the watchdog on the PPA ring (`ppa_trace.h`)
@@ -473,7 +478,7 @@ the tiles and LVGL (up to 0.74 s measured).
   took 36 % of a core and the live tiles' tasks 37 %. Whether it, or the encoder on the camera's task, does better on
   core 1 is open, not tried.
 
-- **A screen's own camera as a live tile goes out and comes back (2026-10-27).** Max's reTerminal D1001 shows
+- **A screen's own camera as a live tile goes out and comes back (2026-10-27).** A reTerminal D1001 shows
   `camera.tablet_video`, its own camera, as a live tile on page 1. That picture leaves the screen as H.264 and Opus
   over RTSP, goes through go2rtc and WebRTC into the add-on, and comes back to the same screen as a live tile with
   sound: as long as that page is on the glass, somebody watches, the camera never rests at 5 frames a second, and the
@@ -516,6 +521,17 @@ the tiles and LVGL (up to 0.74 s measured).
     bad block. On the D1001 the same block came back at least 31 times, 2 ms each, before one stalled: a bad block
     stalls by chance too, only sooner. The watch caught every one: 3.1 and 3.8 s in the esp_timer task, 3.4 s (D1001)
     and 3.75 s (Guition) in its own, its words ending "esp_timer blocked".
+  - **A scaled copy stalls unturned too (2026-11-03, a user's reTerminal D1001, then the bench D1001).** A camera opened
+    full screen restarted the screen every time: "PPA copy never finished: 450x800 turned 0 to 91,15 by live_view",
+    the app's picture, turned for the glass, scaled 25/16 to fill the 800 x 1280 panel. The rig (a task copying the
+    block into the frame buffer with the glass held, 300 copies a case, the watch catching a hang): 450x800 at 25/16
+    stalled within 30 copies, three boots running; 450x790 (its rows' leftover 6, 9 scaled), 450x800 at 20/16 and
+    66x800 at 25/16 stalled too; 448x800 at 25/16 came back 5,000 times. The rule that fits: the hardware's last unit
+    is the input's leftover scaled (450 % 64 = 2 columns, 3 pixels at 25/16, by 16 rows, 25 pixels: 1200 bits, under
+    the FIFO), where the driver, master as much as 5.5.5, counts the scaled width's leftover (703 % 64 = 63 columns:
+    25,200 bits) and sets no bypass. The guard counts it the hardware's way now and cuts the picture in two (`ppa_guard.h`
+    small_leftover; before, no unturned block was ever cut, and a block whose scaled size was not whole was left alone,
+    which 450 x 25/16 = 703.125 is).
   - **Found on the way:** a build for the P4's revision 3 (the Guition 10.1 of rev 3.2, its v3 profile) runs macro
     blocks of 32 rows, the engine's register says so ("the engine's macro block: 32 rows"), and the guard took 16 on
     every build; it asks the engine now, as the driver does (`ppa_guard.h`).
@@ -526,14 +542,14 @@ the tiles and LVGL (up to 0.74 s measured).
     name it.
 
 - **A flash on the live tiles that comes with the log, not with the picture (2026-10-27, the bench Guition 10.1).** With
-  two live tiles and the clock on a black page, Max saw both tiles flash at once for about a frame, bluish or white, the
+  two live tiles and the clock on a black page, both tiles were seen to flash at once for about a frame, bluish or white, the
   rest of the glass not, several times a minute. Measured with bench builds (sensors in the scratchpad, not in dev): per
   picture 32 pixels read back out of the cache after the decoder, on the glass just before the next copy (what the panel
   showed meanwhile) and right after the copy, with the JPEG's length, into a ring dumped on request; the panel's
   underrun counter (`glass::misses`) on a line the second it moves; later the main loop's longest absence per second and
   every time `keep_out` had to cut the whole glass or LVGL drew a frame over the live pictures. Flashes were timed by
-  Max saying "now", 2 to 3 s late.
-  - **Two things, not one.** Both tiles show the same camera, an EZVIZ C6T (`camera.max`, and `camera.woonkamer_live`
+  the watcher saying "now", 2 to 3 s late.
+  - **Two things, not one.** Both tiles show the same camera, an EZVIZ C6T (`camera.hall`, and `camera.living_room_live`
     from its address), with a television on in that room: twice the decoded picture of both tiles jumped at once, blue
     up by 50 in one picture and back over 4 s, or down by 17, 150 ms apart between the tiles (the camera's white balance
     at a change of light). That is the picture itself, not the screen. Every other flash came with the decoder flat (no
@@ -546,7 +562,7 @@ the tiles and LVGL (up to 0.74 s measured).
     through `printf` to the UART alone, past the logger and the API: flashes on its moments; (D) the logger off the UART
     (`baud_rate: 0`), the report to the API alone: flashes on its moments; (E, F) a false report of the same two lines
     from an interval 5 s off the silent real one: not separable by a person's 2 to 3 s; (G) the logger at level NONE
-    from boot (`initial_level`), nothing to UART or API: Max watched a quarter of an hour and saw not one flash. In G
+    from boot (`initial_level`), nothing to UART or API: a quarter of an hour of watching showed not one flash. In G
     `keep_out` never cut the whole glass, LVGL never drew over the live pictures, and the main loop was away 40 ms or
     more only four times (102 to 190 ms).
   - **So** the flashes that leave the framebuffer as it was come with the firmware writing log lines, by the UART or by
@@ -557,14 +573,14 @@ the tiles and LVGL (up to 0.74 s measured).
     screen without a cable on its UART flashes the same is not measured: the bench's UART went to the Mac in every
     build, silent in D and G.
   - **The add-on's side, measured (2026-10-28).** Since Debug mode (dev 3574f2db) a screen writes warnings and errors
-    alone, and Max then saw a white flash now and then, on every tile of the living room's EZVIZ C6T at once. The app's
-    frame watch (camera_source.FrameWatch, docs/CAMERA.md "Every frame looked at", dev 653f7201 and e421f3bc) looked at
-    every decoded frame on Max's Home Assistant for 25 minutes with the tablet's layout on the bench Guition: camera.max
-    9,186 frames and camera.woonkamer_live 4,872 frames per ten minutes with 0 corrupt, 0 missing, 0 flashes (a single
+    alone, and a white flash was then seen now and then, on every tile of an EZVIZ C6T at once. The app's
+    frame watch (frame_watch.FrameWatch, docs/CAMERA.md "Every frame looked at", dev 653f7201 and e421f3bc) looked at
+    every decoded frame on the test Home Assistant for 25 minutes with the tablet's layout on the bench Guition: camera.hall
+    9,186 frames and camera.living_room_live 4,872 frames per ten minutes with 0 corrupt, 0 missing, 0 flashes (a single
     bright frame, and later any brighter moment of up to a second), 0 packets lost, 0 NACKs, 0 PLIs, 0 JPEGs the screen
-    would refuse, 0 stills; nothing dumped. Max called out two flashes (07:10 and 07:14) in the first build's time, when
+    would refuse, 0 stills; nothing dumped. The watcher called out two flashes (07:10 and 07:14) in the first build's time, when
     the watch saw single frames alone; the bench Guition wrote no warning or error from 07:15 to 07:34. So the app sends
-    no broken and no too bright frame of the EZVIZ; what Max sees comes after it (the screen's decoding, its copy to the
+    no broken and no too bright frame of the EZVIZ; what is seen comes after it (the screen's decoding, its copy to the
     glass, the panel) or is a part of the picture the mean brightness does not show. The white flash stays open; next,
     the filmed build H on the screen's side. The watch stays on dev as a lasting instrument.
   - **Others see the same (online, 2026-10-28).** jtenniswood/espcontrol#2118 is this board and this stack: a Guition
@@ -613,7 +629,7 @@ the tiles and LVGL (up to 0.74 s measured).
 Found by the frame watch (2026-10-28): camera.tablet_video, the reTerminal D1001's own camera through Screen camera's
 RTSP and Home Assistant's WebRTC, lost 100 to 780 packets every ten seconds, with 17 to 83 frames of 60 to 120 never
 coming (11,762 packets lost and 1,408 frames missing over the half hour's ten-second lines), and the app sent hundreds
-of NACKs and up to 14 PLIs a ten seconds; Max saw that tile fall behind. The EZVIZ on the same network lost nothing. To
+of NACKs and up to 14 PLIs a ten seconds; that tile was seen to fall behind. The EZVIZ on the same network lost nothing. To
 measure on the D1001: the H.264 encoder's bitrate against what its C6 link carries (the ESP-Hosted SDIO path and the
 air), RTSP over UDP against TCP (go2rtc asks one of them), and the cores' load with four live tiles on the same screen.
 What screen_video can do then: lower its bitrate or frame rate while the uplink loses packets (the RTCP receiver reports
@@ -624,7 +640,7 @@ say so), or offer RTSP over TCP, where a lost packet is sent again instead of a 
 Seen at every ring on the bench Guition with the tablet's layout (2026-10-28): the view's stream gets a 503 at its
 first ask ("not a stream of pictures (answer 503)"), the screen asks again, and the picture comes about 1.9 s after the
 view opened instead of under a second. The add-on's limit is MAX_STREAMS (live_stream.py, 8 streams of every screen
-together, "Too many live cameras"): the Guition's four live tiles and Max's D1001 with its own live tiles fill it, and
+together, "Too many live cameras"): the Guition's four live tiles and a D1001 with its own live tiles fill it, and
 the ring's view asks before the Guition has closed its tiles (live_view's stream 4 starts, then streams 0 to 3 end).
 The screen's own cap (hw.h LIVE_TILES) does not refuse it: a full view is no tile. Done (2026-10-28), both ways: the
 screen's camera_open halts its live tiles before the view asks (live_tiles_halt), and the add-on lets a full view of a
@@ -640,13 +656,13 @@ for the tiles, 330 to 670 ms with it cold. The first ring after a restart of the
 
 ### 4.10 The governor: what a busy screen gives up first (v1, 2026-10-28)
 
-`components/smart_display/pressure.h` (tests/test_pressure.cpp), run from runtime_tiles.h on the camera's tick (250 ms).
+`components/smart_display/pressure.h` (tests/test_pressure.cpp), run from pressure_lvgl.h on the camera's tick (250 ms).
 The work of a screen in one fixed order, from what never waits to what gives up first: the glass, the voice assistant,
 a doorbell's ring, the live tiles, the screen's own camera (its video), its sensing (light level, motion) and the
 background (pictures fetched ahead for pages out of sight). Each has a level: 0 runs as it is, 1 does half, 2 a
 quarter; the glass, the voice and a ring are never squeezed. Since 2026-10-29 (plugin API 0.23, `heard`): while someone
 hears the screen's microphone (its video watched with its sound, Screen camera 0.6.12; a call, 5.1) the live tiles stay
-at a quarter whatever the steps say, so the conversation's uplink is not starved by them: on a reTerminal D1001 four
+at half at least whatever the steps say, so the conversation's uplink is not starved by them: on a reTerminal D1001 four
 live tiles beside its own video stalled the uplink, the sound reached the viewing screen in bursts a second late (2.4 s
 at most) and that screen cut more than half of it away.
 
@@ -707,8 +723,8 @@ cannot move out from under it. What helps is less work for it: a live tile's pic
 size is composed where it was decoded and copied once, onto the glass, with no canvas between. On the D1001 a tile then
 showed 8 to 10 pictures a second where it showed 5.3 to 6.3, its wait for the glass 22 to 30 ms instead of 60 to 84
 (the copy onto the glass 17 ms; composing, outside the lock, 31 to 35 ms of wall clock, with the tasks' CPU unchanged at
-9 %). At that rate the wake word fell behind 51 times in three minutes, so a live tile keeps to six pictures a second
-on every board (hw::LIVE_TILE_PPS), and a busy screen's tile to three or one and a half. With all of it (one copy, the
+9 %). At that rate the wake word fell behind 51 times in three minutes, so a live tile kept to six pictures a second
+on every board (hw::LIVE_TILE_PPS, ten since 2026-11-09), and a busy screen's tile to three or one and a half. With all of it (one copy, the
 newest picture below, six a second), three minutes of drags over the four tiles: the D1001's tiles at rest 5.6 to 5.7
 pictures a second, 35 to 69 ms on the way, waiting 0.5 to 2.9 ms for the glass, the cores at 59.9 and 44.8 % (the
 lowest of the day), one moment of 12 wake word resets on which the tiles gave way at once; the Guition 10.1's 5.6 a
@@ -775,7 +791,7 @@ over the network to the same screen, to be decoded there. Now the screen draws i
   ties the two.
 - **The draw.** `own:` opens a stream with no socket and no decoder (live_view.cpp, `own_stream`). While it is open
   the plugin hands each camera frame to `tessera::own_frame` on the camera's task; the tile takes one when its pace
-  says (hw::LIVE_TILE_PPS, a busy screen's share) and the glass is free at once (`glass::try_hold`: the camera's task
+  says (hw::OWN_TILE_PPS, a busy screen's share) and the glass is free at once (`glass::try_hold`: the camera's task
   never waits), and the PPA copies the part it shows into the card's canvas, scaled, from the camera's YUV420 or RGB565.
   The tile's own task composes the card over it (corners, shade, name) and lays it onto the glass in one more copy, turned.
   A frame it cannot take goes by. Covered, on a page out of sight or in standby, the tile closes as any live tile does,
@@ -788,6 +804,18 @@ over the network to the same screen, to be decoded there. Now the screen draws i
   decoder) and the Opus played through the mixer with echo cancelled (the D1001's hardware reference channel, the
   Guition's in software); ringing, answering and hanging up through the app. The picture of oneself is today's tile of
   the own camera.
+
+**Its pace (2026-11-09, a reTerminal D1001, camera at 30 frames a second, wake word on).** The tile has its own pace, not the live
+tiles' share: its frame comes over no network and is not decoded. It stays out of the count of tiles that crowd the uplink. Measured:
+alone on the page 15 pictures a second, evenly, whatever more was asked; beside three live tiles and a video viewer 8 to 10, and those
+tiles about 5; four tiles that nearly fill the glass 4 to 6.6 on the camera's and 2.3 to 4.5 on the others. What limits it is the PPA: 50 to
+60 ms a frame of 1280 x 720, every tile shares it, and a frame that takes more than the camera's 33 ms leaves every second one.
+Bursts of 128 bytes took 47 ms and let go of nothing else; leaving the glass's lock during the copy gave 9.2 for 8 on this tile and
+nothing on the others. Neither is in. No flash on the camera and no restart in any of these runs.
+
+**The live tiles' limit (2026-11-09, the same board and wake word on, four tiles and no own camera).** At a limit of 6 they reached 5.6 a
+second, at 10 about 8 and at 15 about 9 to 10, so the limit was the brake where no tile of the own camera shares the PPA. No reset of the wake word
+in these runs of 40 s a step; the limit went to 10 with a budget of 40.
 
 ### 4.12 Live pictures come turned for a turned glass (2026-10-28)
 
@@ -832,9 +860,10 @@ canvas). The turn now happens in the app, where it costs little, and the screen 
 - **What the Tab5 should show:** its two live tiles no longer turn on the chip. Whether the stall comes back is for its
   tester to say; the ring of a stall names the copy and its turn as before.
 
-## 5. The doorbell's talk-back, prepared
+## 5. The doorbell's talk-back
 
-Not built now: Home Assistant is expected to bring a two-way audio path of its own within months, and the community
+Built since 2026-11-10: docs/DOORBELL.md, "Talk" and docs/CALLS.md, "The voice". The plan as it stood, kept for why:
+Home Assistant is expected to bring a two-way audio path of its own within months, and the community
 VoIP stack (a SIP endpoint inside Home Assistant) already bridges door stations. What the firmware prepares does not
 depend on which one wins:
 

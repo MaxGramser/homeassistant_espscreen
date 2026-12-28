@@ -52,6 +52,7 @@
     "@vue/test-utils": "^2.5.1",
     "eslint": "^10.13.0",
     "eslint-plugin-vue": "^10.11.1",
+    "fflate": "^0.8.3",
     "globals": "^17.13.0",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.2",
@@ -59,5 +60,8 @@
     "vite": "^7.1.5",
     "vitest": "^3.2.7",
     "vue-tsc": "^3.0.6"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

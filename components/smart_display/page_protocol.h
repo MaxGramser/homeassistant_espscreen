@@ -1,7 +1,9 @@
 #pragma once
+#include "section_layout.h"
 #include <array>
 #include <bitset>
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include "header_bar.h"
@@ -9,6 +11,7 @@
 
 // The page configuration and transport guard contain no LVGL or HA dependencies.
 // A page has one bar. There is no inherited/global bar and no legacy decoder.
+// Its test: tests/test_page_protocol.cpp.
 namespace page_protocol {
 constexpr unsigned VERSION = 2;
 // The most pages and tiles one screen holds (firmware 0.34.0+). A board states its own as the build flags
@@ -36,23 +39,27 @@ struct TileSize {
     return columns >= minimum_columns && rows >= minimum_rows;
   }
 };
+
 // Wide retains its historical one-column presentation on portrait grids.
 // Square requires two actual columns. Advertisement and input use this table.
-inline constexpr std::array<TileSize, 5> TILE_SIZES{{
-    {"single", 1, 1}, {"wide", 1, 1}, {"full", 1, 1}, {"tall", 1, 2}, {"square", 2, 2}}};
+inline constexpr std::array<TileSize, 5> TILE_SIZES{
+    {{"single", 1, 1}, {"wide", 1, 1}, {"full", 1, 1}, {"tall", 1, 2}, {"square", 2, 2}}};
 // A span (firmware 0.19.0): "CxR", a tile of C columns and R rows, set with the tile's handles in the editor. The five
 // names keep the sizes they always were; a span is every other rectangle smaller than the grid (the whole grid is
 // "full"), so 3 x 2 on a grid of three columns and 2 x 3 on one of four rows.
 inline bool span_of(const std::string &name, unsigned &columns, unsigned &rows) {
-  if (name.size() != 3 || name[1] != 'x' || name[0] < '1' || name[0] > '9' || name[2] < '1' || name[2] > '9') return false;
+  if (name.size() != 3 || name[1] != 'x' || name[0] < '1' || name[0] > '9' || name[2] < '1' || name[2] > '9')
+    return false;
   columns = static_cast<unsigned>(name[0] - '0');
   rows = static_cast<unsigned>(name[2] - '0');
   return true;
 }
+
 inline bool span_offered(unsigned columns, unsigned rows, unsigned grid_columns, unsigned grid_rows) {
   if (columns > grid_columns || rows > grid_rows || (columns == grid_columns && rows == grid_rows)) return false;
   return columns > 2 || rows > 2;  // Up to 2 x 2 the names say it.
 }
+
 inline bool accepts_size(const std::string &name, unsigned columns, unsigned rows) {
   unsigned span_columns = 0, span_rows = 0;
   if (span_of(name, span_columns, span_rows)) return span_offered(span_columns, span_rows, columns, rows);
@@ -73,6 +80,35 @@ inline bool key(const std::string &text, uint64_t &out) {
   return true;
 }
 
+// A page as an automation names it (the show_page action, docs/PAGES.md "A page's id"): its own id, the sixteen hex
+// characters every page message carries, or its number, 1 up. The id stays with the page however the pages are
+// ordered and whichever others go; a number is a place, and names another page once one before it is gone. Text
+// that is neither names no page.
+struct Ask {
+  bool asked = false, by_id = false;
+  uint64_t id = 0;
+  int number = 0;
+};
+
+inline Ask ask(std::string text) {
+  while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) text.pop_back();
+  while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) text.erase(text.begin());
+  for (char &c : text)
+    if (c >= 'A' && c <= 'F') c = static_cast<char>(c - 'A' + 'a');
+  Ask out;
+  if (key(text, out.id)) {
+    out.asked = out.by_id = true;
+    return out;
+  }
+  const size_t digits = !text.empty() && text[0] == '-' ? 1 : 0;
+  if (text.size() == digits || text.size() > digits + 6) return out;
+  for (size_t i = digits; i < text.size(); ++i)
+    if (text[i] < '0' || text[i] > '9') return out;
+  out.asked = true;
+  out.number = atoi(text.c_str());
+  return out;
+}
+
 struct Page {
   uint64_t id = 0;
   // Empty means the explicitly selected screen-title source. Custom titles are nonempty.
@@ -83,8 +119,13 @@ struct Page {
   // Whether the Dock shows it (module dock, docs/MODULES.md): `"dock": false` in its page message hides it, and a
   // message without the key, from an app before it, shows it.
   bool dock = true;
-  // Its own icon, an MDI codepoint (tile_icon::codepoint), which the Dock shows instead of the page's picture; 0 for none.
+  // Its own icon, an MDI codepoint (tile_icon::codepoint), which the Dock shows instead of the page's picture; 0 for
+  // none.
   uint32_t icon = 0;
+#ifdef SD_MOD_SECTIONS
+  // Its sections (module sections, docs/PAGES.md "Sections"): blocks of its cells with a title and a panel.
+  std::vector<section_layout::Section> sections;
+#endif
 };
 
 struct Pages {
@@ -92,27 +133,45 @@ struct Pages {
   uint8_t home = 0;
 
   int index_of(uint64_t id) const {
-    for (size_t i = 0; i < records.size(); ++i) if (records[i].id == id) return static_cast<int>(i);
+    for (size_t i = 0; i < records.size(); ++i)
+      if (records[i].id == id) return static_cast<int>(i);
     return -1;
+  }
+  // The page an automation asked for, 1 up, and 0 for none: an id that is no page here opens nothing, never another
+  // page; a number below 1 is the first page and one past the last page the last, as a number always was.
+  int asked(const Ask &ask) const {
+    if (!ask.asked || records.empty()) return 0;
+    if (ask.by_id) return index_of(ask.id) + 1;
+    return ask.number < 1                                  ? 1
+           : ask.number > static_cast<int>(records.size()) ? static_cast<int>(records.size())
+                                                           : ask.number;
   }
   bool included(int index) const {
     return index >= 0 && static_cast<size_t>(index) < records.size() && !records[index].excluded;
   }
   unsigned count() const {
     unsigned result = 0;
-    for (const auto &page : records) if (!page.excluded) ++result;
+    for (const auto &page : records)
+      if (!page.excluded) ++result;
     return result;
   }
   int ordinal(int index) const {
     if (!included(index)) return -1;
     int result = -1;
-    for (int i = 0; i <= index; ++i) if (included(i)) ++result;
+    for (int i = 0; i <= index; ++i)
+      if (included(i)) ++result;
     return result;
   }
-  int step(int index, int direction) const {
+  // The next page in the sequence that way; with `loop` past the last page comes the first, and the other way round.
+  int step(int index, int direction, bool loop = false) const {
     if (!included(index) || (direction != -1 && direction != 1)) return index;
-    for (int i = index + direction; i >= 0 && static_cast<size_t>(i) < records.size(); i += direction)
+    const int total = static_cast<int>(records.size());
+    for (int moved = 1; moved < total; ++moved) {
+      int i = index + direction * moved;
+      if (!loop && (i < 0 || i >= total)) break;
+      i = (i + total) % total;
       if (included(i)) return i;
+    }
     return index;
   }
   int restore(uint64_t previous, bool had_previous) const {
@@ -188,7 +247,10 @@ struct Transfer {
     if (next == sequence) return hash == digest ? Packet::duplicate : Packet::reject;
     return Packet::accept;
   }
-  void accepted(uint32_t next, uint32_t hash) { sequence = next; digest = hash; }
+  void accepted(uint32_t next, uint32_t hash) {
+    sequence = next;
+    digest = hash;
+  }
   Begin begin(uint64_t rev, unsigned page_count, unsigned tile_count) {
     if (!granted || page_count == 0 || page_count > MAX_PAGES || tile_count > MAX_TILES) return Begin::reject;
     // A session has only one begin. Repeating its exact packet is handled by packet().
@@ -205,6 +267,12 @@ struct Transfer {
     return Begin::replace;
   }
   bool matches(uint64_t rev) const { return begun && revision == rev; }
+  // Whether the screen holds a whole layout, the one question fresh() (values and actions) and navigation_ready()
+  // (turning pages) ask of the transfer (docs/PAGES.md, "A hello"): it is active and the model has every tile. `begun`
+  // is not part of it: it says only that this lease has had its one begin. A hello grants a new lease and clears
+  // `begun`, but the layout held stays whole and true until a begin says otherwise; a begin of another layout clears
+  // `active` until its last tile.
+  bool whole(bool model_ready) const { return active && model_ready; }
   bool page(unsigned index) {
     if (!begun || active || index >= expected_pages || (pages & (uint32_t{1} << index))) return false;
     pages |= uint32_t{1} << index;

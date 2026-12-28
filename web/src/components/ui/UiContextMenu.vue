@@ -18,16 +18,19 @@ function follow() {
 // finger held on a tile or a bar item drags it, and the ··· stays the way to the menu on a touch screen. Reka's own
 // hold to open and the menu a long press sends both wait for a mouse.
 import { ContextMenuContent, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from "reka-ui";
+import { keepsFocus } from "./menu-focus";
 defineProps<{ width?: string; disabled?: boolean }>();
 const open = defineModel<boolean>("open", { default: false });
 follow();
 // A closed menu gives the focus back to its thing once it has faded. A menu opened on something else meanwhile has the
-// focus by then, and taking it closed that menu at once: it keeps it.
-function closeFocus(e: Event) { if (document.activeElement?.closest("[role='menu']")) e.preventDefault(); }
+// focus by then, and taking it closed that menu at once: it keeps it, and so does a field an item put it in (menu-focus.ts).
+const closeFocus = keepsFocus;
 </script>
 
 <template>
-  <ContextMenuRoot v-model:open="open" :modal="false">
+  <!-- The finger's press is known before the menu's own long-press timer runs, but `disabled` only follows on the next
+       render: a menu asked to open after a finger's press says no here, so a hold that drags never opens one. -->
+  <ContextMenuRoot :open="open" :modal="false" @update:open="(value: boolean) => { if (!(value && finger)) open = value; }">
     <ContextMenuTrigger as-child :disabled="disabled || finger"><slot /></ContextMenuTrigger>
     <ContextMenuPortal>
       <ContextMenuContent class="ui-popover ui-menu" :style="width ? { minWidth: width } : undefined" :collision-padding="8" @close-auto-focus="closeFocus">

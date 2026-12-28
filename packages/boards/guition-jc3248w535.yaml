@@ -10,19 +10,24 @@
 # is added. Two entry files include this one: checkout/jc3248w535.yaml (a build on this computer) and
 # packages/jc3248w535.yaml (the package a screen builds from over GitHub).
 packages:
-  build: !include ../hardware/esp-idf.yaml
+  # The chip with its PSRAM, which ESPHome's JC3248W535 model requires: the panel is driven from a frame in it.
+  chip: !include ../hardware/esp32s3.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
   snapshot: !include ../features/snapshot.yaml
+  # The BOOT key, GPIO0, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "jc3248w535"
   DEVICE_NAME: "jc3248w535-new"
   DEVICE_FRIENDLY_NAME: "My Guition 3.5"
+  STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
 
   # The glass: the panel's own pixels and its density, 577 diagonal pixels over 3.5 inches.
   PANEL_W: "320"
@@ -50,15 +55,7 @@ substitutions:
 # ============================================================
 
 esp32:
-  board: esp32-s3-devkitc-1
-  variant: esp32s3
   flash_size: 16MB
-  cpu_frequency: 240MHz
-
-# ESPHome's JC3248W535 model requires PSRAM: the panel is driven from a frame in it.
-psram:
-  mode: octal
-  speed: 80MHz
 
 # The panel's bus: four data lines. Chip select (GPIO45) comes with ESPHome's model.
 spi:

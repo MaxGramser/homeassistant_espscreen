@@ -25,6 +25,9 @@ struct Alert {
   uint32_t color = DEFAULT_CARD_COLOR;
   int timeout_seconds = 0;  // 0: stays until OK
   bool flash = false;
+  std::string camera,
+      url;              // the camera of its picture, as ESP Screens announced it, and the picture's link once it came
+  uint32_t number = 0;  // its own among the alerts of this start (alert_life.h), so its picture is its own too
 };
 
 inline bool blank(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
@@ -34,10 +37,13 @@ inline std::string trimmed(const std::string &text) {
   while (end > begin && blank(text[end - 1])) --end;
   return text.substr(begin, end - begin);
 }
+
 inline std::string lowercase(std::string text) {
-  for (auto &c : text) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+  for (auto &c : text)
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
   return text;
 }
+
 // Cuts on a UTF-8 boundary: LVGL must never get half a code point. A text cut short ends in "...", within the limit,
 // the way LVGL ends a line it cannot show whole (firmware 0.2.104; before, a subtitle that filled its lines exactly
 // stopped in the middle of a word). A limit too small for the dots cuts without them.
@@ -48,6 +54,7 @@ inline std::string clipped(const std::string &text, size_t max_bytes) {
   while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) --end;
   return text.substr(0, end) + dots;
 }
+
 // "doorbell", "mdi:doorbell" or the hex codepoint "F12E6" of a glyph the fonts carry;
 // anything else draws the warning triangle.
 inline uint32_t icon_codepoint(const std::string &value) {
@@ -58,12 +65,14 @@ inline uint32_t icon_codepoint(const std::string &value) {
   if (code && tile_icon::carried(code)) return code;
   return tile_icon::named(FALLBACK_ICON);
 }
+
 inline int clamp_timeout(int seconds) {
   return seconds < 0 ? 0 : seconds > MAX_TIMEOUT_SECONDS ? MAX_TIMEOUT_SECONDS : seconds;
 }
+
 inline Alert make(const std::string &title, const std::string &subtitle, const std::string &icon,
-                  const std::string &color, const std::string &button, int timeout, bool flash,
-                  size_t title_max, size_t subtitle_max, size_t button_max, const std::string &button2 = "",
+                  const std::string &color, const std::string &button, int timeout, bool flash, size_t title_max,
+                  size_t subtitle_max, size_t button_max, const std::string &button2 = "",
                   const std::string &button_color = "", const std::string &button2_color = "") {
   Alert alert;
   alert.title = clipped(trimmed(title), title_max);
@@ -85,8 +94,8 @@ inline Alert make(const std::string &title, const std::string &subtitle, const s
 // Where the parts of the alert card stand (firmware 0.2.103+), worked out on the glass the screen draws on.
 //
 // The card is drawn in the look's own pixels (ui::px: the standard look's at 170 dpi, the compact look's at 143 dpi),
-// so it keeps its size in millimetres on every board, and then fitted to the canvas LVGL hands the screen, lying down or
-// standing up. Nothing of it is written in a board file. The rules:
+// so it keeps its size in millimetres on every board, and then fitted to the canvas LVGL hands the screen, lying down
+// or standing up. Nothing of it is written in a board file. The rules:
 //
 //  * The card is as wide as the look draws it, and never wider than the glass less an inset on each side. The icon,
 //    the OK button and every distance keep their size, because a finger and an eye do; the text takes what is left.
@@ -98,10 +107,10 @@ inline Alert make(const std::string &title, const std::string &subtitle, const s
 //    square glass goes on top, a standing doorbell camera on wide glass beside. On glass with no room for a picture at
 //    all, the alert comes without it.
 //
-// Pure numbers, so tests/test_alert_overlay.cpp checks them and screen_manager/app/alert_layout.py can work out the same image box
-// for ESP Screens (tests/test_alert_layout.py keeps the two alike); runtime_tiles::alert_place does the LVGL work.
-// The subtitle's label is as tall as the whole lines that fit its room: a line cut in half across is no line at all, and
-// a text too long for the lines there are ends in an ellipsis on the last one (long_mode: DOT).
+// Pure numbers, so tests/test_alert_overlay.cpp checks them and screen_manager/app/alert_layout.py can work out the
+// same image box for ESP Screens (tests/test_alert_layout.py keeps the two alike); runtime_tiles::alert_place does the
+// LVGL work. The subtitle's label is as tall as the whole lines that fit its room: a line cut in half across is no line
+// at all, and a text too long for the lines there are ends in an ellipsis on the last one (long_mode: DOT).
 inline int whole_lines(int room, int line) { return line > 0 ? room / line * line : room; }
 
 struct Layout {
@@ -232,15 +241,18 @@ inline Layout layout(int canvas_w, int canvas_h, int title_line, int line, bool 
   const Layout side = beside(canvas_w, canvas_h, title_line, line, aw, ah);
   return picture_area(side.image_w, side.image_h, aw, ah) > picture_area(top.image_w, top.image_h, aw, ah) ? side : top;
 }
-// The buttons along the bottom of the card (firmware 0.3.3+). One button stands against the right edge, as it always did.
-// Two (show_alert_choice) share the whole row of the column in two equal halves, the first on the right: they read as one
-// choice, each is as easy to hit as the card allows, and a word like "Remind me" fits on the CYD, where two buttons of
-// the one button's width ended it in dots. Rendered against both of them standing on the right and against one at each
-// edge, which pulled the two answers apart. Never over a picture beside the words: the row starts where the column does.
+
+// The buttons along the bottom of the card (firmware 0.3.3+). One button stands against the right edge, as it always
+// did. Two (show_alert_choice) share the whole row of the column in two equal halves, the first on the right: they read
+// as one choice, each is as easy to hit as the card allows, and a word like "Remind me" fits on the CYD, where two
+// buttons of the one button's width ended it in dots. Rendered against both of them standing on the right and against
+// one at each edge, which pulled the two answers apart. Never over a picture beside the words: the row starts where the
+// column does.
 struct Buttons {
   int x = 0, w = 0;    // the first button, the one every alert has
   int x2 = 0, w2 = 0;  // the second: w2 is 0 without one
 };
+
 inline Buttons buttons(const Layout &l, bool two) {
   Buttons b{l.button_x, l.button_w};
   if (!two) return b;

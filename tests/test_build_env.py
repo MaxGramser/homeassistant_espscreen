@@ -13,11 +13,12 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
-from firmware import BUILD_ENV_NAMES, Firmware, build_environment  # noqa: E402
+from firmware import Firmware  # noqa: E402
+from firmware.environment import BUILD_ENV_NAMES, CCACHE_SIZE, build_environment  # noqa: E402
 
 PROFILE = {'board': 'cyd', 'name': 'kitchen', 'friendly_name': 'Kitchen', 'wifi_ssid': 'ssid', 'wifi_password': 'password'}
 KEYS = ('ESPHOME_BUILD_PATH', 'ESPHOME_DATA_DIR', 'ESPHOME_ESP_IDF_PREFIX', 'CCACHE_MAXSIZE', 'PLATFORMIO_CORE_DIR',
-        'ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT', 'CCACHE_IGNOREOPTIONS', 'CCACHE_COMPILERCHECK')
+        'ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT', 'CCACHE_IGNOREOPTIONS', 'CCACHE_COMPILERCHECK', 'ESP_IDF_CONSTRAINTS_MIRRORS')
 
 # Stands in for the ESPHome CLI: it writes the environment it got, and whether PlatformIO's old folder was still there.
 FAKE_CLI = '''#!{python}
@@ -80,7 +81,7 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(got['ESPHOME_DATA_DIR'].startswith(str(Path(tmp) / 'esphome')))
             # ESP-IDF and the compiler cache survive a restart of the app, which empties the container's own cache.
             self.assertEqual(got['ESPHOME_ESP_IDF_PREFIX'], str(data / 'idf'))
-            self.assertEqual(got['CCACHE_MAXSIZE'], Firmware.CCACHE_SIZE)
+            self.assertEqual(got['CCACHE_MAXSIZE'], CCACHE_SIZE)
             self.assertEqual(got['PLATFORMIO_CORE_DIR'], str(data / 'platformio'))
             # As many compilers at once as cores, as PlatformIO ran them; ninja alone would start two more.
             self.assertEqual(got['ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT'], str(os.cpu_count() or 1))
@@ -88,18 +89,40 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
             # version rather than its file date.
             self.assertIn('-fdebug-prefix-map=*', got['CCACHE_IGNOREOPTIONS'])
             self.assertEqual(got['CCACHE_COMPILERCHECK'], '%compiler% --version')
+            # ESP-IDF's own Python packages from this repository's frozen list, not Espressif's, which moves, and as a
+            # release asset: raw.githubusercontent.com gzips it under a length ESPHome holds the unpacked file against
+            # (GitHub #543). The app's own release first when it has one, then the latest.
+            mirrors = got['ESP_IDF_CONSTRAINTS_MIRRORS'].split(';')
+            self.assertEqual(mirrors[-1], 'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/'
+                                          'espidf.constraints.v{VERSION}.txt')
+            self.assertTrue(all(m.endswith('/espidf.constraints.v{VERSION}.txt') for m in mirrors))
+            self.assertNotIn('espressif.com', got['ESP_IDF_CONSTRAINTS_MIRRORS'])
+            self.assertNotIn('raw.githubusercontent.com', got['ESP_IDF_CONSTRAINTS_MIRRORS'])
+            self.assertTrue((ROOT / 'screen_manager' / 'idf' / 'espidf.constraints.v5.5.txt').is_file())
+
+    def test_a_released_app_asks_its_own_release_first(self):
+        from firmware import environment
+        with patch.object(environment, 'ref', return_value='screens-v0.4.116'):
+            self.assertEqual(environment.idf_constraints().split(';'), [
+                'https://github.com/MaxGramser/homeassistant_espscreen/releases/download/screens-v0.4.116/espidf.constraints.v{VERSION}.txt',
+                'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/espidf.constraints.v{VERSION}.txt'])
+        with patch.object(environment, 'ref', return_value='dev'):
+            self.assertEqual(environment.idf_constraints(),
+                             'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/espidf.constraints.v{VERSION}.txt')
 
     async def test_limits_of_the_owner_win(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / 'data'
             data.mkdir()
-            with patch.dict(os.environ, {**fake_cli(tmp, data), 'CCACHE_MAXSIZE': '300M', 'ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT': '1'}):
+            with patch.dict(os.environ, {**fake_cli(tmp, data), 'CCACHE_MAXSIZE': '300M', 'ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT': '1',
+                                         'ESP_IDF_CONSTRAINTS_MIRRORS': 'https://mirror.example/c.v{VERSION}.txt'}):
                 f = Firmware(Path(tmp) / 'esphome', data)
                 f.create(PROFILE)
                 f.start({'file': 'kitchen.yaml', 'action': 'build'})
                 await f.task
             self.assertEqual(records(data)[0]['CCACHE_MAXSIZE'], '300M')
             self.assertEqual(records(data)[0]['ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT'], '1')
+            self.assertEqual(records(data)[0]['ESP_IDF_CONSTRAINTS_MIRRORS'], 'https://mirror.example/c.v{VERSION}.txt')
 
     async def test_the_apps_own_standing_with_home_assistant_stays_out_of_a_build(self):
         """ESPHome runs a plugin's Python while it builds (docs/PLUGINS.md, "Where a plugin's code runs"): the build gets
@@ -145,7 +168,7 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
     def test_every_cache_stays_out_of_a_backup(self):
         config = yaml.safe_load((ROOT / 'screen_manager/config.yaml').read_text())
         excluded = set(config['backup_exclude'])
-        for folder in ('build', 'esphome', 'idf', 'platformio'):
+        for folder in ('build', 'esphome', 'idf', 'platformio', 'faces', 'drawer', 'ahead'):
             self.assertIn(f'*/{folder}/', excluded)
         # Never /data as a whole: screens.json and updates.json are the owner's.
         self.assertFalse({'*', '/data', '*/data/'} & excluded)
@@ -185,7 +208,7 @@ class TerminalLines(unittest.TestCase):
     """Each line of a build log as a terminal shows it (app 0.4.63), so the editor's bar reads ninja's latest count."""
 
     def test_only_the_last_update_of_a_rewritten_line_stands(self):
-        from firmware import terminal_line
+        from firmware.jobs import terminal_line
         raw = "[0/2] Re-checking globbed directories...\x1b[K\r[1/1702] Performing build step\x1b[K\r[851/1702] Building C object x.c.obj\x1b[K\n"
         self.assertEqual(terminal_line(raw), '[851/1702] Building C object x.c.obj')
         self.assertEqual(terminal_line('\x1b[01m\x1b[Kmain.cpp:3:\x1b[m\x1b[K warning: x\n'), 'main.cpp:3: warning: x')

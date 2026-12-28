@@ -32,7 +32,11 @@ FORMATS = ('bmp8', 'bmp24', 'jpeg')
 # box (an alert's frame made for those proportions), `saver` a cover over the screensaver's glass (filled on about square
 # glass, else at one side on the cover's colour).
 FITS = ('cover', 'contain', 'within', 'whole', 'auto', 'shrink', 'exact', 'saver')
-SHADES = (0, 170)
+# 0 none, 170 the whole picture darkened under its words, 1 the shade of a large cover tile (picture_paint.WORDS_HEAD):
+# its head and its foot, the rest in its own colours. A screen asks the last only when the app says WORDS_FEATURE.
+WORDS_SHADE = 1
+SHADES = (0, 170, WORDS_SHADE)
+WORDS_FEATURE = 'words_shade'
 TURNS = ('', 'left', 'right')
 # Who asks. A tile of the layout, the full view, an open card, the screensaver, the library, and a plugin's tile, card
 # or screensaver (`plugin`, the plugin's type key).
@@ -126,8 +130,7 @@ def source(text):
 
 @dataclass(frozen=True)
 class Place:
-    """Where a picture lands in the question's box: x, y, w, h in pixels, its corner radius and its shade (0 or 170, the
-    dark band under words), how it fills (FITS), its ground (0xRRGGBB, behind its corners and around a whole picture)
+    """Where a picture lands in the question's box: x, y, w, h in pixels, its corner radius and its shade (SHADES), how it fills (FITS), its ground (0xRRGGBB, behind its corners and around a whole picture)
     and its effects."""
     x: int
     y: int
@@ -221,8 +224,12 @@ def scale_for(size, cap):
 # The pixel boxes per board and view, for the board lying down, straight from the CAMERA_* substitutions of the board's
 # own YAML (tools/generate_board_shapes.py writes them into boards.json): a new board that draws pictures is served
 # without a line here. A board that is not in here draws no pictures, whichever way it hangs.
-BOXES = {shape['board']: {view: tuple(box) for view, box in shape['camera'].items()}
-         for shape in SHAPES.values() if shape.get('camera')}
+def board_boxes(board):
+    """{view: (width, height)} of a board, or None when it draws no pictures."""
+    camera = (SHAPES.get(board) or {}).get('camera')
+    return {view: tuple(size) for view, size in camera.items()} if camera else None
+
+
 MIN_FIRMWARE = (0, 2, 57)
 # Firmware whose decoder reads 8-bit BMPs (app 0.3.8): a third of the bytes of 24-bit.
 COMPACT_FIRMWARE = (0, 3, 3)
@@ -234,7 +241,7 @@ FEATURE = 'pictures'
 
 def draws_pictures(screen):
     """Whether a screen's board draws pictures and its firmware asks for them."""
-    return bool(screen) and board_of(screen) in BOXES and (screen_firmware(screen) or (0, 0, 0)) >= MIN_FIRMWARE
+    return bool(screen) and bool(board_boxes(board_of(screen))) and (screen_firmware(screen) or (0, 0, 0)) >= MIN_FIRMWARE
 
 
 def boxes(screen):
@@ -242,7 +249,7 @@ def boxes(screen):
     board draws none. A screen built standing up has the canvas of the other side (core.shape_of)."""
     found = shape_of(screen).get('camera') if isinstance(screen, dict) else None
     if not found:
-        return BOXES.get(board_of(screen))
+        return board_boxes(board_of(screen))
     return {view: tuple(box) for view, box in found.items()}
 
 
@@ -294,6 +301,11 @@ def serves_304(screen):
 
 
 # ----- the question as a screen asks it (`q`) -----
+# Every key of `q` this app reads (parse, owner_of): a key a screen writes beyond these is lost on the way, so
+# tests/test_pictures.py (FirmwareQuestions) holds the firmware's JSON (picture_question.h, json) within them.
+KEYS = ('o', 'i', 'p', 'for', 'src', 'box', 'at', 'fit', 'bg', 'fx', 'look', 'cap', 'fmt', 'pace', 'live', 'sound')
+
+
 def _int(value, low, high):
     if type(value) is not int or not low <= value <= high:
         raise ValueError(value)

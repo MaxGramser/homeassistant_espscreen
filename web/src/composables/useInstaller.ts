@@ -10,35 +10,47 @@ import { t } from "../i18n";
 import { afterBrowserBuild, errorLine, firmwareImage, memoryText } from "../model/firmware-job";
 import { customPreview, previewProfiles } from "../model/preview";
 import { boardAbilities, boardList } from "../model/boards";
-import { bestGrid as bestOf, boardOrientations, familyOf, goLabel, gridRange, installWays, nameClash, profileRequest, wayHint, wayTarget,
-  type InstallForm, type SizeFilter } from "../model/installer";
-import { elapsedText, followDetail, followTitle, installProgress, type Follow } from "../model/install-progress";
+import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest, prebuiltPath,
+  roomOf, screenPorts, type Area, type Cable, type InstallForm, type InstallStage, type PrebuiltOffer, type SizeFilter } from "../model/installer";
+import { buildShare, elapsedText, followDetail, furthest, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
 import { nodeName } from "../model/slug";
 import { flashSupport } from "../flasher/logic";
 import { useBrowserFlash } from "../flasher/session";
-import type { BoardChoice, LineBuild, Orientation } from "../types";
+import type { BoardChoice, LineBuild, Orientation, PluginSuggestion } from "../types";
 import { useArrival } from "./useArrival";
 import { useBusy } from "./useBusy";
 import { useClock } from "./useClock";
 import { useFirmwareJob, useLineBuild } from "./useFirmwareJob";
 import { useBuildsStore } from "../stores/builds";
+import { useEventListener } from "@vueuse/core";
+import { useInventoryStore } from "../stores/inventory";
 import { useSessionStore } from "../stores/session";
 import { useUiStore } from "../stores/ui";
 
 export function useInstaller() {
-  const ui = useUiStore(), session = useSessionStore(), builds = useBuildsStore();
+  const ui = useUiStore(), session = useSessionStore(), builds = useBuildsStore(), inv = useInventoryStore();
 
   // Download: ESP Screens builds, the owner flashes the file from their own computer with ESPHome Web (ESPHOME_WEB).
-  const form = reactive<InstallForm>({ board: "", orientation: "landscape", grid: { columns: 2, rows: 3 }, choices: {}, friendly_name: "", name: "",
+  const form = reactive<InstallForm>({ board: "", orientation: "landscape", grid: { columns: 2, rows: 3 }, choices: {}, friendly_name: "", name: "", room: null,
     wifi_ssid: "", wifi_password: "", target: "" });
   const mode = ref<"physical" | "virtual">("physical");
   const installer = reactive({
     view: "setup" as "setup" | "progress" | "done", file: null as string | null, friendly: "", calibrate: false, target: "",
-    apiKey: null as string | null, nodeEdited: false, picked: false, action: null as string | null,
+    apiKey: null as string | null, nodeEdited: false, roomPicked: false, picked: false, action: null as string | null,
     browser: false, chip: null as string | null,
     // The build of this installation in the add-on's line, by its id, and the add-on's answer when it was asked, until
     // the line names it.
     build: null as number | null, asked: null as LineBuild | null,
+    // The screen Home Assistant already has for the board on the cable (its MAC, app 0.4.96), while the wizard asks
+    // whether to install that one again or to replace it; `replace` once replacing was chosen, until the add-on took
+    // the old screen out after the write.
+    known: null as KnownBoard | null, replace: null as KnownBoard | null,
+    // Whether the write wipes the flash first: a new screen yes, as ESPHome does for a new device; a screen installed
+    // again keeps its settings and its calibration, as Firmware & USB does.
+    erase: true,
+    // An installation taken up again (resume): its profile is there and its build may be done or on its way, but nobody
+    // holds the cable's port yet, so the page waits for the click that connects.
+    paused: false,
   });
   // This computer (browser): the add-on builds as for Download, and this page writes the image over Web Serial, in Chrome
   // or Edge on a page served over https. The fallback for a screen that can't reach the Home Assistant machine; Download
@@ -50,13 +62,55 @@ export function useInstaller() {
   const status = ref("");
   const { busy: submitting, run: whileSubmitting } = useBusy();
   const logOpen = ref(false);
-  const step = ref<1 | 2 | 3>(1);
+  // The steps the form goes through, one question each (model/installer.ts installStages). Plugins is there only for a
+  // board the add-on suggests a plugin for (plugin_defaults.py): hardware of the board that a plugin makes work, on, each
+  // with its reason.
+  const step = ref(1);
+  const suggested = ref<PluginSuggestion[]>([]);
+  const picks = reactive<Record<string, boolean>>({});
   const query = ref("");
+  // Every board, searchable, behind "I have another screen" on the first step.
+  const browse = ref(false);
+  // And behind that, adding a board Tessera does not know (AddBoardStep, docs/OWN_BOARDS.md).
+  const adding = ref(false);
+  // Where the USB cable is (model/installer.ts firstCable): the question before the way itself.
+  const cable = ref<Cable>(firstCable(support));
+  // The device name and the grid, for whoever wants them, behind More options on the name step.
+  const more = ref(false);
   const size = ref<SizeFilter>("");
   // Ready Wi-Fi can still be the wrong one: "Another network" asks for both lines again, written before the build.
   const wifiOther = ref(false);
 
   watch(() => form.friendly_name, () => { if (!installer.nodeEdited) form.name = nodeName(form.friendly_name); });
+  // What the add-on suggests for the chosen board; a board asked about earlier never answers for the one chosen now.
+  watch(() => form.board, async (board) => {
+    suggested.value = [];
+    if (!board) return;
+    try {
+      const found: { plugins?: PluginSuggestion[] } | null = await send(`boards/${encodeURIComponent(board)}/plugins/suggested`, "GET");
+      if (form.board !== board) return;
+      suggested.value = found?.plugins || [];
+      for (const plugin of suggested.value) if (!(plugin.id in picks)) picks[plugin.id] = true;
+    } catch (err: any) { console.error("Asking which plugins go with the board failed:", err); }
+  }, { immediate: true });
+  // The firmware GitHub made ahead (docs/PREBUILT.md): asked for a recommended board, and again every half minute while
+  // GitHub is still at it. The quick start is chosen whenever it can be, until the person says otherwise.
+  const prebuilt = ref<PrebuiltOffer | null>(null);
+  const wayPicked = ref<"quick" | "build" | null>(null);
+  async function askPrebuilt() {
+    const board = form.board, path = prebuiltPath(board, form.choices);
+    if (!board) { prebuilt.value = null; return; }
+    let found: PrebuiltOffer | null = { state: "missing" };
+    try { found = await send(path, "GET") || found; } catch (err: any) { console.error("Asking for the prebuilt firmware failed:", err); }
+    // A board that has none, or an app without any (a fork, a local copy), does not ask: the screen is built as always.
+    if (path === prebuiltPath(form.board, form.choices)) prebuilt.value = found && (found.state as string) !== "off" ? found : null;
+  }
+  const quickState = computed(() => prebuilt.value?.state ?? "missing");
+  const quickReady = computed(() => quickState.value === "ready");
+  const way = computed({ get: () => (quickReady.value && wayPicked.value !== "build" ? "quick" : "build"), set: (chosen: "quick" | "build") => { wayPicked.value = chosen; } });
+  const quick = computed(() => way.value === "quick");
+  const askAgain = window.setInterval(() => { if (installer.view === "setup" && prebuilt.value?.state === "building" && !document.hidden) void askPrebuilt(); }, 30000);
+  onBeforeUnmount(() => window.clearInterval(askAgain));
   // The boards and everything said about them come from the add-on (boards.yaml and the board files, through
   // boards.json): the list, each board's glass drawn to one scale, its abilities, its choices. Nothing here names a board.
   const boards = computed<Record<string, BoardChoice>>(() => data.value?.boards || {});
@@ -70,17 +124,16 @@ export function useInstaller() {
   // The choices besides the orientation (a CYD's display controller): each starts at the board file's own value. A value
   // says what it is (the display controller's model), and its first value is what most boards have.
   const choices = computed(() => Object.entries(chosen.value?.choices || {}).map(([key, options]) => ({ key, options })));
-  // The first board until someone picks one, once the add-on has said which there are.
-  watch(boardRows, (rows) => { if (!boards.value[form.board] && rows.length) form.board = rows[0].key; }, { immediate: true });
+  // The first recommended board until someone picks one (app 0.4.102), once the add-on has said which there are.
+  const firstBoard = (rows: readonly (BoardChoice & { key: string })[]) => (rows.find((row) => row.status === "stable" && row.recommended) || rows[0])?.key || "";
+  watch(boardRows, (rows) => { if (!boards.value[form.board] && rows.length) form.board = firstBoard(rows); }, { immediate: true });
   // Which way the chosen board may hang, with the canvas and the cells of a page for each. A board this add-on has not
   // heard of asks nothing either, and builds lying down, which is what every board did before this choice existed.
   const orientations = computed(() => boardOrientations(boards.value[form.board]));
-  // The grid it starts with (app 0.4.85): the board's own for the way it hangs, the best that board has, unless Advanced
-  // chose another within the range that way takes. The editor changes it later beside the pages, without a new build.
+  // The grid it starts with (app 0.4.85): the board's own for the way it hangs, the best that board has. The wizard
+  // never asks about it: the editor changes it beside the pages, where the tiles show what it does, without a new build.
   const side = computed(() => chosen.value?.orientations[form.orientation] || chosen.value?.orientations.landscape);
-  const range = computed(() => gridRange(side.value));
   const bestGrid = () => { form.grid = bestOf(side.value); };
-  const gridChosen = computed(() => form.grid.columns !== side.value?.columns || form.grid.rows !== side.value?.rows);
   // A board that hangs one way only is always built lying down; a board that was asked about keeps whatever was chosen.
   // Resetting it on every board change would throw away an answer the person just gave.
   watch(() => form.board, () => {
@@ -91,8 +144,24 @@ export function useInstaller() {
   // Another way of hanging starts at that way's own grid.
   watch(() => form.orientation, bestGrid);
   const siblings = computed(() => familyOf(boardRows.value, chosen.value));
+  watch(() => prebuiltPath(form.board, form.choices), () => { prebuilt.value = null; void askPrebuilt(); }, { immediate: true });
   // Names the screens this app knows already carry (app 0.2.123), said before anything is built.
   const clash = computed(() => nameClash(data.value?.taken || { nodes: [], prefixes: [] }, form.friendly_name, form.name));
+  // The room it stands in (Home Assistant's area), which Tessera sets once Home Assistant has the screen: the one its
+  // name speaks of, until someone picks one, or none.
+  const areas = computed<Area[]>(() => data.value?.areas || []);
+  watch(() => [form.friendly_name, areas.value] as const, () => { if (!installer.roomPicked) form.room = roomOf(areas.value, form.friendly_name); });
+  function pickRoom(id: string | null) {
+    const area = areas.value.find((one) => one.id === id);
+    form.room = area ? { id: area.id, name: area.name } : null;
+    installer.roomPicked = true;
+  }
+  function addRoom(typed: string) {
+    const name = typed.trim().replace(/\s+/g, " ").slice(0, 60), there = areaCalled(areas.value, name);
+    if (there) return pickRoom(there.id);
+    form.room = name ? { name } : null;
+    installer.roomPicked = true;
+  }
   const ports = computed<string[]>(() => data.value?.ports || []);
   const wifi = computed(() => data.value?.wifi);
   const askWifi = computed(() => wifi.value?.state === "new" || wifi.value?.state === "missing");
@@ -102,8 +171,9 @@ export function useInstaller() {
   const lineBusy = computed(() => builds.line.some((build) => build.state === "queued" || build.state === "running"));
   const goDisabled = computed(() => submitting.value || wifi.value?.state === "invalid" || form.target === "usb" ||
     (form.target === "browser" && support !== "ok") ||
-    clash.value.node || clash.value.name || (!!form.target && !data.value?.available));
-  const ways = computed(() => installWays(ports.value));
+    clash.value.node || clash.value.name || clash.value.quote || (!!form.target && !data.value?.available));
+  // The ports on the Home Assistant machine: what may be the screen, and the radios and meters that certainly are not.
+  const haPorts = computed(() => screenPorts(ports.value));
   // The drawing of the chosen screen, which way it hangs and with the name typed so far.
   const art = computed(() => {
     if (mode.value === "virtual") return { width: previewForm.width, height: previewForm.height, columns: previewForm.columns, rows: previewForm.rows };
@@ -112,16 +182,30 @@ export function useInstaller() {
 
   // ---- The job, followed every few seconds while the page is in sight: every answer, this page's own or another's ----
   const firmware = useFirmwareJob({ onAnswer: take, onError: (e) => { note.value = e.message; } });
+  // The steps this screen asks, and the one it is at.
+  const asksModel = computed(() => familyOf(boardRows.value, chosen.value).length > 1 || choices.value.length > 0);
+  const stages = computed<InstallStage[]>(() => installStages({ model: asksModel.value, hang: orientations.value.length > 0,
+    way: !!prebuilt.value, plugins: suggested.value.length > 0 && !quick.value, wifi: askWifi.value }));
+  const stage = computed<InstallStage>(() => stages.value[step.value - 1] || "connect");
   async function refresh() {
     try { await firmware.refresh(); } catch (e: any) { note.value = e.message; }
   }
   function take(next: any) {
     data.value = next;
     if (installer.view !== "setup") return;
-    form.target = wayTarget(form.target, installer.picked, ports.value);
-    note.value = !next.available && form.target ? t("editor.installer.no_cli")
-      : form.target && lineBusy.value ? t("editor.installer.waits_turn") : wifiNote.value;
+    form.target = wayOf(cable.value);
+    note.value = !next.available ? t("editor.installer.no_cli") : lineBusy.value ? t("editor.installer.waits_turn") : "";
   }
+  /** The way for where the cable is: this browser writes it (or a file, where this browser cannot), or the add-on over
+   * the Home Assistant machine's port: the one that may be the screen, the one picked of several, or "usb" until there
+   * is one to take. */
+  function wayOf(where: Cable) {
+    if (where === "here") return support === "ok" ? "browser" : "download";
+    const { screens } = haPorts.value;
+    if (ports.value.includes(form.target) && installer.picked) return form.target;
+    return screens.length === 1 ? screens[0] : "usb";
+  }
+  watch(cable, (where) => { installer.picked = false; form.target = wayOf(where); });
   // This installation's build (useLineBuild): the line's while it knows it, the add-on's answer until then.
   const line = useLineBuild(() => installer.build);
   const job = computed<LineBuild | null>(() => line.build.value ?? (installer.asked && installer.asked.id === installer.build ? installer.asked : null));
@@ -135,20 +219,35 @@ export function useInstaller() {
   // A build that failed opens its log.
   watch(() => job.value?.state, (state) => { if (state && builds.lineEnded(job.value) && state !== "success") logOpen.value = true; });
   // From this browser the job only builds; the installation is done once the page has written the image.
-  const flashing = computed(() => installer.browser && job.value?.state === "success" && flash.state.phase !== "done" && flash.state.phase !== "failed");
+  const flashing = computed(() => installer.browser && !installer.paused && job.value?.state === "success" && flash.state.phase !== "done" && flash.state.phase !== "failed");
+  // The sidebar names the screen this page is writing, and not as a file to put on it by hand.
+  watch(() => (!installer.browser ? "" : flashing.value ? "writing" : flash.state.phase === "done" ? "done" : ""), (now) => {
+    builds.writtenHere = now && installer.file ? { file: installer.file, done: now === "done" } : null;
+  });
   // Waiting its turn behind another screen's build: the steps wait, the page says what it waits for.
   const waiting = computed(() => job.value?.state === "queued");
-  const running = computed(() => waiting.value || job.value?.state === "running" || flashing.value);
+  const running = computed(() => !installer.paused && (waiting.value || job.value?.state === "running" || flashing.value));
   const ok = computed(() => installer.view === "done" || (job.value?.state === "success" && (!installer.browser || flash.state.phase === "done")));
   const download = computed(() => installer.action === "download" && !installer.browser);
-  // The build is done: write it, erased first as ESPHome does for a new device. A retry after a finished build connects
+  // The build is done: write it, erased first as ESPHome does for a new device (not a screen installed again, `erase`). A retry after a finished build connects
   // again, and that writes the image it already has.
   watch(() => [job.value?.state, flash.state.phase] as const, ([state, phase]) => {
-    if (installer.browser && installer.file && afterBrowserBuild(state, phase) === "write") flash.install(installer.file, true);
+    if (installer.browser && installer.file && afterBrowserBuild(state, phase) === "write") flash.install(installer.file, installer.erase);
   });
   // A build that fails lets go of the port. Only when the build ends: a retry connects while the failed job is on screen.
   watch(() => job.value?.state, (state) => {
     if (installer.browser && afterBrowserBuild(state, flash.state.phase) === "release") flash.cancel();
+  });
+  // The image is on the board of a screen Home Assistant knew under another name, and replacing was chosen: now that
+  // the old firmware is gone, the old screen leaves Home Assistant, so the new one can pair (app 0.4.96).
+  watch(() => flash.state.phase, async (phase) => {
+    const old = installer.replace;
+    if (phase !== "done" || !old || !installer.file) return;
+    installer.replace = null;
+    try {
+      await send("boards/replace", "POST", { mac: old.mac, by: installer.file });
+      ui.toast(t("editor.installer.known.replaced", { name: old.name, new: installer.friendly }));
+    } catch (err: any) { ui.toast(err.message); }
   });
   // The memory the build has (build_memory.py, app 0.4.65): why it runs with fewer compilers, or why it stopped.
   const memory = computed(() => memoryText(job.value));
@@ -157,18 +256,38 @@ export function useInstaller() {
     browser: installer.browser, writing: job.value?.stage === "upload" || flashing.value, calibrate: installer.calibrate,
     built: job.value?.state === "success", stopped: memory.value?.reason === "out" || memory.value?.reason === "limit",
     name: installer.friendly, file: installer.file || "" }));
-  const progressTitle = computed(() => followTitle(follow.value));
   // Why it failed: the log's line, or the add-on's reason when it was refused at its turn (a USB cable pulled while it waited).
   const progressDetail = computed(() => followDetail(follow.value, errorLine(logs.value) || job.value?.reason || undefined));
   const image = computed(() => firmwareImage(installer.file || ""));
-  const progress = computed(() => installProgress(job.value, logs.value, { browser: installer.browser, mode: download.value ? "download" : "install", flash: flash.state }));
+  // How far this build was seen, kept while its log's window moves on; a retry is another build and starts anew.
+  const counted = ref<number | null>(null);
+  watch(() => installer.build, () => { counted.value = null; });
+  watch(logs, (lines) => { counted.value = furthest(counted.value, buildShare(lines)); });
+  const progress = computed(() => installProgress(job.value, logs.value, { counted: counted.value, browser: installer.browser, mode: download.value ? "download" : "install", flash: flash.state }));
+  // This page does the installation until the firmware is on the screen: the cable's port is its own. Leaving New screen
+  // for another page of Tessera costs nothing then (App.vue keeps it), and closing the page is asked about first. What
+  // no page can ask about is Home Assistant's own sidebar, which takes the whole editor away: `resume` is for that.
+  const tied = computed(() => installer.browser && !installer.paused && installer.view === "progress" && flash.state.phase !== "done");
+  useEventListener(window, "beforeunload", (event) => { if (tied.value && running.value) event.preventDefault(); });
+  // It stopped while another page was open: said there, with the way back.
+  watch(() => tied.value && !running.value && !ok.value && flash.state.phase !== "picking" && flash.state.phase !== "connecting", (stopped) => {
+    if (stopped && ui.route !== "#new-screen") ui.toast(t("editor.installer.flow.stopped", { name: installer.friendly }), { label: t("editor.installer.flow.back_to"), run: () => ui.go("#new-screen") }, 20000);
+  });
   // The clock of the time it takes, every second while the page is in sight.
   const now = useClock(1000);
-  const elapsed = computed(() => elapsedText(Number(job.value?.started) * 1000, job.value?.finished ? Number(job.value.finished) * 1000 : null, now.value));
+  const elapsed = computed(() => elapsedText(Number(job.value?.started) * 1000, job.value?.finished && !flashing.value ? Number(job.value.finished) * 1000 : null, now.value));
   const artState = computed(() => running.value ? "working" : ok.value ? "done" : installer.view === "progress" ? "failed" : "idle");
   // Whether it reached the Wi-Fi, once it is on and the page waits for it.
-  const waitsForWifi = computed(() => ok.value && !download.value && installer.view === "progress");
-  const { arrival, restart } = useArrival(() => waitsForWifi.value, () => installer.file, now);
+  const waitsForWifi = computed(() => ok.value && installer.view === "progress");
+  const { arrival, restart } = useArrival(() => waitsForWifi.value, () => installer.file, now, () => download.value);
+  // The whole way until the screen works (model/install-progress.ts journey): done only once Home Assistant has it.
+  const journey = computed(() => journeyOf(progress.value, arrival.value, download.value));
+  watch(() => (tied.value && installer.file ? { file: installer.file, percent: journey.value.steps.find((step) => step.state === "running")?.percent ?? null, failed: !running.value } : null),
+    (now) => { builds.installing = now; });
+  // The screen Home Assistant has for this installation, once it does.
+  const made = computed(() => inv.inventory.screens.find((screen) => screen.node === (installer.file || "").replace(/\.yaml$/, "")) || null);
+  // The rooms of the home as names, from Home Assistant's areas (model/installer.ts areaNames).
+  const rooms = computed(() => areaNames(inv.inventory.entities || [], inv.inventory.screens.map((screen) => screen.name)));
 
   // ---- What a click does ----
   async function submit(event: Event) {
@@ -183,16 +302,75 @@ export function useInstaller() {
       return;
     }
     if (!installer.nodeEdited) form.name = nodeName(form.friendly_name);
-    await whileSubmitting(install);
+    await whileSubmitting(() => install());
   }
-  async function install() {
+  /** Keep the screen's settings without a build: it is installed later from Firmware & USB. */
+  async function later() { form.target = ""; installer.picked = true; await whileSubmitting(() => install()); }
+  /** Build a file to put on the screen by hand, from wherever the cable is. */
+  async function downloadInstead() { form.target = "download"; installer.picked = true; await whileSubmitting(() => install()); }
+  /** Install, with every port in the browser's list (BrowserFlash.vue). */
+  async function installEvery() { await whileSubmitting(() => install(true)); }
+  async function install(every = false) {
     status.value = "";
+    installer.known = null;
     const browser = form.target === "browser";
     // The port picker opens only from this click, so it comes before anything else waits; nothing is written or built
     // when no port is chosen, or the board on it has another chip than the chosen board (ESPHome's order).
-    if (browser && !(await flash.connect(chosen.value?.chip))) return;
+    if (browser && !(await flash.connect(chosen.value?.chip, every))) return;
+    // A board Home Assistant already has as another screen (same MAC) cannot be added under a new name: the wizard
+    // asks first, with the port kept open, whether to install that screen again or to replace it (app 0.4.96).
+    if (browser && flash.state.mac && !installer.replace) {
+      try {
+        const known: KnownBoard | { known: false } | null = await send(`boards/known?mac=${encodeURIComponent(flash.state.mac)}`, "GET");
+        if (known?.known && known.node !== form.name) { installer.known = known; return; }
+      } catch (err: any) { console.error("Asking whether the board is known failed:", err); }
+    }
+    await build(browser);
+  }
+  /** Replace the screen Home Assistant has for this board with the one being made: build and write as usual, and tell
+   * the add-on once the image is on the board, so the old screen leaves Home Assistant and the new one pairs. */
+  async function replaceKnown() {
+    if (!installer.known) return;
+    installer.replace = installer.known;
+    installer.known = null;
+    await whileSubmitting(() => build(true));
+  }
+  /** Install the screen Home Assistant has for this board again, here: the port stays open, the add-on builds that screen's
+   * own profile for the chip on the cable, and the page writes it without wiping, so the screen keeps its settings, its
+   * calibration and its place in Home Assistant. The steps that follow are the ones of a new screen. A screen this app
+   * has no profile for (built elsewhere) is left to Firmware & USB, as before. */
+  async function againKnown() {
+    const known = installer.known;
+    if (!known) return;
+    if (!known.file) { keepKnown(); return; }
+    installer.known = null;
+    await whileSubmitting(async () => {
+      try {
+        Object.assign(installer, { file: known.file, apiKey: null, friendly: known.name, calibrate: !!chosen.value?.calibrate,
+          target: "browser", browser: true, chip: chosen.value?.chip || null, erase: false });
+        showProgress(await builds.askBuild({ file: known.file!, action: "download", chip_revision: flash.state.revision }));
+      } catch (err: any) {
+        status.value = err.message;
+        flash.cancel();
+      }
+    });
+  }
+  /** Keep the screen Home Assistant has: let the port go and send the person to that screen's Firmware & USB. */
+  function keepKnown() {
+    const known = installer.known;
+    installer.known = null;
+    flash.cancel();
+    ui.toast(t("editor.installer.known.go_firmware", { name: known?.name || "" }));
+    ui.go("#firmware");
+  }
+  async function build(browser: boolean) {
     try {
-      const payload = profileRequest(form, { choices: choices.value, gridChosen: gridChosen.value, wifiMissing: askWifi.value ? wifiMissing.value : null, browser });
+      const payload = profileRequest(form, { choices: choices.value, wifiMissing: askWifi.value ? wifiMissing.value : null, browser, prebuilt: quick.value });
+      // What stayed ticked on the Plugins step goes into the first firmware; what was unticked is not suggested again.
+      if (suggested.value.length && !payload.prebuilt) payload.plugins = pluginChoice(suggested.value, picks);
+      // The chip's silicon revision, read from the board on the cable: the first firmware is built for it, so a board
+      // with the newer ESP32-P4 silicon starts as well as one with the older (docs/CHIP_REVISIONS.md).
+      if (browser && flash.state.revision !== null) payload.chip_revision = flash.state.revision;
       if (wifiOther.value) await saveWifi();
       const result = await send("firmware/profiles", "POST", payload);
       Object.assign(installer, { file: result.file, apiKey: result.api_key, friendly: form.friendly_name.trim(), calibrate: !!chosen.value?.calibrate,
@@ -205,13 +383,19 @@ export function useInstaller() {
       if (browser) flash.cancel();
     }
   }
-  async function retry() {
+  /** The quick start could not be fetched: the same screen, built after all. */
+  async function buildInstead() { await retry(false, false); }
+  /** `ready`: whether the firmware GitHub made ahead goes on; left out, what was chosen for this screen stands. */
+  async function retry(every = false, ready?: boolean) {
+    const how = ready === undefined ? {} : { prebuilt: ready };
     try {
       if (installer.browser) {
-        // Again from this click: pick the port, then write the image that is already built, or build it first.
-        if (!(await flash.connect(installer.chip))) return;
-        if (job.value?.state === "success") return;
-        showProgress(await builds.askBuild({ file: installer.file!, action: "download" }));
+        // Again from this click: pick the port, then write the image that is already built, wait for the one that is
+        // being built, or build it first.
+        if (!(await flash.connect(installer.chip || chosen.value?.chip, every))) return;
+        installer.paused = false;
+        if (job.value && (job.value.state === "success" || !builds.lineEnded(job.value))) return;
+        showProgress(await builds.askBuild({ file: installer.file!, action: "download", chip_revision: flash.state.revision, ...how }));
         return;
       }
       if (!download.value) {
@@ -220,29 +404,74 @@ export function useInstaller() {
         if (!fresh.includes(installer.target) && fresh.length === 1) installer.target = fresh[0];
       }
       showProgress(await builds.askBuild(download.value
-        ? { file: installer.file!, action: "download" }
-        : { file: installer.file!, action: "install", target: installer.target }));
+        ? { file: installer.file!, action: "download", ...how }
+        : { file: installer.file!, action: "install", target: installer.target, ...how }));
     } catch (err: any) {
       ui.toast(err.message);
     }
   }
+  /** Go on with an installation that was broken off: the same page, with what is already done, waiting for the cable. */
+  function takeUp(wanted: { file: string; friendly: string }) {
+    const build = builds.lineOf(wanted.file);
+    const usable = build && build.action === "download" && (build.state === "success" || !builds.lineEnded(build)) ? build : null;
+    Object.assign(installer, { view: "progress", action: "download", file: wanted.file, friendly: wanted.friendly, browser: true, target: "browser", apiKey: null,
+      known: null, replace: null, erase: true, chip: null, build: usable?.id ?? null, asked: usable, paused: true });
+    mode.value = "physical";
+  }
+  watch(() => builds.resume, (wanted) => {
+    if (!wanted) return;
+    builds.resume = null;
+    if (!tied.value) takeUp(wanted);
+  }, { immediate: true });
+  // The board of the one taken up, for its drawing and its chip, once the add-on has said it.
+  watch(() => [installer.paused, data.value] as const, () => {
+    const board = installer.paused && data.value?.profiles?.find((p: { file: string; board?: string }) => p.file === installer.file)?.board;
+    if (board && boards.value[board] && form.board !== board) form.board = board;
+    if (board) installer.calibrate = !!chosen.value?.calibrate;
+  }, { immediate: true });
   function reset() {
     mode.value = "physical";
     flash.cancel();
-    Object.assign(installer, { view: "setup", file: null, apiKey: null, nodeEdited: false, target: "", picked: false, action: null, browser: false, chip: null,
-      build: null, asked: null });
-    Object.assign(form, { board: boardRows.value[0]?.key || "", orientation: "landscape" as Orientation, choices: {}, friendly_name: "", name: "", wifi_ssid: "", wifi_password: "", target: "" });
+    Object.assign(installer, { view: "setup", file: null, apiKey: null, nodeEdited: false, roomPicked: false, target: "", picked: false, action: null, browser: false, chip: null, known: null, replace: null, erase: true,
+      build: null, asked: null, paused: false });
+    Object.assign(form, { board: firstBoard(boardRows.value), orientation: "landscape" as Orientation, choices: {}, friendly_name: "", name: "", room: null, wifi_ssid: "", wifi_password: "", target: "" });
     bestGrid();
-    step.value = 1; query.value = ""; size.value = ""; wifiOther.value = false; restart();
+    step.value = 1; query.value = ""; size.value = ""; wifiOther.value = false; browse.value = false; adding.value = false; more.value = false; restart();
+    cable.value = firstCable(support); form.target = wayOf(cable.value);
+    for (const id of Object.keys(picks)) delete picks[id];
+    for (const plugin of suggested.value) picks[plugin.id] = true;
     status.value = ""; note.value = ""; logOpen.value = false;
     refresh();
   }
   function close() {
-    if (installer.view === "progress" && !line.onItsWay.value) installer.view = "done";
+    // This page goes on with it behind whatever opens next, and says so; one that stopped is let go of.
+    if (tied.value && running.value) ui.toast(t("editor.installer.flow.goes_on", { name: installer.friendly }), undefined, 8000);
+    else if (installer.view === "progress" && !line.onItsWay.value) installer.view = "done";
     ui.go("");
   }
-  function back() { if (step.value > 1) step.value = (step.value - 1) as 1 | 2; }
-  function tryVirtual() { mode.value = "virtual"; step.value = 2; }
+  /** Whether the step may go on: a board, then a name nobody else has, a port that is the screen. */
+  const canGoOn = computed(() => {
+    if (stage.value === "board") return !!form.board;
+    if (stage.value === "name") return !!form.friendly_name.trim() && !clash.value.name && !clash.value.node && !clash.value.quote;
+    if (stage.value === "wifi") return !wifiMissing.value.includes("wifi_ssid") || !!form.wifi_ssid.trim();
+    return true;
+  });
+  function next() { if (canGoOn.value && stage.value !== "connect") { step.value += 1; browse.value = false; } }
+  function back() { if (stage.value === "board" && adding.value) adding.value = false; else if (stage.value === "board" && browse.value) browse.value = false; else if (step.value > 1) step.value -= 1; }
+  /** A board was added: back in the list, with that one chosen. An answer already on its way may be from before it. */
+  async function boardAdded(key: string) {
+    await refresh();
+    if (!boards.value[key]) await refresh();
+    query.value = ""; size.value = "";
+    form.board = key;
+    adding.value = false;
+  }
+  async function forgetBoard(key: string) {
+    try { await send(`boards/own/${encodeURIComponent(key)}`, "DELETE"); } catch (err: any) { ui.toast(err.message); return; }
+    await refresh();
+    if (boards.value[key]) await refresh();
+  }
+  function tryVirtual() { mode.value = "virtual"; }
   function realScreen() { mode.value = "physical"; step.value = 1; }
   function pickWay(value: string) { form.target = value; installer.picked = true; refresh(); }
   async function saveWifi() {
@@ -263,16 +492,18 @@ export function useInstaller() {
   }
   // The first look at the job; from there it is followed (useFirmwareJob), and a hidden tab asks the add-on nothing.
   onMounted(refresh);
-  onBeforeUnmount(() => flash.cancel());
+  onBeforeUnmount(() => { flash.cancel(); builds.installing = null; if (!builds.writtenHere?.done) builds.writtenHere = null; });
 
   return proxyRefs({
-    form, mode, installer, flash, support, logs, note, status, logOpen, step, query, size, wifiOther, submitting, fixing,
-    boardRows, previews, previewForm, chosen, abilities, choices, orientations, range, gridChosen, siblings, clash, wifi, askWifi, wifiMissing,
-    wifiNote, goDisabled, goLabel: computed(() => goLabel(form.target)), wayHint: computed(() => wayHint(form.target, support, ports.value)),
-    ways, art, running, ok, download, memory, progressTitle, progressDetail, image, progress, elapsed, artState, arrival,
-    bestGrid, submit, retry, reset, close, back, tryVirtual, realScreen, pickWay, fixWifi,
+    form, mode, installer, flash, support, logs, note, status, logOpen, step, stages, stage, suggested, picks, query, size, wifiOther, submitting, fixing,
+    browse, adding, boardAdded, forgetBoard, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
+    boardRows, previews, previewForm, chosen, abilities, choices, orientations, siblings, clash, wifi, askWifi, wifiMissing,
+    wifiNote, goDisabled, art, running, ok, download, memory, progressDetail, image, progress, elapsed, artState, arrival, tied,
+    prebuilt, quickState, quickReady, way, buildInstead, submit, installEvery, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,
   });
 }
+/** What the add-on knows of the board on the cable: the screen Home Assistant has with its MAC (boards/known). */
+export type KnownBoard = { known: true; mac: string; name: string; node: string | null; file?: string | null; screen: string | null; device_id: string; entries: string[] };
 export type Installer = ReturnType<typeof useInstaller>;
 // The steps work on the one installer of the view that holds them: InstallerView.vue provides it, a step injects it. It
 // is no prop of a step, since a step changes the form as a person fills it in, and a prop is read, never written.

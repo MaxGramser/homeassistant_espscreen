@@ -5,6 +5,7 @@
 // when the open one fell silent. Its stop leaves nothing running.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeEventSource, lastStream, setHidden } from "./helpers/browser";
+import { READ_WAIT } from "../src/api";
 import { FULL_REFRESH_MS, useInventoryStore } from "../src/stores/inventory";
 
 let asked: string[] = [], answer: () => Response;
@@ -42,6 +43,37 @@ describe("the live stream", () => {
     expect(inventories()).toHaveLength(open + 3);
     expect(inventories().slice(open)).toEqual(Array(3).fill("api/inventory?light=1"));
     stop();
+  });
+
+  it("gives up a first inventory that is never answered, asks for all of it again, and goes on polling", async () => {
+    // The app restarted under the page: the request stays open for as long as the page stands.
+    let answers = false;
+    vi.stubGlobal("fetch", vi.fn((url: string, options?: RequestInit) => {
+      asked.push(String(url));
+      return answers ? Promise.resolve(ok()) : new Promise<Response>((_answer, fail) => options?.signal?.addEventListener("abort", () => fail(options.signal!.reason)));
+    }));
+    const inventory = useInventoryStore();
+    const stop = inventory.start();
+    await vi.advanceTimersByTimeAsync(0);
+    lastStream()!.open();
+    // Not read yet: every poll asks for the whole of it, never the light one that has no entities.
+    await vi.advanceTimersByTimeAsync(READ_WAIT + 60000);
+    expect(inventory.loaded).toBe(false);
+    expect(inventory.reachable).toBe(false);
+    expect(inventories().length).toBeGreaterThan(1);
+    expect(new Set(inventories())).toEqual(new Set(["api/inventory"]));
+    answers = true;
+    await vi.advanceTimersByTimeAsync(READ_WAIT + 10000);
+    expect([inventory.loaded, inventory.reachable]).toEqual([true, true]);
+    stop();
+  });
+
+  it("is not read by a light answer alone: that one has no entities and no catalogues", async () => {
+    const inventory = useInventoryStore();
+    await inventory.refresh(false);
+    expect(inventory.loaded).toBe(false);
+    await inventory.refresh();
+    expect(inventory.loaded).toBe(true);
   });
 
   it("polls every three seconds while something builds, as it is told", async () => {
@@ -158,7 +190,7 @@ describe("the live stream", () => {
 
   it("keeps asking while the add-on cannot be reached though the stream counts open, and reads that answer in full", async () => {
     // A phone back after hours in the background: Home Assistant's ingress session ran out, so ingress refuses every
-    // request (401) until Home Assistant's panel makes a new one, within a minute; the old stream still counts open.
+    // request (401) until Home Assistant's panel makes a new one, within a minute. A stream that does come through proves nothing.
     const inventory = useInventoryStore();
     const stop = inventory.start();
     await vi.advanceTimersByTimeAsync(0);
@@ -167,6 +199,8 @@ describe("the live stream", () => {
     await vi.advanceTimersByTimeAsync(4 * 3600 * 1000);
     answer = () => new Response("401: Unauthorized", { status: 401 });
     setHidden(false);
+    await vi.advanceTimersByTimeAsync(0);
+    lastStream()!.open();
     await vi.advanceTimersByTimeAsync(0);
     expect(inventory.reachable).toBe(false);
     // A message on that stream proves nothing: the add-on speaks there while every request is refused.
@@ -184,7 +218,7 @@ describe("the live stream", () => {
     expect([inventory.reachable, inventories().length - before]).toEqual([true, 4]);
     await pass(48000);
     expect(inventories().length - before).toBe(4);
-    expect(FakeEventSource.streams).toHaveLength(1);
+    expect(FakeEventSource.streams).toHaveLength(2);
     stop();
   });
 
@@ -204,6 +238,24 @@ describe("the live stream", () => {
     lastStream()!.open();
     await vi.advanceTimersByTimeAsync(180000);
     expect(FakeEventSource.streams).toHaveLength(2);
+    stop();
+  });
+
+  it("lets go of its stream in a hidden tab: a browser has six connections to one host, for all its tabs together", async () => {
+    // Three tabs of the editor held all six, and nothing loaded in any of them (2026-12-14).
+    const stop = useInventoryStore().start();
+    await vi.advanceTimersByTimeAsync(0);
+    lastStream()!.open();
+    const before = inventories().length;
+    setHidden(true);
+    await vi.advanceTimersByTimeAsync(600000);
+    expect(FakeEventSource.streams.map((stream) => stream.readyState)).toEqual([FakeEventSource.CLOSED]);
+    expect(inventories().length).toBe(before);
+    // Shown again: a stream of its own, and everything read in full.
+    setHidden(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(FakeEventSource.streams).toHaveLength(2);
+    expect(inventories().slice(before)).toEqual(["api/inventory"]);
     stop();
   });
 

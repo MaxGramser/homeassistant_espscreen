@@ -6,18 +6,15 @@
 # The board file adds its display.
 packages:
   hardware: !include guition-esp32p4.yaml
+  touch_panel: !include parts/gt911.yaml
 
 substitutions:
   # The Wi-Fi link at 20 MHz instead of 40: what community configurations for this board run, for a C6 link that
   # holds on every panel they shipped to.
   HOSTED_SDIO_FREQUENCY: "20MHz"
 
-# ESPHome's own gt911 platform; the GT911 reports the panel's own pixels, so the transform stays the core's.
+# The GT911's reset and interrupt (parts/gt911.yaml).
 touchscreen:
-  - platform: gt911
-    id: ts_touch
-    i2c_id: touch_bus
-    display: my_display
-    update_interval: 20ms
+  - id: !extend ts_touch
     reset_pin: GPIO22
     interrupt_pin: GPIO21

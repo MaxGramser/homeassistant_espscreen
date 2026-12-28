@@ -1,11 +1,16 @@
 """A light group's lamps (app 0.3.16 / firmware 0.3.9): what the screen's lamp page shows of each lamp of a group.
 
-Home Assistant lists a group's lamps in the group's `entity_id` attribute (the light group helper and the old group
-platform both do). Each lamp travels with its name as Home Assistant shows it, whether it is on, its brightness, the
-colour it is on in (hue and saturation, app 0.4.0), and
-what it can take besides that, from its own `supported_color_modes`: a colour (hs, xy, rgb, rgbw, rgbww), a white
-shade (color_temp, with the lamp's own range), only dimming (brightness), or only switching (onoff). A lamp Home
-Assistant no longer knows is left out; one that is unavailable is sent as such, so the screen can grey it.
+Home Assistant lists a group's lamps in the group's `group_entities` attribute: the attribute every entity that is a
+group of others carries (EntityCapabilityAttribute.GROUP_ENTITIES, set in helpers/entity.py), so a ZHA group (a group of
+the Zigbee network itself), a Zigbee2MQTT group over MQTT, a Hue room and the group helpers all name their lamps there.
+A ZHA group names them nowhere else. The light group helper and the old group platform also list them in `entity_id`,
+which is all an older Home Assistant gives, so that is read when `group_entities` is not there (members()).
+
+Each lamp travels with its name as Home Assistant shows it, whether it is on, its brightness, the colour it is on in
+(hue and saturation, app 0.4.0), and what it can take besides that, from its own `supported_color_modes`: a colour (hs,
+xy, rgb, rgbw, rgbww), a white shade (color_temp, with the lamp's own range), only dimming (brightness), or only
+switching (onoff). A lamp Home Assistant no longer knows is left out; one that is unavailable is sent as such, so the
+screen can grey it.
 
 The lamps go only to a screen that said it takes them (`group_lamps` in its hello), and never more than fit the
 message: MAX_LAMPS at most, and within LAMPS_BYTES of JSON, so the tile's own state and its other extras still fit the
@@ -19,15 +24,27 @@ NAME_LIMIT = 32
 COLOR_MODES = ('hs', 'xy', 'rgb', 'rgbw', 'rgbww')
 
 
+def members(attributes):
+    """The members a group names, as Home Assistant reports them: `group_entities` for every kind of group (a ZHA group
+    has nothing else), else `entity_id`, which a group helper or the old group platform of an older Home Assistant
+    gives. None for an entity that is not a group."""
+    attributes = attributes if isinstance(attributes, dict) else {}
+    for key in ('group_entities', 'entity_id'):
+        found = attributes.get(key)
+        if isinstance(found, (list, tuple)):
+            return found
+    return None
+
+
 def lamp_ids(entity, states):
     """The lamps of a light group in Home Assistant's order: light entities only, never the group itself, each once."""
     if not entity.startswith('light.'):
         return []
-    members = ((states.get(entity) or {}).get('attributes') or {}).get('entity_id')
-    if not isinstance(members, (list, tuple)):
+    members_ = members((states.get(entity) or {}).get('attributes'))
+    if members_ is None:
         return []
     seen, out = set(), []
-    for eid in members:
+    for eid in members_:
         if isinstance(eid, str) and eid.startswith('light.') and eid != entity and eid not in seen:
             seen.add(eid)
             out.append(eid)

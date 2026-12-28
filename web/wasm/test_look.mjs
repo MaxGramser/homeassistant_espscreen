@@ -2,18 +2,16 @@
 // builds the screens in (preview_language) and the screen's Dark mode (preview_dark), before a layout and while one is
 // on the glass, and draws its own texts and paints in them. It holds as many pages and tiles as the largest board.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const shape = { width: 480, height: 480, dpi: 170, columns: 3, rows: 3 };
 const light = { entity: 'light.desk', name: 'Desk', state: 'on', slot: 0, o: {},
   a: { brightness: 128, color_temp_kelvin: 3000, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500,
        supported_color_modes: ['color_temp', 'hs'], color_mode: 'color_temp', hs_color: [30, 60] } };
 
 async function screen({ language, dark, before = true }) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
@@ -57,7 +55,7 @@ for (const before of [true, false]) {
 // What the largest board holds (boards.json, build.py): 24 pages and 256 tiles, and the page past it refused, so a
 // screen with more than the eight pages every screen once had is previewed whole.
 {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   const count = Math.min(256, 9 * 24);  // as many as fit the cells of 24 pages of 3 x 3
   const tiles = Array.from({ length: count }, (_, i) => ({ entity: `sensor.t${i}`, name: `T${i}`, state: '1', a: {}, slot: i, o: {} }));

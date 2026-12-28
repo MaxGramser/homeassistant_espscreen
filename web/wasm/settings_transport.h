@@ -29,6 +29,9 @@ inline void bind() {
   settings_screen::apply = [] {
     theme::set_dark(settings_screen::dark_mode != 0);
     runtime_tiles::page_buttons_changed();
+    runtime_tiles::loop_pages_changed();
+    runtime_tiles::mark_settings();
+    if (runtime_tiles::refresh) runtime_tiles::refresh();
   };
   settings_screen::report = [](const char *key, int32_t value) {
     if (receiving || !controls) return;

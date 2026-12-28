@@ -10,6 +10,7 @@
     "name": "Host probe",
     "summary": "Writes every moment of the plugin API to the log, for the host render.",
     "tile": "Probe",
+    "room": "Room",
     "word": "Word",
     "card": "Probe card",
     "closer": "Probe closer",
@@ -23,6 +24,10 @@
     "deck": "Probe deck",
     "dial": "Probe dial",
     "alarm": "Probe alarm",
-    "frame": "Probe frame"
+    "frame": "Probe frame",
+    "said": "It said a word",
+    "say": "Say a word",
+    "times": "Times",
+    "loud": "Loud"
   }
 }

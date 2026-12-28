@@ -1,5 +1,6 @@
 // The main loop at the task watchdog (loop_record.h says why): the watchdog's hook keeps the main loop's stack, the
 // next boot logs it.
+// Its test: tests/test_loop_record.cpp.
 #include "loop_record.h"
 #include "esphome/core/defines.h"
 #ifdef USE_ESP32
@@ -11,10 +12,6 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <esp_private/freertos_debug.h>
-
-namespace esphome {
-extern TaskHandle_t loop_task_handle;  // the main loop's task, esphome/components/esp32/core.cpp
-}
 
 namespace loop_record {
 
@@ -35,6 +32,7 @@ struct Record {
   uint32_t timer_count;
   uint32_t timer_at[MOST_TIMER];
 };
+
 __NOINIT_ATTR Record record;
 
 bool is_code(uint32_t word) { return esp_ptr_executable(reinterpret_cast<const void *>(word)); }
@@ -44,8 +42,12 @@ bool is_code(uint32_t word) { return esp_ptr_executable(reinterpret_cast<const v
 Record taken{};
 bool had = false;
 TaskHandle_t timer_task = nullptr;  // looked up at boot: the watchdog's interrupt cannot search the tasks by name
+// The main loop's task, taken at boot from the task that runs setup(): ESPHome 2026.10 no longer defines
+// esphome::loop_task_handle (esphome/components/esp32/core.cpp), so the record depends on no name of ESPHome's.
+TaskHandle_t loop_task = nullptr;
 
 void take() {
+  loop_task = xTaskGetCurrentTaskHandle();  // take() runs in DashboardInbox::setup(), on the main loop's task
   timer_task = xTaskGetHandle("esp_timer");
   if (record.magic != MAGIC) return;
   taken = record;
@@ -88,7 +90,7 @@ void report() {
 // ESP-IDF calls this in the task watchdog's interrupt, before it prints and aborts (task_wdt.c). The main loop is the
 // one task the watchdog watches on these screens, so its stack is what to keep: no logging here, an interrupt.
 extern "C" void esp_task_wdt_isr_user_handler(void) {
-  TaskHandle_t loop = esphome::loop_task_handle;
+  TaskHandle_t loop = loop_record::loop_task;
   if (loop == nullptr) return;
   TaskSnapshot_t snapshot;
   if (vTaskGetSnapshot(loop, &snapshot) != pdTRUE) return;
@@ -104,7 +106,8 @@ extern "C" void esp_task_wdt_isr_user_handler(void) {
 #endif
   loop_record::record.running = running;
   loop_record::record.stack_words = static_cast<uint32_t>(end - from);
-  loop_record::record.count = loop_record::scan(from, end, loop_record::record.at, loop_record::MOST, loop_record::is_code);
+  loop_record::record.count =
+      loop_record::scan(from, end, loop_record::record.at, loop_record::MOST, loop_record::is_code);
   // The esp_timer task the same way. eTaskGetState takes the kernel's lock as the interrupt's own critical sections do.
   loop_record::record.timer_state = 0;
   loop_record::record.timer_count = 0;

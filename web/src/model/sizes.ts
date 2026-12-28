@@ -1,6 +1,6 @@
 // ---- A tile's size (app 0.4.32) ----
 // Five names and every other rectangle as a span ("3x2": three columns, two rows), set with the tile's handles. The
-// same rules as the add-on (core.py span_of, span_offered) and the firmware (page_protocol.h): a span is any rectangle
+// same rules as the add-on (core/grid.py span_of, span_offered) and the firmware (page_protocol.h): a span is any rectangle
 // smaller than the grid that no name already says, and a screen names the ones its grid takes in tile_sizes. What a
 // card looks like follows its columns and rows the way the firmware draws it: more than one column is a wide card,
 // more than one row a tall one.
@@ -19,7 +19,7 @@ export const isSize = (size: unknown): size is Size => NAMED_SIZES.includes(size
 /** Whether a grid takes this rectangle as a span: smaller than the grid, and more than the names say (2 x 2). */
 export const spanOffered = (columns: number, rows: number, grid: Grid) =>
   columns <= grid.columns && rows <= grid.rows && !(columns === grid.columns && rows === grid.rows) && (columns > 2 || rows > 2);
-/** The sizes a screen on this grid takes, as its hello names them (tile_sizes in core.yaml, core.py sizes_on). */
+/** The sizes a screen on this grid takes, as its hello names them (tile_sizes in core.yaml, core/grid.py sizes_on). */
 export function sizesOn(grid: Grid): string[] {
   const sizes = ["single", "wide", "full"];
   if (grid.rows >= 2) sizes.push("tall");
@@ -36,10 +36,12 @@ export const sizeColumns = (size: unknown) => spanOf(size)?.columns ?? (size ===
 export const isTallSize = (size: unknown) => size !== "full" && sizeRows(size) > 1;
 /** Wider than a column, or the whole page: the wide layouts. */
 export const isWideSize = (size: unknown) => size === "full" || sizeColumns(size) > 1;
-/** The size a rectangle on this grid is: its name, else its span; null when the grid does not take it. */
-export function sizeFor(columns: number, rows: number, grid: Grid): Size | null {
-  if (columns > grid.columns || rows > grid.rows) return null;
-  if (columns === grid.columns && rows === grid.rows) return "full";
+/** The size a rectangle on this grid is: its name, else its span; null when the grid does not take it. The whole page is
+ * the full page, but where a page document says it is a tile of that size (model/tile-clipboard.ts), which `sizeNamed` is. */
+export const sizeFor = (columns: number, rows: number, grid: Grid): Size | null =>
+  columns === grid.columns && rows === grid.rows ? "full" : sizeNamed(columns, rows, grid);
+export function sizeNamed(columns: number, rows: number, grid: Grid): Size | null {
+  if (columns < 1 || rows < 1 || columns > grid.columns || rows > grid.rows) return null;
   if (columns === 1 && rows === 1) return "single";
   if (columns === Math.min(2, grid.columns) && rows === 1) return "wide";
   if (columns === 1 && rows === 2) return "tall";

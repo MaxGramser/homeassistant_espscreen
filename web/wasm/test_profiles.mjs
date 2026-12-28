@@ -1,15 +1,14 @@
 // The compiled module must accept the shared catalog's real grids and densities.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
 const boards = JSON.parse(readFileSync(new URL('../../screen_manager/app/boards.json', import.meta.url)));
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 for (const [name, board] of Object.entries(boards).filter(([key]) => key.startsWith('checkout/'))) {
   for (const [orientation, shape] of Object.entries(board.orientations)) {
     const { width, height, columns, rows } = shape;
-    const module = await createModule({ wasmBinary });
+    const module = await createFirmware({ board: board.board });
     assert.equal(module._preview_init(width, height, board.dpi, columns, rows), 1, `${name} ${orientation}`);
     const receive = connection(module);
     const count = columns * rows;

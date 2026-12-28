@@ -4,7 +4,8 @@
 using namespace screen_power;
 
 static bool paused = false, dark_now = false;
-static int pauses = 0, wakes = 0;
+static int pauses = 0, wakes = 0, sleeps = 0;
+static bool chip_sleeps = false;
 static uint32_t waited = 0;
 
 int main() {
@@ -12,6 +13,7 @@ int main() {
   later = [](uint32_t ms) { waited = ms; };
   dark = [] { return dark_now; };
   wake = [] { wakes++; dark_now = false; leave(); };
+  sleepy = [](bool on) { chip_sleeps = on; sleeps += on; };
 
   // Going dark: a wait, then saving; twice is once.
   dark_now = true;
@@ -20,10 +22,14 @@ int main() {
   due();
   due();
   assert(saving && paused && pauses == 1);
+  // The chip may sleep from the moment the screen saves, once.
+  assert(chip_sleeps && sleeps == 1);
   // A wake before the wait ran: nothing saves.
   leave();
   leave();
   assert(!saving && !paused && pauses == 2);
+  // And it is awake again with the screen, whoever woke it.
+  assert(!chip_sleeps);
   dark_now = false;
   due();
   assert(!saving);
@@ -32,7 +38,7 @@ int main() {
   dark_now = true;
   due();
   touched(1000);
-  assert(!saving && !paused);
+  assert(!saving && !paused && !chip_sleeps);  // a finger never waits for a chip to wake
   released(1080);
   assert(waited == SETTLE_MS && settling && was_tap);
   rest();  // the minute's check while settling waits for the settling

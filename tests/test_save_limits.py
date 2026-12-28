@@ -18,7 +18,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
-sys.path.insert(0, str(ROOT / 'tests'))
 from core import (ACTION_MAX_BYTES, MAX_TILES, apply_tile_event, encode, layout_snapshot, pack_slots, packed_slots,  # noqa: E402
                   validate_layout, validate_tap_action, action_for_screen)
 
@@ -26,7 +25,8 @@ HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     import test_scaling
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
 
 TOO_LONG = "These tiles' entity IDs are too long together to fit in one message to the screen; remove a few tiles."
 NO_ROOM = "These tiles don't fit on this screen's pages; remove a tile or make one smaller."

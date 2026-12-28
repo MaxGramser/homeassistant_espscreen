@@ -37,7 +37,7 @@ The CYD, the Waveshare 3.5-inch and the Hosyond 4-inch cannot (see below). Which
 The CYD has no memory for images (a 320×180 image needs 115 KB in one piece, the CYD's largest
 free block is about 45 KB), and neither have the Waveshare 3.5-inch and the Hosyond 4-inch (no
 PSRAM). They show the alert without the picture, and the app refuses a camera tile on them ("This
-screen cannot show camera pictures", `server.py` and `page_service.py`).
+screen cannot show camera pictures", `manager/layouts.py` and `page_service.py`).
 
 ## The album cover on the media card
 
@@ -54,7 +54,7 @@ what plays, with the title, the artist and the album, a progress bar and the key
   internet or on a server in the house hands out the picture's own address and the proxy beside
   it, and the app takes the proxy, so Home Assistant fetches the picture itself. A player that
   hands out an address without a proxy gets its picture fetched from the internet only, never from
-  an address in the house, and without following a redirect.
+  an address in the house, and following a redirect only to another public address.
 - A cover is fetched once per picture: the state carries a short mark of the picture, and the
   screen asks again only when the mark changes (a new track), when the card opens again or
   when the page turns back to a full-page media tile. Nothing polls.
@@ -64,8 +64,8 @@ what plays, with the title, the artist and the album, a progress bar and the key
   or on a media tile over the whole page (firmware 0.46.0): the title, the bar and the keys stand together in the
   middle and take the room, with shuffle and repeat where they fit. Before, an empty square with the player's icon
   stood where a cover never came.
-- One picture loads at a time, the most urgent first (see "One route for every picture" below). An alert closes an
-  open card and its cover. Under a media tile of size *Full page* the alert's picture goes first: a cover already on
+- One picture loads at a time, the most urgent first (see "One route for every picture" below). An open card and
+  its cover stay under an alert (firmware 0.78.0+; before, the alert closed them). Under a media tile of size *Full page* the alert's picture goes first: a cover already on
   its way finishes, and the tile's cover follows the alert's picture.
 - A new track keeps the card's cover and colour until the next cover is here, then changes both at once. A media tile
   over a whole page on a kept page has its next cover fetched ahead while the screen is in use, after everything on
@@ -97,6 +97,10 @@ cut square with the tile's rounded corners, delivered as described below.
   so the picture on a tile is a fraction of a second old when it comes, not a whole pace. A new
   track replaces the cover of its tile and sends no camera again; a page of covers alone loads once per track. The
   picture comes whole every time, never as a 304. Nobody loading means nothing fetched, as with the camera full screen.
+- **On a glass of ink** (e-paper, docs/PAPER.md "What counts time") each picture is a print, so a camera's still
+  comes every ten seconds at most (`runtime_tiles::picture_pace`, which takes `still_glass::picture_every`;
+  `tests/test_still_glass.cpp`); a tile set to a slower pace keeps its own. Such a glass streams nothing, so a tile set
+  to Live shows stills at that pace, painted in the screen's inks (docs/PICTURES.md, "Formats").
 - **No picture smaller for another.** The size cap (below) holds for each picture alone, so a page of five 2 × 2
   cameras on the 10-inch glass shows every one at the full size of its tile, whatever else the page holds.
 - **After the other pictures.** One picture loads at a time, the most urgent first: the alert's picture, the camera
@@ -109,7 +113,8 @@ cut square with the tile's rounded corners, delivered as described below.
   corners) or a changed tile asks for a new picture.
 - **Kept pages.** On a board with PSRAM (`picture_store.h`) every tile's picture is kept under its own key, so turning
   back shows them at once, and each camera loads its next picture at its own pace. A cover, a favourite or a map of a
-  kept page is fetched ahead while the screen is in use; a camera of a kept page is not.
+  kept page is fetched ahead while the screen is in use, in spare room only (docs/KEPT_PAGES.md); a camera of a kept
+  page is not.
 - **Until the next one comes** a card keeps the picture it shows of the same place: the last track's cover, a map
   before someone moved. Until the first picture arrives, a camera card shows a spinner.
 - **A camera without a picture** keeps its icon: the app answers with an empty link.
@@ -178,6 +183,50 @@ shows a spinner; a camera that has no picture for Home Assistant (a camera that 
 icon and name as any tile does. Firmware before 0.3.7 ignores both settings on a single, double-width
 or full-page tile and keeps the small picture in the icon's place there.
 
+## Controls
+
+A camera that turns, zooms or has switches of its own gets controls in its full view. Beside the picture (on a screen
+lying down) or under it (on one that is square or stands up) stands a panel with only what shows on the picture at once:
+the directions, the zoom and the privacy mode. Everything else is a page of its own over the whole glass, reached by the
+key in the top bar's corner, as a light reaches its lamps: a card a row, paged with the shared pager where they do not
+fit, day and night and the saved positions each opening a page of their choices. The page closes the camera's view, and
+its back key opens it again. Beside that key is the fullscreen key: the view without the panel, its picture over the
+whole room under the bar, until the same key or the back key brings the panel back. A live stream's sound key and
+spinner stand beside these keys.
+
+The picture keeps a room of its own, with the panel and in fullscreen alike: nothing of LVGL lies on it, not the
+panel, not the bar, not the name. On a P4 a live stream is scaled into that room by the PPA, which must have it alone.
+
+Home Assistant gives a camera no turn or zoom of its own. They are entities of the camera's device, and ESP Screen Manager
+finds them by the names Home Assistant's integrations give them (`camera_card.py`), so a Reolink, an EZVIZ, an Imou or a
+TP-Link Tapo works without setting anything:
+
+| On the panel | Found as |
+|---|---|
+| Directions (a pad) | the buttons `ptz_up`, `ptz_down`, `ptz_left`, `ptz_right` (or `tilt_*`, `pan_*`), and `ptz_stop` |
+| Guard point (the pad's middle) | the button `guard_go_to` or `ptz_home` |
+| Zoom | the number `zoom` or `zoom_level`, or the buttons `ptz_zoom_in` and `ptz_zoom_out` |
+| Positions | the select `ptz_preset` |
+| Day and night | the select `day_night_mode` |
+| Privacy mode, Tracking, Infrared, Light, Sleep, Siren | the switch `privacy_mode`, `auto_tracking`, `ir_lights`, the light `floodlight`, the switch `sleep`, the siren |
+
+A camera with a stop (a Reolink) turns while a finger stays on the pad and stops as it lets go; one without (an EZVIZ)
+moves a step a press, and a step every half second while held. The siren sounds while it is held. With privacy on the
+camera sends no picture: its room says so and offers to turn it off, and the pad and zoom dim. The live stream ends
+while that room is up and starts again after it, so nothing writes over it past LVGL. A camera that makes its other
+parts unavailable meanwhile (a Reolink, its camera entity too) keeps them on the panel, dimmed, and its tile still opens,
+into the privacy room, the one way to end it from the screen. Settings of the camera (recording, its volume, its motion
+sensitivity) are never on the panel.
+
+The tile's Controls section in the editor turns the panel off, leaves out a part, or names another entity where nothing was
+found (any switch for the privacy mode, any light for the light). A tile stores only what differs from this (the option
+`camera`: `panel`, `hide`, `pick`).
+
+The panel is a module of the full tier (`module_camera_controls.cpp`, `camera_controls.h` for its plan), on every screen
+that shows a camera full screen. On a low glass the zoom stands beside the pad as two keys, so a 4.3 inch screen
+lying down keeps its pad a finger wide. A glass too small for that keeps the picture alone, and everything the camera
+has goes on the page. A screen says `camera_controls` in its hello, and gets the `cc` block in the camera's state message.
+
 ## A doorbell
 
 The doorbell's own event, `esp_screens_doorbell`, opens its camera live with its sound on the ESP32-P4 screens and shows
@@ -232,6 +281,9 @@ four seconds old; a fetch on its own clock next to the screen's made the picture
 the next.) A slow camera makes the images older, never the screen slower, and nothing queues up. Nobody loading means
 nothing fetched, beyond the one fetch the last load set. A link that nobody loads for two minutes stops working; an
 alert's picture stays for half an hour.
+The screen keeps that picture in its PSRAM for as long as its alert stands, also while the alert waits behind another
+one (firmware 0.78.0+), and lets it go when the alert ends. With several waiting they use the store's spare room alone:
+when it runs short the one seen longest ago goes first, and its link brings it back within that half hour.
 
 **Why BMP.** ESPHome decodes a BMP piece by piece while it downloads (16 KB per round of its main
 loop since firmware 0.2.73, 4 KB before). A JPEG of the full screen took 0.6 s in one piece on the
@@ -255,10 +307,11 @@ the app and the screen a dozen of a tile's small pictures still fit (the app's s
 of 64 KB), and a tile that read them one by one showed pictures a second old. So a live tile asks for each picture
 instead: GET on the same link with `.jpg` for `.mjpeg`, over a kept connection (HTTP/1.1), and the app answers with the
 JPEG of the camera's newest frame once it is newer than the last it sent on that link, or 204 after 2 s, and the tile
-asks again; the link counts as a stream from its first ask until 3 s after its last answer. A tile asks at most six
+asks again; the link counts as a stream from its first ask until 3 s after its last answer. A tile asks at most ten
 times a second (hw::LIVE_TILE_PPS): the picture engine's budget of pictures a second shared among the tiles that stream
-(`picture_engine::tile_pps`, 24 on a P4, so four tiles keep six each), never fewer than two; a busy screen's tile asks
-half or a quarter of that (docs/PLATFORM_PLAN.md 4.10). An app without it answers
+(`picture_engine::tile_pps`, 40 on a P4, so four tiles keep ten each), never fewer than two; a busy screen's tile asks
+half or a quarter of that (docs/PLATFORM_PLAN.md 4.10). A tile of the screen's own camera has its own pace, at most fifteen
+times a second (hw::OWN_TILE_PPS). An app without it answers
 404, and the tile reads the stream, showing the newest picture that reached it and passing the older ones; the app
 keeps a tile's socket buffer at 16 KB. Its line in the screen's log every 10 s says how long it waited for the app,
 how long its pictures waited on the way and how many older ones it passed.
@@ -281,15 +334,29 @@ often a Raspberry Pi, so each kind of camera takes the cheapest road:
   camera's next key frame, a few seconds on some cameras) the screen gets the camera's still, again every two seconds,
   each such part marked `X-Picture: still` (see "Until it is live" below). The app offers WebRTC without a STUN server:
   it and Home Assistant share a network, and gathering a STUN candidate first cost about five seconds.
+- A camera whose maker answers the offer itself can ask for more in it. Google Nest takes only an offer with audio, video
+  and a data channel, in that order (GitHub #611). The app first asks Home Assistant what its own frontend asks
+  (`camera/webrtc/get_client_config`); when that names a `dataChannel`, the offer has all three (`camera_rtc.offered`),
+  and a track nobody asked for is read and dropped (`Session.drain`), since aiortc keeps every frame until it is taken.
+  Any other camera's offer has only what the screen needs.
+- A camera with large key frames (much detail, a high bitrate, over 150 KB a key frame) gets more room for them as they
+  come (`picture_buffer.PictureBuffer`, GitHub #540). aiortc's own buffer of 128 packets threw the beginning of such a
+  picture away, so what changed was drawn over an old picture in wrong colours, for minutes; the app's log showed it as a
+  PLI with every key frame and no packet lost. The room doubles, to at most 2048 packets, when one picture alone fills it
+  (`Live camera.porch: large pictures, room for 256 packets of one now`), unless the host has less than 100 MB free, and
+  goes with the session. Nothing changes for a screen: it gets the same JPEGs, within its own room. It stays small for every other camera: after a
+  packet that never comes, the picture stands still until the buffer is full.
+- A camera that closes leaves nothing behind in the app (**Memory of the app**, below).
 - Any other camera (a snapshot camera, an ESPHome camera, a picture an integration draws) gives its snapshot, asked again
   as soon as the last one came, at most 15 a second. A JPEG the P4 decodes as it is (baseline, at most 1920 pixels a
   side) goes out untouched, which costs the app nothing; anything else is made into one.
-- A camera whose WebRTC does not start within 20 seconds sends its snapshots instead, and tries WebRTC again every
-  minute while anyone watches it, its snapshots going on meanwhile: a camera back from its privacy mode, or a go2rtc
-  that was away, plays live again without the screen closing it. The log says the first failure and, once, when it
+- A camera whose WebRTC does not start within 20 seconds sends its snapshots instead, and tries WebRTC again after 5
+  seconds (`WEBRTC_FIRST_RETRY_SECONDS`, once each time it is opened: a battery doorbell that needs about 20 seconds
+  to wake streams by then) and then every minute while anyone watches it, its snapshots going on meanwhile: a camera
+  back from its privacy mode, or a go2rtc that was away, plays live again without the screen closing it. The log says the first failure and, once, when it
   works again (`Live camera.door: WebRTC works again at try 3, after 121 s of snapshots`).
 
-**Every frame looked at** (`camera_source.FrameWatch`). Each decoded WebRTC frame is checked before a screen gets it:
+**Every frame looked at** (`frame_watch.FrameWatch`). Each decoded WebRTC frame is checked before a screen gets it:
 
 - a frame the decoder marks corrupt (`is_corrupt`, after packets that never came) is left out, and the screen keeps the
   one before;
@@ -387,7 +454,7 @@ from that tile has its sound at once.
 
 **Nothing of LVGL's under a live picture.** A live picture writes past LVGL, so it stops the moment anything LVGL draws
 lies over its room, and starts again once nothing does. What counts follows LVGL's own order of drawing
-(`drawn_over` in `runtime_tiles.h`): on the way from the tile or the camera view up to its screen or layer, every object
+(`drawn_over` in `live_view_lvgl.h`): on the way from the tile or the camera view up to its screen or layer, every object
 that comes after it (a card opened on the page itself, as a lamp's colour card is); for a tile, anything on the top
 layer (the update's progress, an alert, the camera full screen, the screensaver) and its page no longer on the glass;
 and anything on the system layer. A plain, clear container is not in the way by itself, only what it holds. No list of
@@ -407,13 +474,30 @@ goes through the display's own rounding, as LVGL's own areas do. When a picture 
 doorbell's 16:9 snapshot first, then its 4:3 stream), LVGL draws where the last one lay again, so nothing of it stays
 beside the new one. When a stream ends, LVGL draws its room again.
 
+**A frame's restart.** A panel has no memory of its own, and ESP-IDF sends each frame as one DMA transfer whose end-of-frame
+interrupt starts the next one. That interrupt has the vertical blanking to run in: 0.59 ms on a reTerminal D1001 at
+70 MHz. When it comes later the panel misses the frame, gets nothing for a whole refresh and shows its colour for no
+data, blue, and the bridge raises no underrun flag, because the DMA was never asked for anything. Cache write-backs
+on the two cores (`esp_cache_msync` holds the interrupts off for up to 0.6 ms per chunk on a spinlock the other core
+waits for), a slow interrupt or any long critical section are enough. A bare ESP-IDF firmware with a camera on the
+glass showed it on a reTerminal D1001 (chip revision 1.3) and a Guition 10.1 V3 (revision 3.2): every frame missed
+was a flash, none of the others; interrupts held off on the other core did nothing, and the PSRAM load on its own
+brought none. So the firmware puts the panel's DMA channel in the hardware's auto-reload mode once, at the end of a
+frame (`glass_dsi_refresh.cpp`): it repeats the whole frame buffer by itself and no interrupt stands between
+two frames. With interrupts held off for 10 ms not one flash came on either chip. A real underrun (the DMA held up
+for more than 40 to 80 microseconds) still shows and still counts, and leaves the picture in its place. On a chip whose
+only frame callback was that interrupt the panel watch reads the DMA's address every 5 ms instead. A screen whose DMA
+is not set up as expected keeps ESP-IDF's restart and says so in its log. One whose DMA did not keep running on its own
+restarts without it and stays without it until the power goes off, an update or two included.
+
 **The panel's share of the memory bus.** The DSI bridge reads the frame buffer from PSRAM without pause, a frame
 every 16 ms. When another DMA holds the bus too long (the PPA scaling and turning a picture, the JPEG decoder, the
 DMA2D that copies what LVGL drew), the bridge runs dry and the panel shows a frame of blue, its colour for no data;
 ESP-IDF only logs that from its interrupt, on the UART. A tester with a Guition 10.1-inch P4 (pixel clock 70 MHz) saw
 such flashes while a camera streamed. So the firmware does two things on a P4 (`glass.h`, "The panel's share of
 the memory bus"). It watches: at the end of every frame the panel's own callback (ESP-IDF's `on_vsync`, which
-ESPHome's display leaves free) reads and clears the bridge's underrun flag, so each frame of blue is counted where it
+ESPHome's display leaves free; a read of the DMA's address every 5 ms on a chip where that callback was the frame's own
+interrupt, see "A frame's restart") reads and clears the bridge's underrun flag, so each frame of blue is counted where it
 happened, with no eye on the glass. The count of blue frames stands in every stream report (`the panel ran dry N times
 since boot`) and in Home Assistant as the diagnostic sensor "Panel misses", and once a minute the sensor "Panel watch"
 says the minute in one line: "quiet" with the frames it saw, or how many flashes (runs of blue frames) out of how many
@@ -430,7 +514,7 @@ glass with the PPA) alike, through a linker wrap of `ppa_register_client`: betwe
 bridge. LVGL took the same way for the same underrun under its own PPA draw unit (lvgl/lvgl #9590). A copy takes a
 little longer for it.
 
-**A turned copy the 2D-DMA never finishes.** The P4's picture engine (the PPA) cuts a copy into units of 64 pixels
+**A copy the 2D-DMA never finishes.** The P4's picture engine (the PPA) cuts a copy into units of 64 pixels
 by 16 rows, and when the last unit holds fewer bits than the DMA's FIFO the DMA never counts it as received: the DONE
 never comes and the task that asked waits for good on the driver's semaphore, without an error or a log line
 (Espressif's hardware bug DIG-734). ESP-IDF knows and sets "bypass macro block order" for such a block, but in the
@@ -441,11 +525,17 @@ or later one hangs, the main loop stops behind it (it holds the glass, above) an
 screen. A tester's M5Stack Tab5 (a 720x1280 panel shown as 1280x720, the one turned P4 glass) restarted every few
 minutes with two live camera tiles; its crash record showed the crashed core idle, the sign of a main loop waiting
 rather than working (2026-10-23). So the firmware guards every `ppa_do_scale_rotate_mirror` call through a linker wrap
-(`ppa_guard.h`, `ppa_guard.cpp`): it works out both rules, the hardware's and the driver's, and a turned block the
-hardware would stall on while the driver leaves the bypass off is copied in pieces, each of which the engine takes
-whole; two in almost every case, never more than six. A block the driver takes as it is costs nothing. The log names
-the first eight such copies (`ppa_guard: a turned copy of WxH would hang the 2D-DMA`); `tests/test_ppa_guard.cpp`
-proves the pieces cover the block once and land where the whole would. Copies the guard calls safe stalled a Tab5 all
+(`ppa_guard.h`, `ppa_guard.cpp`): it works out both rules, the hardware's and the driver's, and a block the hardware
+would stall on while the driver leaves the bypass off is copied in pieces, each of which the engine takes whole; two
+in almost every case, never more than six. A block the driver takes as it is costs nothing. The log names the first
+eight such copies (`ppa_guard: a copy of WxH turned A at S/16 would hang the 2D-DMA`); `tests/test_ppa_guard.cpp`
+proves the pieces cover the block once and land where the whole would. A scaled copy stalls unturned too: the driver
+counts the width's leftover on the scaled output, the hardware takes the input's last columns and scales them (a
+reTerminal D1001 restarted whenever a camera opened full screen, its picture of 450x800 at 25/16 leaving 2 columns,
+3 pixels scaled, by 25 rows, 2026-11-03), so the guard counts the leftover as the hardware does and cuts such a
+picture in two. With this firmware's bursts of 64 bytes a last unit stalls up to a little over the FIFO, 1792 bits
+(`STALL_BITS`), turned or straight: a live tile of one cell on a reTerminal D1001, its picture of 135x240 copied straight
+onto the glass, restarted the screen within minutes (2026-11-09). Copies the guard calls safe stalled a Tab5 all
 the same (docs/PLATFORM_PLAN.md 4.7), so since 2026-10-28 live pictures come turned from the app on a turned glass
 (the hello's `picture_turn`, each picture's `X-Turn`) and go onto the glass in a straight copy; a tile lays its card
 over each picture as it lies (PLATFORM_PLAN 4.12).
@@ -514,12 +604,18 @@ LVGL's core 1. The screen runs:
 
 - **One live tile at a time.** A second camera tile on the same page shows its stills. Each live tile costs about 11 KB
   of the chip's internal RAM for its connection's Wi-Fi and network buffers, and the RGB panel's S3 has little of it.
-- **Six pictures a second on that tile** at most, as on a P4; while a finger drags, the governor halves it.
+- **Six pictures a second on that tile** at most; while a finger drags, the governor halves it.
 - **A full view of at most eight pictures a second.** The tile under it stops while the view is open and comes back
   when it closes.
-- **One connection at a time.** The view's stream opens once the tile's has ended and its task let go of its
-  connection and memory (`live_view::ending`), never beside it; a tile that has not ended after 2 s gets a log line and
-  the view opens anyway. The view is always the stream: only when it cannot open does it show stills, and the log says
+- **One stream at a time, of any kind.** A live tile, a full view and a plugin's live place each count, and so does a
+  stream that is still ending (`picture_engine::limits().streams`, checked in `live_view::open`). The view's stream
+  opens once the tile's has ended and its task let go of its connection and memory (`live_view::ending`), never beside
+  it, however long that takes: the view shows its stills meanwhile, and after 2 s the log says it waits. A view that
+  opened beside a tile still ending took a tester's 4848S040 with seven pages down to 2 KB of internal RAM and an abort
+  (2026-10-30). A tile asked while the view's stream still ends asks again in its turn instead of keeping its stills.
+- **A stream opens only with internal RAM to spare.** Its connection takes about 11 KB, and 32 KB stays free whatever
+  streams: below 43 KB free when it would open, the tile or view keeps its stills and the log says so ("too little for
+  a stream's connection"). A P4 holds seven streams and its view may still open beside a tile after 2 s. The view is always the stream: only when it cannot open does it show stills, and the log says
   so ("the full view could not stream").
 
 **Measured** on a Guition 4848S040 (dev, 2026-10-28, a WebRTC camera, a tile of 448 x 118, each setting for 150 s):
@@ -574,7 +670,7 @@ sees a frame jump sideways on an S3 while a camera plays, please say so through 
 
 - Full screen: 480×270 RGB565 is 259 KB of PSRAM; the alert picture 172 KB (at most 392 x 300 = 235 KB decoded
   since firmware 0.2.103, never more than the screen's own full-screen picture). Both are freed when
-  the camera or the alert closes. A new alert closes an open camera first.
+  the camera or the alert closes. An open camera waits hidden under an alert, its last picture with it.
 - The internal heap stays level while a camera refreshes: 77.2 KB free after 91 images in six minutes,
   and PSRAM unchanged.
 - Standby, **Back to page 1** and a new layout close the camera. In standby only the screensaver's picture loads, or
@@ -587,6 +683,18 @@ sees a frame jump sideways on an S3 while a camera plays, please say so through 
 - Wi-Fi without power save (firmware 0.2.74 sets `power_save_mode: none` itself) makes the screen
   wait on its Wi-Fi less often while an image comes in: a loop held over 50 ms in one of eleven
   opens, against five of twelve with power save.
+
+## Memory of the app
+
+A live camera costs the app memory while it plays; once nobody watches, that goes back, in two steps (2026-12-26):
+
+- `camera_rtc.Session.let_go` empties what waits in a closed session, the reading of a track holds no picture while it
+  waits for the next, and a source that ended has no last picture. aiortc's connection points at itself, so Python only
+  frees it in its rare full clean-up; one picture of 1080p (3 MB) stayed with every session until then.
+- `app_memory.give_back_soon` asks glibc, 5 seconds after a camera ended, for what is free. A decoder has a thread of its
+  own, glibc keeps a pool of memory for each thread, and a camera's pictures are mostly smaller than the 1 MB from which
+  a block goes back by itself (`large_apart`). The log says it from 20 MB:
+  `Memory: 85 MB given back, 120 MB in use (9 ms)`.
 
 ## One route for every picture
 
@@ -610,6 +718,11 @@ through, how much it matters, and how the app is asked for it. One loader decide
   owner still holds stays, so a page that comes back has its pictures at once; when the store is full, by bytes or by
   places, the picture used longest ago that nothing draws makes way (`picture_store.h`). The screen's log says what
   the store holds whenever that changes (`store: 5 pictures, 578 of 1638 KB (cover tile tile cover tile), 0 to go`).
+- **A picture without a place in the store has one turn.** When every place of the store holds a picture a card still
+  draws, the next picture stays its slot's own download and goes when that slot loads another
+  (`picture_loader::Loader::in_slot` says which picture each slot holds). One that left its slot that way stands aside
+  while the other owner's picture is drawn from it (`Loader::stands_aside`), so the last one stays and nothing loads
+  twice; a picture for a page out of sight never takes a slot from the glass (docs/PICTURES.md, "Memory").
 
 ## The screen's own camera as video in Home Assistant
 
@@ -618,7 +731,7 @@ its own (the reTerminal D1001 and the M5Stack Tab5, the feature `camera_sensor`)
 with sound, playing in the browser and the app with about a third of a second of delay.
 
 Measured and open: watched as a live tile on the screen itself, the video comes to the app at about 0.1 s behind the
-camera on average but in bursts of 1.5 to 3 s behind now and then (a reTerminal D1001, 2026-10-25, camera_source's
+camera on average but in bursts of 1.5 to 3 s behind now and then (a reTerminal D1001, 2026-10-25, camera_rtc's
 "behind the camera" line), where another camera through Home Assistant stays within 0.3 s. Likely the wait for a key
 frame or the encoder on the screen while it streams two tiles; not looked into yet.
 
@@ -661,16 +774,57 @@ browser as WebRTC without transcoding. Stills come from the same stream. Both en
 Home Assistant already keeps for the screen (`sha256("tessera-video:" + key)`, its first 24 hexadecimal digits), user
 `tessera`.
 
-**What changes on the screen.** The camera runs from boot, in its raw mode. Its JPEG pictures are gone, and so is the
+The key is the screen's ESPHome entry's, asked from Home Assistant every time a stream or a still is wanted
+(integration 1.0.2), never kept: a screen that is removed from Home Assistant and added again gets another entry and
+another key. While that entry is gone the camera is unavailable and its own entry waits for the screen. A video entry
+that Home Assistant says is waiting (`setup_retry`) is taken away by the app, which gives the screen's device of today
+an entry in the same look (`screen_video.Videos.sync`). The integration says it waits from the entry itself, before the
+camera is made (1.0.4): said from the camera, Home Assistant called the entry loaded and never tried again. For an
+older integration the app sees it another way: Home Assistant's own dialog says the screen has a video already, while
+the camera with that screen's MAC sits on no device; that entry is made again (`Videos.stranded`). A screen removed in Tessera takes its video entry along at once
+(`Manager.remove_screen`). Before all that, such a camera went on asking with the old key and
+Home Assistant's go2rtc said "wrong user/pass" for it. Only Home Assistant's own word takes an entry away, never a
+guess from the registries.
+
+The camera sits on the screen's ESPHome device by naming that device itself (`Entity.device_entry`, as Home Assistant's
+own helpers do; integration 1.0.3, Home Assistant 2025.8 and later). From Home Assistant 2026.11 a device belongs to one
+integration, so a camera that named the screen by its MAC got a second device with the screen's name. Such a device
+lets go once the camera has moved, and the camera keeps its entity id. The app reads which screen an entry is for from
+the entity registry, through the camera's device.
+
+**What changes on the screen.** The camera works in its raw mode, and only while something uses it (Screen camera
+0.7.0, below). Its JPEG pictures are gone, and so is the
 camera "Camera" of the screen's device: "Video" gives the stills now. Light level and motion of Screen camera keep
 working: they read the same frames the video gets. The dot in the top right corner is solid while anyone watches and a
-ring while the camera only senses (light level, motion; plugin API 0.20). While nobody watches, for sensing alone or
-for nothing at all, the sensor makes 5 frames a second, and full speed again the moment someone opens the video or
+ring while the camera only senses (light level, motion; plugin API 0.20). While nobody watches and light level and motion are on, the sensor makes 5 frames a second, and full speed again the moment someone opens the video or
 Home Assistant asks for a picture (Screen camera 0.6.5, its `frame_rate.h`; what a sensor can, its driver tells the
 camera through `camera_sensor.h`, on any board). Measured on 2026-10-27 on a Guition 10.1 (OV02C10) and a reTerminal
 D1001 (SC202CS): 4.9 frames a second counted at 5, the light level kept coming every ten seconds; motion at 5 a
 second was not tried yet, since nobody walked past. The microphone listens only while someone watches, and the voice
 assistant can listen at the same time.
+
+**A camera nobody uses** (Screen camera 0.7.0). Everything that wants the camera's frames asks the frame hub
+(`frame_hub.h`): the video while a viewer plays, which is also how a call's picture is read, a tile of the camera while
+it is on the glass, light level and motion while their switch is on. The camera runs while any of them is on and stops
+five seconds after the last. So with nobody watching and light level and motion off, the sensor makes no frame and no
+task wakes for it; the video's server waits in `select()` for a viewer. Memory follows use the same way. The capture
+buffers and the video's own (three slots of 1 MB and the send batch) are taken when the camera or the first viewer
+starts and given back after a minute of rest; within that minute they stay, so a viewer who comes back has a picture
+at once and short sessions do not carve up PSRAM. The two encoders are made for the first viewer and kept: making one
+again later is where a P4 can fall short of internal RAM, and a video that started once has to start again. Measured
+on a Guition 10.1 (OV02C10) two minutes after boot, light level and motion off, against the same firmware without the
+plugin (2026-11-21):
+
+| | Without the plugin | 0.6.17 | 0.7.0, never used | 0.7.0, used and rested |
+|---|---|---|---|---|
+| Internal RAM free | 383 KB | 245 KB | 348 KB | 245 KB |
+| PSRAM free | 25.6 MB | 15.5 MB | 24.9 MB | 24.2 MB |
+| Core 0 idle | 99.3 % | 97.9 % | 99.3 % | 99.3 % |
+
+The first picture came 0.4 seconds after a viewer asked with the camera still warm and 0.6 to 0.7 from rest, on the
+Guition and on a reTerminal D1001 (SC202CS, 1280x720) alike, and the first viewer ever, who waits for the encoder as
+well, 0.7. Sixty rounds of one or two viewers coming and going left the internal RAM where it was and gave the PSRAM
+back whole.
 
 **What it takes, measured on a reTerminal D1001.** Each of these cost a build to find, and each is kept in the code:
 
@@ -680,9 +834,9 @@ assistant can listen at the same time.
   the uplink stalls (four live tiles on the same screen, 2026-10-29) a picture waited in send() and the sound behind
   it, in bursts a second late at the app. Since Screen camera 0.6.10 a picture that finds the connection more than
   half full is left behind and the sound goes between the packets of a long one; since 0.6.12 and plugin API 0.23
-  the screen keeps its live tiles at a quarter while anyone hears its microphone (the governor, PLATFORM_PLAN 4.10).
-- Internal RAM is what a P4 runs short of. The encoder keeps about 104 KB of it and Opus about 25 KB, for as long as
-  the screen runs. What every connection holds unsent or unread lived there too: with live camera tiles on the glass
+  the screen keeps its live tiles at half at least while anyone hears its microphone (the governor, PLATFORM_PLAN 4.10).
+- Internal RAM is what a P4 runs short of. The encoder keeps about 104 KB of it and Opus about 25 KB, from the first
+  viewer on. What every connection holds unsent or unread lived there too: with live camera tiles on the glass
   and the video playing, free internal RAM fell from 160 KB to 13 KB in two seconds and the C6's driver aborted the
   chip. So on every P4 the network's buffers go to PSRAM first (`CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`, the option
   ESPHome's `wifi: use_psram` sets), and the video skips frames while less than 80 KB is free, starting again with a
@@ -697,9 +851,12 @@ assistant can listen at the same time.
   panel never ran dry and laying out stayed at 50 to 70 ms, but encoding took 105 to 130 ms a frame and the video fell
   to 6 to 7 fps: a smaller burst saves the panel and halves the video, so the strip stays inside and the test's wraps
   are gone. The video's line every minute gives the encoder's time a frame (48 to 50 ms there, at
-  12 to 13 fps) and what it holds of internal RAM. It is made once, at the camera's first frame, on the camera's
-  own task, with the camera started at boot. Made when someone starts watching, after the pages were built, there was
-  no memory left for it. Made in `setup()`, before the camera driver ran, the first frame hung the whole chip.
+  12 to 13 fps) and what it holds of internal RAM. It is made once, on the camera's own task, at the first frame
+  of the first viewer, and kept from then on (Screen camera 0.7.0). Until 0.7.0 the camera ran from boot so that it
+  could be made early: made when someone started watching, after the pages were built, there was no memory left for
+  it then. Since the network's buffers live in PSRAM that no longer holds: with a full layout a Guition 10.1 had 321 KB
+  of internal RAM free, 278 KB of it in one block, when its first viewer came (2026-11-21). Made in `setup()`, before
+  the camera driver ran, the first frame hung the whole chip.
 - An encoder whose output did not fit stays stuck, so its output buffer holds 1 MB (a key frame of a dark room is over
   200 KB), it is never closed and opened again, and a viewer never chooses another size.
 - The server's own buffers (a 64 KB send batch, a second of sound) live in PSRAM, and so does its task's 32 KB stack
@@ -723,14 +880,14 @@ assistant can listen at the same time.
 
 ## For developers
 
-- The layers under all of this, on the screen, in the app and in the Screen camera plugin, and where the code is still
-  being moved into them: docs/PICTURE_ARCHITECTURE.md.
+- The layers under all of this, on the screen, in the app and in the Screen camera plugin, what each knows and where a
+  change of each kind goes: docs/PICTURE_ARCHITECTURE.md.
 - The app's side is one picture system, docs/PICTURES.md: `picture_question.py` (the question and its answer),
   `picture_legacy.py` (an older screen's fields read as the same question), `picture_sources.py` (what each address
   is, fetched once per camera and checked against the layout), `picture_paint.py` (sizing, cutting, the shade and the
   corners), `picture_links.py` (the links and the port), `lan_address.py` (where the screens reach the app, the address
   the links carry) and `picture_service.py` (the question in, the link out);
-  `Manager.answer_camera` in `server.py` hands a screen's question to it.
+  `Manager.answer_camera` in `manager/cameras.py` hands a screen's question to it.
 - `components/smart_display/camera_view.h`: when to ask for a link and when to load again
   (`tests/test_camera_view.cpp`).
 - `components/smart_display/picture_loader.h`: the one route every picture goes (`tests/test_picture_loader.cpp`
@@ -738,9 +895,14 @@ assistant can listen at the same time.
   refreshes, answers without a picture and failures).
 - `components/smart_display/tile_picture.h`: a tile's own picture, its frame, its key, the question and how an answer
   finds its tile, and the parts of a plugin tile's picture (`tests/test_tile_picture.cpp`).
-- `components/smart_display/runtime_tiles.h`: what each picture wants (`pictures_round` and the `*_want` functions
-  beside it), the full-screen view, the alert picture, the tiles' pictures (`card_picture_wants`, `tile_ask`,
-  `tile_picture_place`), the store (`picture_of`, `pictures_collect`) and the `camera` message.
+- The parts of the tile renderer that draw pictures with LVGL, each in `components/smart_display/`:
+  `picture_rounds_lvgl.h` (what each picture wants every round: `pictures_round`, `camera_want`, `alert_want`,
+  `card_cover_want`, `tile_picture_want`, `card_picture_wants`; and what came of a download, `picture_done`),
+  `picture_store_lvgl.h` (the store bound to PSRAM: `picture_of`, `pictures_collect`, `picture_cap`),
+  `tile_picture_lvgl.h` (a tile's own picture: `tile_ask`, `tile_picture_place`), `full_view_lvgl.h` (the full view:
+  `camera_open`, `camera_close`, `camera_request`), `camera_view_lvgl.h` (what the full view, the alert and the
+  doorbell remember of a picture, the alert card's layout) and `camera_answer_lvgl.h` (the `camera` message:
+  `camera_answer`, and the board's picture tick, `camera_tick`).
 - `components/smart_display/picture_jpeg.h`: the JPEG a screen takes, one profile with the app's `picture_paint`
   (`tests/test_picture_jpeg.cpp`, and `tests/test_camera.py` for the two sides).
 - `components/smart_display/picture_fetch.h` and `picture_fetch.cpp`: the download beside the main loop, one task per
@@ -749,21 +911,30 @@ assistant can listen at the same time.
   cards (the camera full screen and the cover, the alert's picture, the tiles' own pictures), the 50 ms hand-off of a
   finished download, the `LV_USE_IMAGE` flag, the alert frame, and the diagnostic action `preview_camera` (an entity
   opens it, an empty entity closes it).
-- `tests/test_camera.py`: the app side and the words both sides share.
-- `components/smart_display/picture_engine.h` and `picture_engine_p4.cpp`: the picture engine (docs/PICTURE_ARCHITECTURE.md):
-  which formats this screen's decoder takes whole, the hardware JPEG decoder for the stills and the streams alike, and the
-  PPA copy with its scale and turn, through the guard; the software engine is the BMP rows of `picture_fetch`.
-- `components/smart_display/glass.h` and `glass_dsi.cpp`: the panel as a surface (docs/PICTURE_ARCHITECTURE.md): its
-  size and turn, the frame buffer a stream writes past LVGL, the one-writer lock LVGL holds for a refresh and a stream's
-  task for a copy, the rooms LVGL keeps out of, the panel's underrun count and the PPA bursts of every client.
+- `tests/test_camera.py`: the app side and the numbers both sides share (the JPEG profile, the shade, the caps);
+  `tests/test_pictures.py` (`FirmwareQuestions`): the question as the firmware builds it, read by the app both ways,
+  with every value the firmware's question holds and no key the app does not read (`picture_question.KEYS`).
+- `components/smart_display/picture_engine.h`: the picture engine (docs/PICTURE_ARCHITECTURE.md): which formats this
+  screen's decoder takes whole, the limits each engine sets (`limits()`), where a picture goes (`fit`, `cut`) and the
+  copy (`blit`). `picture_engine_p4.cpp`: the P4's hardware JPEG decoder for the stills and the streams alike, and the
+  PPA copy with its scale and turn, through the guard (`ppa_guard.cpp`, `ppa_trace.h`). `picture_engine_s3.cpp`: an
+  S3's software decoder (esp_new_jpeg) and a copy by the CPU. Every other build, and every glass of ink, has the
+  header's inline stubs and the BMP rows of `picture_fetch` (`engine_build.py` chooses).
+- `components/smart_display/glass.h`: the panel as a surface (docs/PICTURE_ARCHITECTURE.md): its size and turn, the
+  frame buffer a stream writes past LVGL, the one-writer lock LVGL holds for a refresh and a stream's task for a copy,
+  the rooms LVGL keeps out of. `glass_core.cpp` has what every panel kind shares (the lock, LVGL's refresh hooks, the
+  rooms); `glass_dsi.cpp` a P4's MIPI-DSI panel (its underrun count and the PPA bursts of every client, with
+  `glass_dsi_refresh.cpp` for the panel's DMA); `glass_rgb.cpp` an S3's RGB panel.
 - `screen_manager/app/camera_source.py`: a camera live on a P4, the source per camera (WebRTC or snapshots, its stills
-  first, its sound) (`tests/test_camera_source.py`); `live_pictures.py`: the JPEG of a frame for a screen's room
+  first, its sound), `camera_rtc.py` one WebRTC session, `picture_buffer.py` the room its pictures come in through and `frame_watch.py` its frames looked at
+  (`tests/test_camera_source.py`); `live_pictures.py`: the JPEG of a frame for a screen's room
   (`tests/test_live_pictures.py`); `live_stream.py`: the links, the stream and a tile's pace (`live_pace`)
   (`tests/test_live_stream.py`); `components/smart_display/live_view.h` and
   `live_view.cpp`: the screen's streams, up to seven at once (`tests/test_live_view.cpp` checks the stream's framing,
-  where a picture lies on a turned panel, how it is scaled, cut into a card and what is laid over it);
+  where a picture lies on a turned panel, how it is scaled, cut into a card and what is laid over it;
+  `tests/test_live_sound.cpp` how its sound goes into its buffer, reaches the speaker and claims it);
   `live_spots.h`: the one machine of the live tiles and a plugin's live places (what streams, asks, stops and gives up;
-  `tests/test_live_spots.cpp`), and the full view's handle and tries; `runtime_tiles.h` (`live_tiles_round`,
+  `tests/test_live_spots.cpp`), and the full view's handle and tries; `live_spots_lvgl.h` (`live_tiles_round`,
   `live_spot_ask`, `live_spot_open`, `live_stop_covered`, `live_tick`) binds it: which spots may stream, their question,
   their look.
 - Every step of every picture is in the screen's log at DEBUG (`logger: level: DEBUG` in a screen's Override YAML),

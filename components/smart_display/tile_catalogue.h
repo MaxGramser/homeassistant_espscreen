@@ -6,8 +6,11 @@
 
 namespace tile_catalogue {
 
-// Every type a tile can show, the screen's own cards (screen.*) included.
-inline constexpr const char *DOMAINS[] = {"alarm_control_panel", "automation", "binary_sensor", "button", "calendar", "camera", "climate", "cover", "fan", "humidifier", "image", "input_boolean", "input_button", "input_number", "input_select", "light", "lock", "media_player", "number", "person", "remote", "scene", "screen", "script", "select", "sensor", "sun", "switch", "timer", "vacuum", "weather"};
+// Every type a tile can show, the screen's own cards (screen.*) included, by its Home Assistant domain; OTHER is one
+// this firmware does not know, PLUGIN a tile a plugin draws (it has no entity).
+enum class Domain : uint8_t { ALARM_CONTROL_PANEL, AUTOMATION, BINARY_SENSOR, BUTTON, CALENDAR, CAMERA, CLIMATE, COVER, FAN, HUMIDIFIER, IMAGE, INPUT_BOOLEAN, INPUT_BUTTON, INPUT_NUMBER, INPUT_SELECT, INPUT_TEXT, LIGHT, LOCK, MEDIA_PLAYER, NUMBER, PERSON, REMOTE, SCENE, SCREEN, SCRIPT, SELECT, SENSOR, SUN, SWITCH, TEXT, TIMER, TODO, VACUUM, WATER_HEATER, WEATHER, PLUGIN, OTHER };
+// Their names, in the order of the enum.
+inline constexpr const char *DOMAINS[] = {"alarm_control_panel", "automation", "binary_sensor", "button", "calendar", "camera", "climate", "cover", "fan", "humidifier", "image", "input_boolean", "input_button", "input_number", "input_select", "input_text", "light", "lock", "media_player", "number", "person", "remote", "scene", "screen", "script", "select", "sensor", "sun", "switch", "text", "timer", "todo", "vacuum", "water_heater", "weather"};
 
 // What one tile of each type keeps in the memory inside the chip besides the tile itself, in bytes, measured on a board
 // with PSRAM, and whether it keeps a block of extras (catalogue `memory`, docs/TILE_MEMORY.md): tile_memory.h works out
@@ -16,11 +19,30 @@ struct Memory { const char *domain; uint16_t bytes; bool extras; };
 // What a tile's own choices add (catalogue/_tile.yaml `memory`): a tap that runs its own action, a second line set
 // to one of its values. Each also keeps a block of extras on a tile whose type keeps none.
 inline constexpr uint16_t ACTION_BYTES = 256, LINE_BYTES = 96;
+// A tap or a hold of another choice than the tile's own (docs/BUTTON.md): what Tile::Button takes.
+inline constexpr uint16_t PRESS_BYTES = 112;
 // What a page keeps (its title) and an item of its top bar that shows an entity (its text).
 inline constexpr uint16_t PAGE_BYTES = 48, BAR_TEXT_BYTES = 48;
-inline constexpr Memory MEMORY[] = {{"alarm_control_panel", 160, true}, {"automation", 112, false}, {"binary_sensor", 112, false}, {"button", 144, false}, {"calendar", 1152, true}, {"camera", 96, false}, {"climate", 304, true}, {"cover", 96, true}, {"fan", 96, false}, {"humidifier", 192, true}, {"image", 144, false}, {"input_boolean", 112, false}, {"input_button", 144, false}, {"input_number", 112, false}, {"input_select", 1104, true}, {"light", 160, true}, {"lock", 160, true}, {"media_player", 1312, true}, {"number", 96, false}, {"person", 128, false}, {"remote", 928, true}, {"scene", 144, false}, {"screen", 32, false}, {"script", 96, false}, {"select", 1104, true}, {"sensor", 192, false}, {"sun", 32, true}, {"switch", 96, false}, {"timer", 96, true}, {"vacuum", 1088, true}, {"weather", 1152, true}};
+// What a section of a page keeps (its place in two lists, its title and summary; module sections, docs/TILE_MEMORY.md).
+inline constexpr uint16_t SECTION_BYTES = 224;
+inline constexpr Memory MEMORY[] = {{"alarm_control_panel", 160, true}, {"automation", 112, false}, {"binary_sensor", 112, false}, {"button", 144, false}, {"calendar", 1152, true}, {"camera", 96, false}, {"climate", 304, true}, {"cover", 96, true}, {"fan", 96, false}, {"humidifier", 192, true}, {"image", 144, false}, {"input_boolean", 112, false}, {"input_button", 144, false}, {"input_number", 112, false}, {"input_select", 1104, true}, {"input_text", 576, false}, {"light", 160, true}, {"lock", 160, true}, {"media_player", 1312, true}, {"number", 96, false}, {"person", 128, false}, {"remote", 928, true}, {"scene", 144, false}, {"screen", 32, false}, {"script", 96, false}, {"select", 1104, true}, {"sensor", 192, false}, {"sun", 32, true}, {"switch", 96, false}, {"text", 576, false}, {"timer", 96, true}, {"todo", 1152, true}, {"vacuum", 1088, true}, {"water_heater", 192, true}, {"weather", 1152, true}};
 // The screen's own cards that keep more than their type, priced by their entity first (catalogue/screen.yaml `cards`).
-inline constexpr Memory CARDS[] = {{"screen.energy", 6144, true}, {"screen.text", 2048, true}};
+inline constexpr Memory CARDS[] = {{"screen.energy", 6144, true}, {"screen.text", 2048, true}, {"screen.energy_today", 1024, true}, {"screen.solar_today", 1024, true}};
+
+// The direct controls each type has on a tile (catalogue `controls`), in the catalogue's order: a panel is drawn
+// only for a control its type has (tile_controls::has_control, panel_available).
+struct Control { Domain domain; const char *key; };
+inline constexpr Control CONTROLS[] = {{Domain::AUTOMATION, "toggle"}, {Domain::AUTOMATION, "run"}, {Domain::BUTTON, "run"}, {Domain::CLIMATE, "setpoint"}, {Domain::CLIMATE, "mode"}, {Domain::CLIMATE, "setpoint_mode"}, {Domain::COVER, "buttons"}, {Domain::COVER, "position"}, {Domain::COVER, "tilt"}, {Domain::COVER, "buttons_tilt"}, {Domain::COVER, "position_tilt"}, {Domain::FAN, "toggle"}, {Domain::FAN, "speed"}, {Domain::HUMIDIFIER, "setpoint"}, {Domain::HUMIDIFIER, "slider"}, {Domain::HUMIDIFIER, "mode"}, {Domain::HUMIDIFIER, "setpoint_mode"}, {Domain::HUMIDIFIER, "toggle"}, {Domain::INPUT_BOOLEAN, "toggle"}, {Domain::INPUT_BUTTON, "run"}, {Domain::INPUT_NUMBER, "stepper"}, {Domain::INPUT_NUMBER, "slider"}, {Domain::INPUT_SELECT, "stepper"}, {Domain::LIGHT, "toggle"}, {Domain::LIGHT, "brightness"}, {Domain::LIGHT, "presets"}, {Domain::LIGHT, "brightness_presets"}, {Domain::MEDIA_PLAYER, "volume"}, {Domain::MEDIA_PLAYER, "playback"}, {Domain::MEDIA_PLAYER, "volume_playback"}, {Domain::NUMBER, "stepper"}, {Domain::NUMBER, "slider"}, {Domain::REMOTE, "toggle"}, {Domain::SCENE, "run"}, {Domain::SCRIPT, "run"}, {Domain::SELECT, "stepper"}, {Domain::SWITCH, "toggle"}, {Domain::TIMER, "buttons"}, {Domain::VACUUM, "buttons"}, {Domain::VACUUM, "map"}, {Domain::VACUUM, "rooms"}, {Domain::VACUUM, "routines"}, {Domain::VACUUM, "map_rooms"}, {Domain::VACUUM, "floor"}, {Domain::VACUUM, "floor_wood"}, {Domain::WATER_HEATER, "setpoint"}, {Domain::WATER_HEATER, "mode"}, {Domain::WATER_HEATER, "setpoint_mode"}};
+// Which of its controls the small slider beside a tile's name is, per type that has one (catalogue `inline`
+// `control`, tile_controls::inline_kind).
+inline constexpr Control INLINE[] = {{Domain::COVER, "position"}, {Domain::FAN, "speed"}, {Domain::INPUT_NUMBER, "slider"}, {Domain::LIGHT, "brightness"}, {Domain::MEDIA_PLAYER, "volume"}, {Domain::NUMBER, "slider"}};
+
+// The clock's faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).
+inline constexpr const char *CLOCK_SECONDS[] = {"analog", "dial", "fan", "onedot", "pride", "stack", "lcd"};
+
+// The faces each type has in a page's widget column too, beside the column's own words (catalogue `displays` `column`,
+// spot_view.cpp).
+inline constexpr Control COLUMN[] = {{Domain::SCREEN, "analog"}, {Domain::SCREEN, "dial"}, {Domain::SCREEN, "flip"}, {Domain::SCREEN, "stack"}, {Domain::SCREEN, "corner"}, {Domain::SCREEN, "ring"}, {Domain::SCREEN, "fan"}, {Domain::SCREEN, "sun"}, {Domain::SCREEN, "words"}, {Domain::SCREEN, "wander"}, {Domain::SCREEN, "onedot"}, {Domain::WEATHER, "forecast"}, {Domain::WEATHER, "hourly"}};
 
 namespace alarm_control_panel {
 inline constexpr uint32_t ARM_AWAY = 2;
@@ -109,6 +131,15 @@ inline constexpr uint32_t ACTIVITY = 4;
 inline constexpr uint32_t DELETE_COMMAND = 2;
 inline constexpr uint32_t LEARN_COMMAND = 1;
 }  // namespace remote
+namespace todo {
+inline constexpr uint32_t CREATE_TODO_ITEM = 1;
+inline constexpr uint32_t DELETE_TODO_ITEM = 2;
+inline constexpr uint32_t MOVE_TODO_ITEM = 8;
+inline constexpr uint32_t SET_DESCRIPTION_ON_ITEM = 64;
+inline constexpr uint32_t SET_DUE_DATETIME_ON_ITEM = 32;
+inline constexpr uint32_t SET_DUE_DATE_ON_ITEM = 16;
+inline constexpr uint32_t UPDATE_TODO_ITEM = 4;
+}  // namespace todo
 namespace vacuum {
 inline constexpr uint32_t CLEAN_AREA = 16384;
 inline constexpr uint32_t CLEAN_SPOT = 1024;
@@ -125,6 +156,12 @@ inline constexpr uint32_t STOP = 8;
 inline constexpr uint32_t TURN_OFF = 2;
 inline constexpr uint32_t TURN_ON = 1;
 }  // namespace vacuum
+namespace water_heater {
+inline constexpr uint32_t AWAY_MODE = 4;
+inline constexpr uint32_t ON_OFF = 8;
+inline constexpr uint32_t OPERATION_MODE = 2;
+inline constexpr uint32_t TARGET_TEMPERATURE = 1;
+}  // namespace water_heater
 namespace weather {
 inline constexpr uint32_t FORECAST_DAILY = 1;
 inline constexpr uint32_t FORECAST_HOURLY = 2;

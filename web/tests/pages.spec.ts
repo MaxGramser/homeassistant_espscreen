@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { validateCardOptions } from "../src/model/page-validation";
 import { i18n, loadLanguage } from '../src/i18n';
 import type { Page, PageGrid, PageLayout, PageTile } from "../src/types";
-import { arrangeTiles, changePages, clone, connections, deletePage, duplicatePage, emptyLayout, emptyPage,
-  adaptGrid, initialPositions, instanceId, navigationFooter, navigationStep, navigationTarget, pagination, projectLayout, reachability, remapLayout, reorderPage, replaceBar, sameValue, sequentialTarget, setBarItems, validatePages } from "../src/model/pages";
+import { arrangeTiles, changePages, clone, connections, deletePage, duplicatePage, emptyLayout, emptyPage, initialPositions, instanceId, navigationFooter, navigationTarget, pagination, projectLayout, reachability, remapLayout, reorderPage, replaceBar, sameValue, sequentialTarget, setBarItems, validatePages } from "../src/model/pages";
+import { adaptGrid } from "../src/model/adapt-grid";
 import { savedDraft } from "../src/model/page-conflict";
 
 const grid: PageGrid = { columns: 2, rows: 3 };
@@ -53,12 +54,27 @@ describe("page-owned document operations", () => {
     const added = arrangeTiles(layout, grid, [...entries, { tile: { entity: "light.desk", name: "", slot: 1 }, slot: 1 }]);
     expect(added.pages[0].tiles.map(tile => tile.appearance.presentation ?? "single")).toEqual(["1x3", "single"]);
   });
+  it('keeps whom a Call tile rings and that it is sound only, through every arrangement', () => {
+    const options = { call_to: "zoom", call_kind: "sound" };
+    const layout = arrangeTiles(emptyLayout("Hall"), grid, [{ tile: { entity: "screen.call", name: "Call", slot: 0, options }, slot: 0 }]);
+    expect(layout.pages[0].tiles[0].appearance).toMatchObject({ callTo: "zoom", callKind: "sound" });
+    expect(projectLayout(layout, grid).tiles[0].options).toMatchObject(options);
+  });
   it('refuses an arrangement that accidentally omits an existing tile', () => {
     const layout = fixture(), original = clone(layout);
     const entries = projectLayout(layout, grid).tiles.map(tile => ({ tile, slot: tile.slot! }));
     expect(() => arrangeTiles(layout, grid, entries.slice(1))).toThrow('retain every existing tile');
     expect(layout).toEqual(original);
     expect(arrangeTiles(layout, grid, entries).pages.flatMap(page => page.tiles)).toHaveLength(entries.length);
+  });
+  it('takes two sections to another grid whichever of them the page holds first', () => {
+    // The later one stands before the other: its tile was counted in both, and the change refused.
+    const layout = arrangeTiles(emptyLayout("Hall"), { columns: 2, rows: 1 }, [{ tile: { entity: "light.desk", name: "", slot: 1 }, slot: 1 }]);
+    layout.pages[0].sections = [{ id: "right", title: "Right", placement: { row: 0, column: 1, columns: 1, rows: 1 } },
+      { id: "left", title: "Left", placement: { row: 0, column: 0, columns: 1, rows: 1 } }];
+    const adapted = adaptGrid(layout, { columns: 2, rows: 1 }, { columns: 1, rows: 2 });
+    expect(adapted.pages[0].tiles.map((tile) => tile.placement.row)).toEqual([adapted.pages[0].sections!.find((one) => one.id === "right")!.placement.row]);
+    expect(adapted.pages[0].sections).toHaveLength(2);
   });
   it('proposes another grid without changing page identity, navigation, or the source', () => {
     const source = fixture(), before = clone(source), target = { columns: 1, rows: 4 };
@@ -132,20 +148,35 @@ describe("page-owned document operations", () => {
     second.navigation.excludeFromPagination = true;
     expect(reachability(layout, { pageButtons: true, swipe: true, homeButton: true }).unreachable).toEqual([first.id, third.id]);
   });
-  it('returns along the actual route, tolerates reorder/deletion, and bounds the history', () => {
+  it('counts the tap and the hold of any tile as a way to a page and back (GitHub #627)', () => {
+    const layout = emptyLayout('House'), settings = { pageButtons: true, swipe: true, homeButton: false };
+    const second = emptyPage(), third = emptyPage(), [first] = layout.pages;
+    second.navigation.excludeFromPagination = third.navigation.excludeFromPagination = true;
+    layout.pages.push(second, third);
+    const tile = (content: PageTile['content'], button: PageTile['interaction']['button']): PageTile => ({ ...homeTile(), content, interaction: { button } });
+    const key = { kind: 'builtin', name: 'button' } as PageTile['content'], light = { kind: 'entity', entityId: 'light.desk' } as PageTile['content'];
+    expect(reachability(layout, settings).unreachable).toEqual([second.id, third.id]);
+    first.tiles = [tile(key, { tap: { page: second.id } })];
+    expect(reachability(layout, settings).unreachable).toEqual([third.id]);
+    second.tiles = [tile(light, { hold: { action: 'light.turn_on', target: 'light.desk', page: third.id } })];
+    expect(reachability(layout, settings).unreachable).toEqual([]);
+  });
+  it('knows Go home and Go back on a tile as a way home (GitHub #627)', () => {
+    const layout = emptyLayout('House'), settings = { pageButtons: false, swipe: false, homeButton: false };
+    const second = emptyPage(), [first] = layout.pages;
+    layout.pages.push(second);
+    const press = (button: PageTile['interaction']['button']): PageTile => ({ ...homeTile(), content: { kind: 'entity', entityId: 'light.desk' }, interaction: { button } });
+    first.tiles = [press({ tap: { page: second.id } })];
+    expect(reachability(layout, settings)).toEqual({ unreachable: [], noWayHome: [second.id] });
+    for (const button of [{ tap: { local: 'home' as const } }, { hold: { local: 'back' as const } }, { hold: { page: first.id } }]) {
+      second.tiles = [press(button)];
+      expect(reachability(layout, settings)).toEqual({ unreachable: [], noWayHome: [] });
+    }
+    second.tiles = [press({ tap: { local: 'standby' } })];
+    expect(reachability(layout, settings).noWayHome).toEqual([second.id]);
+  });
+  it('has a page bar with more than one page, unless the screen turned it off', () => {
     const layout = fixture(), settings = { pageButtons: true, swipe: true, homeButton: true };
-    const [first, second, third] = layout.pages;
-    third.navigation.excludeFromPagination = true;
-    let step = navigationStep(layout, first.id, [], { kind: 'tile', tileId: first.tiles[1].id }, settings);
-    expect(step).toEqual({ current: third.id, history: [first.id] });
-    layout.pages.reverse();
-    expect(navigationStep(layout, step.current, step.history, { kind: 'back' }, settings)).toEqual({ current: first.id, history: [] });
-    expect(navigationStep(layout, third.id, [second.id, 'deleted'], { kind: 'back' }, settings)).toEqual({ current: second.id, history: [] });
-    expect(navigationStep(layout, third.id, ['deleted'], { kind: 'back' }, settings).current).toBe(first.id);
-    expect(navigationStep(layout, third.id, [second.id], { kind: 'home' }, settings).history).toEqual([]);
-    step = navigationStep(layout, first.id, Array(8).fill(second.id), { kind: 'tile', tileId: first.tiles[1].id }, settings);
-    expect(step.history).toHaveLength(8);
-    expect(step.history.at(-1)).toBe(first.id);
     expect(navigationFooter(layout, settings)).toBe(true);
     expect(navigationFooter(layout, { ...settings, pageButtons: false })).toBe(false);
   });
@@ -290,5 +321,26 @@ describe("page-owned document operations", () => {
     expect(Object.keys(positions)).toHaveLength(3);
     expect(new Set(Object.values(positions).map((p) => `${p.x}:${p.y}`)).size).toBe(3);
     expect(layout).toEqual(before);
+  });
+});
+
+describe("a lock's guard (firmware 0.5.0)", () => {
+  const lock = (guard: string, entityId = "lock.front"): PageTile => ({ id: "lock-card", content: { kind: "entity", entityId },
+    placement: { row: 0, column: 0, rows: 1, columns: 1 }, appearance: { label: "" }, interaction: { guard } } as PageTile);
+  it("takes the catalogue's two choices for a lock and nothing else", () => {
+    expect(() => validateCardOptions(lock("lock_only"), "lock.front", "single")).not.toThrow();
+    // Ask first is what no guard means: the add-on drops a stored one and refuses the page, so the editor does too.
+    expect(() => validateCardOptions(lock("confirm"), "lock.front", "single")).toThrow();
+    expect(() => validateCardOptions(lock("never"), "lock.front", "single")).toThrow();
+    expect(() => validateCardOptions(lock("lock_only", "light.a"), "light.a", "single")).toThrow();
+  });
+});
+
+describe("an automation's run tap (firmware 0.7.0)", () => {
+  const card = (entityId: string, tap: string): PageTile => ({ id: "auto-card", content: { kind: "entity", entityId },
+    placement: { row: 0, column: 0, rows: 1, columns: 1 }, appearance: { label: "" }, interaction: { tap } } as PageTile);
+  it("is a choice of an automation alone, from the catalogue", () => {
+    expect(() => validateCardOptions(card("automation.a", "run"), "automation.a", "single")).not.toThrow();
+    for (const entity of ["script.a", "switch.a", "scene.a"]) expect(() => validateCardOptions(card(entity, "run"), entity, "single")).toThrow();
   });
 });

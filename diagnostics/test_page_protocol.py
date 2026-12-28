@@ -43,7 +43,7 @@ async def run(args):
             assert answer and answer.success, 'API service failed'
             return json.loads(answer.response_data)
         async def show(number):
-            await client.execute_service(next(s for s in services if s.name == 'show_page'), {'page': number})
+            await client.execute_service(next(s for s in services if s.name == 'show_page'), {'page': str(number)})  # text: the action takes a page's id or its number
         region = {'keepalive': 120, 'clock_24h': True, 'numbers': 'point', 'group_min': 1, 'percent_space': False}
         record = migrate_legacy({'title': 'Protocol test', 'pages': 3, 'tiles': [
             {'entity': 'sensor.protocol_a', 'name': 'A', 'slot': 0, 'options': {'size': 'wide'}},
