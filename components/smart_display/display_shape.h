@@ -10,10 +10,6 @@
 #include <algorithm>
 #include <cmath>
 
-#ifndef SCREEN_ROUND
-#define SCREEN_ROUND 0
-#endif
-
 namespace display_shape {
 struct Rect {
   int x = 0, y = 0, w = 0, h = 0;

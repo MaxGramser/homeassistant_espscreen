@@ -264,16 +264,17 @@ inline Bar make_in(lv_obj_t *parent, int x, int y, int w, int h, Step step, int 
 // the glass, not in the card, so a card centred on the glass leaves it where it is (FLOATING, overlay_card::centre).
 inline Bar make(lv_obj_t *parent, Step step) {
   const int h = height();
-#if SCREEN_ROUND
-  const int w = overlay_card::screen_width(), sh = overlay_card::screen_height();
-  const auto foot = display_shape::footer(w, sh, overlay_card::round_edge(), h);
-  Bar bar = make_in(parent, overlay_card::glass_left(parent), overlay_card::glass_top(parent) + foot.y, w, foot.h, step,
-                    foot.x);
-#else
-  Bar bar = make_in(parent, overlay_card::glass_left(parent),
-                    overlay_card::glass_top(parent) + overlay_card::screen_height() - h, overlay_card::screen_width(),
-                    h, step, inset());
-#endif
+  Bar bar;
+  if (ui::round()) {
+    const int w = overlay_card::screen_width(), sh = overlay_card::screen_height();
+    const auto foot = display_shape::footer(w, sh, overlay_card::round_edge(), h);
+    bar = make_in(parent, overlay_card::glass_left(parent), overlay_card::glass_top(parent) + foot.y, w, foot.h, step,
+                  foot.x);
+  } else {
+    bar = make_in(parent, overlay_card::glass_left(parent),
+                  overlay_card::glass_top(parent) + overlay_card::screen_height() - h, overlay_card::screen_width(), h,
+                  step, inset());
+  }
   for (auto *part : {bar.prev, bar.dots, bar.next}) lv_obj_add_flag(part, LV_OBJ_FLAG_FLOATING);
   return bar;
 }

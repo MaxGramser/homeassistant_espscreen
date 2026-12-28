@@ -424,7 +424,9 @@ export type Screen = {
   language?: string | null;
   // What the screen looks like (app 0.2.94): the glass it draws on, the cells of one page, its density and its look,
   // from the screen itself (firmware 0.2.80) or from the board it was built for (core.shape_of); the editor draws it.
-  shape?: { width: number; height: number; columns: number; rows: number; dpi?: number; look?: string; catalog?: BoardCatalog;
+  shape?: { width: number; height: number; columns: number; rows: number; dpi?: number; look?: string; form?: "rectangle" | "round";
+    round_frame?: { status: { x: number; y: number; w: number; h: number }; heading: { x: number; y: number; w: number; h: number };
+      grid: { x: number; y: number; w: number; h: number }; footer: { x: number; y: number; w: number; h: number } }; catalog?: BoardCatalog;
     // The board it is (boards.yaml): the preview draws with the sizes and fonts of that board's own firmware.
     board?: string;
     // Whether its board has the flash for icons of its own and for every icon at the large size (docs/ICONS.md).
@@ -433,7 +435,7 @@ export type Screen = {
       watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
     // The grid in glass pixels (boards.json); its heights (gap_y, top, page_bar) and a card's circle from app 0.4.74, a
     // card's corner and its icon's face (fonts.icon) from app 0.4.90.
-    spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
+    spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; bottom?: number; circle?: number; radius?: number };
     // A section's band on this glass (boards.json, module_sections.h): its height and its title's top in it.
     section?: { band: number; title_top: number; ink_top?: number; line?: number };
     // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.

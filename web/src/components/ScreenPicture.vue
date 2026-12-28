@@ -158,7 +158,7 @@ export const forgetDrawn = () => drawnAt.clear();
 </script>
 
 <template>
-  <span ref="root" class="screen-picture" :class="{ waiting: !last }" :style="{ ...glassColours(glass.dark, glass.inks), aspectRatio: `${glass.width} / ${glass.height}` }">
+  <span ref="root" class="screen-picture" :class="{ waiting: !last, round: glass.form === 'round' }" :style="{ ...glassColours(glass.dark, glass.inks), aspectRatio: `${glass.width} / ${glass.height}` }">
     <CanvasPicture v-if="last" :source="last" :stamp="stamp" :width="glass.width" :height="glass.height" />
     <span v-else-if="!first.busy" class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
     <!-- Never seen itself: it draws the picture above. -->
@@ -170,6 +170,7 @@ export const forgetDrawn = () => drawnAt.clear();
 <style scoped>
 /* Until anything is drawn: the screen's shape in its page's colour. */
 .screen-picture { position: relative; display: block; width: 100%; background: var(--glass-page); }
+.screen-picture.round { border-radius: 50%; overflow: hidden; }
 .screen-picture > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .screen-picture > .screen-wait { display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--glass-ink-soft); font-size: 12px; text-align: center; padding: 8px; }
 .screen-picture > .screen-firmware { visibility: hidden; }

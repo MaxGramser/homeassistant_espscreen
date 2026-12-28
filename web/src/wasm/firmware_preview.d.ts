@@ -6,6 +6,8 @@ export type FirmwarePreviewModule = {
   _preview_pictures?(on: number): void;
   // The inks of a glass of e-paper (docs/PAPER.md), before _preview_init; a build from before has no such export.
   _preview_inks?(inks: number): number;
+  // Circular glass (display_shape.h), before _preview_init; 1 for round, 0 for rectangular.
+  _preview_shape?(round: number): void;
   // The screen's Dark mode (app 0.4.86).
   _preview_dark?(on: number): void;
   _preview_settings?(message: number): void;

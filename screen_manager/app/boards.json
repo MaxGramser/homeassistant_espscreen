@@ -3988,6 +3988,7 @@
    "watch_icon": 22,
    "watch_value": 41
   },
+  "form": "round",
   "height": 466,
   "hotspot": true,
   "icon_bpp": 2,
@@ -4071,6 +4072,32 @@
    "group_covers",
    "saver_menu"
   ],
+  "round_frame": {
+   "footer": {
+    "h": 74,
+    "w": 232,
+    "x": 117,
+    "y": 348
+   },
+   "grid": {
+    "h": 198,
+    "w": 396,
+    "x": 35,
+    "y": 134
+   },
+   "heading": {
+    "h": 33,
+    "w": 330,
+    "x": 68,
+    "y": 85
+   },
+   "status": {
+    "h": 30,
+    "w": 218,
+    "x": 124,
+    "y": 40
+   }
+  },
   "rows": 2,
   "section": {
    "band": 37,
@@ -4079,14 +4106,15 @@
    "title_top": 14
   },
   "spacing": {
+   "bottom": 134,
    "circle": 67,
    "gap": 8,
    "gap_y": 4,
-   "margin": 9,
-   "page_bar": 67,
+   "margin": 35,
+   "page_bar": 74,
    "radius": 34,
    "tile_pad": 15,
-   "top": 61
+   "top": 134
   },
   "tier": "full",
   "wide_slots": false,
@@ -12898,6 +12926,7 @@
    "watch_icon": 22,
    "watch_value": 41
   },
+  "form": "round",
   "height": 466,
   "hotspot": true,
   "icon_bpp": 2,
@@ -12981,6 +13010,32 @@
    "group_covers",
    "saver_menu"
   ],
+  "round_frame": {
+   "footer": {
+    "h": 74,
+    "w": 232,
+    "x": 117,
+    "y": 348
+   },
+   "grid": {
+    "h": 198,
+    "w": 396,
+    "x": 35,
+    "y": 134
+   },
+   "heading": {
+    "h": 33,
+    "w": 330,
+    "x": 68,
+    "y": 85
+   },
+   "status": {
+    "h": 30,
+    "w": 218,
+    "x": 124,
+    "y": 40
+   }
+  },
   "rows": 2,
   "section": {
    "band": 37,
@@ -12989,14 +13044,15 @@
    "title_top": 14
   },
   "spacing": {
+   "bottom": 134,
    "circle": 67,
    "gap": 8,
    "gap_y": 4,
-   "margin": 9,
-   "page_bar": 67,
+   "margin": 35,
+   "page_bar": 74,
    "radius": 34,
    "tile_pad": 15,
-   "top": 61
+   "top": 134
   },
   "tier": "full",
   "wide_slots": false,
@@ -16970,6 +17026,7 @@
    "watch_icon": 22,
    "watch_value": 41
   },
+  "form": "round",
   "height": 466,
   "hotspot": true,
   "icon_bpp": 2,
@@ -17053,6 +17110,32 @@
    "group_covers",
    "saver_menu"
   ],
+  "round_frame": {
+   "footer": {
+    "h": 74,
+    "w": 232,
+    "x": 117,
+    "y": 348
+   },
+   "grid": {
+    "h": 198,
+    "w": 396,
+    "x": 35,
+    "y": 134
+   },
+   "heading": {
+    "h": 33,
+    "w": 330,
+    "x": 68,
+    "y": 85
+   },
+   "status": {
+    "h": 30,
+    "w": 218,
+    "x": 124,
+    "y": 40
+   }
+  },
   "rows": 2,
   "section": {
    "band": 37,
@@ -17061,14 +17144,15 @@
    "title_top": 14
   },
   "spacing": {
+   "bottom": 134,
    "circle": 67,
    "gap": 8,
    "gap_y": 4,
-   "margin": 9,
-   "page_bar": 67,
+   "margin": 35,
+   "page_bar": 74,
    "radius": 34,
    "tile_pad": 15,
-   "top": 61
+   "top": 134
   },
   "tier": "full",
   "wide_slots": false,

@@ -88,6 +88,10 @@ namespace profile_wavesharep4 {
 #include "wavesharep4/ui.h"
 static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
+namespace profile_waveshare175 {
+#include "waveshare175/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
+}
 namespace profile_tab5 {
 #include "tab5/ui.h"
 static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
@@ -114,5 +118,6 @@ static const FirmwareProfile firmware_profiles[] = {
 {"reterminalsticky", "standard", 235, profile_reterminalsticky::font_pack_size, profile_reterminalsticky::take_fonts, profile_reterminalsticky::setup},
 {"design_254", "standard", 254, profile_design_254::font_pack_size, profile_design_254::take_fonts, profile_design_254::setup},
 {"wavesharep4", "standard", 255, profile_wavesharep4::font_pack_size, profile_wavesharep4::take_fonts, profile_wavesharep4::setup},
+{"waveshare175", "compact", 266, profile_waveshare175::font_pack_size, profile_waveshare175::take_fonts, profile_waveshare175::setup},
 {"tab5", "standard", 294, profile_tab5::font_pack_size, profile_tab5::take_fonts, profile_tab5::setup},
 };

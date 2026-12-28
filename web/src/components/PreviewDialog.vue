@@ -40,8 +40,8 @@ const close = () => { ui.previewOpen = false; };
           <button type="button" class="icon-btn" id="preview-close" :aria-label="t('editor.common.close')" @click="close"><Icon name="close" /></button>
         </header>
         <div v-if="glass && !failed" class="preview-stage">
-          <div class="preview-glass" :style="{ width, aspectRatio: `${glass.width} / ${glass.height}` }">
-            <FirmwarePreview :key="`${scr.selected}:${glass.width}x${glass.height}:${glass.inks}`" :glass="glass" :layout="doc.document" :walk="walk"
+          <div class="preview-glass" :class="{ round: glass.form === 'round' }" :style="{ width, aspectRatio: `${glass.width} / ${glass.height}` }">
+            <FirmwarePreview :key="`${scr.selected}:${glass.width}x${glass.height}:${glass.inks}:${glass.form ?? ''}`" :glass="glass" :layout="doc.document" :walk="walk"
               @ready="ready = true" @held="say(t('editor.preview.held'))" @refusal="(message) => say(t('editor.preview.action_error', { message }))"
               @failed="(message, final) => { if (final) failed = message; }" />
             <span v-if="!ready" class="preview-wait" role="status"><span class="spin" aria-hidden="true"></span>{{ t("editor.preview.drawing") }}</span>
@@ -74,6 +74,7 @@ const close = () => { ui.previewOpen = false; };
 .preview-stage { display: grid; place-items: center; }
 .preview-glass { position: relative; box-sizing: content-box; padding: 8px; border-radius: 14px; background: #16181d; overflow: hidden; }
 .preview-glass > .firmware-preview { border-radius: 7px; overflow: hidden; line-height: 0; }
+.preview-glass.round, .preview-glass.round > .firmware-preview { border-radius: 50%; }
 .preview-glass :deep(canvas) { display: block; width: 100%; height: auto; }
 .preview-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; color: #e8eaee; background: #16181d; font-size: 14px; }
 /* The words under it take the width of the glass, never the other way round. */

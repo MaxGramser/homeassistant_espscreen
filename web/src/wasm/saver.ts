@@ -22,7 +22,7 @@ const KEEP_MS = 60000;
 let drawer: Drawer | undefined;
 let leaving: ReturnType<typeof setTimeout> | undefined;
 const keyOf = ({ glass, plugins, language }: SaverRoom) =>
-  [glass.board, glass.dpi, glass.look, glass.width, glass.height, glass.inks, glass.dark, language, ...plugins.map((plugin) => plugin.id)].join("|");
+  [glass.board, glass.dpi, glass.look, glass.form ?? "", glass.width, glass.height, glass.inks, glass.dark, language, ...plugins.map((plugin) => plugin.id)].join("|");
 
 function drawerFor(room: SaverRoom): Drawer {
   clearTimeout(leaving);
@@ -32,6 +32,7 @@ function drawerFor(room: SaverRoom): Drawer {
     const { glass, plugins, language } = room;
     drawer = { key, told: "", made: loadFirmware(glass, plugins).then((module) => {
       module._preview_inks?.(glass.inks);
+      module._preview_shape?.(glass.form === "round" ? 1 : 0);
       if (!module._preview_init(glass.width, glass.height, glass.dpi, glass.columns, glass.rows)) throw new Error("no such glass");
       startPlugins(module, language);
       module.ccall("preview_language", "number", ["string"], [language]);

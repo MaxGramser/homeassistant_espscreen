@@ -17,7 +17,7 @@ KIT = ROOT / 'screen_manager/app/board_kit'
 PATTERNS = ('packages/core.yaml', 'packages/boards/*.yaml', 'packages/hardware/**/*.yaml', 'packages/features/*.yaml',
             'packages/looks/**/*.yaml', 'boards.yaml', 'fonts/Roboto-*.ttf', 'fonts/Roboto-OFL.txt',
             'components/smart_display/modules.py', 'tools/own_board.py', 'tools/profiles.py', 'tools/font_metrics.py',
-            'tools/generate_board_shapes.py', 'tools/propose_grid.py', 'board_helper/**/*')
+            'tools/display_shape.py', 'tools/generate_board_shapes.py', 'tools/propose_grid.py', 'board_helper/**/*')
 
 
 def wanted():

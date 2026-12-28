@@ -36,27 +36,25 @@ inline int round_edge() { return std::max(8, std::min(screen_width(), screen_hei
 // The usable height a card's content may fill: the whole glass on rectangular screens, or the safe circular
 // workspace bottom on round screens so the last control stays clear of the lower bezel curve.
 inline int content_height() {
-#if SCREEN_ROUND
-  const auto box = display_shape::workspace(screen_width(), screen_height(), round_edge());
-  return box.y + box.h;
-#else
+  if (ui::round()) {
+    const auto box = display_shape::workspace(screen_width(), screen_height(), round_edge());
+    return box.y + box.h;
+  }
   return screen_height();
-#endif
 }
 
 // The width a card's content may take: capped for controls, the whole glass for a picture. A card in two
 // columns may take twice the cap, so each column keeps its own reach.
 inline int content_width(Kind kind = controls, int columns = 1) {
   const int room = screen_width();
-#if SCREEN_ROUND
-  if (kind == picture) return room;
-  const int safe = display_shape::workspace(room, screen_height(), round_edge()).w;
-  if (kind == graph) return safe;
-  return std::min(safe, columns * ui::control_max_width() + (columns - 1) * ui::column_gap());
-#else
+  if (ui::round()) {
+    if (kind == picture) return room;
+    const int safe = display_shape::workspace(room, screen_height(), round_edge()).w;
+    if (kind == graph) return safe;
+    return std::min(safe, columns * ui::control_max_width() + (columns - 1) * ui::column_gap());
+  }
   if (kind != controls) return room;
   return std::min(room, columns * ui::control_max_width() + (columns - 1) * ui::column_gap());
-#endif
 }
 
 // The room every card keeps between its content and the edge of its area, whatever the board and whatever the
@@ -87,13 +85,13 @@ inline void frame(lv_obj_t *root, Kind kind = controls, int columns = 1) {
   lv_obj_set_width(root, screen_width());
   lv_obj_set_style_pad_left(root, side, 0);
   lv_obj_set_style_pad_right(root, side, 0);
-#if SCREEN_ROUND
-  const int bottom_pad = std::max(0, screen_height() - content_height());
-  lv_obj_set_style_pad_bottom(root, bottom_pad, 0);
-  lv_obj_add_flag(root, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_scroll_dir(root, LV_DIR_VER);
-  lv_obj_set_scrollbar_mode(root, LV_SCROLLBAR_MODE_OFF);
-#endif
+  if (ui::round()) {
+    const int bottom_pad = std::max(0, screen_height() - content_height());
+    lv_obj_set_style_pad_bottom(root, bottom_pad, 0);
+    lv_obj_add_flag(root, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(root, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(root, LV_SCROLLBAR_MODE_OFF);
+  }
 }
 
 // Where the glass's left and top edges lie in `parent`'s coordinates, those lv_obj_set_pos takes (its content area):

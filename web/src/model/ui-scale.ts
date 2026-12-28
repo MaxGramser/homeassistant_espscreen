@@ -1,12 +1,12 @@
 // The firmware's sizes the editor works out itself (app 0.4.32): ui_scale.h's px() and the room LVGL's grid gives a card,
 // from the board's density, look and grid, for the page it lays out and the library's samples. What is inside a card is the
 // firmware's own drawing.
-export type Shape = { width?: number; height?: number; dpi?: number; look?: string; spacing?: Spacing;
+export type Shape = { width?: number; height?: number; dpi?: number; look?: string; form?: "rectangle" | "round"; spacing?: Spacing;
   fonts?: { label?: number; sublabel?: number; icon_mini?: number } };
 // The glass's grid (boards.json "spacing"): its margin, the gaps between columns and between rows, a card's padding, where
 // the tile area starts under the top bar (SCROLL_Y), the page bar's height (PAGE_BAR_H) and a card's corner
 // (TILE_RADIUS).
-type Spacing = { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; radius?: number };
+type Spacing = { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; bottom?: number; radius?: number };
 
 /** ui::configure and ui::px: a size of the reference look (170 dpi standard, 143 dpi compact) in this board's pixels. */
 export function uiScale(shape: Shape) {
@@ -25,6 +25,7 @@ export function frameOf(shape: Shape): Required<Spacing> {
   const s = spacingOf(shape), { compact, px } = uiScale(shape), dpi = shape.dpi || (compact ? 143 : 170);
   return { ...s, gap_y: s.gap_y ?? Math.min(px(compact ? 6 : 12), compact ? 4 : 12), top: s.top ?? px(compact ? 37 : 56),
     page_bar: s.page_bar ?? Math.min(px(compact ? 36 : 60), Math.round((dpi * 7) / 25.4)),
+    bottom: s.bottom ?? s.margin,
     radius: s.radius ?? px(compact ? 18 : 22) };
 }
 

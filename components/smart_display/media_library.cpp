@@ -78,13 +78,13 @@ bool menu_visible() { return menu_root != nullptr; }
 static Shape shape() {
   const auto m = effects_page::screen_metrics();
   Shape s;
-#if SCREEN_ROUND
-  s.width = overlay_card::content_width(overlay_card::controls);
-  s.height = overlay_card::content_height();
-#else
-  s.width = overlay_card::screen_width();
-  s.height = overlay_card::screen_height();
-#endif
+  if (ui::round()) {
+    s.width = overlay_card::content_width(overlay_card::controls);
+    s.height = overlay_card::content_height();
+  } else {
+    s.width = overlay_card::screen_width();
+    s.height = overlay_card::screen_height();
+  }
   s.pad = m.pad;
   s.gap = m.gap;
   s.top = m.bar_y + m.bar + m.gap;

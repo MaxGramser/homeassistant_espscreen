@@ -51,6 +51,7 @@ export function previewShapeOf(screen: Pick<Screen, "shape">, grid?: PageGrid | 
   const look = shape.look || "standard";
   const found: ScreenShape = { width: shape.width, height: shape.height, columns: grid?.columns ?? shape.columns,
     rows: grid?.rows ?? shape.rows, dpi: nearestDpi(shape.dpi, look) ?? shape.dpi, look,
+    ...(shape.form ? { form: shape.form } : {}),
     // A preview screen made before shapes named their board has it in its catalogue entry.
     board: shape.board ?? (shape.catalog as { key?: string } | undefined)?.key };
   return validPreviewShape(found) ? found : null;

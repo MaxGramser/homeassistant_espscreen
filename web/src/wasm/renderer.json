@@ -204,6 +204,15 @@
       ]
     },
     {
+      "key": "waveshare175",
+      "dpi": 266,
+      "look": "compact",
+      "tier": "full",
+      "boards": [
+        "waveshare175"
+      ]
+    },
+    {
       "key": "tab5",
       "dpi": 294,
       "look": "standard",
@@ -213,7 +222,7 @@
       ]
     }
   ],
-  "plugin_abi": "d90fc1baf5e0cc2a",
+  "plugin_abi": "dae260cd586091e5",
   "most": {
     "pages": 24,
     "tiles": 256
