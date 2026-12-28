@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Climate preset modes on tiles, detail cards, and console.** Heating-only thermostats with a single active HVAC mode and preset modes (`eco`, `comfort`, `boost`, etc.) now show their presets on the tile's mode bar, detail card mode keys, and page console; multi-mode thermostats show presets as a row on the climate card. (#314)
+
 ## 0.4.135 (firmware 0.83.0)
 - **Use a screen Tessera doesn't know yet.** In New screen, under **I have another screen**, you can now add a board someone else made ready: with a link, from a folder on your Home Assistant, or from a zip they sent you. Tessera shows who made it and what works, what doesn't and what nobody has tried, before you build anything. These boards are not tested by us, so only add one from someone you trust.
 - **The board helper: make your own board work with an AI.** Download it in the same place and open it in an AI such as Claude Code. It finds out how your board is wired and tests the display and the touch with you over USB. You use the result in Tessera, or send it to someone to try.

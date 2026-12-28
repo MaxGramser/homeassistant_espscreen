@@ -134,6 +134,7 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
     case F::AWAY_MODE: return x.away_mode;
     case F::FAN_MODE: return x.fan_mode;
     case F::SWING_MODE: return x.swing_mode;
+    case F::PRESET_MODE: return x.preset_mode;
     case F::ACTIVITY: return t.state == "on" ? x.activity : std::string();  // empty: the remote is off
     case F::PLAYING: return media_card::playing(t.state) ? "1" : "0";
     case F::SHUFFLE: return x.media_shuffle < 0 ? std::string() : x.media_shuffle ? "1" : "0";
@@ -327,6 +328,7 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     case F::AWAY_MODE: t.edit_extra().away_mode = value; break;
     case F::FAN_MODE: t.edit_extra().fan_mode = value; break;
     case F::SWING_MODE: t.edit_extra().swing_mode = value; break;
+    case F::PRESET_MODE: t.edit_extra().preset_mode = value; break;
     case F::ACTIVITY:
       if (!value.empty()) t.edit_extra().activity = value;
       t.state = value.empty() ? "off" : "on";
@@ -633,6 +635,14 @@ inline void climate_mode_wish(Tile &t, const std::string &mode) {
     }
   const auto a = tile_controls::thermostat_mode_action(t, mode);
   wish(t, humid ? optimistic::Field::HUMIDIFIER_MODE : optimistic::Field::HVAC_MODE, mode, a.service, a.key, a.value);
+}
+
+// A mode picked from climate_modes(t): a preset when presets stand in for HVAC modes, else an HVAC/humidifier/water
+// mode.
+inline void climate_chosen_mode_wish(Tile &t, const std::string &mode) {
+  if (tile_controls::climate_uses_presets(t))
+    wish(t, optimistic::Field::PRESET_MODE, mode, "climate.set_preset_mode", "preset_mode", mode);
+  else climate_mode_wish(t, mode);
 }
 
 // A thermostat's or humidifier's power key: off shows at once; on restores the mode Home Assistant remembers, which the

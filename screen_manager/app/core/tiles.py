@@ -162,7 +162,7 @@ BOOL_ATTRS = frozenset(['is_volume_muted', 'code_arm_required', 'assumed_state']
 # CLIMATE_ROW_MOST in tile_controls.h): an air conditioner with nine fan speeds sends all nine. They run to sixty-four,
 # as long as the list stays within the 512 bytes the screen keeps of one (runtime_tiles::list), which would drop the
 # whole list. Older firmware reads the first six and leaves the rest.
-ROW_LISTS, ROW_LIST_MOST, ROW_LIST_BYTES = frozenset(('hvac_modes', 'fan_modes', 'swing_modes', 'available_modes')), 64, 512
+ROW_LISTS, ROW_LIST_MOST, ROW_LIST_BYTES = frozenset(('hvac_modes', 'fan_modes', 'swing_modes', 'preset_modes', 'available_modes')), 64, 512
 
 # The labels in English, as the Claude skill writes them; the editor gets them in its language (backgrounds()).
 TILE_BACKGROUNDS = {

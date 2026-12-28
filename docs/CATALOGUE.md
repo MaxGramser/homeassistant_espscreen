@@ -50,9 +50,7 @@ catalogue lacks comes from Home Assistant's source through `catalogue/_ha.json`,
 A choice that comes with a list needs both, as Home Assistant's own cards ask: the flag and a list with something in
 it. An integration may keep sending a list for a feature the device lacks or that is switched off (a ducted air
 conditioner without louvres that still lists `swing_modes`), and a list alone then draws a control Home Assistant does
-not show. The thermostat's card follows this for its fan row (`FAN_MODE` and `fan_modes`) and its swing row
-(`SWING_MODE` and `swing_modes`), in `tile_controls::climate_rows`; its mode keys follow `hvac_modes` alone, which has
-no flag in Home Assistant. `tests/test_tile_controls.cpp` holds the case.
+not show. The thermostat's card follows this for its preset row (`PRESET_MODE` and `preset_modes`, where HVAC modes occupy the mode keys, or on the mode keys and mode bar when the thermostat has fewer than two active HVAC modes), its fan row (`FAN_MODE` and `fan_modes`) and its swing row (`SWING_MODE` and `swing_modes`), in `tile_controls::climate_rows` and `tile_controls::climate_uses_presets`; its HVAC mode keys follow `hvac_modes` alone, which has no flag in Home Assistant. `tests/test_tile_controls.cpp` holds the case.
 
 Such a row keeps every choice of its list, in the integration's own order: Home Assistant sorts a thermostat's modes,
 never its fan or swing modes (an ESPHome device lists its fan modes in ESPHome's fixed order, then its own, so "Auto,

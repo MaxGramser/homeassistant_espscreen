@@ -192,8 +192,10 @@ OWN_STACK void read_attributes(Tile &tile, Extra &next, JsonObject a) {
   next.hvac_modes = list(a["hvac_modes"]);
   next.fan_modes = list(a["fan_modes"]);
   next.swing_modes = list(a["swing_modes"]);
+  next.preset_modes = list(a["preset_modes"]);
   next.fan_mode = string(a["fan_mode"], 48);
   next.swing_mode = string(a["swing_mode"], 48);
+  next.preset_mode = string(a["preset_mode"], 48);
   next.target_low = number(a["target_temp_low"]);
   next.target_high = number(a["target_temp_high"]);
   // Sixteen options at most (firmware 0.3.3, eight before): the select card pages through what it cannot show at once.

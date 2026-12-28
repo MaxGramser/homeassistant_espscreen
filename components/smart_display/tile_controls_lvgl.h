@@ -645,7 +645,7 @@ inline void mode_segment(lv_obj_t *&p, lv_obj_t *parent, unsigned code, climate_
   }
   kit::place(p, r);
   lv_obj_remove_flag(p, LV_OBJ_FLAG_HIDDEN);
-  const bool mode = k.command == tile_controls::HVAC_MODE;
+  const bool mode = k.command == tile_controls::HVAC_MODE || k.command == tile_controls::PRESET_MODE;
 #ifdef SD_MOD_LIVING_ICONS
   const bool own = !living_icons::slides();  // else the bar's pill is under it
 #else
@@ -708,7 +708,7 @@ inline void draw_mode_bar(Widgets &w, const Tile &t, lv_obj_t *parent, lv_obj_t 
       glyphs = face;
   bool words = count > 0;
   for (unsigned n = 0; n < count && words; ++n)
-    words = modes[n].command != tile_controls::HVAC_MODE ||
+    words = (modes[n].command != tile_controls::HVAC_MODE && modes[n].command != tile_controls::PRESET_MODE) ||
             seg[n].w >= lv_font_get_line_height(glyphs) + ui::px(large ? 26 : 14) +
                             text_width(tile_controls::thermostat_mode_text(t, modes[n].arg), w.value_font);
   const unsigned slot = &w - widgets.data();

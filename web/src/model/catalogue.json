@@ -373,7 +373,7 @@
   "climate": {
    "firmware": null,
    "memory": {
-    "bytes": 304,
+    "bytes": 384,
     "extras": true
    },
    "key": true,
@@ -488,6 +488,9 @@
       "actions": [
        {
         "action": "climate.set_hvac_mode"
+       },
+       {
+        "action": "climate.set_preset_mode"
        }
       ]
      }
@@ -510,6 +513,14 @@
    "grow": [
     "setpoint_mode",
     "setpoint"
+   ],
+   "attributes": [
+    {
+     "names": [
+      "preset_mode",
+      "preset_modes"
+     ]
+    }
    ],
    "shelf": "wide",
    "toggle": null,

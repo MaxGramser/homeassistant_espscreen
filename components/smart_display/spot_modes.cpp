@@ -109,7 +109,7 @@ static void tapped(lv_event_t *e) {
       if (!t.available() || current(t, mode) || !rt::allowed_wish(esphome::millis(), 760 + unsigned(index), "mode"))
         return;
       if (mode == "off") rt::climate_power(t);
-      else rt::climate_mode_wish(t, mode);
+      else rt::climate_chosen_mode_wish(t, mode);
       rt::refresh_tile(index, redraw_log::TileWhy::finger);
       return;
     }
