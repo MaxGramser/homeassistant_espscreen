@@ -13,11 +13,13 @@ import hashlib
 import io
 import json
 import logging
+import lzma
 import os
 import sys
 import tempfile
 import time
 import zipfile
+import zlib
 from pathlib import Path
 
 import aiohttp
@@ -144,7 +146,8 @@ def from_zip(data):
             description = text(named[0].filename)
             beside = named[0].filename[:-len(board_file.DESCRIPTION)]
             return description, text(beside + board_file.description(description)['file'])
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, UnicodeDecodeError):
+    # What is damaged shows in the list of files (BadZipFile) or only when a file is unpacked (the others).
+    except (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, RuntimeError, NotImplementedError, UnicodeDecodeError):
         raise ValueError(t('addon.errors.boards.zip')) from None
 
 

@@ -224,6 +224,33 @@ class InTheApp(unittest.IsolatedAsyncioTestCase):
                 await self.boards.add_zip(wrong)
 
 
+    async def test_a_damaged_zip_is_said_and_leaves_nothing(self):
+        """Damage in the packed text itself, with the list of files whole: it shows only when the file is unpacked."""
+        for how in (zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            out = io.BytesIO()
+            with zipfile.ZipFile(out, 'w', how) as found:
+                found.writestr('proto/tessera-board.yaml', about())
+                found.writestr('proto/board.yaml', BOARD)
+                until = found.start_dir
+            whole = out.getvalue()
+            for at in range(0, until - 30, 97):
+                broken = whole[:at] + b'\xff' * 30 + whole[at + 30:]
+                with self.subTest(how=how, at=at), self.assertRaises(ValueError):
+                    await self.boards.add_zip(broken)
+        self.assertEqual((self.boards.records, self.boards.data.exists()), ({}, False))
+
+    async def test_yaml_that_cannot_be_read_is_said_from_every_place(self):
+        for wrong in ('[' * 30000, 'tessera_board: 1\nversion: 2024-99-99\n'):
+            self.folder()
+            (self.home / own_boards.FOLDER / 'mine/tessera-board.yaml').write_text(wrong)
+            self.on_github('a' * 40)
+            self.github[f'https://raw.githubusercontent.com/maker/boards/{"a" * 40}/tessera-board.yaml'] = wrong
+            for add in (lambda: self.boards.add({'folder': 'mine'}), lambda: self.boards.add({'url': 'https://github.com/maker/boards'}),
+                        lambda: self.boards.add_zip(zipped(**{'tessera-board.yaml': wrong, 'board.yaml': BOARD}))):  # noqa: B023
+                with self.subTest(wrong[:20]), self.assertRaisesRegex(ValueError, 'no valid YAML'):
+                    await add()
+
+
 class TheHelper(unittest.TestCase):
     def test_it_checks_its_own_board_wherever_it_is_unpacked(self):
         """What a maker does first: unpack it somewhere without this repository, and check the board in it."""

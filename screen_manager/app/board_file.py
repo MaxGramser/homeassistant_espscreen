@@ -86,6 +86,9 @@ def read(text, what):
         mark = getattr(error, 'problem_mark', None)
         where = f' on line {mark.line + 1}' if mark else ''
         raise BoardError(f'{what} is no valid YAML{where}: {getattr(error, "problem", None) or "unreadable"}') from None
+    except (ValueError, RecursionError) as error:   # a date that does not exist, brackets thousands deep
+        why = 'nested too deep' if isinstance(error, RecursionError) else error
+        raise BoardError(f'{what} is no valid YAML: {why}') from None
     if not isinstance(found, dict):
         raise BoardError(f'{what} is empty')
     return found
