@@ -1,7 +1,7 @@
 # An ESP32-S3 screen runs out of the memory inside the chip, and what fills it is not known
 
-Open since 2026-12-28. Two 800 x 480 ESP32-S3 screens restart by themselves because a request for memory inside the chip
-finds none. Requests that crashed them were moved to PSRAM in 0.4.135; why so little was left was not found. The network
+Open since 2026-12-28. Three ESP32-S3 screens restarted by themselves because a request for memory inside the chip
+found none. Requests that crashed them were moved to PSRAM in 0.4.135; why so little was left was not found. The network
 is the first suspect, and nothing here proves it.
 
 ## The symptom
@@ -9,6 +9,9 @@ is the first suspect, and nothing here proves it.
 - GitHub 631, a Guition JC8048W550 (5 inch) on firmware 0.81.0: a restart every six to eight minutes, each an abort on a
   failed allocation. Five pages, a weather tile on Sky, a media player, a camera, images, one plugin.
 - TR-2X5P26, a Waveshare 7 inch, 45 tiles on six pages, no plugins: "keeps rebooting after a couple of minutes".
+- TR-W153F2, a Waveshare 4 inch (480 x 480) on firmware 0.82.0, five tiles on one page, the plugins voice_assist and
+  waveshare4b_audio: one such restart on 2026-12-26. Its owner wrote for something else: it does not wake from its
+  night standby. It was off the network when the report was made; whether memory has a part in that is not known.
 
 ## What we know
 
@@ -26,6 +29,11 @@ What the Waveshare kept of its three crashes (`heap_watch`; times are seconds af
   was wider than 512 pixels. That it was this chart is very likely and not proven: there was no ELF, and the report does
   not say how the weather tile was set.
 - The third has another chain, not a draw. Its 16,892 failures by 503 s look like something that asks again and again.
+- **TR-W153F2 is decoded.** 1280 bytes for the JSON of an answer to the app, asked by ESPHome's `api.respond`
+  (`SerializationBuffer::reallocate_heap_`), 1492 s after its boot, with 4,188 B free, 1,984 B at the lowest and 250
+  failed requests. Every message and every ping asked for it, 1280 bytes and then 2560 where the answer is longer.
+  `app_answer.h` (commit db037addb, 2026-12-28) writes it to PSRAM first. By its hello (room 16,052, tiles 3,592, the
+  reserve of 10 KB) this screen rests at about 22.7 KB. So a large layout is not needed to run out.
 - 631's decoded chains end in the sky, the glow object and the list of picture questions. The issue holds no reading of
   the memory.
 
