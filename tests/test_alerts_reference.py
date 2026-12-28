@@ -84,6 +84,9 @@ class ReferenceTests(unittest.TestCase):
         for look in ('compact', 'standard'):
             values = profiles.substitutions_of(ROOT / f'packages/looks/{look}.yaml')
             for field, key in (('title', 'ALERT_TITLE_MAX'), ('subtitle', 'ALERT_SUBTITLE_MAX'), ('button_text', 'ALERT_BUTTON_MAX')):
+                self.assertEqual(ALERT_LIMITS[look][field], int(re.search(rf'^  {key}: "(\d+)"', text, re.M)[1]), (look, field))
+        self.assertEqual(reference['limit_boards']['compact'], ['CYD', 'Hosyond'])
+        self.assertEqual(reference['limit_boards']['standard'], ['Guition', 'Waveshare', 'Sunton', 'M5Stack Tab5', 'reTerminal D1001', 'CrowPanel', 'SenseCAP', 'Freenove', 'WT32', 'Panlee'])
                 self.assertEqual(ALERT_LIMITS[look][field], int(values[key]),
                                  f'core.ALERT_LIMITS[{look!r}][{field!r}] is the {look} look\'s {key}: change both')
         # The catalog's names of each look's boards, once each, in the catalog's order.
