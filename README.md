@@ -82,9 +82,8 @@ your guests and not your grandmother. Pick the size, colour and icon of every ti
 [plugins](https://tessera-maxgramser.on-forge.com/plugins) for a voice assistant, public transport, a plane radar, the
 cinema and more. You can [make your own](https://github.com/MaxGramser/tessera-plugins) too.
 
-**Next release: the console and the sidebar.** Large rings you turn with a finger, and a calm column with the time, the
-weather and your agenda, as in the picture at the top. They are in the
-[dev version](https://tessera-maxgramser.on-forge.com/docs/test-dev) now.
+**New: the console and the sidebar.** Large rings you turn with a finger, and on screens of 7 inches and up a calm column
+with the time, the weather and your agenda, as in the picture at the top.
 
 <sub>What a screen can do depends on its hardware: live video, sound and calls need an ESP32-P4 screen with a microphone,
 a speaker or a camera. Every screen's page says what it has.</sub>
