@@ -24,6 +24,8 @@ import run  # noqa: E402
 import host  # noqa: E402
 import places  # noqa: E402
 import features  # noqa: E402
+import map_card  # noqa: E402
+import map_tiles as map_pages  # noqa: E402
 import media_library  # noqa: E402
 import send_layout  # noqa: E402
 import welcome  # noqa: E402
@@ -41,6 +43,9 @@ def fetch():
     folder.mkdir(parents=True, exist_ok=True)
     wanted = [(p['name'], f'https://images.unsplash.com/{p["image"]}?w={p["size"][0]}&h={p["size"][1]}&fit=crop&crop={p["crop"]}&q=90&fm=jpg')
               for p in LIST['photos']] + [(c['name'], f'https://i.scdn.co/image/{c["image"]}') for c in LIST['covers']]
+    for made in LIST['made']:
+        with Image.open(HERE / made['file']) as picture:
+            picture.convert('RGB').resize((1280, 720), Image.BILINEAR).save(folder / f'{made["name"]}.jpg', quality=92)
     for name, url in wanted:
         path = folder / f'{name}.jpg'
         if not path.exists():
@@ -62,10 +67,11 @@ def player(title, artist, album, volume):
 
 # What each pictured entity shows.
 SHOWS = {'media_player.living': 'himmelvibe', 'media_player.kitchen': 'breathe', 'media_player.bedroom': 'takemeaway', 'camera.garden': 'garden'}
+SAM = {'latitude': 52.3645, 'longitude': 4.8790, 'entity_picture': '/api/image/serve/sam/512x512'}
 HOME = {
     'climate.living': ('Heating', 'heat', {'current_temperature': 19.5, 'temperature': 21, 'hvac_action': 'heating', **CLIMATE}, {'icon': 'radiator'}),
     'light.dining': ('Dining table', 'on', {'brightness': 184, **DIM}, {'icon': 'lamp'}),
-    'light.sofa': ('Sofa', 'on', {'brightness': 128, 'color_mode': 'color_temp', 'color_temp_kelvin': 2700, **COLOUR}, {'icon': 'floor-lamp'}),
+    'light.sofa': ('Sofa', 'on', {'brightness': 166, 'color_mode': 'color_temp', 'color_temp_kelvin': 2700, **COLOUR}, {'icon': 'floor-lamp'}),
     'light.kitchen': ('Kitchen', 'on', {'brightness': 217, **DIM}, {'icon': 'light-recessed'}),
     'light.hall': ('Hallway', 'off', DIM, {'icon': 'lightbulb'}),
     'switch.coffee': ('Coffee', 'on', {}, {'icon': 'coffee-maker'}),
@@ -81,7 +87,7 @@ HOME = {
     'sensor.humidity': ('Humidity', '46', {'unit_of_measurement': '%', 'device_class': 'humidity'}, {'display': 'meter', 'icon': 'water-percent', 'min': 0, 'max': 100}),
     'lock.front': ('Front door', 'locked', {}, {}),
     'camera.garden': ('Garden', 'streaming', {}, {'display': 'live', 'refresh': 15}),
-    'person.sam': ('Sam', 'home', {}, {}),
+    'person.sam': ('Sam', 'home', SAM, {}),
     'sensor.living': ('Living room', '21.5', TEMP, {'icon': 'thermometer'}),
     'weather.home': ('Home', 'partlycloudy', {'temperature': 18.4, 'temperature_unit': '°C', 'humidity': 62}, {}),
     'calendar.family': ('Family', 'off', {'friendly_name': 'Family', 'supported_features': 1}, {}),
@@ -92,18 +98,20 @@ MOVIE, NIGHT = button('Movie night', 'movie-open', 'movie', color='deep-purple')
 MORNING, OFF = button('Good morning', 'white-balance-sunny', 'morning', color='deep-orange'), button('All off', 'power', 'off')
 DINNER, AWAY = button('Dinner', 'silverware-fork-knife', 'dinner', color='amber'), button('Leave home', 'exit-to-app', 'away', color='teal')
 SLIDER = {'controls': 'brightness'}
+GLOW = {'display': 'glow'}  # the whole tile is the slider (docs/SCENES.md)
+MAP = {'display': 'map', 'framing': 'person', 'distance': 'neighbourhood'}
 LARGE = {
     'home': ((6, 5), [('widgets', 0, 0, 2, 5), ('console', 2, 0, 4, 2)], [
         ('screen.clock', 0, 0, 2, 1), ('weather.home', 0, 1, 2, 2), ('calendar.family', 0, 3, 2, 2),
         ('climate.living', 2, 0), ('light.dining', 3, 0), ('media_player.living', 4, 0), ('vacuum.robot', 5, 0),
-        ('camera.garden', 2, 2, 2, 2), ('cover.curtains', 4, 2, 2, 1), ('light.sofa', 4, 3), ('lock.front', 5, 3),
+        ('camera.garden', 2, 2, 2, 2), ('cover.curtains', 4, 2, 2, 1, {'controls': 'position'}), ('light.sofa', 4, 3, 1, 1, GLOW), ('lock.front', 5, 3),
         (MOVIE, 2, 4), (NIGHT, 3, 4), (MORNING, 4, 4), (OFF, 5, 4)]),
     'music': ((5, 5), [], [
         ('media_player.living', 0, 0, 3, 3, {'display': 'cover', 'controls': 'volume_playback'}),
         ('media_player.kitchen', 3, 0, 2, 2, {'display': 'cover', 'controls': 'playback'}),
         ('media_player.bedroom', 3, 2, 2, 1, {'display': 'cover', 'controls': 'playback'}),
-        (MOVIE, 0, 3), (DINNER, 1, 3), ('light.sofa', 2, 3), ('light.dining', 3, 3, 2, 1, SLIDER),
-        ('climate.living', 0, 4, 2, 1), ('sensor.living', 2, 4, 1, 1), ('cover.curtains', 3, 4, 2, 1)]),
+        (MOVIE, 0, 3), (DINNER, 1, 3), ('light.sofa', 2, 3, 1, 1, GLOW), ('light.dining', 3, 3, 2, 1, SLIDER),
+        ('climate.living', 0, 4, 2, 1), ('sensor.living', 2, 4, 1, 1), ('cover.curtains', 3, 4, 2, 1, {'controls': 'position'})]),
     'climate': ((4, 4), [], [
         ('climate.living', 0, 0, 2, 2, {'controls': 'setpoint_mode'}), ('climate.bedroom', 2, 0, 2, 1, {'controls': 'setpoint'}),
         ('climate.bathroom', 2, 1, 2, 1, {'controls': 'setpoint'}), ('sensor.living', 0, 2, 2, 1, {'display': 'graph'}),
@@ -117,8 +125,8 @@ LARGE = {
 SMALL = {
     'console': ((2, 4), [('console', 0, 0, 2, 2)], [('climate.living', 0, 0), ('media_player.living', 1, 0), (NIGHT, 0, 2), (MORNING, 1, 2), (MOVIE, 0, 3), (AWAY, 1, 3)]),
     'tiles': ((2, 3), [], [('media_player.living', 0, 0, 2, 1, {'display': 'cover', 'controls': 'playback'}), ('light.dining', 0, 1, 2, 1, SLIDER), ('cover.curtains', 0, 2), ('lock.front', 1, 2)]),
-    'simple': ((2, 3), [], [('light.dining', 0, 0), ('light.sofa', 1, 0), ('switch.coffee', 0, 1), ('person.sam', 1, 1), (MOVIE, 0, 2), (NIGHT, 1, 2)]),
-    'music': ((2, 3), [], [('media_player.living', 0, 0, 2, 2, {'display': 'cover', 'controls': 'volume_playback'}), ('light.sofa', 0, 2), (DINNER, 1, 2)]),
+    'simple': ((2, 3), [], [('light.dining', 0, 0, 1, 1, GLOW), ('light.sofa', 1, 0, 1, 1, GLOW), ('switch.coffee', 0, 1), ('person.sam', 1, 1, 1, 1, MAP), (MOVIE, 0, 2), (NIGHT, 1, 2)]),
+    'music': ((2, 3), [], [('media_player.living', 0, 0, 2, 2, {'display': 'cover', 'controls': 'volume_playback'}), ('light.sofa', 0, 2, 1, 1, GLOW), (DINNER, 1, 2)]),
 }
 
 
@@ -133,6 +141,7 @@ def events():
 class Showcase(places.Places):
     """places.Places over this home, with a picture for every player and camera."""
     folder = None
+    streets = None
 
     def answer(self, call):
         if call.service != 'esphome.screen_camera':
@@ -145,12 +154,30 @@ class Showcase(places.Places):
             entity = source.param('entity') or source.ref
             if str(source.ref).isdigit() and int(source.ref) < len(self.tiles):
                 entity = self.tiles[int(source.ref)]['entity']
+                if self.tiles[int(source.ref)].get('options', {}).get('display') == 'map':
+                    raws.append(lambda w, h, tile=self.tiles[int(source.ref)]: self.map(tile, (w, h), asked.question.dark))
+                    said.append({})
+                    continue
             raw = (self.folder / f'{SHOWS.get(entity, "himmelvibe")}.jpg').read_bytes()
             raws.append(raw)
             said.append({})
         body, _ = run.painted(asked.question, raws, said)
         self.served = getattr(self, 'served', 0) + 1
         asyncio.get_running_loop().create_task(self.later(asked, self.pictures.url(f'{self.item.key}-show-{self.served}.bmp', body)))
+
+
+    def map(self, tile, size, dark):
+        """Where a person is, as the add-on draws it, over the streets in ROOT/streets (map_tiles.py's --tiles)."""
+        board = map_card.Board(json.loads((run.REPO / 'screen_manager/app/boards.json').read_text())[self.item.board])
+        states = {e: {'state': HOME[e][1], 'attributes': {'friendly_name': HOME[e][0], **HOME[e][2]}} for e in ('person.sam',)}
+        states['zone.home'] = {'state': '1', 'attributes': {'friendly_name': 'Home', 'latitude': SAM['latitude'], 'longitude': SAM['longitude'], 'radius': 60}}
+        if Showcase.streets is None:
+            Showcase.streets = map_pages.streets_from(ROOT / 'streets')
+        view = map_card.view_for(tile, states, size, board, None, False, None, None)
+        streets = {key: Showcase.streets[key] for key in view.tiles() if key in Showcase.streets}
+        with Image.open(self.folder / 'caller.jpg') as photo:
+            face = photo.convert('RGB').crop((460, 110, 860, 510))
+        return map_card.render_tile(tile, states, size, board, dark, streets, None, {'person.sam': face}, False, None, None)
 
 
 def staged(pages):

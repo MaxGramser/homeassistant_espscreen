@@ -100,7 +100,7 @@ def energy_page():
         'sensor.living_room': sensor(21.5, '°C', 'temperature'),
         'sensor.car_battery': sensor(78, '%', 'battery'),
         'light.kitchen': {'state': 'on', 'attributes': {'brightness': 171, 'color_mode': 'brightness', 'supported_color_modes': ['brightness']}},
-        'light.garden': {'state': 'off', 'attributes': {'supported_color_modes': ['onoff']}},
+        'light.garden': {'state': 'on', 'attributes': {'brightness': 97, 'color_mode': 'brightness', 'supported_color_modes': ['brightness']}},
     })
     tiles = [
         dict(entity='screen.energy', name='', slot=0, options={'size': '3x3'}),
@@ -118,13 +118,15 @@ def energy_page():
         dict(entity='climate.heat_pump', name='Heat pump', slot=17, options={'icon': 'heat-pump'}),
         dict(entity='select.washing_machine', name='Washing machine', slot=18, options={'size': 'wide', 'icon': 'washing-machine'}),
         dict(entity='sensor.living_room', name='Living room', slot=20, options={'size': 'wide', 'display': 'graph', 'icon': 'sofa'}),
-        dict(entity='sensor.car_battery', name='Car battery', slot=22, options={'icon': 'car-electric'}),
-        dict(entity='light.kitchen', name='Kitchen', slot=23, options={}),
-        dict(entity='light.garden', name='Garden', slot=24, options={}),
+        dict(entity='sensor.car_battery', name='Car battery', slot=22,
+             options={'display': 'meter', 'meter': 'bar', 'icon': 'car-electric', 'colors': ['green'], 'min': 0, 'max': 100}),
+        dict(entity='light.kitchen', name='Kitchen', slot=23, options={'display': 'glow'}),
+        dict(entity='light.garden', name='Garden', slot=24, options={'display': 'glow'}),
     ]
     history = {'sensor.solar_power': curve(0, 5600, 13, 5200), 'sensor.living_room': curve(19.4, 22.6, 16, 21.5, unrest=0.03),
                'sensor.solar_today': curve(0, 18.4, 23, 18.4), 'sensor.returned_today': curve(0, 6.2, 23, 6.2),
-               'sensor.ev_charger': curve(0, 7.4, 2, 3.7), 'sensor.home_battery': curve(35, 92, 15, 64)}
+               'sensor.ev_charger': curve(0, 7.4, 2, 3.7), 'sensor.home_battery': curve(35, 92, 15, 64),
+               'sensor.car_battery': curve(40, 78, 23, 78)}
     return 'energy', 'Energy', tiles, states, history, data['prefs']
 
 

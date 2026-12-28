@@ -48,8 +48,8 @@ your guests and not your grandmother. Pick the size, colour and icon of every ti
   <img src="docs/images/show-tiles.webp" width="100%" alt="A page of large tiles: a lamp with its brightness and four colour presets, a blind, a thermostat, a kitchen dimmer, curtains with their keys, and four coloured buttons for Good morning, Leave home, Movie night and Good night">
 </p>
 <p align="center">
-  <img src="docs/images/show-small-music.webp" width="32%" alt="A 4-inch screen with an album cover that fills its tile, a floor lamp and a Dinner button">
-  <img src="docs/images/show-small-simple.webp" width="32%" alt="A 4-inch screen with six simple tiles: two lamps, the coffee machine, Sam who is home, and buttons for Movie night and Good night">
+  <img src="docs/images/show-small-music.webp" width="32%" alt="A 4-inch screen with an album cover that fills its tile, a lamp whose whole tile is its slider and a Dinner button">
+  <img src="docs/images/show-small-simple.webp" width="32%" alt="A 4-inch screen with six tiles: two lamps whose whole tile is the slider, the coffee machine, a map of where Sam is, and buttons for Movie night and Good night">
   <img src="docs/images/show-small-console.webp" width="32%" alt="A 4-inch screen in dark mode with a console of two rings, the heating and the music, above four coloured buttons">
 </p>
 
@@ -57,7 +57,7 @@ your guests and not your grandmother. Pick the size, colour and icon of every ti
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/images/show-doorbell.webp" alt="A doorbell call on the screen: a visitor in the street looks into the camera, with keys to open the door, to talk and for the sound"><br><b><a href="https://tessera-maxgramser.on-forge.com/docs/doorbell">Doorbell</a></b><br>See who is there, talk back and open the door.</td>
+    <td width="50%" valign="top"><img src="docs/images/show-doorbell.webp" alt="A doorbell call on the screen: a courier with a parcel looks up into the camera above the door, with keys to open the door, to talk and for the sound"><br><b><a href="https://tessera-maxgramser.on-forge.com/docs/doorbell">Doorbell</a></b><br>See who is there, talk back and open the door.</td>
     <td width="50%" valign="top"><img src="docs/images/show-intercom.webp" alt="A video call from the kitchen screen to the living room screen"><br><b><a href="https://tessera-maxgramser.on-forge.com/docs/calls">Intercom</a></b><br>Call from room to room, with video or sound only.</td>
   </tr>
   <tr>
@@ -156,8 +156,8 @@ to and including 0.4.38 were under the MIT License and stay so.
 - Thank you to [everyone who sent code](https://github.com/MaxGramser/homeassistant_espscreen/graphs/contributors), tested a
   board, translated a text or reported a bug. The [release history](screen_manager/CHANGELOG.md) names them with their work.
 - The screens here are drawn by the real firmware, with a made-up home. The covers are
-  [THNDR](https://open.spotify.com/artist/5DGDPkRwSU0zbAOlfRZnCs)'s own releases. The photos are from Unsplash, by
-  [bendenengelsen](https://unsplash.com/photos/M0HGxrpWmmg), [silverkblack](https://unsplash.com/photos/6FKJpFpLGs0),
+  [THNDR](https://open.spotify.com/artist/5DGDPkRwSU0zbAOlfRZnCs)'s own releases. The courier at the door is nobody real: that picture was made with ElevenLabs. The other photos are from Unsplash, by
+  [silverkblack](https://unsplash.com/photos/6FKJpFpLGs0),
   [frontrowsociety_net](https://unsplash.com/photos/kPb3Q0BZUtQ) and [bobvanaubel](https://unsplash.com/photos/3ERr2ip5T9k).
 - Third-party code and its licences are in [NOTICE](NOTICE).
 
