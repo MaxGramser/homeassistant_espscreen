@@ -51,6 +51,8 @@ BUILDER = re.compile(r'(?m)\b(?:__)?asm(?:__)?\b|^[ \t]*(?:#|%:)[ \t]*[a-z]')
 TAGS = {'!lambda', '!extend', '!remove', '!include'}
 # What the app writes itself, or what says which firmware this is.
 KEPT = {'SCREEN_FIRMWARE_VERSION', 'GITHUB_REF', 'FONT_DIR', 'LANGUAGE', 'LVGL_ROTATION', 'CHIP_REVISION'}
+# Blocks that Tessera's own tools read line by line (tools/profiles.py), so their first line is only their name.
+HEADINGS = ('packages', 'substitutions', 'esp32')
 NEEDED = ('PANEL_W', 'PANEL_H', 'DISPLAY_DPI', 'GRID_COLS', 'GRID_ROWS')
 
 
@@ -216,6 +218,9 @@ def check(text):
     data = read(text, 'the board file')
     if extra := sorted(str(key) for key in set(data) - BLOCKS):
         raise BoardError(f'{", ".join(extra)}: is not allowed in a board of your own')
+    for name in HEADINGS:
+        if name in data and not re.search(rf'(?m)^{name}:$', text.replace('\r\n', '\n')):
+            raise BoardError(f'{name}: stands alone on its line, with nothing behind it (no remark, no space) and its lines below it')
     parts(data)
     for path, tag in _tags(data):
         if tag.tag not in TAGS or (tag.tag == '!include' and path[:1] != ('packages',)):

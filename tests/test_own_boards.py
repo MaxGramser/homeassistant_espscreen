@@ -82,6 +82,15 @@ class TheTwoFiles(unittest.TestCase):
             with self.subTest(new), self.assertRaisesRegex(board_file.BoardError, word):
                 board_file.check(BOARD.replace(old, new))
 
+    def test_a_heading_the_tools_would_miss_is_said(self):
+        for name in ('packages', 'substitutions', 'esp32'):
+            for wrong in (f'{name}:   # a remark', f'{name} :', f'"{name}":', f'{name}: '):
+                with self.subTest(wrong), self.assertRaisesRegex(board_file.BoardError, f'{name}: stands alone'):
+                    board_file.check(BOARD.replace(f'\n{name}:\n', f'\n{wrong}\n'))
+        with self.assertRaisesRegex(board_file.BoardError, 'esp32: stands alone'):
+            board_file.check(BOARD.replace('\nesp32:\n  flash_size: 16MB\n', '\nesp32: {flash_size: 16MB}\n'))
+        board_file.check(BOARD.replace('\n', '\r\n'))
+
     def test_a_screen_builds_the_same_parts_in_the_same_order(self):
         for path in sorted((ROOT / 'packages/boards').glob('*.yaml')):
             text = path.read_text()
