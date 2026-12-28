@@ -14,7 +14,8 @@ import esphome.config_validation as cv
 from esphome.components import socket
 from esphome.core import CORE
 
-from . import engine_build, esphome_series, hw_build, idf_pins, modules, p4_build, screen_text_gen
+from . import (engine_build, esphome_series, font_flash, hotspot_guard, hw_build, idf_pins, modules, p4_build,
+               screen_text_gen, wifi_keep_hash)
 
 CODEOWNERS = []
 AUTO_LOAD = ["json"]
@@ -30,6 +31,7 @@ def _language(value):
     return value
 
 
+CONF_PASSPORT = "passport"
 CONF_FLASH_MB = "flash_mb"
 CONF_CAMERA_ORIENTATION = "camera_orientation"
 
@@ -54,6 +56,9 @@ def _esphome_of_the_app(config):
 
 CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.Optional(CONF_LANGUAGE, default="en"): _language,
+    # A prebuilt firmware (docs/PREBUILT.md): one for every screen of a board, which takes its name, network, keys and
+    # language from its passport (passport.h). Only tools/prebuilt.py sets it.
+    cv.Optional(CONF_PASSPORT, default=False): cv.boolean,
     # The flash a host build stands in for (tools/render/host.py), which has no esp32 block to read it from.
     cv.Optional(CONF_FLASH_MB): cv.positive_int,
     cv.Optional(CONF_CAMERA_ORIENTATION, default=0): _camera_orientation,
@@ -89,9 +94,10 @@ def _engine_of(full_config):
     ]
 
 
-def _sockets(config):
+def _final_validate(config):
     import esphome.final_validate as fv
 
+    hotspot_guard.drop_upload(fv.full_config.get())
     if "USE_LIVE_VIEW" in _engine_of(fv.full_config.get())["defines"]:
         socket.consume_sockets(P4_STREAM_SOCKETS + PICTURE_SOCKETS + TALK_SOCKETS + CALL_SOCKETS, "smart_display")(config)
     if "sd_card" in fv.full_config.get():
@@ -99,7 +105,7 @@ def _sockets(config):
     return config
 
 
-FINAL_VALIDATE_SCHEMA = _sockets
+FINAL_VALIDATE_SCHEMA = _final_validate
 
 
 # The linker wraps every ESP32 build gets, beside the picture engine's (engine_build.ENGINES): what an abort said, kept
@@ -116,7 +122,15 @@ async def to_code(config):
         cg.add_cxx_build_flag('-fcallgraph-info=su')
     wanted = config[CONF_LANGUAGE]
     cg.add_define("SCREEN_CAMERA_ORIENTATION", config[CONF_CAMERA_ORIENTATION])
-    language, code = screen_text_gen.definitions(wanted)
+    prebuilt = config[CONF_PASSPORT]
+    if prebuilt:
+        # Every language, and the passport picks one at the start, as the editor's preview does.
+        language, code = wanted, screen_text_gen.host_definitions()
+        for flag in ("-DUSE_PASSPORT", "-DSCREEN_TEXT_LANGUAGES"):
+            cg.add_build_flag(flag)
+        CORE.add_job(_passport_job())
+    else:
+        language, code = screen_text_gen.definitions(wanted)
     if language != wanted:
         # ESP Screens only writes languages it has; a hand-written one it lacks builds in the nearest it does have.
         _LOGGER.warning("No translation for %s yet; the screen's texts are in %s", wanted, language)
@@ -129,6 +143,7 @@ async def to_code(config):
         from esphome.components import wifi
 
         wifi.request_wifi_scan_results_listener()
+        await _keep_network(CORE.config, wifi, prebuilt)
     if "ota" in CORE.config:
         from esphome.components import ota
 
@@ -150,6 +165,7 @@ async def to_code(config):
         await _engine(config)
         # The libraries the registry components take in, at the versions a release was built with (idf_pins.py).
         CORE.add_job(idf_pins.job())
+        await _fonts(CORE.config)
     # The capability record's build half (hw.h, docs/PLATFORM_PLAN.md 3.3): what the configuration contains, a speaker, a
     # microphone, an echo canceller, a camera of the board's own, as defines; the boot adds what only it knows.
     for define in hw_build.defines(CORE.config):
@@ -158,6 +174,55 @@ async def to_code(config):
     if "sd_card" in CORE.config:
         cg.add_define("USE_SD_CARD")
     _tier(config)
+
+
+# ---- The network entered on the hotspot's page, kept over an update (wifi_keep.h) ----
+async def _keep_network(full_config, wifi, prebuilt):
+    networks = full_config["wifi"].get("networks") or []
+    # Without a network in the YAML ESPHome keeps it itself, under a key that never changes.
+    if not CORE.is_esp32 or "captive_portal" not in full_config or not networks:
+        return
+    from esphome.const import CONF_ID
+
+    wifi.request_wifi_connect_state_listener()
+    cg.add_define("USE_WIFI_KEEP")
+    await cg.get_variable(full_config["wifi"][CONF_ID])
+    cg.add_global(cg.RawStatement('#include "esphome/components/smart_display/wifi_keep.h"'))
+    # The network of a prebuilt firmware is its passport's, and so is the mark of it.
+    mark = "passport::the().wifi_mark" if prebuilt else f"{wifi_keep_hash.mark(networks)}u"
+    cg.add(cg.RawExpression(f"wifi_keep::begin({mark})"))
+
+
+# ---- A prebuilt firmware's passport (passport.h, docs/PREBUILT.md) ----
+def _passport_job():
+    """The step that hands ESPHome's components the passport's values: the last of all, after each got the build's
+    placeholders, and right before App.setup()."""
+    from esphome.const import CONF_ID, CONF_PLATFORM
+    from esphome.coroutine import CoroPriority, coroutine_with_priority
+
+    @coroutine_with_priority(CoroPriority.FINAL)
+    async def take_passport():
+        ota = next(item for item in CORE.config["ota"] if item[CONF_PLATFORM] == "esphome")
+        parts = [await cg.get_variable(item[CONF_ID]) for item in (CORE.config["wifi"], CORE.config["api"], ota)]
+        cg.add_global(cg.RawStatement('#include "esphome/components/smart_display/passport_apply.h"'))
+        cg.add(cg.RawExpression(f"passport::apply({', '.join(str(part) for part in parts)})"))
+
+    return take_passport
+
+
+# ---- The fonts of a board that runs from PSRAM stay in its flash (font_flash.py, docs/FONTS_IN_FLASH.md) ----
+async def _fonts(full_config):
+    if not font_flash.wanted(full_config) or not CORE.using_toolchain_esp_idf:
+        return
+    from esphome.components.esp32 import add_src_cmake
+    from esphome.const import CONF_ID, CONF_RAW_DATA_ID
+
+    fonts = full_config["font"]
+    add_src_cmake(font_flash.cmake([str(font[CONF_RAW_DATA_ID]) for font in fonts]))
+    cg.add_define("SCREEN_GLYPHS_IN_FLASH")
+    cg.add_global(cg.RawStatement('#include "esphome/components/smart_display/glyph_flash_font.h"'))
+    made = [str(await cg.get_variable(font[CONF_ID])) for font in fonts]
+    cg.add(cg.RawExpression(f"glyph_flash::hook({{{', '.join(made)}}})"))
 
 
 # ---- The tier and its modules (modules.py, docs/MODULES.md) ----
@@ -210,6 +275,9 @@ def _p4(config):
     own = ((CORE.config.get("esp32") or {}).get("framework") or {}).get("sdkconfig_options") or {}
     for name, value in p4_network_options(own).items():
         add_idf_sdkconfig_option(name, value)
+    if "esp32_hosted" in CORE.config:
+        for wrap in p4_build.WIFI_CHIP_WRAPS:
+            cg.add_build_flag(f"-Wl,--wrap={wrap}")
 
 
 # ---- The picture engine, the glass and the live streams (engine_build.py; docs/PICTURE_ARCHITECTURE.md, 3.9) ----
@@ -358,6 +426,13 @@ async def register_plugin(var, component_file):
         # The step's own picture under the saver (`backdrop: true`): the screen shows it, the saver draws over it.
         if saver.get("backdrop") is True:
             cg.add(var.set_backdrop(str(saver["id"])))
-    language = (CORE.config.get("smart_display") or {}).get(CONF_LANGUAGE, "en")
-    for key, text in sorted(plugin_texts(folder, language).items()):
+    own = CORE.config.get("smart_display") or {}
+    if own.get(CONF_PASSPORT):
+        # A prebuilt firmware has the plugin's texts in every language, and gives it those of the passport's.
+        for code in screen_text_gen.languages():
+            texts = "".join(f"{var}->set_text({cg.safe_exp(key)}, {cg.safe_exp(text)}); "
+                            for key, text in sorted(plugin_texts(folder, code).items()))
+            cg.add(cg.RawStatement(f"if (passport::speaks({cg.safe_exp(code)})) {{ {texts}}}"))
+        return
+    for key, text in sorted(plugin_texts(folder, own.get(CONF_LANGUAGE, "en")).items()):
         cg.add(var.set_text(key, text))

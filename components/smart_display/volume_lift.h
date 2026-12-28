@@ -10,10 +10,10 @@
 // two functions the audio YAML binds (features/audio-player.yaml). What it does not: who plays what, and when. A lift
 // never lowers the speaker: a person who turned the screen up hears it at least that loud.
 // A person who changes the volume while a lift is up (Home Assistant's slider, the settings page) keeps it: the lift
-// notices the speaker no longer stands where it left it, takes that as the screen's volume, and when it comes down leaves
-// it there.
-// Nothing here is stored: the screen's own volume is the media player's, which ESPHome keeps in flash and sets at boot.
-// A restart or an update in the middle of a ring therefore comes back at the screen's own volume, never at a lift's.
+// notices the speaker no longer stands where it left it, takes that as the screen's volume, and when it comes down
+// leaves it there. Nothing here is stored: the screen's own volume is the media player's, which ESPHome keeps in flash
+// and sets at boot. A restart or an update in the middle of a ring therefore comes back at the screen's own volume,
+// never at a lift's.
 //
 // Pure: no ESPHome. tests/test_volume_lift.cpp drives it on a PC.
 #include <cmath>
@@ -97,16 +97,25 @@ class Lifts {
   float base_ = 0.0f, set_to_ = -1.0f;
 };
 
-// The screen's one set of lifts, bound by features/audio-player.yaml on a board with a speaker; unbound elsewhere, where
-// every lift says false.
+// The screen's one set of lifts, bound by features/audio-player.yaml on a board with a speaker; unbound elsewhere,
+// where every lift says false.
 inline Lifts &the() {
   static Lifts lifts;
   return lifts;
 }
+
 // What the media player's 0 to 1 is on the DAC (its volume_min and volume_max), for a plugin that asks in the screen's
 // own volume as Home Assistant shows it. Set with the binding.
-inline float &low() { static float v = 0.0f; return v; }
-inline float &high() { static float v = 1.0f; return v; }
+inline float &low() {
+  static float v = 0.0f;
+  return v;
+}
+
+inline float &high() {
+  static float v = 1.0f;
+  return v;
+}
+
 inline float on_dac(float volume) { return low() + std::fmin(std::fmax(volume, 0.0f), 1.0f) * (high() - low()); }
 
 }  // namespace volume_lift

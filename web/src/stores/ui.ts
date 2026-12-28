@@ -3,7 +3,8 @@
 // top bar's fonts. Nothing of it is a screen's: it is how this page is shown in this browser now.
 import { syncRef, useTimeoutFn } from "@vueuse/core";
 import { defineStore } from "pinia";
-import { computed, effectScope, onScopeDispose, ref, shallowRef } from "vue";
+import { computed, onScopeDispose, ref, shallowRef } from "vue";
+import { useStarted } from "../composables/useStarted";
 import type { RouteLocationRaw } from "vue-router";
 import { t } from "../i18n";
 import { LIBRARY_VIEWS, type LibraryView } from "../model/library";
@@ -13,27 +14,28 @@ import { flagSerializer, usePreference } from "../composables/usePreference";
 import { showText } from "../composables/useConfirm";
 import { atMost, useAtMost } from "../composables/useWidths";
 import { iconsRoute, overrideRoute, reportRoute, router } from "../router";
-import { APP_SETTINGS_PARTS, EVENT_PARTS, SCREEN_SETTINGS_PARTS, type AppSettingsPart, type EventPart as EventKind, type ScreenSettingsPart } from "../model/settings-parts";
+import { APP_SETTINGS_PARTS, SCREEN_SETTINGS_PARTS, type AppSettingsPart, type ScreenSettingsPart } from "../model/settings-parts";
 
 // ---- Routes: the pages of the app as the code names them, "" for the main view (the open screen, else the overview) ----
 // The address itself is the router's (router.ts: #/settings, #/screens/<id>, ...); these names stay for every caller.
 export const routes = ["", "#settings", "#new-screen", "#firmware", "#events", "#override", "#plugins", "#report", "#icons"] as const;
-/** The parts of Events (#/events/<kind>): model/settings-parts.ts EVENT_PARTS. */
-export { EVENT_PARTS as eventKinds, type EventPart as EventKind } from "../model/settings-parts";
+/** A part of Events (#/events/<kind>): one of EVENT_PARTS (model/settings-parts.ts) or a source of signals by its id. */
+export type EventKind = string;
 export type Route = (typeof routes)[number];
 export type Toast = { message: string; action?: { label: string; run: () => void } };
 // What was copied, each with its own sentences so every language can say it its own way.
-export type Copied = "api_key" | "log" | "layout_json" | "action_name" | "yaml" | "icon_name" | "empty_color" | "color_name" | "screen_name" | "address" | "page_id";
+export type Copied = "api_key" | "log" | "layout_json" | "action_name" | "yaml" | "icon_name" | "empty_color" | "color_name" | "screen_name" | "address" | "page_id" | "map_prompt";
 
 export const useUiStore = defineStore("ui", () => {
   // ---- Toasts ----
-  // A toast goes by itself after five seconds, eight when it offers something to do (Undo); a new one starts the count again.
+  // A toast goes by itself after five seconds, eight when it offers something to do (Undo), or after the time
+  // given for one that takes longer to read; a new one starts the count again.
   const notice = ref<Toast | null>(null);
   let toastMs = 5000;
   const toastExpiry = useTimeoutFn(() => { notice.value = null; }, () => toastMs, { immediate: false });
-  function toast(message: string, action?: Toast["action"]) {
+  function toast(message: string, action?: Toast["action"], ms = action ? 8000 : 5000) {
     notice.value = { message, action };
-    toastMs = action ? 8000 : 5000;
+    toastMs = ms;
     toastExpiry.start();
   }
   function dismissToast() {
@@ -104,6 +106,8 @@ export const useUiStore = defineStore("ui", () => {
   const pageWizardOpen = ref(false);
   // The first layout's dialog (components/AutoLayoutDialog.vue, docs/AUTO_LAYOUT.md).
   const autoLayoutOpen = ref(false);
+  // The screen to walk through (PreviewDialog.vue).
+  const previewOpen = ref(false);
 
   // ---- The phone (app 0.4.40) ----
   // A page as narrow as a phone gets the editor of everyday changes: the screen itself, one button to add a tile, a tile's
@@ -176,7 +180,7 @@ export const useUiStore = defineStore("ui", () => {
   // The part of Events that is open (#/events/<kind>), or null for the list of its parts (#/events).
   const eventsKind = computed<EventKind | null>(() => {
     const kind = current.value.name === "events" ? current.value.params.kind : undefined;
-    return (EVENT_PARTS as readonly unknown[]).includes(kind) ? (kind as EventKind) : null;
+    return kind ? String(kind) : null;
   });
   function openEvents(kind: EventKind | null) { return router.push(kind ? { name: "events", params: { kind } } : { name: "events" }); }
   // The part of Settings that is open (#/settings/<part>), or null for the list of its parts.
@@ -223,6 +227,8 @@ export const useUiStore = defineStore("ui", () => {
   const filter = ref("");
   const search = ref("");
   const room = ref("");
+  // The library shows what a page's console or widget column takes, while that place is chosen (Library.vue).
+  const place = ref<"" | "console" | "widgets">("");
   const hidePlaced = ref(false);
   // How the library shows what can go on a page (model/library.ts LibraryView): on its shelf, every entity as one tile at
   // the size that suits it best or at one size for all, or as the list of entities it always was. Remembered in this
@@ -245,28 +251,20 @@ export const useUiStore = defineStore("ui", () => {
   const fontsVersion = ref(0);
 
   // ---- Started once the page is on the screen (stores/session.ts start); the returned function stops it ----
-  let running: (() => void) | null = null;
-  function start() {
-    if (running) return running;
-    const scope = effectScope(true);
-    scope.run(() => {
-      // The width of a phone, read when the page loads and followed from here on.
-      syncRef(useAtMost("phone"), narrowPhone, { direction: "ltr" });
-      let fonts = true;
-      whenBarFontsLoad(() => { if (fonts) fontsVersion.value++; });
-      onScopeDispose(() => { fonts = false; });
-    });
-    running = () => { running = null; scope.stop(); };
-    return running;
-  }
-  onScopeDispose(() => running?.());
+  const start = useStarted(() => {
+    // The width of a phone, read when the page loads and followed from here on.
+    syncRef(useAtMost("phone"), narrowPhone, { direction: "ltr" });
+    let fonts = true;
+    whenBarFontsLoad(() => { if (fonts) fontsVersion.value++; });
+    onScopeDispose(() => { fonts = false; });
+  });
 
   return {
     notice, toast, dismissToast, copyText, openIntegrations,
-    tab, menuOpen, palette, addSheet, pagesSheet, pageWizardOpen, autoLayoutOpen, welcomeOpen, welcomeSeen, openWelcome,
+    tab, menuOpen, palette, addSheet, pagesSheet, pageWizardOpen, autoLayoutOpen, previewOpen, welcomeOpen, welcomeSeen, openWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
     route, screenNamed, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
-    libraryOpen, libraryView, filter, search, room, hidePlaced, growTip, growTips, lookTip, lookTips,
+    libraryOpen, libraryView, filter, search, room, place, hidePlaced, growTip, growTips, lookTip, lookTips,
     now, fontsVersion, start,
   };
 });

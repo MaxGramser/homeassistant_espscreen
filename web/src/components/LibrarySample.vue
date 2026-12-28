@@ -5,12 +5,12 @@
 // it has on the screen, whatever size the shelf shows it at (Library.vue). A click puts that very tile on the marked cell
 // or the first free one; a drag puts it where it lands. The shelf shows it bare (LibraryShelf.vue); the card with all
 // of an entity's sizes writes its cells and its controls under it (LibrarySizes.vue).
-import { computed } from "vue";
+import { computed, provide } from "vue";
 import { vDrag } from "../drag";
+import { PLAIN_GRID, SAMPLE_PLACE, SECTION_GRID, WHOLE_GRID } from "../composables/useSectionGrid";
 import { t } from "../i18n";
-import { canonicalOptions } from "../model/tile-options";
 import { cardContent, cardHeight, frameOf } from "../model/ui-scale";
-import type { Sample } from "../editor/library-tiles";
+import { shelfCard, type Sample } from "../editor/library-tiles";
 import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
 import { useInventoryStore } from "../stores/inventory";
@@ -22,6 +22,8 @@ const emit = defineEmits<{ add: [tile: Tile] }>();
 const canvas = useCanvasStore();
 const doc = useDocumentStore();
 const inv = useInventoryStore();
+provide(SAMPLE_PLACE, computed(() => props.sample.block));
+provide(SECTION_GRID, computed(() => (props.sample.block ? WHOLE_GRID : PLAIN_GRID)));
 
 // The glass's own sizes at that scale, as the page mockup has them at its own (stores/canvas.ts styleFor).
 const style = computed(() => canvas.styleFor(props.glass));
@@ -36,10 +38,7 @@ const box = computed(() => {
 // calendar on a narrow shelf) is drawn smaller to stand in it.
 const scale = computed(() => Math.min(props.zoom, (props.maxHeight ?? Infinity) / Math.max(1, box.value.height), (props.maxWidth ?? Infinity) / Math.max(1, box.value.width)));
 const labels = computed(() => Object.fromEntries((inv.inventory.controls?.[props.sample.tile.entity.split(".")[0]]?.choices ?? []).map((choice) => [choice.key, choice.label])));
-// On the shelf a name stands still: dozens of names rolling by at once read as none, and a name cut at its front reads
-// as another. The tile that is placed keeps its own choice (the inspector's two switches).
-// In the form a layout takes them: a card without a second line (the energy card, the map) has none to hold still.
-const shown = computed<Tile>(() => ({ ...props.sample.tile, options: canonicalOptions(props.sample.tile.entity, { ...props.sample.tile.options, name_scroll: "off", sub_scroll: "off" }) }));
+const shown = computed<Tile>(() => shelfCard(props.sample));
 // Under a tile: its face where it has another than the plain card, and its controls.
 const controls = computed(() => {
   const display = String(props.sample.tile.options?.display ?? "standard");

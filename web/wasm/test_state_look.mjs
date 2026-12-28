@@ -87,4 +87,15 @@ assert.ok(!airco.includes('21'), 'and shows no setpoint');
 const whole = await screen([{ entity: 'light.whole', name: 'Whole', state: 'on', a: { supported_color_modes: ['brightness'], brightness: 200 }, slot: 0, o: { size: 'full' } }]);
 assert.equal(hex(whole('light.whole').card.bg), '#ffffff', 'a light that is on over the whole page is a white card');
 
+// The card itself never takes the colour of its state: only its owner gives a card a colour (Background in the editor).
+const plain = await screen([
+  { entity: 'light.on', name: 'Lamp', state: 'on', a: lamp([200, 60]), slot: 0, o: {} },
+  { entity: 'switch.on', name: 'Socket', state: 'on', a: {}, slot: 1, o: {} },
+  { entity: 'fan.on', name: 'Fan', state: 'on', a: {}, slot: 2, o: {} },
+  { entity: 'media_player.on', name: 'Player', state: 'playing', a: {}, slot: 3, o: {} },
+  { entity: 'climate.on', name: 'Heating', state: 'heat', a: { temperature: 21, current_temperature: 19, hvac_modes: ['off', 'heat'] }, slot: 4, o: {} },
+]);
+for (const entity of ['light.on', 'switch.on', 'fan.on', 'media_player.on', 'climate.on'])
+  assert.equal(hex(plain(entity).card.bg), '#ffffff', `${entity} is on, on a card as white as every other`);
+
 console.log('state look: off is grey and the bulb crossed out, on is coloured, every domain alike; sliders, lamp colours, an airco, a whole page');

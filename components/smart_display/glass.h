@@ -8,14 +8,14 @@
 // On an ESP32-P4 with a MIPI-DSI panel (GLASS_DSI) and on an ESP32-S3 with an RGB panel (GLASS_RGB), with pictures, the
 // glass is direct. glass_core.cpp has what both share: the lock and LVGL's refresh hooks, and the keep-out of LVGL's
 // areas. A panel kind's own file has the panel picked up as ESP-IDF makes it (a linker wrap of esp_lcd_new_panel_dpi or
-// esp_lcd_new_rgb_panel) and its frame buffer: glass_dsi.cpp also the panel's underrun counter and the wrap that shortens
-// every PPA client's bursts so the panel keeps its share of the memory bus; glass_rgb.cpp no counter, as an RGB panel's
-// driver keeps none. Every other board, the host renders and the editor's preview have no direct glass: direct() is
-// false and the rest are inline stubs that cost no flash.
+// esp_lcd_new_rgb_panel) and its frame buffer: glass_dsi.cpp also the panel's underrun counter and the wrap that
+// shortens every PPA client's bursts so the panel keeps its share of the memory bus; glass_rgb.cpp no counter, as an
+// RGB panel's driver keeps none. Every other board, the host renders and the editor's preview have no direct glass:
+// direct() is false and the rest are inline stubs that cost no flash.
 //
 // Two writers reach the frame buffer, and the lock covers both (a third, the veil over the glass, comes between LVGL's
-// refreshes on the main loop and waits for streams the same way). LVGL's refresh (on a turned glass through ESPHome's own
-// PPA turn of each strip into a buffer in PSRAM, then the panel's DMA copy) holds it from LV_EVENT_REFR_START to
+// refreshes on the main loop and waits for streams the same way). LVGL's refresh (on a turned glass through ESPHome's
+// own PPA turn of each strip into a buffer in PSRAM, then the panel's DMA copy) holds it from LV_EVENT_REFR_START to
 // REFR_READY; a stream's task holds it for each decode and each copy. Without it a stream's first picture could land
 // while LVGL was still drawing the still and the name it had decided on before the stream armed, and that drawing then
 // lay over the picture until the next one (2026-10-12, the D1001). It is also the one user of the 2D-DMA at a time: the
@@ -24,6 +24,7 @@
 // under it too, inside a refresh when something covers it (live_stop_covered, on REFR_START).
 //
 // What a PC can check is pure: a rectangle of the screen on a turned panel (on_panel, tests/test_live_view.cpp).
+#include "rect.h"
 #include <cstdint>
 #include <string>
 // GLASS_DSI and GLASS_RGB come with ESPHome's defines (engine_build.py); a PC test has neither and builds without them.
@@ -38,11 +39,7 @@ class LvglComponent;
 namespace glass {
 
 // A rectangle of the screen as LVGL lays it out.
-struct Rect {
-  int x = 0, y = 0, w = 0, h = 0;
-  bool empty() const { return w <= 0 || h <= 0; }
-  bool operator==(const Rect &o) const { return x == o.x && y == o.y && w == o.w && h == o.h; }
-};
+using ui::Rect;
 // Where a rectangle of the screen as LVGL lays it out lies on a panel of pw x ph, LVGL turned `turn` degrees clockwise:
 // exactly ESPHome's own sums for a flushed area (LvglComponent::draw_buffer_), so a picture lands where LVGL would
 // have drawn it.
@@ -67,11 +64,13 @@ inline uint16_t veiled(uint16_t pixel, uint16_t scrim, uint8_t mix) {
   const uint32_t mixed = ((((fg - bg) * mix) >> 5) + bg) & 0x7E0F81FU;
   return static_cast<uint16_t>((mixed >> 16) | mixed);
 }
-// The way back, each colour within a few steps of 31 or 63 of what it was: the mix has lost its last bits. LVGL draws the
-// whole glass again afterwards; this is what shows until it has.
+
+// The way back, each colour within a few steps of 31 or 63 of what it was: the mix has lost its last bits. LVGL draws
+// the whole glass again afterwards; this is what shows until it has.
 inline uint16_t unveiled(uint16_t dark, uint16_t scrim, uint8_t mix) {
   const auto back = [&](int shift, int most) {
-    const int kept = 32 - mix, value = (32 * ((dark >> shift) & most) - mix * ((scrim >> shift) & most) + kept / 2) / kept;
+    const int kept = 32 - mix,
+              value = (32 * ((dark >> shift) & most) - mix * ((scrim >> shift) & most) + kept / 2) / kept;
     return static_cast<uint16_t>((value < 0 ? 0 : value > most ? most : value) << shift);
   };
   return static_cast<uint16_t>(back(11, 31) | back(5, 63) | back(0, 31));
@@ -82,9 +81,9 @@ inline uint16_t unveiled(uint16_t dark, uint16_t scrim, uint8_t mix) {
 // JPEG decoder, the DMA2D that copies what LVGL drew) holds the bus too long, the bridge runs dry and the panel shows
 // a frame of blue, its colour for no data. So every PPA client on the screen moves in bursts of this many bytes instead
 // of ESP-IDF's 128, and the bus turns to the bridge between bursts (lvgl/lvgl #9590 took the same way for the same
-// underrun): the streams' own clients and a plugin's ask for it, and ESPHome's LVGL, which turns every flush of a turned
-// glass with the PPA, gets it through the wrap of ppa_register_client in glass_dsi.cpp. The burst is the engine's
-// (picture_engine::limits().burst_bytes).
+// underrun): the streams' own clients and a plugin's ask for it, and ESPHome's LVGL, which turns every flush of a
+// turned glass with the PPA, gets it through the wrap of ppa_register_client in glass_dsi.cpp. The burst is the
+// engine's (picture_engine::limits().burst_bytes).
 
 // The panel as ESP-IDF made it: its size, and whether its frame buffer is RGB565 (the one format a task writes).
 struct Panel {
@@ -94,6 +93,7 @@ struct Panel {
   // (ESPHome's byte_order, LV_COLOR_16_SWAP), and a picture written past LVGL must be too.
   bool swapped = false;
 };
+
 // A room LVGL keeps out of while a stream writes there; -1 for none.
 using Room = int;
 constexpr int MAX_ROOMS = 8;
@@ -105,11 +105,14 @@ constexpr unsigned WRITER_PRIORITY = 5;
 // A still's download that waited at its own priority 1 waited behind four live tiles for up to two minutes (a
 // reTerminal D1001, 2026-10-25, "11011 ms waiting for the glass, 2 ms holding it"). `set` sets the calling task's
 // priority (vTaskPrioritySet); `hold` asks for the glass (hold, hold_counted) and `release` gives it back.
-template<typename Set, typename Hold> auto wait_as_writer(unsigned own, Set set, Hold hold) -> decltype(hold()) {
+template <typename Set, typename Hold>
+auto wait_as_writer(unsigned own, Set set, Hold hold) -> decltype(hold()) {
   if (own < WRITER_PRIORITY) set(WRITER_PRIORITY);
   return hold();
 }
-template<typename Set, typename Release> void leave_as_writer(unsigned own, Set set, Release release) {
+
+template <typename Set, typename Release>
+void leave_as_writer(unsigned own, Set set, Release release) {
   release();
   if (own < WRITER_PRIORITY) set(own);
 }
@@ -119,9 +122,9 @@ template<typename Set, typename Release> void leave_as_writer(unsigned own, Set 
 // panel kind's file asks, for direct()).
 void bind(esphome::lvgl::LvglComponent *lvgl);
 bool bound();
-Panel panel();      // 0 x 0 while ESP-IDF made no panel for LVGL
-int turn();         // LVGL's rotation now, degrees clockwise: read every time, the app can stand a screen up at run time
-bool direct();      // a frame buffer a task may write past LVGL: a panel ESP-IDF made with RGB565, and LVGL bound
+Panel panel();  // 0 x 0 while ESP-IDF made no panel for LVGL
+int turn();     // LVGL's rotation now, degrees clockwise: read every time, the app can stand a screen up at run time
+bool direct();  // a frame buffer a task may write past LVGL: a panel ESP-IDF made with RGB565, and LVGL bound
 void *frame_buffer();  // that buffer, panel().w x panel().h RGB565, found as needed; nullptr without
 // One writer at a time: LVGL for the whole of each refresh, a task for each decode and each copy. Recursive.
 void hold();
@@ -142,8 +145,8 @@ bool armed(Room room);
 // The stream writes the room no more: LVGL draws the room's area again when it was armed. `under_glass` takes the lock
 // around it (a stream closed while its task may still copy); a stream whose task has ended needs none.
 void disarm(Room room, bool under_glass);
-// The main loop: the picture lies elsewhere now, or at another size (a camera's still, then its stream at another size),
-// so LVGL draws where it lay again.
+// The main loop: the picture lies elsewhere now, or at another size (a camera's still, then its stream at another
+// size), so LVGL draws where it lay again.
 void follow(Room room);
 // The room goes; the keep-out goes with the last room.
 void give_back(Room room);
@@ -196,6 +199,7 @@ struct Held {
   uint32_t waits = 0, behind_lvgl_us = 0, behind_lvgl_most_us = 0, behind_stream_us = 0, behind_stream_most_us = 0,
            behind_other_us = 0, behind_other_most_us = 0;
 };
+
 Held held_since();
 // A task asks for the glass (hold), as hold() does, and says how long it waited for it.
 uint32_t hold_counted();
@@ -235,6 +239,7 @@ struct Held {
   uint32_t waits = 0, behind_lvgl_us = 0, behind_lvgl_most_us = 0, behind_stream_us = 0, behind_stream_most_us = 0,
            behind_other_us = 0, behind_other_most_us = 0;
 };
+
 inline Held held_since() { return {}; }
 inline uint32_t hold_counted() { return 0; }
 inline void engine_took(uint32_t) {}

@@ -39,7 +39,7 @@ export function openScreen(mode: AutoMode): AutoScreen | null {
     // A screen that takes other grids takes the sizes of the one it is laid out on (page_service.save_pages).
     sizes: screen.grids ? sizesOn(grid) : screen.tile_sizes,
     sections: screen.sections === true,
-    features: featuresOf({ rangeless: screen.climate_range === false, vacuumTile: screen.vacuum_tile !== false, lightPresets: screen.light_presets === true }),
+    features: featuresOf({ rangeless: screen.climate_range === false, vacuumTile: screen.vacuum_tile !== false, vacuumFloor: screen.vacuum_floor !== false, lightPresets: screen.light_presets === true, sceneTiles: screen.scene_tiles === true }),
     pictures: scr.pictures, liveCamera: screen.live_camera === true, todoLists: screen.todo_lists === true,
     firmware: scr.firmwareOf || "", memory, area: screen.area || undefined, title: document.title,
     topbar: home.topbar,
@@ -67,7 +67,7 @@ export function applyLayout(result: AutoResult, mode: AutoMode) {
   if (!document || !grid) return false;
   const next = mode === "append" ? appendPages(document, result.layout) : { ...result.layout, title: document.title };
   try {
-    if (!doc.applyDocument(next, true, grid, label("auto_layout"))) return false;
+    if (!doc.applyDocument(next, { grid, said: label("auto_layout") })) return false;
   } catch (error: any) { useUiStore().toast(error.message); return false; }
   const first = mode === "append" ? next.pages[document.pages.length] : next.pages[0];
   if (first) doc.selectedPageId = first.id;

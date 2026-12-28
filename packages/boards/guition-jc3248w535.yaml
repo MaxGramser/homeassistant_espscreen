@@ -10,7 +10,8 @@
 # is added. Two entry files include this one: checkout/jc3248w535.yaml (a build on this computer) and
 # packages/jc3248w535.yaml (the package a screen builds from over GitHub).
 packages:
-  build: !include ../hardware/esp-idf.yaml
+  # The chip with its PSRAM, which ESPHome's JC3248W535 model requires: the panel is driven from a frame in it.
+  chip: !include ../hardware/esp32s3.yaml
   look: !include ../looks/standard.yaml
   large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
@@ -54,15 +55,7 @@ substitutions:
 # ============================================================
 
 esp32:
-  board: esp32-s3-devkitc-1
-  variant: esp32s3
   flash_size: 16MB
-  cpu_frequency: 240MHz
-
-# ESPHome's JC3248W535 model requires PSRAM: the panel is driven from a frame in it.
-psram:
-  mode: octal
-  speed: 80MHz
 
 # The panel's bus: four data lines. Chip select (GPIO45) comes with ESPHome's model.
 spi:

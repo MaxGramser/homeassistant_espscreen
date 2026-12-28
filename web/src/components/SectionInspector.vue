@@ -31,7 +31,7 @@ const scr = useScreenStore();
 const canvas = useCanvasStore();
 
 const block = computed(() => doc.layout?.sections?.find((b) => b.id === props.id));
-const grid = computed(() => (doc.documentGrid ? doc.screenGridOf(doc.documentGrid) : null));
+const grid = computed(() => doc.draftGrid);
 const titleDraft = useTextDraft(() => block.value?.title ?? "", (value) => setSectionFields(props.id, { title: value }, `section:${props.id}`), true);
 // Asked to rename this section (its menu): the title field takes the focus, selected.
 watch(() => insp.naming, async (asked) => {

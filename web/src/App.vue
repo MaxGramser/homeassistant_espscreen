@@ -4,6 +4,7 @@ import { computed, useTemplateRef, watch } from "vue";
 import { t } from "./i18n";
 import Icon from "./components/ui/Icon.vue";
 import Sidebar from "./components/Sidebar.vue";
+import FirstDrawing from "./components/FirstDrawing.vue";
 import Toast from "./components/Toast.vue";
 import CommandPalette from "./components/CommandPalette.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
@@ -24,11 +25,12 @@ import { question } from "./composables/useConfirm";
 import { useSidebarStore } from "./stores/sidebar";
 import { useUiStore } from "./stores/ui";
 import { usePluginsStore } from "./stores/plugins";
-import { useScreenStore } from "./stores/screen";
+import { inksOf, useScreenStore } from "./stores/screen";
 import { applyGlassColours } from "./model/glass-colours";
 import { useInventoryStore } from "./stores/inventory";
 import { useDragStore } from "./stores/drag";
 import { useDocumentStore } from "./stores/document";
+import { useBuildsStore } from "./stores/builds";
 
 const ui = useUiStore();
 const sidebar = useSidebarStore();
@@ -37,6 +39,7 @@ const scr = useScreenStore();
 const inv = useInventoryStore();
 const dragging = useDragStore();
 const doc = useDocumentStore();
+const builds = useBuildsStore();
 const view = computed(() => {
   if (ui.route === "#settings") return AppSettingsView;
   if (ui.route === "#new-screen") return InstallerView;
@@ -55,9 +58,10 @@ const view = computed(() => {
 });
 // The sidebar of a phone closes once something in it is chosen: a screen, the overview or another page.
 watch(() => [ui.route, scr.selected, ui.phone], () => { ui.sideOpen = false; });
-// The editor's glass in the look of the screen it shows: dark where the screen's Dark mode is on, as the firmware's cards
-// on it are (model/glass-colours.ts).
-watch(() => scr.currentScreen?.settings?.values?.dark_mode === true, (dark) => applyGlassColours(document.documentElement, dark), { immediate: true });
+// The editor's glass in the look of the screen it shows: dark where the screen's Dark mode is on and in ink where it is a
+// screen of e-paper, as the firmware's cards on it are (model/glass-colours.ts).
+watch([() => scr.currentScreen?.settings?.values?.dark_mode === true, () => inksOf(scr.currentScreen ?? undefined)],
+  ([dark, inks]) => applyGlassColours(document.documentElement, dark, inks), { immediate: true });
 // On a wide page the page is a card that scrolls by itself (styles/app.css "The page as a card"), so another page or
 // another screen starts at its top, as the window does for the router (router.ts).
 const main = useTemplateRef<HTMLElement>("main");
@@ -84,8 +88,11 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
         <button type="button" class="icon-btn phone-menu-key" id="phone-menu" :aria-label="t('editor.phone.menu')" @click="ui.sideOpen = true"><Icon name="menu" /></button>
         <b>Tessera</b>
       </header>
-      <component :is="view" />
+      <!-- New screen stays as it is, behind any other page, while this browser installs a screen: it holds the cable's port,
+           so a look around in Tessera breaks nothing off (stores/builds.ts installing). -->
+      <KeepAlive :include="builds.installing ? ['InstallerView'] : []"><component :is="view" /></KeepAlive>
     </main>
+    <FirstDrawing />
     <Toast />
     <CommandPalette />
     <ConfirmDialog />

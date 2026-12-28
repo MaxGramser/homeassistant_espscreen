@@ -1,16 +1,18 @@
 // The welcome tour (docs/PAGES.md, "The welcome"): what the editor shows once to everyone who opens it, so that a screen
 // is seen as more than a row of switches. A welcome, one idea per step, and a last step that starts the first screen.
-// Each idea is pictures of a 10-inch screen drawn by its own firmware (tools/render/welcome.py writes them, from made-up
-// entities with every feature Home Assistant gives their kind); its words are editor.welcome.ideas.<id> in the
-// translations. Pure: components/WelcomeTour.vue shows it, stores/ui.ts says when.
+// Each idea is pictures of a 10-inch screen drawn by its own firmware (tools/render/welcome.py and showcase_frames.py
+// write them, from made-up entities with every feature Home Assistant gives their kind); its words are
+// editor.welcome.ideas.<id> in the translations. Pure: components/WelcomeTour.vue shows it, stores/ui.ts says when.
 import albums from "../assets/welcome/albums.webp";
 import calendar from "../assets/welcome/calendar.webp";
 import climate from "../assets/welcome/climate.webp";
 import clocks from "../assets/welcome/clocks.webp";
 import controls from "../assets/welcome/controls.webp";
+import door from "../assets/welcome/door.webp";
+import doorCall from "../assets/welcome/door-call.webp";
 import energy from "../assets/welcome/energy.webp";
 import events from "../assets/welcome/events.webp";
-import eventsAlert from "../assets/welcome/events-alert.webp";
+import home from "../assets/welcome/home.webp";
 import map from "../assets/welcome/map.webp";
 import meters from "../assets/welcome/meters.webp";
 import music from "../assets/welcome/music.webp";
@@ -23,18 +25,18 @@ export type Idea = { id: string; pictures: readonly string[] };
 
 /** In the order they are shown: the boldest first, the screen's own cards, then what happens to it and what plugins add. */
 export const IDEAS: readonly Idea[] = [
-  { id: "energy", pictures: [energy] },
-  { id: "music", pictures: [music] },
+  { id: "home", pictures: [home] },
+  { id: "door", pictures: [door, doorCall] },
+  { id: "energy", pictures: [energy, meters] },
+  { id: "music", pictures: [music, albums] },
   { id: "calendar", pictures: [calendar] },
   { id: "vacuum", pictures: [vacuum] },
   { id: "map", pictures: [map] },
   { id: "controls", pictures: [controls] },
   { id: "climate", pictures: [climate] },
   { id: "weather", pictures: [weather] },
-  { id: "meters", pictures: [meters] },
-  { id: "albums", pictures: [albums] },
   { id: "clocks", pictures: [clocks] },
-  { id: "events", pictures: [events, eventsAlert] },
+  { id: "events", pictures: [events] },
   { id: "plugins", pictures: [plugins] },
 ];
 

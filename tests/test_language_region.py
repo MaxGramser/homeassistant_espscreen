@@ -257,7 +257,7 @@ class _quiet:
 class ClockPinTests(unittest.IsolatedAsyncioTestCase):
     def manager(self, path, switches=None):
         import test_scaling
-        from server import Manager
+        from manager import Manager
         ha = test_scaling.fake_ha(firmware='0.2.75')
         for index, state in enumerate(switches or []):
             ha.registry.append({'entity_id': f'switch.clock_{index}', 'platform': 'esphome', 'original_name': '24-hour clock',
@@ -300,7 +300,7 @@ class ClockPinTests(unittest.IsolatedAsyncioTestCase):
     async def test_home_assistants_words_follow_the_screen(self):
         """Old firmware keeps English words from Home Assistant too, a new one its language's (found in the second test pass:
         a playing media player said "Speelt" among English words on firmware 0.2.75)."""
-        from server import HomeAssistant
+        from home_assistant import HomeAssistant
         ha = HomeAssistant(None, 'http://127.0.0.1:1/api', 'token')
         ha.language_of = lambda: 'nl'
         ha.words_by_language = {'nl': {'state': 'Speelt'}, 'en': {'state': 'Playing'}}

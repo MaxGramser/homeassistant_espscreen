@@ -11,7 +11,8 @@ The first step is the SenseCAP Indicator's: Tessera's firmware for the RP2040 th
 
 - **New screen.** After the last page of the installation (the screen is in Home Assistant and may act), each step of
   the board that is not done gets a page: what it is and why, the key that does it, and **Later** under it. Later goes
-  on to the last page and is kept, so nothing asks again by itself.
+  on to the last page and is kept, so nothing asks again by itself. A step that is done, now or before this installation
+  (a USB write of the screen leaves its second chip alone), has no page and is named on the last one.
 - **Above the screen.** A screen with a step that is not done, and that nobody put off, shows a card with the step's
   title and **Set it up**, which opens the same page in a window. **Not now** is kept as Later.
 - **The screen's menu.** Every step of the board is in the menu, with what the screen found of it (a firmware version)

@@ -8,9 +8,6 @@ import type { BoardStep, ChipFirmwareStep, Screen } from "../types";
 /** The steps the page brings up by itself: not done, and not put off. `update` is one too, a newer one of what is done. */
 export const stepsToDo = (screen: Pick<Screen, "steps"> | null | undefined): BoardStep[] =>
   (screen?.steps || []).filter((step) => step.state === "open" || step.state === "update");
-/** Every step that is not done as this app has it, the ones put off too: what the screen's settings list. */
-export const stepsLeft = (screen: Pick<Screen, "steps"> | null | undefined): BoardStep[] =>
-  (screen?.steps || []).filter((step) => step.state !== "done");
 
 // ---- The chip's words (components/chip_link/chip_protocol.h), as far as a page needs them ----
 export const HELLO = 0x01, TRY = 0x14, HELLO_BACK = 0x81;

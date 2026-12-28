@@ -181,7 +181,7 @@ def added_icons(board):
     set of packages/core.yaml (a call's keys in features/audio-player.yaml). ESPHome stops at a glyph a font is given
     twice, so a screen's own icons leave these out of that font (screen_icons.font_lines)."""
     flow = r'(\[(?:\'[^\']*\'|"(?:[^"\\]|\\.)*"|[^\]\'"])*\])'
-    source, found = profiles.merged(f'packages/{board}.yaml'), {}
+    source, found = profiles.merged_board(board), {}
     for font in ICON_FONTS:
         points = {f'{ord(char):05X}' for flow_list in re.findall(r'id: !extend ' + font + r'\n\s+glyphs: ' + flow, source)
                   for item in yaml.safe_load(flow_list) for char in item}
@@ -190,137 +190,140 @@ def added_icons(board):
     return found
 
 
+def shape_of(board):
+    """What one board looks like, from its files and its entry in the catalog."""
+    # What a screen of this board sees: its board file over its look and features over the core's defaults.
+    values = profiles.board_values(board)
+    both = orientations(values)
+    lying = both['landscape']
+    shape = {'board': board,
+             # The landscape numbers stay the board's own: a screen that says nothing about itself is taken to
+             # hang the way its board file is written, and that is lying down.
+             'width': lying['width'], 'height': lying['height'],
+             'columns': lying['columns'], 'rows': lying['rows'],
+             'orientations': both,
+             'dpi': round(float(values['DISPLAY_DPI'])), 'look': values['LOOK'].strip('"'),
+             # Whether the backlight takes levels (app 0.2.105): on a board whose backlight is one line, a
+             # brightness percentage is a number that lies, so the settings panel shows a switch instead.
+             'dimmable': values.get('BACKLIGHT_DIMMABLE', 'true').strip('"') != 'false',
+             # Whether the screen can go dark at all (app 0.2.106): the Waveshare's backlight boost browns the
+             # board out when it switches on again, so that board has no standby and no night, and the settings
+             # panel leaves those out as the screen itself does.
+             'can_standby': values.get('CAN_STANDBY', 'true').strip('"') != 'false',
+             # The inks of a glass that prints (docs/PAPER.md): 0 for a glass that is lit, 2 for black and
+             # white, 4 for four greys. A glass of ink has no light, so no brightness, dark look or night.
+             # A board whose panel prints greys by a setting (features/paper-greys.yaml) states the inks with
+             # Greys off here, the inks with Greys on as `greys` below and, where a new screen starts with Greys
+             # on, `greys_at_first`: a screen that says `greys` in its features prints those (core.inks_of).
+             'inks': int(str(values.get('PAPER_INKS', '0')).strip('"') or 0),
+             # The oldest ESPHome that builds it (profiles.esphome_floor). New screen leaves out a board the app's
+             # own ESPHome is too old for (firmware.offered).
+             'esphome': profiles.esphome_floor(board),
+             # The alert card's two line heights (firmware 0.2.103+): with the canvas, the density and the look they
+             # are what screen_alert::layout needs to size an alert's picture (picture_question.alert_box).
+             'alert': alert_lines(values),
+             # A section's band (docs/PAGES.md "Sections", module_sections.h): the title's capitals as far from the
+             # panel's top as from its side, so the band is that inset less the font's room above its capitals,
+             # plus the font's line. The mockup's rows and titles take these, so a card is as high as on the glass.
+             'section': section_metrics(values),
+             # The sizes of the board's faces: the editor's top bar, a section's head and the steps of a button's
+             # name take theirs (topbar.ts barMetricsFor, SectionBand.vue, ButtonSection.vue).
+             'fonts': {name: int(values[key]) for name, key in (('watch_value', 'FONT_WATCH_VALUE_SIZE'),
+                                                               ('sublabel_big', 'FONT_SUBLABEL_BIG_SIZE'),
+                                                               ('sublabel', 'FONT_SUBLABEL_SIZE'),
+                                                               ('icon_mini', 'FONT_ICON_MINI_SIZE'),
+                                                               # A tile's name, and a section's title.
+                                                               ('label', 'FONT_LABEL_SIZE'),
+                                                               # The top bar's page title and home key.
+                                                               ('headline', 'FONT_HEADLINE_SIZE'),
+                                                               ('icon_home', 'FONT_ICON_HOME_SIZE'),
+                                                               # A Big number card: its icon, and the digits a
+                                                               # tall cell gives its number (app 0.4.74).
+                                                               ('watch_icon', 'FONT_WATCH_ICON_SIZE'),
+                                                               ('setpoint', 'FONT_SETPOINT_SIZE'),
+                                                               # A card's icon in its circle.
+                                                               ('icon', 'FONT_ICON_SIZE'),
+                                                               # The title of a large cover tile, on the boards
+                                                               # that have it (features/large-title.yaml).
+                                                               ('large_title', 'FONT_LARGE_TITLE_SIZE')) if key in values},
+             # The bits a pixel of its icon fonts (FONT_ICON_BPP: the look's, 1 on paper): ESPHome builds a glyph's
+             # box from them, which the screen sizes and centres an icon in its circle by (docs/ICONS.md, "An icon
+             # in its circle").
+             'icon_bpp': int(str(values['FONT_ICON_BPP']).strip('"')),
+             # The glass's grid in its own pixels (the look's GRID_MARGIN, GRID_GAP_X and TILE_PAD): the editor's
+             # mockup works out a card's width from them as runtime_tiles::rest_content_width does (app 0.4.32).
+             # And its height (app 0.4.74): the tile area runs from under the top bar (SCROLL_Y) to the page bar
+             # (PAGE_BAR_H) or the margin, its rows GRID_GAP_Y apart, so the mockup's page has the glass's
+             # proportions; `circle` is a card's icon circle (TILE_ICON_SIZE), which a Big number card halves.
+             'spacing': {name: int(values[key]) for name, key in (('margin', 'GRID_MARGIN'), ('gap', 'GRID_GAP_X'),
+                                                              ('gap_y', 'GRID_GAP_Y'), ('tile_pad', 'TILE_PAD'),
+                                                              ('top', 'SCROLL_Y'), ('page_bar', 'PAGE_BAR_H'),
+                                                              ('circle', 'TILE_ICON_SIZE'), ('radius', 'TILE_RADIUS'))},
+             # What New screen offers and the screen list names (boards.yaml with what the board's files say).
+             'catalog': catalog_of(board, values, lying),
+             # The chip it is built for, for the browser flasher's check of the board on the cable.
+             'chip': chip_of(board),
+             # Whether a screen's own YAML gets the Wi-Fi fallback hotspot and captive_portal (app 0.4.5+): not on
+             # a board with 4 MB of flash, where it would take some 90 KB of the update slot (profiles.hotspot).
+             # The manager writes a new screen's YAML by it and takes both out of an older one before it builds.
+             'hotspot': profiles.hotspot(board),
+             # Whether a screen of this board may take icons of its own (docs/ICONS.md): not on 4 MB of flash, full as it is.
+             'own_icons': profiles.flash_mb(board) > 4,
+             # Whether its flash takes the wide table (firmware 0.33.1+, profiles.wide_slots): the manager then
+             # writes `allow_partition_access` into a screen's own YAML and sends a screen that still has
+             # ESPHome's table the wide one after an update (docs/FLASH_LAYOUT.md).
+             'wide_slots': profiles.wide_slots(board),
+             # Its UI tier and the modules that come with it (docs/MODULES.md): what the editor and the add-on may
+             # offer a screen of this board beyond what every board has.
+             'tier': profiles.tier(board),
+             'modules': profiles.modules(board),
+             # What the editor's preview of it leaves undrawn, as hello features (profiles.preview_lacks).
+             'preview_lacks': profiles.preview_lacks(board),
+             # Whether it has a battery (firmware 0.41.0, profiles.battery): the editor offers the top bar's battery
+             # item on a screen of this board before it ever connected; a screen's hello says `battery` itself.
+             'battery': profiles.battery(board),
+             # What it brings that a plugin may need (plugin API 0.8, profiles.features): speaker, microphone, media
+             # player, each a promise about one ESPHome id (plugins.Plugins reads it as the board's own).
+             'features': profiles.features(board),
+             # The most tiles and pages a screen of this board takes (firmware 0.34.0+, SCREEN_MAX_TILES and
+             # SCREEN_MAX_PAGES in its board file, page_protocol.h): what New screen and the docs say a board holds.
+             # A screen says its own in its hello, which is what a save is held to (docs/TILE_MEMORY.md).
+             'max_tiles': int(values['SCREEN_MAX_TILES'].strip('"')),
+             'max_pages': int(values['SCREEN_MAX_PAGES'].strip('"')),
+             # And the items one page's top bar takes (SCREEN_MAX_BAR_ITEMS, header_bar.h); the width decides what shows.
+             'max_bar_items': int(values['SCREEN_MAX_BAR_ITEMS'].strip('"')),
+             # The firmware a screen of this board builds today: the core's version, or the board file's own when
+             # a fix for this board alone went out after it (docs/BOARD_RELEASES.md). The
+             # update offer goes by it, so a fix for one board is not an update for every other one.
+             'firmware': values['SCREEN_FIRMWARE_VERSION'].strip('"')}
+    # A board that draws camera pictures includes features/camera.yaml, which states the canvas they fill
+    # (CAMERA_FULL_*). Without it the board has no camera at all, like the CYD: the manager then refuses a camera
+    # tile instead of sending a picture that never arrives.
+    if 'CAMERA_FULL_W' in values and 'CAMERA_FULL_H' in values:
+        # Each orientation gets the boxes for its own glass, because a picture is shaped for the canvas it lands
+        # on; the landscape boxes stay at the top level with the other landscape numbers.
+        for side in both.values():
+            side['camera'] = camera_of(values, side)
+        shape['camera'] = dict(both['landscape']['camera'])
+    # The inks with the board's setting Greys on (features/paper-greys.yaml, PAPER_GREYS); only on a board whose
+    # panel has that choice.
+    greys = int(str(values.get('PAPER_GREYS', '0')).strip('"') or 0)
+    if greys:
+        shape['greys'] = greys
+        # And whether a new screen of it starts with Greys on (PAPER_GREYS_AT_FIRST, the switch's restore mode):
+        # the inks of a screen that has not said its own yet (core.inks_at_first).
+        if values.get('PAPER_GREYS_AT_FIRST', '').strip('"') == 'RESTORE_DEFAULT_ON':
+            shape['greys_at_first'] = True
+    # The icons its packages add to the icon fonts themselves; only on a board that has any.
+    icons = added_icons(board)
+    if icons:
+        shape['added_icons'] = icons
+    return shape
+
+
 def shapes():
     """{entry file: shape} for every entry a screen's YAML can include, plus the board names themselves."""
-    found = {}
-    for board in profiles.BOARDS:
-        # What a screen of this board sees: its board file over its look and features over the core's defaults.
-        values = profiles.board_values(board)
-        both = orientations(values)
-        lying = both['landscape']
-        shape = {'board': board,
-                 # The landscape numbers stay the board's own: a screen that says nothing about itself is taken to
-                 # hang the way its board file is written, and that is lying down.
-                 'width': lying['width'], 'height': lying['height'],
-                 'columns': lying['columns'], 'rows': lying['rows'],
-                 'orientations': both,
-                 'dpi': round(float(values['DISPLAY_DPI'])), 'look': values['LOOK'].strip('"'),
-                 # Whether the backlight takes levels (app 0.2.105): on a board whose backlight is one line, a
-                 # brightness percentage is a number that lies, so the settings panel shows a switch instead.
-                 'dimmable': values.get('BACKLIGHT_DIMMABLE', 'true').strip('"') != 'false',
-                 # Whether the screen can go dark at all (app 0.2.106): the Waveshare's backlight boost browns the
-                 # board out when it switches on again, so that board has no standby and no night, and the settings
-                 # panel leaves those out as the screen itself does.
-                 'can_standby': values.get('CAN_STANDBY', 'true').strip('"') != 'false',
-                 # The inks of a glass that prints (docs/PAPER.md): 0 for a glass that is lit, 2 for black and
-                 # white, 4 for four greys. A glass of ink has no light, so no brightness, dark look or night.
-                 # A board whose panel prints greys by a setting (features/paper-greys.yaml) states the inks with
-                 # Greys off here, the inks with Greys on as `greys` below and, where a new screen starts with Greys
-                 # on, `greys_at_first`: a screen that says `greys` in its features prints those (core.inks_of).
-                 'inks': int(str(values.get('PAPER_INKS', '0')).strip('"') or 0),
-                 # The oldest ESPHome that builds it (profiles.esphome_floor). New screen leaves out a board the app's
-                 # own ESPHome is too old for (firmware.offered).
-                 'esphome': profiles.esphome_floor(board),
-                 # The alert card's two line heights (firmware 0.2.103+): with the canvas, the density and the look they
-                 # are what screen_alert::layout needs to size an alert's picture (picture_question.alert_box).
-                 'alert': alert_lines(values),
-                 # A section's band (docs/PAGES.md "Sections", module_sections.h): the title's capitals as far from the
-                 # panel's top as from its side, so the band is that inset less the font's room above its capitals,
-                 # plus the font's line. The mockup's rows and titles take these, so a card is as high as on the glass.
-                 'section': section_metrics(values),
-                 # The sizes of the board's faces: the editor's top bar, a section's head and the steps of a button's
-                 # name take theirs (topbar.ts barMetricsFor, SectionBand.vue, ButtonSection.vue).
-                 'fonts': {name: int(values[key]) for name, key in (('watch_value', 'FONT_WATCH_VALUE_SIZE'),
-                                                                   ('sublabel_big', 'FONT_SUBLABEL_BIG_SIZE'),
-                                                                   ('sublabel', 'FONT_SUBLABEL_SIZE'),
-                                                                   ('icon_mini', 'FONT_ICON_MINI_SIZE'),
-                                                                   # A tile's name, and a section's title.
-                                                                   ('label', 'FONT_LABEL_SIZE'),
-                                                                   # The top bar's page title and home key.
-                                                                   ('headline', 'FONT_HEADLINE_SIZE'),
-                                                                   ('icon_home', 'FONT_ICON_HOME_SIZE'),
-                                                                   # A Big number card: its icon, and the digits a
-                                                                   # tall cell gives its number (app 0.4.74).
-                                                                   ('watch_icon', 'FONT_WATCH_ICON_SIZE'),
-                                                                   ('setpoint', 'FONT_SETPOINT_SIZE'),
-                                                                   # A card's icon in its circle.
-                                                                   ('icon', 'FONT_ICON_SIZE'),
-                                                                   # The title of a large cover tile, on the boards
-                                                                   # that have it (features/large-title.yaml).
-                                                                   ('large_title', 'FONT_LARGE_TITLE_SIZE')) if key in values},
-                 # The bits a pixel of its icon fonts (FONT_ICON_BPP: the look's, 1 on paper): ESPHome builds a glyph's
-                 # box from them, which the screen sizes and centres an icon in its circle by (docs/ICONS.md, "An icon
-                 # in its circle").
-                 'icon_bpp': int(str(values['FONT_ICON_BPP']).strip('"')),
-                 # The glass's grid in its own pixels (the look's GRID_MARGIN, GRID_GAP_X and TILE_PAD): the editor's
-                 # mockup works out a card's width from them as runtime_tiles::rest_content_width does (app 0.4.32).
-                 # And its height (app 0.4.74): the tile area runs from under the top bar (SCROLL_Y) to the page bar
-                 # (PAGE_BAR_H) or the margin, its rows GRID_GAP_Y apart, so the mockup's page has the glass's
-                 # proportions; `circle` is a card's icon circle (TILE_ICON_SIZE), which a Big number card halves.
-                 'spacing': {name: int(values[key]) for name, key in (('margin', 'GRID_MARGIN'), ('gap', 'GRID_GAP_X'),
-                                                                  ('gap_y', 'GRID_GAP_Y'), ('tile_pad', 'TILE_PAD'),
-                                                                  ('top', 'SCROLL_Y'), ('page_bar', 'PAGE_BAR_H'),
-                                                                  ('circle', 'TILE_ICON_SIZE'), ('radius', 'TILE_RADIUS'))},
-                 # What New screen offers and the screen list names (boards.yaml with what the board's files say).
-                 'catalog': catalog_of(board, values, lying),
-                 # The chip it is built for, for the browser flasher's check of the board on the cable.
-                 'chip': chip_of(board),
-                 # Whether a screen's own YAML gets the Wi-Fi fallback hotspot and captive_portal (app 0.4.5+): not on
-                 # a board with 4 MB of flash, where it would take some 90 KB of the update slot (profiles.hotspot).
-                 # The manager writes a new screen's YAML by it and takes both out of an older one before it builds.
-                 'hotspot': profiles.hotspot(board),
-                 # Whether a screen of this board may take icons of its own (docs/ICONS.md): not on 4 MB of flash, full as it is.
-                 'own_icons': profiles.flash_mb(board) > 4,
-                 # Whether its flash takes the wide table (firmware 0.33.1+, profiles.wide_slots): the manager then
-                 # writes `allow_partition_access` into a screen's own YAML and sends a screen that still has
-                 # ESPHome's table the wide one after an update (docs/FLASH_LAYOUT.md).
-                 'wide_slots': profiles.wide_slots(board),
-                 # Its UI tier and the modules that come with it (docs/MODULES.md): what the editor and the add-on may
-                 # offer a screen of this board beyond what every board has.
-                 'tier': profiles.tier(board),
-                 'modules': profiles.modules(board),
-                 # What the editor's preview of it leaves undrawn, as hello features (profiles.preview_lacks).
-                 'preview_lacks': profiles.preview_lacks(board),
-                 # Whether it has a battery (firmware 0.41.0, profiles.battery): the editor offers the top bar's battery
-                 # item on a screen of this board before it ever connected; a screen's hello says `battery` itself.
-                 'battery': profiles.battery(board),
-                 # What it brings that a plugin may need (plugin API 0.8, profiles.features): speaker, microphone, media
-                 # player, each a promise about one ESPHome id (plugins.Plugins reads it as the board's own).
-                 'features': profiles.features(board),
-                 # The most tiles and pages a screen of this board takes (firmware 0.34.0+, SCREEN_MAX_TILES and
-                 # SCREEN_MAX_PAGES in its board file, page_protocol.h): what New screen and the docs say a board holds.
-                 # A screen says its own in its hello, which is what a save is held to (docs/TILE_MEMORY.md).
-                 'max_tiles': int(values['SCREEN_MAX_TILES'].strip('"')),
-                 'max_pages': int(values['SCREEN_MAX_PAGES'].strip('"')),
-                 # And the items one page's top bar takes (SCREEN_MAX_BAR_ITEMS, header_bar.h); the width decides what shows.
-                 'max_bar_items': int(values['SCREEN_MAX_BAR_ITEMS'].strip('"')),
-                 # The firmware a screen of this board builds today: the core's version, or the board file's own when
-                 # a fix for this board alone went out after it (docs/BOARD_RELEASES.md). The
-                 # update offer goes by it, so a fix for one board is not an update for every other one.
-                 'firmware': values['SCREEN_FIRMWARE_VERSION'].strip('"')}
-        # A board that draws camera pictures includes features/camera.yaml, which states the canvas they fill
-        # (CAMERA_FULL_*). Without it the board has no camera at all, like the CYD: the manager then refuses a camera
-        # tile instead of sending a picture that never arrives.
-        if 'CAMERA_FULL_W' in values and 'CAMERA_FULL_H' in values:
-            # Each orientation gets the boxes for its own glass, because a picture is shaped for the canvas it lands
-            # on; the landscape boxes stay at the top level with the other landscape numbers.
-            for side in both.values():
-                side['camera'] = camera_of(values, side)
-            shape['camera'] = dict(both['landscape']['camera'])
-        # The inks with the board's setting Greys on (features/paper-greys.yaml, PAPER_GREYS); only on a board whose
-        # panel has that choice.
-        greys = int(str(values.get('PAPER_GREYS', '0')).strip('"') or 0)
-        if greys:
-            shape['greys'] = greys
-            # And whether a new screen of it starts with Greys on (PAPER_GREYS_AT_FIRST, the switch's restore mode):
-            # the inks of a screen that has not said its own yet (core.inks_at_first).
-            if values.get('PAPER_GREYS_AT_FIRST', '').strip('"') == 'RESTORE_DEFAULT_ON':
-                shape['greys_at_first'] = True
-        # The icons its packages add to the icon fonts themselves; only on a board that has any.
-        icons = added_icons(board)
-        if icons:
-            shape['added_icons'] = icons
-        found[board] = shape
+    found = {board: shape_of(board) for board in profiles.BOARDS}
     for entry, board in profiles.ENTRIES.items():
         found[entry] = found[board]
     return dict(sorted(found.items()))

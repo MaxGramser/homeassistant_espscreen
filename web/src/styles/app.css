@@ -46,6 +46,16 @@ a:hover { text-decoration: underline; }
 
 /* ---- Shell ---- */
 /* The sidebar's width is the page's (stores/sidebar.ts, app 0.4.85): dragged by its edge, or folded to its icons. */
+/* Before the editor is here (index.html): the mark, its four tiles one after another. Not in the first moment, so an
+   editor that is there at once starts as it always did. */
+.splash { position: fixed; inset: 0; display: grid; place-items: center; animation: splash-in 0.3s ease 0.25s backwards; }
+.splash svg > * { transform-box: fill-box; transform-origin: center; animation: splash 1.6s ease-in-out infinite; }
+.splash svg > :nth-child(2) { animation-delay: 0.15s; }
+.splash svg > :nth-child(4) { animation-delay: 0.3s; }
+.splash svg > :nth-child(3) { animation-delay: 0.45s; }
+@keyframes splash-in { from { opacity: 0; } }
+@keyframes splash { 0%, 60%, 100% { opacity: 1; transform: none; } 30% { opacity: 0.45; transform: scale(0.88); } }
+@media (prefers-reduced-motion: reduce) { .splash svg > * { animation: none; } }
 .app { display: grid; grid-template-columns: var(--side-w, 248px) minmax(0, 1fr); height: 100%; min-height: 100vh; transition: grid-template-columns 0.16s ease; }
 .app.side-resizing { transition: none; cursor: col-resize; user-select: none; -webkit-user-select: none; }
 .app.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
@@ -74,7 +84,13 @@ a:hover { text-decoration: underline; }
 .brand .channel-chip { flex: none; padding: 1px 7px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 /* The logo and, beside it, the button that folds the sidebar to its icons: quiet until the sidebar is pointed at. */
 .side-top { display: flex; align-items: center; gap: 2px; }
-.side-top .brand { flex: 1; min-width: 0; }
+.side-top .brand { flex: 1; min-width: 0; position: relative; container: brand / inline-size; }
+/* The name is never cut short: where a build's ring leaves the dev app's chip no room beside it, the chip stands small
+   on the logo's corner, as it does on the folded sidebar. */
+.brand .txt { flex: none; }
+@container brand (max-width: 136px) {
+  .brand .channel-chip { position: absolute; top: -2px; left: 20px; padding: 0 4px; font-size: 9px; }
+}
 .side-fold { flex: none; width: 28px; height: 28px; border-radius: 7px; font-size: 17px; color: var(--muted); opacity: 0; transition: opacity 0.12s; }
 .side:hover .side-fold, .side-fold:focus-visible, .side-fold[aria-pressed="true"] { opacity: 1; }
 .side-fold:hover { background: var(--surface-2); color: var(--ink); }
@@ -216,6 +232,8 @@ a:hover { text-decoration: underline; }
 .rename-screen input { width: 100%; padding: 5px 8px; font-size: 12px; }
 .pending { margin: 4px 0; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; display: grid; gap: 6px; }
 .pending strong { font-size: 12.5px; }
+.pending small { display: flex; align-items: center; gap: 6px; }
+.pending > .btn.link { justify-self: start; }
 .pending-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Buttons and chips */
@@ -336,7 +354,7 @@ a:hover { text-decoration: underline; }
 .switch[aria-checked="true"]::after { left: 17px; }
 .switch.unknown::after { left: 9.5px; opacity: 0.6; }
 /* The switch of the editor's own settings (Reka UI's Switch): the same look as the screen settings' .switch. */
-.ui-switch { width: 36px; height: 21px; border-radius: 11px; background: var(--line-strong); position: relative; flex: none; padding: 0; transition: background 0.15s; }
+.ui-switch { display: inline-flex; align-items: center; width: 36px; height: 21px; border-radius: 11px; background: var(--line-strong); position: relative; flex: none; padding: 0; transition: background 0.15s; }
 .ui-switch[data-state="checked"] { background: var(--accent); }
 .ui-switch-thumb { display: block; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22); transform: translateX(2px); transition: transform 0.15s; }
 .ui-switch[data-state="checked"] .ui-switch-thumb { transform: translateX(17px); }
@@ -345,12 +363,13 @@ a:hover { text-decoration: underline; }
 
 /* Main head */
 /* The head's three parts never lie over each other. The state and its key at the right take what they need: they are
-   what a change waits on, and their words are as long as the language makes them. The tabs stand in the middle while
-   both sides have room, the name gives way first (it ends in dots), then the tabs' words: on a wide page whose head
+   what a change waits on, and their words are as long as the language makes them. The tabs stand right after the
+   screen's name and stay there: in the middle they moved sideways each time the state changed its words or the
+   inspector opened, under a pointer on its way to one of them. The name gives way first (it ends in dots), then the tabs' words: on a wide page whose head
    is under 960 px (four tabs, measured in German, French, Spanish, Hungarian and Russian) the tabs are their icons, and a head narrower still shortens them rather than cover them. Before
    2026-11-29 the right part had half of what the tabs left and lay over them when it needed more: with a tile
    selected and a change unsaved, "Save & send" covered two of the three tabs on a window of 1500 px. */
-.main-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; container: head / inline-size; }
+.main-head { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; container: head / inline-size; }
 .main-head .tabs, .main-head .tabs > button { min-width: 0; }
 .main-head .tabs .tab-word { overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 961px) {
@@ -449,13 +468,28 @@ a:hover { text-decoration: underline; }
 /* The head of a page (app 0.3.19): its handle with its number, its title, Home when it is Home, the cells in use and
    one menu for everything else. */
 .page-head { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 0 0 2px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; }
-.page-head .page-name { font-weight: 650; color: var(--ink); font-size: 12.5px; }
+.page-head .page-name { font-weight: 500; color: var(--muted); font-size: 12px; }
 .page-head .page-name.muted { color: var(--muted); font-weight: 500; }
-.page-head .page-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The page's title is its name and is typed in its place (DevicePage.vue): a field that looks like the words until it
+   is pointed at, as wide as what it holds. "Page 2" beside it is the page's place in the row, quieter than the name. */
+.page-head .page-title { position: relative; display: inline-grid; min-width: 3ch; max-width: 100%; flex: 0 1 auto; }
+.page-head .page-title::after { content: attr(data-value) " "; grid-area: 1 / 1; visibility: hidden; white-space: pre; padding: 2px 6px; font-size: 12.5px; font-weight: 650; overflow: hidden; }
+.page-head .page-title > input { grid-area: 1 / 1; width: 100%; min-width: 0; height: 24px; padding: 2px 5px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink);
+  font: inherit; font-size: 12.5px; font-weight: 650; text-overflow: ellipsis; box-shadow: none; }
+.page-head .page-title > input::placeholder { color: var(--ink-2); font-weight: 550; opacity: 1; }
+.page-head .page-title > input:hover { border-color: var(--line-strong); cursor: text; }
+.page-head .page-title > input:focus { border-color: var(--accent); background: var(--surface); outline: none; box-shadow: var(--focus); }
+/* Its free room opens the page's settings, and says so under the pointer. */
+.page-head { cursor: pointer; border-radius: 8px; }
+@media (hover: hover) { .page-head:hover { background: var(--surface-2); } .page-head:hover .page-menu { color: var(--ink); } }
 .page-head.selected .grab, .page-head.selected .page-name { color: var(--kind-page); }
 .home-chip, .detail-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; }
 .home-chip { color: var(--accent); background: var(--accent-soft); }
-.home-chip.movable { cursor: grab; touch-action: none; }
+.home-chip.movable { cursor: grab; touch-action: manipulation; }
+/* Carried to another page: the label under the pointer, faint where it came from, dashed on the page that gets it. */
+.home-chip.leaving { opacity: 0.35; }
+.home-chip.landing { outline: 1.5px dashed var(--accent); outline-offset: -1px; }
+.page.home-lands .device { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .detail-chip { color: var(--ink-2); background: var(--seg); font-weight: 500; }
 .home-chip .ui-icon, .detail-chip .ui-icon { font-size: 13px; }
 .page-side { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
@@ -465,6 +499,7 @@ a:hover { text-decoration: underline; }
    it keeps the accent under the pointer. The ghost that follows the pointer is this same chip, taken out of the
    label onto the body, so it carries its own look and not the label's. */
 .grab { display: flex; align-items: center; gap: 3px; margin: -3px 0 -3px -4px; padding: 3px 6px 3px 2px; border-radius: 7px; font-size: 12.5px; font-weight: 650; color: var(--ink); white-space: nowrap; cursor: grab; touch-action: manipulation; flex: none; }
+.page-head .grab { font-weight: 500; color: var(--ink-2); font-size: 12px; }
 .grab .grip { font-size: 16px; color: var(--muted); letter-spacing: 0; }
 .grab:hover, .grab:focus-visible { color: var(--accent); background: var(--accent-soft); }
 .drag-ghost.grab { margin: 0; background: var(--surface); border: 1px solid var(--line); color: var(--accent); cursor: grabbing; }
@@ -483,11 +518,14 @@ a:hover { text-decoration: underline; }
    --screen-rows come from what the screen reported (stores/canvas.ts deviceStyle). */
 /* The glass's colours are the firmware's roles (model/glass-colours.ts). */
 .device { background: var(--glass-page); border-radius: 18px; padding: 10px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; color: var(--glass-ink); aspect-ratio: var(--screen-aspect, 1 / 1); }
-.bar-wrap { cursor: pointer; border-radius: 8px; padding: 0 2px; }
-.bar-wrap:hover { background: color-mix(in srgb, var(--glass-ink) 8%, var(--glass-page)); }
+.bar-wrap, .foot-wrap { cursor: pointer; border-radius: 8px; padding: 0 2px; }
+/* A wash over the bar the firmware drew, never a ground of its own: the bar stays readable under the pointer. */
+.bar-wrap:hover::after, .foot-wrap:hover::after { content: ""; position: absolute; inset: 1px -6px; border-radius: 12px; background: color-mix(in srgb, var(--glass-ink) 10%, transparent); pointer-events: none; }
 /* Inside the bar, not around it: on a compact look the bar meets the glass's top edge, and a ring outside it stood on
    the page instead. */
-.bar-wrap.selected { outline: 2px dashed var(--kind-bar); outline-offset: -2px; }
+/* In the ink of the glass it lies on, so it shows on a dark one too, and a little into the margin beside the bar: its
+   first mark and its last digits stand at the bar's very edges, and a ring there ran through them. */
+.bar-wrap.selected::before, .foot-wrap.selected::before { content: ""; position: absolute; inset: 1px -6px; border: 2px dashed var(--glass-ink); border-radius: 12px; pointer-events: none; }
 .tiles { display: grid; grid-template-columns: repeat(var(--screen-columns, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--screen-rows, 3), minmax(0, 1fr)); gap: 8px; min-height: 0; }
 /* manipulation, not pan-y (app 0.2.78): on a phone the row of pages scrolls sideways, also when the swipe starts on a
    tile. The hold before a drag and the blocked touchmove during one still keep the page from scrolling. */
@@ -509,7 +547,13 @@ a:hover { text-decoration: underline; }
 /* The firmware's card, cut from the page it stands on (stores/faces.ts take). A card of an earlier visit, or one drawn for
    other cells while the new one comes, stands dimmed. */
 .face-glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.face-glass.kept { opacity: 0.6; }
+.face-glass.kept { opacity: 0.82; }
+/* A card made smaller, until it is drawn for its new cells: the part of its picture that fits, never pressed into it. */
+.face-glass.cut { object-fit: cover; object-position: left top; }
+/* An instrument of a console, until it is drawn for the width it has now: whole and round. Off its page it stands on a
+   card of its own. */
+.face-glass.instrument { object-fit: contain; }
+.face-glass.loose { border-radius: var(--card-corner, 12px); }
 /* Off its page, a card shows no ground of the page at its corners. */
 .drag-ghost .face-glass, .tile-resize-preview .face-glass { border-radius: var(--card-corner, 12px); }
 .face-here { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
@@ -530,6 +574,11 @@ a:hover { text-decoration: underline; }
 .face-wait.still { animation: none; opacity: 0.9; }
 .face-wait.still .words { display: grid; min-width: 0; }
 .face-wait.still b { font-weight: 600; color: var(--glass-ink-soft); }
+/* Nothing can be drawn in this browser: its icon, its name and what it is, enough to lay a page out by. */
+.face-wait.named { opacity: 1; gap: 7px; padding: 4px 7px; }
+.face-wait.named .mdi { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; }
+.face-wait.named .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: break-word; hyphens: auto; font-size: 11px; line-height: 1.25; }
+.face-wait.named small { font-size: 10px; }
 .face-wait.still small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A plugin's tile the preview has no code for: which tile stands here, in the page's own colours. */
 .face-unseen { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--glass-card);
@@ -557,6 +606,12 @@ a:hover { text-decoration: underline; }
 /* A card carried in a copy of its glass (drag.ts carried): the glass's sizes without its frame, the card filling it. */
 .device.drag-glass { display: block; padding: 0; background: none; aspect-ratio: auto; }
 .device.drag-glass > .tile { width: 100%; height: 100%; box-sizing: border-box; }
+/* The band of a section under the pointer: a part of the glass, without the page's ground at its corners. */
+.drag-ghost .section-head { border-radius: 12px; overflow: hidden; }
+.drag-ghost.home-chip { background: var(--surface); border: 1px solid var(--accent); border-radius: 999px; cursor: grabbing; }
+/* A row of a list or a page on the map under the pointer (composables/liftedCopy.ts); nothing is selected meanwhile. */
+.lifting { -webkit-user-select: none; user-select: none; }
+.lifting, .lifting * { cursor: grabbing !important; }
 .drag-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 50; opacity: 0.92; box-shadow: var(--shadow); border-radius: 12px; }
 
 /* Library: a drawer along the bottom (app 0.4.32). Folded it is its head alone; it glides open to the height it was
@@ -862,14 +917,17 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
    font, each part a place to tap, the chosen one raised with the accent ring. Hidden items stand dashed, items the glass
    leaves out for want of room dashed in orange. Items that don't fit beside the title go on the next line, and many items
    (more than six) stand under the title in lines of their own. The bar stays while the part under it scrolls. */
-.bar-body, .page-body, .tile-body { padding-top: 0; }
-.bar-anchor, .page-anchor { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 16px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.bar-body, .page-body, .tile-body:has(> .bar-anchor) { padding-top: 0; }
+.bar-anchor { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 16px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .bar-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: var(--glass-page); color: var(--glass-ink); font-family: "Bar Roboto", var(--ui-font); min-width: 0; }
 .strip-slot { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 34px; padding: 0 6px; border-radius: 8px; color: var(--glass-ink); font-size: 12.5px; white-space: nowrap; flex: none; touch-action: pan-y; }
 .strip-slot .mdi { font-size: 17px; line-height: 1; }
 .strip-slot:hover:not(:disabled):not([data-state="active"]) { background: rgba(0, 0, 0, 0.06); }
-.strip-slot[data-state="active"] { background: #ffffff; box-shadow: 0 1px 3px rgba(20, 24, 40, 0.18), 0 0 0 2px var(--accent); }
+/* The chosen part: a wash of the glass's own ink and the ring, so its words stay readable on a light and a dark glass. */
+.strip-slot[data-state="active"] { background: color-mix(in srgb, var(--glass-ink) 12%, transparent); box-shadow: 0 0 0 2px var(--accent); }
 .strip-left { flex: 1 1 auto; min-width: 110px; max-width: 100%; gap: 6px; }
+/* A page without a title: its Home mark alone, or an empty place to click, and no line of its own for the +. */
+.strip-left.bare { min-width: 34px; }
 .bar-strip.wrap .strip-left { flex-basis: 100%; }
 .strip-title { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 .strip-home { font-size: 16px; flex: none; }
@@ -879,7 +937,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .strip-item.is-hidden::after, .strip-item.is-overflow::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed #5a5f66; border-radius: 6px; pointer-events: none; }
 .strip-item.is-overflow { color: #a35f00; }
 .strip-item.is-overflow::after { border-color: #a35f00; }
-.strip-item.dragging { cursor: grabbing; }
+.strip-item.dragging { opacity: 0.45; }
 /* Pulled off the strip: let go, it is taken off. */
 .strip-item.leaving { opacity: 0.4; }
 .strip-item.leaving::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed var(--danger); border-radius: 6px; pointer-events: none; }
@@ -906,28 +964,17 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bar-part > .picker .icon-list { max-height: none; overflow: visible; }
 .bar-part > .topbar-add { display: grid; gap: 14px; }
 .bar-part > .insp-sec > .insp-sec-head, .bar-part > .insp-sec > .insp-sec-body { padding-left: 0; padding-right: 0; }
-/* The page in small at the head of its settings (app 0.4.89, PageInspector.vue): as the glass shows it, its top
-   bar, which opens the bar's inspector, and its place in the Dock. The part chosen is ringed in the accent. */
-.mini-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 5px; border-radius: 12px; background: var(--glass-page); color: var(--glass-ink); }
-.mini-page > button { border-radius: 8px; color: var(--glass-ink); }
-.mini-page > button:hover { background: rgba(0, 0, 0, 0.06); }
-.mini-page button[aria-selected="true"] { box-shadow: 0 0 0 2px var(--accent); }
-.mini-screen { position: relative; justify-self: center; max-width: 100%; border-radius: 8px; overflow: hidden; }
-.mini-page .mini-screen > button { position: absolute; left: 0; right: 0; border-radius: 6px; }
-.mini-page .mini-screen > .mini-bar { top: 0; height: var(--bar); display: flex; align-items: center; justify-content: flex-end; padding: 0 2px; }
-.mini-bar > .ui-icon { color: var(--glass-ink-soft); font-size: 16px; opacity: 0; transition: opacity 0.12s; }
-.mini-bar:hover > .ui-icon, .mini-bar:focus-visible > .ui-icon { opacity: 1; }
-.mini-page .mini-screen > .mini-tiles { inset: 0; border-radius: 8px; }
-.mini-page .mini-screen > .mini-tiles[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
-.mini-dock { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 5px; margin: 0 32px; background: rgba(0, 0, 0, 0.07); border-radius: 11px !important; }
+/* The Dock in small in a page's settings (PageInspector.vue): every page it shows, as its icon or its picture, and this
+   page ringed in the accent. */
+.mini-dock { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 6px; background: var(--glass-page); color: var(--glass-ink); border-radius: 11px; }
 .dock-chip { width: 30px; height: 24px; border-radius: 6px; background: #ffffff; display: grid; place-items: center; }
 .dock-chip .mdi { font-size: 15px; line-height: 1; }
-.dock-chip.me { box-shadow: 0 0 0 1.5px #1b1b1b; }
+.dock-chip.me { box-shadow: 0 0 0 2px var(--accent); }
 .dock-pic { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px; width: 16px; height: 12px; }
 .dock-pic i { background: #5a5f66; border-radius: 1.5px; opacity: 0.5; }
 .dock-empty { font-size: 11px; color: #5a5f66; padding: 4px; }
 /* On a low window (a phone's sheet) the small bar or page scrolls with the rest, so the settings under it keep room. */
-@media (max-height: 720px) { .bar-anchor, .page-anchor { position: static; } }
+@media (max-height: 720px) { .bar-anchor { position: static; } }
 /* The way back to what opened this inspector (app 0.4.89): its name, before the rest of the head. */
 .dr-back { display: flex; align-items: center; gap: 1px; height: 30px; padding: 0 8px 0 2px; margin-right: -3px; border-radius: 8px; color: var(--accent); font-weight: 500; font-size: 12.5px; flex: none; max-width: 120px; }
 .dr-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -992,7 +1039,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .set-link-tx { display: grid; gap: 2px; min-width: 0; }
 .set-link-tx b { font-weight: 500; font-size: 14px; color: var(--ink); }
 .set-link-tx small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.set-link-control { display: inline-flex; align-items: center; cursor: default; }
+.set-link-control { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
 .set-link-arrow { color: var(--muted); font-size: 20px; }
 .set-head { display: grid; gap: 4px; justify-items: start; }
 .set-head h1, .set-head h2 { font-size: 20px; }
@@ -1039,6 +1086,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bs-problem .bs-said { display: block; margin-top: 5px; color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 13.5em; overflow-y: auto; }
 .bs-switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .bs-switch .sr-text { flex: 1; display: grid; gap: 2px; }
+.bs-kept { display: grid; gap: 6px; }
 .bs-switch b { font-weight: 550; font-size: 13px; color: var(--ink); }
 .bs-building { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 /* The build files (BuildFilesCard): what each kind takes, and the clean-up. */
@@ -1161,10 +1209,10 @@ td code { white-space: nowrap; }
 .subhead { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 
 /* Empty states */
-.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
+section.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
 .empty-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--seg); color: var(--muted); display: grid; place-items: center; font-size: 26px; }
-.empty h2 { font-size: 18px; }
-.empty p { color: var(--muted); }
+section.empty h2 { font-size: 18px; }
+section.empty p { color: var(--muted); }
 
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--ink); color: var(--surface); border-radius: 10px; box-shadow: var(--shadow); font-size: 13px; z-index: 85; max-width: min(92vw, 560px); }
@@ -1274,6 +1322,7 @@ td code { white-space: nowrap; }
 .ui-picker-search input { flex: 1; min-width: 0; border: 0; padding: 0; background: none; outline: none; box-shadow: none; font-size: 13px; color: var(--ink); }
 .ui-picker-list { max-height: min(320px, calc(var(--reka-popover-content-available-height, 60vh) - 52px)); overflow-y: auto; overscroll-behavior: contain; padding: 5px; }
 .ui-picker-empty { padding: 10px 9px; color: var(--muted); font-size: 12.5px; }
+.ui-picker-add .ui-menu-icon { color: var(--accent); }
 .ui-picker-foot { display: flex; padding: 2px 5px 5px; }
 .ui-picker-foot .btn { flex: 1; justify-content: flex-start; color: var(--muted); font-size: 12.5px; }
 .ui-menu-item { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 6px; cursor: default; outline: none; user-select: none; color: var(--ink); line-height: 1.3; }
@@ -1368,7 +1417,7 @@ td code { white-space: nowrap; }
 .dr-head[class*="kind-"] { --head-ink: #fff; --head-soft: rgba(255, 255, 255, 0.72); background: var(--kind); color: var(--head-ink); border-bottom-color: transparent; }
 .dr-head.kind-tile { --kind: var(--kind-tile); }
 .dr-head.kind-page { --kind: var(--kind-page); }
-.dr-head.kind-bar { --kind: var(--surface); --head-ink: var(--ink); --head-soft: var(--muted); border-bottom-color: var(--line); }
+.dr-head.kind-bar, .dr-head.kind-pager { --kind: var(--surface); --head-ink: var(--ink); --head-soft: var(--muted); border-bottom-color: var(--line); }
 .dr-head[class*="kind-"] .tx b { color: var(--head-ink); }
 .dr-head[class*="kind-"] .crumbs, .dr-head[class*="kind-"] .crumb, .dr-head[class*="kind-"] button.crumb { color: var(--head-soft); }
 .dr-head[class*="kind-"] button.crumb:hover { color: var(--head-ink); }
@@ -1377,7 +1426,7 @@ td code { white-space: nowrap; }
 .dr-kind { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--head-soft); line-height: 1.3; }
 .dr-kind .ui-icon { display: none; }
 .dr-head.kind-page .av { background: rgba(255, 255, 255, 0.18); color: #fff; }
-.dr-head.kind-bar .av { background: var(--seg); color: var(--ink-2); }
+.dr-head.kind-bar .av, .dr-head.kind-pager .av { background: var(--seg); color: var(--ink-2); }
 .page.chosen > .device { outline: 2px solid var(--kind-page); outline-offset: 3px; }
 .arrive-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
 .arrive-form input { background: var(--surface); height: 36px; }

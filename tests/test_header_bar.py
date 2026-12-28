@@ -1,5 +1,5 @@
 """Top bar (app 0.2.38 / firmware 0.2.32): validation, text, icons, visibility and delivery."""
-from firmware_sources import runtime_source
+from firmware_sources import runtime_source, tight
 from manager_fixtures import with_screen_grid
 import asyncio
 import importlib.util
@@ -48,6 +48,27 @@ class ValidationTests(unittest.TestCase):
         for eid in ('device_tracker.phone', 'lock.front_door', 'alarm_control_panel.house', 'zone.home', 'event.doorbell'):
             validate_header({'items': [entity(eid)]})
 
+    def test_a_plugin_item_shows_its_example_only_where_it_is_asked_for(self):
+        # A page of the editor whose preview lacks the plugin's code (docs/EMULATOR_ARCHITECTURE.md, "A top bar item").
+        layout = {'header': {'items': [{'type': 'plugin', 'item': 'plugin:rain.next'}, {'type': 'plugin', 'item': 'plugin:bus.next', 'content': 'icon'}]}}
+        self.assertEqual(header_bar.message(layout, {})['items'], [{'k': 'plugin', 't': 'plugin:rain.next'}, {'k': 'plugin', 't': 'plugin:bus.next', 'o': 1}])
+        examples = {'plugin:rain.next': {'icon': 'F0596', 'text': 'Dry until 14:05'}}
+        self.assertEqual(header_bar.message(layout, {}, examples=examples)['items'],
+                         [{'k': 'text', 'i': 'F0596', 't': 'Dry until 14:05'}, {'k': 'plugin', 't': 'plugin:bus.next', 'o': 1}])
+        examples['plugin:bus.next'] = {'icon': None, 'text': '12 min'}
+        self.assertEqual(header_bar.message(layout, {}, examples=examples)['items'][1], {'k': 'text', 't': ''})
+
+    def test_a_plugins_example_is_its_manifests_in_the_screens_language(self):
+        import types
+        import tile_icons
+        from plugins import Plugins
+        words = {'dry': {'en': 'Dry until 14:05'}}
+        entry = types.SimpleNamespace(manifest={'bar_items': [{'id': 'next', 'icon': 'weather-pouring', 'example': 'dry'}, {'id': 'bare', 'icon': 'no-such-icon', 'example': None}]},
+                                      text=lambda key, language='en': words[key]['en'])
+        plugins = types.SimpleNamespace(known=lambda plugin, inbox=None: entry if plugin == 'rain' else None)
+        self.assertEqual(Plugins.bar_examples(plugins, ['plugin:rain.next', 'plugin:rain.bare', 'plugin:rain.gone', 'plugin:bus.next', 'light.a', 7]),
+                         {'plugin:rain.next': {'icon': tile_icons.GLYPHS['weather-pouring'], 'text': 'Dry until 14:05'}, 'plugin:rain.bare': {'icon': None, 'text': ''}})
+
     def test_a_plugin_item_is_kept_the_way_the_app_before_reads_it(self):
         # App 0.4.86 refused any key of a plugin item but type and item, and with it the whole store: only the icon-alone
         # choice is written, so a layout with a plugin's item stays one a backup of the app from before starts with.
@@ -75,7 +96,7 @@ class ValidationTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=data):
                 validate_header(data)
         # The same entity twice is fine when it shows something else.
-        validate_header({'items': [entity('person.max'), entity('person.max', content='last_changed')]})
+        validate_header({'items': [entity('person.alex'), entity('person.alex', content='last_changed')]})
 
     def test_layout_keeps_header_and_old_layouts_keep_their_clock(self):
         layout = validate_layout({'title': 'Living room', 'tiles': [], 'header': {'items': [{'type': 'date'}]}})
@@ -121,8 +142,8 @@ class TextTests(unittest.TestCase):
             ('alarm_control_panel.house', state('disarmed'), ('Disarmed', None)),
             ('alarm_control_panel.house', state('triggered'), ('Triggered', None)),
             ('lock.front_door', state('locked'), ('Locked', None)),
-            ('person.max', state('not_home'), ('Away', None)),
-            ('person.max', state('Office'), ('Office', None)),
+            ('person.alex', state('not_home'), ('Away', None)),
+            ('person.alex', state('Office'), ('Office', None)),
             ('zone.home', state('4'), ('4', None)),
             ('weather.home', state('rainy', temperature=17.6, temperature_unit='°C'), ('18 °C', None)),
             ('climate.living_room', state('heat', current_temperature=20.46), ('20.5 °C', None)),
@@ -164,8 +185,8 @@ class TextTests(unittest.TestCase):
         self.assertFalse(header_bar.active('binary_sensor.door', door_closed))
         self.assertFalse(header_bar.active('sensor.p', state('0.0')))
         self.assertTrue(header_bar.active('sensor.p', state('12')))
-        self.assertTrue(header_bar.active('person.max', state('home')))
-        self.assertFalse(header_bar.active('person.max', state('Office')))
+        self.assertTrue(header_bar.active('person.alex', state('home')))
+        self.assertFalse(header_bar.active('person.alex', state('Office')))
         self.assertFalse(header_bar.active('lock.front_door', state('locked')))
         self.assertFalse(header_bar.active('sensor.x', state('unavailable')))
         self.assertEqual(header_bar.accent('binary_sensor.door', door_open), header_bar.AMBER)
@@ -176,7 +197,7 @@ class TextTests(unittest.TestCase):
         self.assertEqual(header_bar.accent('alarm_control_panel.house', state('triggered')), header_bar.RED)
         self.assertIsNone(header_bar.accent('alarm_control_panel.house', state('disarmed')))
         self.assertEqual(header_bar.accent('lock.front_door', state('unlocked')), header_bar.RED)
-        self.assertEqual(header_bar.accent('person.max', state('home')), header_bar.GREEN)
+        self.assertEqual(header_bar.accent('person.alex', state('home')), header_bar.GREEN)
         glyph = tile_icons.GLYPHS
         self.assertEqual(header_bar.auto_icon('binary_sensor.door', door_open), glyph['door-open'])
         self.assertEqual(header_bar.auto_icon('binary_sensor.door', door_closed), glyph['door-closed'])
@@ -195,10 +216,10 @@ class TextTests(unittest.TestCase):
 
 class MessageTests(unittest.TestCase):
     def test_message_leaves_hidden_items_out_and_keeps_builtins(self):
-        states = {'binary_sensor.door': state('off', device_class='door'), 'person.max': state('home', last_changed='2026-09-14T15:00:00+00:00'),
+        states = {'binary_sensor.door': state('off', device_class='door'), 'person.alex': state('home', last_changed='2026-09-14T15:00:00+00:00'),
                   'sensor.t': state('21.3', unit_of_measurement='°C', device_class='temperature')}
         layout = {'title': 'Hallway', 'tiles': [], 'header': {'items': [
-            entity('binary_sensor.door', show='active'), entity('person.max', content='last_changed'),
+            entity('binary_sensor.door', show='active'), entity('person.alex', content='last_changed'),
             entity('sensor.t', icon='none'), {'type': 'analog'}, {'type': 'clock'}]}}
         message = header_bar.message(layout, states)
         self.assertEqual(message['op'], 'header')
@@ -277,7 +298,7 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(catalogue['battery_min_firmware'], '0.41.0')
         # The firmware reads the same words, finds the sensor by Home Assistant's device classes and says so in its hello.
         self.assertIn('if (name == "battery") return Kind::battery;', FIRMWARE)
-        runtime = (ROOT / 'components/smart_display/runtime_tiles.h').read_text()
+        runtime = (ROOT / 'components/smart_display/top_bar_lvgl.h').read_text()
         for word in ('has_device_class(sensor, "battery")', 'has_device_class(binary, "battery_charging")'):
             self.assertIn(word, runtime)
         self.assertIn('if (battery_status::level) features.add("battery");', (ROOT / 'packages/core.yaml').read_text())
@@ -387,7 +408,7 @@ class ParityTests(unittest.TestCase):
         self.assertIn('const auto view = boot_view(esphome::millis());', render)
         # Firmware 0.45.0: no spinner while it waits for a person to choose its first tiles, the steps instead.
         # Firmware 0.53.0: a layout on its way covers the glass whole, so its cards never show one by one over the words.
-        self.assertIn('boot_status(lv_obj_get_parent(room), view.title.c_str(), view.steps.empty(), transfer.begun, view.facts, view.hint, std::string(), view.steps);', render)
+        self.assertIn(tight('boot_status(lv_obj_get_parent(room), view.title.c_str(), view.steps.empty(), transfer.begun, view.facts, view.hint, std::string(), view.steps);'), tight(render))
         self.assertIn('else if (boot_panel) boot_forget();', render)
         view = TILES.split('inline BootView boot_view(uint32_t now) {', 1)[1].split('\n}', 1)[0]
         for step in ('txt::status_wifi_connecting', 'txt::status_wifi_address', 'txt::status_connecting',
@@ -395,9 +416,10 @@ class ParityTests(unittest.TestCase):
                      'txt::status_hint_tessera', 'txt::status_first_tiles', 'txt::status_first_tiles_open', 'txt::status_first_tiles_pick', 'txt::status_first_tiles_save'):
             self.assertIn(step, view)
         # tick() draws it again whenever what it says changes, so a step shows the moment it happens.
-        self.assertIn('const auto view=boot_view(esphome::millis());', TILES.split('inline void tick() {', 1)[1])
-        self.assertIn('label(room, !model.configured ? std::string() :', render)
-        boot = TILES.split('inline void boot_status(', 1)[1].split('\n}', 1)[0]
+        self.assertIn('const auto view = boot_view(now);', TILES.split('inline void tick_start(', 1)[1].split('\n}', 1)[0])
+        self.assertIn('  tick_start(now);', TILES.split('inline void tick() {', 1)[1])
+        self.assertIn(tight('label(room, !model.configured ? std::string() :'), tight(render))
+        boot = TILES.split('inline void boot_make(', 1)[1].split('\n}', 1)[0]
         self.assertIn('boot_spinner = spinner_create(boot_panel,', boot)
         # Under the tiles, the cards and an alert, in the name's place.
         self.assertIn('lv_obj_move_to_index(boot_panel, lv_obj_get_index(room_label));', boot)
@@ -417,16 +439,19 @@ class ParityTests(unittest.TestCase):
         self.assertIn('inline bool awake() { return !screen_awake || screen_awake(); }', TILES)
         second_hand = TILES.split('inline void second_hand(', 1)[1].split('\n}', 1)[0]
         # And never on a still glass (paper, docs/PAPER.md): a hand that steps each second would be a print each second.
-        self.assertIn('set_hidden(p,!(awake() && now.is_valid() && !screen_motion::still()));', second_hand)
-        self.assertIn('part_line(w,18,w.points+28,2,w.hand_width)', second_hand)
-        tick = TILES.split('inline void tick() {', 1)[1]
+        self.assertIn('set_hidden(p, !(awake() && now.is_valid() && !screen_motion::still()));', second_hand)
+        self.assertIn('part_line(w, clock_part::SECOND_HAND, w.points + 28, 2, w.hand_width)', second_hand)
         # The classic dial and the calm dial (firmware 0.3.6+) both move their hand; a digital or flip clock has none.
-        self.assertIn('(((w.extra_mode=="analog" || w.extra_mode=="calendar") && t.display=="analog") || (w.extra_mode=="calm" && t.display=="dial")) && t.is_clock())second_hand(w,now);', tick)
+        beat = TILES.split('inline void tick_second_hand(', 1)[1].split('\n}', 1)[0]
+        self.assertIn('if (beat.still || !t.is_clock() || !w.points) return;', beat)
+        self.assertIn('(w.drawn == Drawn::ANALOG || w.drawn == Drawn::ANALOG_DATE) && t.display == "analog"', beat)
+        self.assertIn('w.drawn == Drawn::CALM && t.display == "dial"', beat)
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
 
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
 class ManagerTests(unittest.IsolatedAsyncioTestCase):

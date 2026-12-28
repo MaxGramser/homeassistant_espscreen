@@ -5,19 +5,21 @@
 // their capitals as far from the panel's top as from its side (in contrast: the page's opposite). The title row is
 // what a section is taken by: a click opens its drawer, a click on its title names it there and then, a drag carries
 // it whole, and the grips at its right and bottom edges make it wider, narrower, taller or lower.
-import { useElementSize, useEventListener } from "@vueuse/core";
+import { useElementSize } from "@vueuse/core";
 import { computed, nextTick, ref } from "vue";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
-import { useGesture } from "../composables/useGesture";
+import { AXES, useEdgeGrip, type Axis } from "../composables/useEdgeGrip";
 import { dotted, glyph, inkOf } from "../model/topbar";
-import { resizeSection, showEdit, setSectionFields } from "../editor/sections";
+import { showEdit } from "../editor/arrange";
+import { resizeSection, setSectionFields } from "../editor/sections";
 import * as model from "../model/sections";
 import type { SectionMetrics } from "../model/sections";
 import theme from "virtual:esp-screens-theme";
 import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
 import { useDragStore } from "../stores/drag";
+import EdgeGrip from "./EdgeGrip.vue";
 import { useEntitiesStore } from "../stores/entities";
 import { blocksOf, useFacesStore } from "../stores/faces";
 import { useInspectorStore } from "../stores/inspector";
@@ -116,80 +118,41 @@ function open(event: MouseEvent) {
 }
 
 // ---- The grips: wider or narrower at the right edge, taller or lower at the bottom ----
-type Axis = "columns" | "rows";
-const following = useGesture();
-const gesture = ref<{ axis: Axis; pointer: number; start: number; pitch: number; original: number; value: number; size: { columns: number; rows: number } } | null>(null);
-function grip(event: PointerEvent, axis: Axis) {
-  if (event.button !== 0 || gesture.value) return;
-  const panel = (event.currentTarget as HTMLElement).closest<HTMLElement>(".section-panel");
-  const tiles = panel?.parentElement;
-  if (!panel || !tiles) return;
-  const rect = tiles.getBoundingClientRect(), style = getComputedStyle(tiles);
-  const gapX = parseFloat(style.columnGap) || 0, cells = axis === "columns" ? doc.editorLayout.grid.columns : doc.editorLayout.grid.rows;
-  const length = axis === "columns" ? rect.width : rect.height;
-  gesture.value = { axis, pointer: event.pointerId, start: axis === "columns" ? event.clientX : event.clientY,
-    pitch: (length + gapX) / cells, original: props.block[axis], value: props.block[axis], size: { columns: props.block.columns, rows: props.block.rows } };
-  event.preventDefault();
-  following.begin(() => {
-    useEventListener(window, "pointermove", move);
-    useEventListener(window, "pointerup", finish);
-    useEventListener(window, "pointercancel", cancel);
-    useEventListener(window, "keydown", (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); cancel(); } }, { capture: true });
-  });
+const now = ref<{ columns: number; rows: number } | null>(null);
+const sized = (axis: Axis, cells: number) => ({ ...now.value!, [axis]: Math.max(1, Math.round(cells)) });
+let shown = 0;
+const grip = useEdgeGrip({
+  onMove(cells, axis) {
+    const { columns, rows } = sized(axis, cells), value = axis === "columns" ? columns : rows;
+    if (value === shown) return;
+    shown = value;
+    // The page shows the section at that size as it moves, its tiles laid out again where it gets too narrow for them.
+    showEdit(doc.layout && doc.draftGrid ? model.resizeSection(doc.layout, doc.draftGrid, props.block.id, columns, rows) : null);
+  },
+  onDrop(cells, axis) {
+    // The block as it was when the grip was taken: the props show the preview until the page is drawn again.
+    const next = sized(axis, cells);
+    if (next[axis] !== now.value![axis]) resizeSection(props.block.id, next.columns, next.rows);
+  },
+  onEnd: () => showEdit(null),
+});
+function take(event: PointerEvent, axis: Axis) {
+  const tiles = (event.currentTarget as HTMLElement).closest<HTMLElement>(".section-panel")?.parentElement;
+  if (event.button !== 0 || grip.held.value || !tiles) return;
+  const rect = tiles.getBoundingClientRect(), gap = parseFloat(getComputedStyle(tiles).columnGap) || 0;
+  now.value = { columns: props.block.columns, rows: props.block.rows };
+  shown = props.block[axis];
+  grip.take(event, axis, { cells: shown, pitch: ((axis === "columns" ? rect.width : rect.height) + gap) / doc.editorLayout.grid[axis] });
 }
-function wanted(event: PointerEvent) {
-  const g = gesture.value!;
-  return Math.max(1, Math.round(g.original + ((g.axis === "columns" ? event.clientX : event.clientY) - g.start) / g.pitch));
-}
-function edit(value: number) {
-  const g = gesture.value, grid = doc.documentGrid;
-  if (!g || !doc.layout || !grid) return null;
-  return model.resizeSection(doc.layout, doc.screenGridOf(grid), props.block.id, g.axis === "columns" ? value : g.size.columns,
-    g.axis === "rows" ? value : g.size.rows);
-}
-function move(event: PointerEvent) {
-  const g = gesture.value;
-  if (!g || event.pointerId !== g.pointer) return;
-  event.preventDefault();
-  const value = wanted(event);
-  if (value === g.value) return;
-  g.value = value;
-  // The page shows the section at that size as it moves, its tiles laid out again where it gets too narrow for them.
-  const next = edit(value);
-  showEdit(next && !("refused" in next) ? next : null);
-}
-function cancel() {
-  gesture.value = null;
-  showEdit(null);
-  following.end();
-}
-function finish(event: PointerEvent) {
-  const g = gesture.value;
-  if (!g || event.pointerId !== g.pointer) return;
-  // The block as it was when the grip was taken: the props show the preview until the page is drawn again.
-  const value = wanted(event), axis = g.axis, before = g.size;
-  cancel();
-  const swallow = (click: MouseEvent) => { click.stopPropagation(); click.preventDefault(); };
-  window.addEventListener("click", swallow, { capture: true, once: true });
-  setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 0);
-  if (value !== before[axis]) resizeSection(props.block.id, axis === "columns" ? value : before.columns, axis === "rows" ? value : before.rows);
-}
-function keyboard(event: KeyboardEvent, axis: Axis) {
-  const step = axis === "columns" ? ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[event.key]
-    : ({ ArrowUp: -1, ArrowDown: 1 } as Record<string, number>)[event.key];
-  if (!step) return;
-  event.preventDefault();
-  resizeSection(props.block.id, props.block.columns + (axis === "columns" ? step : 0), props.block.rows + (axis === "rows" ? step : 0));
+function step(by: number, axis: Axis) {
+  const { id, columns, rows } = props.block;
+  resizeSection(id, columns + (axis === "columns" ? by : 0), rows + (axis === "rows" ? by : 0));
 }
 </script>
 
 <template>
   <div class="section-panel" :class="{ chosen, carried }" :style="panelStyle" :data-section-id="block.id" @click="open">
-      <button v-for="axis in (['columns', 'rows'] as const)" :key="axis" type="button" class="resize-handle section-grip" :class="axis"
-        :aria-label="t(`editor.sections.resize_${axis}`)" :title="t(`editor.sections.resize_${axis}`)"
-        @pointerdown.stop="grip($event, axis)" @click.stop @keydown.stop="keyboard($event, axis)">
-        <span aria-hidden="true"><svg viewBox="0 -64 512 512" focusable="false"><path d="M64 128V171H107V128ZM64 213V256H107V213ZM149 128V171H192V128ZM149 213V256H192V213ZM235 128V171H277V128ZM235 213V256H277V213ZM320 128V171H363V128ZM320 213V256H363V213ZM405 128V171H448V128ZM405 213V256H448V213Z" /></svg></span>
-      </button>
+    <EdgeGrip v-for="axis in AXES" :key="axis" :axis="axis" :label="t(`editor.sections.resize_${axis}`)" @take="take($event, axis)" @step="step($event, axis)" />
   </div>
   <div ref="head" class="section-head" :class="{ chosen }" :style="headStyle" :data-section-id="block.id"
     v-drag="{ kind: 'section', id: block.id }" :title="t('editor.sections.head_title')"
@@ -215,10 +178,8 @@ function keyboard(event: KeyboardEvent, axis: Axis) {
 .section-panel.chosen { box-shadow: 0 0 0 2px var(--accent); }
 .section-panel.carried { opacity: .55; }
 /* The grips take the pointer even before they show, so a press on a section's edge always takes them. */
-.section-grip { pointer-events: auto; transition: opacity .12s ease; }
-.section-panel:hover > .section-grip, .section-panel.chosen > .section-grip, .section-grip:focus-visible, .section-grip:hover { opacity: 1; }
-.section-grip.columns { right: 0; top: 50%; width: 24px; height: 40px; transform: translate(50%, -50%); cursor: ew-resize; }
-.section-grip.rows { bottom: 0; left: 50%; width: 40px; height: 24px; transform: translate(-50%, 50%); cursor: ns-resize; }
+.section-panel > .resize-handle { pointer-events: auto; transition: opacity .12s ease; }
+.section-panel:is(:hover, .chosen) > .resize-handle, .section-panel > .resize-handle:is(:hover, :focus-visible) { opacity: 1; }
 .section-head { position: relative; align-self: start; min-width: 0; min-height: 0; z-index: 1; cursor: grab; touch-action: none; user-select: none; }
 .section-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
 .section-words { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }

@@ -26,6 +26,8 @@ const timer = { entity: 'timer.tea', name: 'Tea', state: 'active', a: { duration
 const vacuum = { entity: 'vacuum.robot', name: 'Robot', state: 'docked', a: { battery_level: 80, fan_speed: 'balanced', fan_speed_list: ['quiet', 'balanced', 'turbo'], supported_features: 14204 } };
 const lock = { entity: 'lock.front', name: 'Front', state: 'locked', a: { changed_by: 'Keypad', supported_features: 1 } };
 const alarm = { entity: 'alarm_control_panel.home', name: 'Home', state: 'disarmed', a: { code_format: 'number', changed_by: 'Keypad', code_arm_required: true, supported_features: 63 } };
+const script = { entity: 'script.bed', name: 'Bed', state: 'off', a: {}, x: { last: 1789394640 } };
+const automation = { entity: 'automation.sunset', name: 'Sunset', state: 'on', a: {}, o: { tap: 'detail' }, x: { last: 1789394640 } };
 const CASES = [
   ['climate: another mode', climate, { state: 'cool', a: { ...climate.a, hvac_action: 'cooling' } }],
   ['climate: fan, swing and setpoint', climate, { a: { ...climate.a, fan_mode: 'high', swing_mode: 'on', temperature: 22.5 } }],
@@ -50,6 +52,9 @@ const CASES = [
   ['remote: off', remote, { state: 'off' }],
   ['fan: slower', fan, { a: { ...fan.a, percentage: 33 } }],
   ['timer: paused', timer, { state: 'paused' }],
+  ['script: it runs', script, { state: 'on' }],
+  ['script: gone', script, { state: 'unavailable' }],
+  ['automation: off, and it ran again', automation, { state: 'off', x: { last: 1789401000 } }],
   ['vacuum: suction', vacuum, { a: { ...vacuum.a, fan_speed: 'turbo' } }],
   ['lock: locked by someone else', lock, { a: { ...lock.a, changed_by: 'App' } }],
   ['alarm: disarmed by someone else', alarm, { a: { ...alarm.a, changed_by: 'App' } }],
@@ -57,6 +62,7 @@ const CASES = [
 
 async function screen(shape) {
   const m = await createFirmware();
+  m._preview_still(1);  // pictures are compared: what moves by itself stands at its first drawing
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

@@ -13,7 +13,7 @@ defineSlots<{ control?: (props: { row: PartRow<Id> }) => unknown }>();
 <template>
   <div :id="id" class="set-cards">
     <div v-for="(card, i) in cardsOf(rows)" :key="i" class="set-list">
-      <PartLink v-for="row in card" :key="row.id" :id="`${idPrefix}-${row.id}`" :icon="row.icon" :tone="row.tone" :title="row.title"
+      <PartLink v-for="row in card" :key="row.id" :id="`${idPrefix}-${row.id}`" :icon="row.icon" :glyph="row.glyph" :tone="row.tone" :title="row.title"
         :summary="row.summary" :badge="row.badge" @open="emit('open', row.id)">
         <template v-if="$slots.control" #default><slot name="control" :row="row" /></template>
       </PartLink>

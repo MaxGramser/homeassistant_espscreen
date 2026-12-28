@@ -18,7 +18,7 @@ import secrets
 import time
 
 import tile_icons
-from core import _whole, alert_action
+from core import alert_action, whole_number
 from i18n import t
 
 FEATURE = 'doorbell'
@@ -89,7 +89,7 @@ def request(data):
         unusable.append('title')
     timeout = TIMEOUT
     if data.get('timeout') not in (None, ''):
-        whole = _whole(data.get('timeout'))
+        whole = whole_number(data.get('timeout'))
         if whole is None:
             unusable.append('timeout')
         else:
@@ -103,7 +103,7 @@ def keep_of(data):
     value = (data if isinstance(data, dict) else {}).get('keep_minutes')
     if value in (None, ''):
         return 0, []
-    whole = _whole(value)
+    whole = whole_number(value)
     if whole is None or whole < 0:
         return 0, ['keep_minutes']
     return min(KEEP_MAX, whole), []
@@ -355,7 +355,9 @@ class Doorbells:
 
 
 def with_missed(items, item, limit):
-    """A page's bar items with the missed ring's item first, at most `limit` (the screen refuses a longer bar)."""
+    """A page's bar items with the missed ring's item first, at most `limit` (the screen refuses a longer bar). In a full
+    bar the page's first item makes room, as the screen itself lets the first ones go when the bar is too narrow
+    (header_bar.h place): the last ones, the clock most often, stay."""
     if not item:
         return items
-    return [item, *items][:limit]
+    return [item, *items[max(0, len(items) - limit + 1):]]

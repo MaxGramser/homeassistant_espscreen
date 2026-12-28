@@ -109,6 +109,14 @@ def glyphs():
     return LEGACY_GLYPHS if i18n.legacy_screen() else GLYPHS | SCRIPT_GLYPHS.get(i18n.screen_script(), frozenset())
 
 
+def as_on_glass(title):
+    """A title a person typed, for the editor's preview. It goes to a screen as it was typed, so a letter of a script
+    the screen does not carry is a box on the glass; the preview's fonts carry every script (web/wasm/preview_profiles.py)
+    and would write it. Such a letter becomes a character no font has, of as many bytes, which is that box again."""
+    lacks = frozenset().union(*SCRIPT_GLYPHS.values()) - glyphs()
+    return ''.join('\u07ff' if char in lacks else char for char in title)
+
+
 def carried(char):
     """Whether `char` is an icon's own character that the screen being served draws in a text: one this module wrote
     into the text before, so a text that went through `drawable` twice is the same."""

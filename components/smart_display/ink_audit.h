@@ -25,6 +25,7 @@ struct Seen {
   lv_area_t box;
   std::string text;
 };
+
 inline bool recording = false;
 SD_GLOBAL std::vector<Seen> seen;
 
@@ -42,6 +43,7 @@ inline lv_area_t ink_box(const lv_area_t &room, const lv_draw_label_dsc_t &d) {
   box.y2 = box.y1 + size.y - 1;
   return box;
 }
+
 inline bool drawn(const lv_draw_label_dsc_t &d) { return d.text && *d.text && d.font && d.opa > LV_OPA_MIN; }
 // What two areas share; false when they share nothing. (LVGL's own is in a private header that not every build reads.)
 inline bool shared(lv_area_t &out, const lv_area_t &a, const lv_area_t &b) {
@@ -66,6 +68,7 @@ inline bool key(lv_obj_t *o) {
   }
   return false;
 }
+
 // Whether an object is a shape on the glass: a line around it, or a ground of another tone than what it lies on.
 inline bool shaped(lv_obj_t *o) {
   const lv_color_t own = lv_obj_get_style_bg_color(o, LV_PART_MAIN);
@@ -73,9 +76,11 @@ inline bool shaped(lv_obj_t *o) {
       !lv_color_eq(lv_obj_get_style_border_color(o, LV_PART_MAIN), own))
     return true;
   for (lv_obj_t *p = lv_obj_get_parent(o); p; p = lv_obj_get_parent(p))
-    if (lv_obj_get_style_bg_opa(p, LV_PART_MAIN) >= 250) return !lv_color_eq(lv_obj_get_style_bg_color(p, LV_PART_MAIN), own);
+    if (lv_obj_get_style_bg_opa(p, LV_PART_MAIN) >= 250)
+      return !lv_color_eq(lv_obj_get_style_bg_color(p, LV_PART_MAIN), own);
   return false;
 }
+
 // A key whose ground is the tone of what it lies on, with no line around it: paper on paper, which is no shape
 // (theme_ink.h's first rule). On a glass that is lit such a key is a shade away from its card; on a glass of ink its
 // maker owes it a rim (theme::ground, theme::rim), and one that forgot leaves a glyph with no tap surface.
@@ -84,7 +89,8 @@ inline bool bare(lv_obj_t *o, lv_color_t fill) {
   if (lv_obj_get_style_border_width(o, LV_PART_MAIN) > 0 && lv_obj_get_style_border_opa(o, LV_PART_MAIN) >= 250 &&
       !lv_color_eq(lv_obj_get_style_border_color(o, LV_PART_MAIN), fill))
     return false;
-  if (lv_obj_get_style_outline_width(o, LV_PART_MAIN) > 0 && lv_obj_get_style_outline_opa(o, LV_PART_MAIN) >= 250) return false;
+  if (lv_obj_get_style_outline_width(o, LV_PART_MAIN) > 0 && lv_obj_get_style_outline_opa(o, LV_PART_MAIN) >= 250)
+    return false;
   for (lv_obj_t *p = lv_obj_get_parent(o); p; p = lv_obj_get_parent(p)) {
     if (lv_obj_get_style_bg_opa(p, LV_PART_MAIN) < 250) continue;
     if (!lv_color_eq(lv_obj_get_style_bg_color(p, LV_PART_MAIN), fill)) return false;
@@ -98,13 +104,17 @@ inline bool bare(lv_obj_t *o, lv_color_t fill) {
       if (lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN) || !lv_obj_has_flag(c, LV_OBJ_FLAG_CLICKABLE)) continue;
       lv_area_t a;
       lv_obj_get_coords(c, &a);
-      held = held.x2 < held.x1 ? a : lv_area_t{std::min(held.x1, a.x1), std::min(held.y1, a.y1), std::max(held.x2, a.x2), std::max(held.y2, a.y2)};
+      held = held.x2 < held.x1 ? a
+                               : lv_area_t{std::min(held.x1, a.x1), std::min(held.y1, a.y1), std::max(held.x2, a.x2),
+                                           std::max(held.y2, a.y2)};
     }
-    const int64_t keys = int64_t(held.x2 - held.x1 + 1) * (held.y2 - held.y1 + 1), whole = int64_t(lv_obj_get_width(p)) * lv_obj_get_height(p);
+    const int64_t keys = int64_t(held.x2 - held.x1 + 1) * (held.y2 - held.y1 + 1),
+                  whole = int64_t(lv_obj_get_width(p)) * lv_obj_get_height(p);
     return keys * 10 < whole * 6;
   }
   return false;
 }
+
 // What a key says, for a person who reads the audit: the words or the glyph of the first label in it.
 inline std::string words_of(lv_obj_t *o, int depth = 0) {
   if (lv_obj_check_type(o, &lv_label_class)) {
@@ -140,14 +150,14 @@ inline void task(lv_event_t *e) {
       if (!lv_obj_area_is_visible(obj, &area)) return;
       seen.push_back({'G', area, ""});
       // After its own ground, so that only a ground drawn later (a card over it, a disc of ink that fills it) hides it.
-      if (d->base.part == LV_PART_MAIN && d->grad.dir == LV_GRAD_DIR_NONE && bare(obj, d->color)) seen.push_back({'B', area, words_of(obj)});
+      if (d->base.part == LV_PART_MAIN && d->grad.dir == LV_GRAD_DIR_NONE && bare(obj, d->color))
+        seen.push_back({'B', area, words_of(obj)});
       return;
     }
     case LV_DRAW_TASK_TYPE_IMAGE:
       if (lv_obj_area_is_visible(obj, &area)) seen.push_back({'P', area, ""});
       return;
-    default:
-      return;
+    default: return;
   }
 }
 

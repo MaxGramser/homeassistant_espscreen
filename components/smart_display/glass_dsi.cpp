@@ -1,6 +1,6 @@
-// The glass of an ESP32-P4's MIPI-DSI panel (glass.h says what and why; glass_core.cpp has what every panel kind shares):
-// the panel ESPHome's display made, picked up as ESP-IDF makes it, its frame buffer, the panel's underrun counter and the
-// PPA bursts of every client.
+// The glass of an ESP32-P4's MIPI-DSI panel (glass.h says what and why; glass_core.cpp has what every panel kind
+// shares): the panel ESPHome's display made, picked up as ESP-IDF makes it, its frame buffer, the panel's underrun
+// counter and the PPA bursts of every client.
 #include "glass.h"
 #include "glass_dsi_refresh.h"
 #include "picture_engine.h"
@@ -42,10 +42,12 @@ static void panel_made(esp_lcd_panel_handle_t made, const esp_lcd_dpi_panel_conf
   panel_facts.rgb565 = config->in_color_format == LCD_COLOR_FMT_RGB565 ||
                        (config->in_color_format == 0 && config->pixel_format == LCD_COLOR_PIXEL_FORMAT_RGB565);
 }
+
 Panel panel() { return panel_facts; }
 bool direct() { return panel_handle != nullptr && panel_facts.rgb565 && bound(); }
 void *frame_buffer() {
-  if (!buffer && panel_handle && esp_lcd_dpi_panel_get_frame_buffer(panel_handle, 1, &buffer) != ESP_OK) buffer = nullptr;
+  if (!buffer && panel_handle && esp_lcd_dpi_panel_get_frame_buffer(panel_handle, 1, &buffer) != ESP_OK)
+    buffer = nullptr;
   return buffer;
 }
 
@@ -67,20 +69,21 @@ void *frame_buffer() {
 // same flash with the flag silent). With the mask at 0 every underrun counts; what the panel shows does not change.
 //
 // The frame callback is ESP-IDF's on_vsync, which ESPHome's display leaves free (it takes on_color_trans_done only):
-// the bridge's VSYNC interrupt on rev3 silicon, the end of the panel's DMA of each frame before it (esp_lcd_panel_dpi.c,
-// "a fake vsync end"). Added to whatever the display registers (the wrap at the end of this file); a display that
-// registers its own on_vsync keeps it, called after this one.
+// the bridge's VSYNC interrupt on rev3 silicon, the end of the panel's DMA of each frame before it
+// (esp_lcd_panel_dpi.c, "a fake vsync end"). Added to whatever the display registers (the wrap at the end of this
+// file); a display that registers its own on_vsync keeps it, called after this one.
 #ifdef GLASS_COUNTS_MISSES
 // A flash as it began, written by the callback, read on the main loop.
 struct Began {
   Holder holder;
   bool flushing;
 };
+
 static constexpr uint32_t BEGAN_KEPT = 8;
 static Began began[BEGAN_KEPT];
 static std::atomic<uint32_t> frames{0}, dry_frames{0}, flashes{0}, host_errors{0}, host_bits{0};
-static bool dry_before = false;              // the frame before ran dry too: the same flash
-static std::atomic<bool> watching{false};    // the mask off and the flag clear (once, on the main loop)
+static bool dry_before = false;            // the frame before ran dry too: the same flash
+static std::atomic<bool> watching{false};  // the mask off and the flag clear (once, on the main loop)
 static esp_lcd_dpi_panel_vsync_cb_t display_vsync = nullptr;  // the display's own, when it registers one
 
 static std::atomic<bool> refresh_held{false};  // the DMA restarts itself (refresh_hold): the frames are read elsewhere
@@ -112,8 +115,9 @@ static IRAM_ATTR bool frame_done(esp_lcd_panel_handle_t panel, esp_lcd_dpi_panel
   return display_vsync ? display_vsync(panel, data, ctx) : false;
 }
 
-// The panel's DMA repeats the frame buffer by itself (glass_dsi_refresh.cpp), so no interrupt stands between two frames. The
-// frame callback no longer comes on a chip whose only "vsync" was that interrupt: frame_seen is then called from a timer.
+// The panel's DMA repeats the frame buffer by itself (glass_dsi_refresh.cpp), so no interrupt stands between two
+// frames. The frame callback no longer comes on a chip whose only "vsync" was that interrupt: frame_seen is then called
+// from a timer.
 static void refresh_hold() {
   void *fb = frame_buffer();
   if (!fb || !panel_facts.rgb565) return;
@@ -134,6 +138,7 @@ struct Flash {
   bool finger;
   uint32_t log_lines;  // in the second or two before
 };
+
 static constexpr int MINUTE_KEPT = 6;
 static Flash minute[MINUTE_KEPT];
 static uint32_t minute_from = 0, minute_flashes = 0, minute_frames_from = 0, minute_dry_from = 0, minute_host_from = 0,
@@ -166,8 +171,9 @@ static void say_minute(uint32_t now) {
     }
     if (minute_flashes > MINUTE_KEPT && n < (int) sizeof line - 1) n += snprintf(line + n, sizeof line - n, "; ...");
     if (n < (int) sizeof line - 1)
-      snprintf(line + n, sizeof line - n, "; %u log lines; DSI host errors %u (0x%08x)", (unsigned) (l - minute_lines_from),
-               (unsigned) (h - minute_host_from), (unsigned) host_bits.load(std::memory_order_relaxed));
+      snprintf(line + n, sizeof line - n, "; %u log lines; DSI host errors %u (0x%08x)",
+               (unsigned) (l - minute_lines_from), (unsigned) (h - minute_host_from),
+               (unsigned) host_bits.load(std::memory_order_relaxed));
     said = line;
     ESP_LOGW("glass", "panel watch, the last minute: %s", line);
   }
@@ -214,6 +220,7 @@ static std::atomic<uint32_t> dry_frames{0};
 void tick() {
   if (direct()) watch_tick();
 }
+
 uint32_t misses() { return dry_frames.load(std::memory_order_relaxed); }
 std::string watch_said() { return said; }
 
@@ -221,22 +228,26 @@ std::string watch_said() { return said; }
 
 // ESP-IDF makes the DPI panel for ESPHome's display (mipi_dsi): its handle and its
 // size are picked up here as they are made (-Wl,--wrap=esp_lcd_new_panel_dpi, smart_display/__init__.py on a P4).
-extern "C" esp_err_t __real_esp_lcd_new_panel_dpi(esp_lcd_dsi_bus_handle_t bus, const esp_lcd_dpi_panel_config_t *config,
-                                                   esp_lcd_panel_handle_t *made);
-extern "C" esp_err_t __wrap_esp_lcd_new_panel_dpi(esp_lcd_dsi_bus_handle_t bus, const esp_lcd_dpi_panel_config_t *config,
-                                                   esp_lcd_panel_handle_t *made) {
+extern "C" esp_err_t __real_esp_lcd_new_panel_dpi(esp_lcd_dsi_bus_handle_t bus,
+                                                  const esp_lcd_dpi_panel_config_t *config,
+                                                  esp_lcd_panel_handle_t *made);
+extern "C" esp_err_t __wrap_esp_lcd_new_panel_dpi(esp_lcd_dsi_bus_handle_t bus,
+                                                  const esp_lcd_dpi_panel_config_t *config,
+                                                  esp_lcd_panel_handle_t *made) {
   const esp_err_t err = __real_esp_lcd_new_panel_dpi(bus, config, made);
   if (err == ESP_OK && made && config) glass::panel_made(*made, config);
   return err;
 }
+
 // The display registers its callbacks (ESPHome's mipi_dsi: on_color_trans_done); the panel watch's frame callback goes
-// with them (-Wl,--wrap=esp_lcd_dpi_panel_register_event_callbacks, engine_build.py), the display's own on_vsync after it.
+// with them (-Wl,--wrap=esp_lcd_dpi_panel_register_event_callbacks, engine_build.py), the display's own on_vsync after
+// it.
 extern "C" esp_err_t __real_esp_lcd_dpi_panel_register_event_callbacks(esp_lcd_panel_handle_t panel,
-                                                                      const esp_lcd_dpi_panel_event_callbacks_t *cbs,
-                                                                      void *user_ctx);
+                                                                       const esp_lcd_dpi_panel_event_callbacks_t *cbs,
+                                                                       void *user_ctx);
 extern "C" esp_err_t __wrap_esp_lcd_dpi_panel_register_event_callbacks(esp_lcd_panel_handle_t panel,
-                                                                      const esp_lcd_dpi_panel_event_callbacks_t *cbs,
-                                                                      void *user_ctx) {
+                                                                       const esp_lcd_dpi_panel_event_callbacks_t *cbs,
+                                                                       void *user_ctx) {
 #ifdef GLASS_COUNTS_MISSES
   if (cbs) {
     esp_lcd_dpi_panel_event_callbacks_t own = *cbs;
@@ -247,6 +258,7 @@ extern "C" esp_err_t __wrap_esp_lcd_dpi_panel_register_event_callbacks(esp_lcd_p
 #endif
   return __real_esp_lcd_dpi_panel_register_event_callbacks(panel, cbs, user_ctx);
 }
+
 // Every PPA client on this screen, ESPHome's for LVGL's turned flushes included, moves in the engine's burst, so
 // the panel's DMA gets its turn on the bus ("The panel's share of the memory bus", glass.h). The streams' own clients
 // ask for it already; a client that asks for less keeps its own.
@@ -256,7 +268,8 @@ extern "C" esp_err_t __wrap_ppa_register_client(const ppa_client_config_t *confi
   if (!config) return __real_ppa_register_client(config, ret_client);
   ppa_client_config_t own = *config;
   // A zeroed config means ESP-IDF's default, the longest burst.
-  if (own.data_burst_length == 0 || own.data_burst_length > PPA_DATA_BURST_LENGTH_64) own.data_burst_length = PPA_DATA_BURST_LENGTH_64;
+  if (own.data_burst_length == 0 || own.data_burst_length > PPA_DATA_BURST_LENGTH_64)
+    own.data_burst_length = PPA_DATA_BURST_LENGTH_64;
   return __real_ppa_register_client(&own, ret_client);
 }
 #endif

@@ -1,5 +1,5 @@
 {
-  "firmware": "0.77.0",
+  "firmware": "0.83.0",
   "profiles": [
     {
       "key": "crowpanel101",
@@ -78,6 +78,7 @@
       "boards": [
         "jc3248w535",
         "waveshare35",
+        "wt32sc01",
         "wt32sc01plus"
       ]
     },
@@ -164,7 +165,8 @@
       "look": "standard",
       "tier": "full",
       "boards": [
-        "jc4880p443"
+        "jc4880p443",
+        "wavesharep443"
       ]
     },
     {
@@ -211,7 +213,7 @@
       ]
     }
   ],
-  "plugin_abi": "fa3b0de78885cdcc",
+  "plugin_abi": "d90fc1baf5e0cc2a",
   "most": {
     "pages": 24,
     "tiles": 256

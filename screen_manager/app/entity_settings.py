@@ -25,20 +25,25 @@ def object_id(name):
 
 
 def entities(manager, screen, settings):
-    """{key: entity_id} of these settings and their status sensors on this screen. Found in Home Assistant's entity
-    registry by the name the entity has in its YAML (`original_name`, which a rename in Home Assistant leaves alone) on
-    the screen's own device; an entity without one is found by the end of its entity id. Never by `unique_id`, whose
-    shape changes with the ESPHome integration's versions."""
-    device = (screen or {}).get('device_id')
-    registry = [item for item in getattr(manager.ha, 'registry', None) or []
-                if isinstance(item, dict) and isinstance(item.get('entity_id'), str) and device
-                and item.get('device_id') == device]
+    """{key: entity_id} of these settings and their status sensors on this screen (found)."""
     wanted = {}
     for setting in settings:
         wanted[setting['key']] = SETTING_DOMAINS
         if setting.get('status'):
             wanted[setting['status']] = STATUS_DOMAINS
-    found = {}
+    return found(manager, screen, wanted)
+
+
+def found(manager, screen, wanted):
+    """{key: entity_id} of the entities of a screen's own device, `wanted` by the key their name makes (object_id) and the
+    domains they may have. Found in Home Assistant's entity registry by the name the entity has in its YAML
+    (`original_name`, which a rename in Home Assistant leaves alone); an entity without one is found by the end of its
+    entity id. Never by `unique_id`, whose shape changes with the ESPHome integration's versions."""
+    device = (screen or {}).get('device_id')
+    registry = [item for item in getattr(manager.ha, 'registry', None) or []
+                if isinstance(item, dict) and isinstance(item.get('entity_id'), str) and device
+                and item.get('device_id') == device]
+    out = {}
     for key, domains in wanted.items():
         ours = [item for item in registry if item['entity_id'].split('.')[0] in domains]
         by_name = [item['entity_id'] for item in ours
@@ -46,8 +51,8 @@ def entities(manager, screen, settings):
                    and object_id(item['original_name']) == key]
         by_end = [item['entity_id'] for item in ours if item['entity_id'].endswith('_' + key)]
         if by_name or by_end:
-            found[key] = (by_name or by_end)[0]
-    return found
+            out[key] = (by_name or by_end)[0]
+    return out
 
 
 def row(setting, found, states, label, hint, online):

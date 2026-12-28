@@ -4,7 +4,8 @@
 // items of the plugins the editor knows, and what only the add-on knows about a plugin on a screen, are kept here and
 // handed to the model's rules (model/plugins.ts), which stay pure.
 import { defineStore } from "pinia";
-import { computed, effectScope, onScopeDispose, reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
+import { useStarted } from "../composables/useStarted";
 import { getJson, send } from "../api";
 import { t } from "../i18n";
 import { boardTitle } from "../model/boards";
@@ -96,7 +97,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   /** A plugin's tile type by its entity (plugin:<plugin>.<tile>): what the layout model, the memory price and the tile card ask. */
   const pluginTileOf = (entity: string) => tileTypes.value.get(entity);
   /** A plugin's top bar item by its key (plugin:<plugin>.<item>), as the editor shows it. */
-  const barItemOf = (key: string | undefined) => barItemView(key ? barTypes.value.get(key) : undefined);
+  const barItemOf = (key: string | undefined) => barItemView(key ? barTypes.value.get(key) : undefined, inv.inventory.language?.effective);
   // The screensavers of the plugins the editor knows (plugin API 0.14), by their key (plugin:<plugin>.<saver>).
   const saverTypes = computed(() => saverTypesOf(index.value));
   /** A plugin's screensaver by its key, also of a plugin that is not on the screen (any more). */
@@ -205,8 +206,16 @@ export const usePluginsStore = defineStore("plugins", () => {
   function hasUpdate(screen: Screen, plugin: Plugin) {
     const have = installedOn(screen, plugin.id);
     if (!have || otherOrigin(screen, plugin) || buildingOn(screen, plugin.id) || have.source === "folder") return false;
-    if (have.source === "branch") return Boolean(plugin.ref && have.ref && /^[0-9a-f]{40}$/.test(have.ref) && plugin.ref !== have.ref);
-    return have.version !== plugin.version;
+    const offer = offeredTo(screen, plugin);
+    if (have.source === "branch") return Boolean(offer.ref && have.ref && /^[0-9a-f]{40}$/.test(have.ref) && offer.ref !== have.ref);
+    return have.version !== offer.version;
+  }
+  /** The release an update of this plugin on this screen builds: the newest of the source it came from (Installed.newest),
+   * else the one the list has. One screen running a test branch put the branch in the list, and a screen on the index
+   * release was then offered that test as an update, which built the release it had again and kept offering it. */
+  function offeredTo(screen: Screen, plugin: Plugin): { version: string; ref?: string | null } {
+    const have = installedOn(screen, plugin.id);
+    return have?.newest ?? { version: plugin.version, ref: plugin.ref };
   }
   // Every plugin of this screen with an update: "Update all on this screen" takes them in one build.
   const updatesOn = (screen: Screen) => index.value.filter((plugin) => hasUpdate(screen, plugin));
@@ -322,7 +331,10 @@ export const usePluginsStore = defineStore("plugins", () => {
     if (have?.state === "active" && have.running === false && !have.runs_version)
       return { kind: "missing", label: t("editor.plugins.state.not_running") };
     // An update that did not build says so on its card, until it is tried again.
-    if (hasUpdate(screen, plugin)) return { kind: "update", label: t(have?.failed_update?.version === plugin.version ? "editor.plugins.state.update_failed" : "editor.plugins.state.update", { version: plugin.version }) };
+    if (hasUpdate(screen, plugin)) {
+      const { version } = offeredTo(screen, plugin);
+      return { kind: "update", label: t(have?.failed_update?.version === version ? "editor.plugins.state.update_failed" : "editor.plugins.state.update", { version }) };
+    }
     // It runs, at another version: a firmware built elsewhere (Installed.runs_version). The update above may be the fix.
     if (have?.state === "active" && have.running === false && have.runs_version)
       return { kind: "elsewhere", label: t("editor.plugins.state.runs_other", { version: have.runs_version }) };
@@ -356,7 +368,7 @@ export const usePluginsStore = defineStore("plugins", () => {
     return { id: plugin.id, source: plugin.source || "index", parts: partsOn(screen, plugin), values: filled, secrets: secret,
       ...(consented.value[plugin.id] ? { consent: true } : {}), ...(auto ? { auto: true } : {}) };
   }
-  // ---- What comes along: the add-on's plan of a change on one screen (plugins.py _plan) ----
+  // ---- What comes along: the add-on's plan of a change on one screen (plugins/plan.py) ----
   const planKey = (screen: Screen, add: string[], remove: string[] = []) =>
     `${screen.id}|${[...add].sort().join(",")}|${[...remove].sort().join(",")}|${JSON.stringify(providers.value[screen.id] || {})}`;
   // The plan of adding `add` and removing `remove` on this screen, asked once per request and kept until the plugins load
@@ -609,25 +621,17 @@ export const usePluginsStore = defineStore("plugins", () => {
   }
 
   // ---- Started once the page is on the screen (boot.ts); the returned function stops it ----
-  let running: (() => void) | null = null;
-  function start() {
-    if (running) return running;
-    const scope = effectScope(true);
-    scope.run(() => {
-      // The plugins load as soon as they are on, not when the Plugins page opens: a page with a plugin tile needs its type.
-      watch(pluginsEnabled, (on) => { if (on) loadPlugins(); }, { immediate: true });
-      // A page that opens on a screen asks for them beside the inventory, not after it: the screen is drawn with the code
-      // of its plugins, and waits for both. Where plugins are off the add-on has nothing to say, and nothing comes of it.
-      if (ui.screenNamed) loadPlugins();
-      // A plugin build of some screen that starts or ends (the builds store's, live from the add-on): a record's state and
-      // version follow the build without a poll of its own.
-      watch(() => Object.entries(inv.inventory.builds || {}).filter(([, build]) => build.by === "plugins" || build.plugins?.length)
-        .map(([screen, build]) => `${screen}:${build.state}`).join(), (now, before) => { if (loaded.value && now !== before) reloadPlugins(); });
-    });
-    running = () => { running = null; scope.stop(); };
-    return running;
-  }
-  onScopeDispose(() => running?.());
+  const start = useStarted(() => {
+    // The plugins load as soon as they are on, not when the Plugins page opens: a page with a plugin tile needs its type.
+    watch(pluginsEnabled, (on) => { if (on) loadPlugins(); }, { immediate: true });
+    // A page that opens on a screen asks for them beside the inventory, not after it: the screen is drawn with the code
+    // of its plugins, and waits for both. Where plugins are off the add-on has nothing to say, and nothing comes of it.
+    if (ui.screenNamed) loadPlugins();
+    // A plugin build of some screen that starts or ends (the builds store's, live from the add-on): a record's state and
+    // version follow the build without a poll of its own.
+    watch(() => Object.entries(inv.inventory.builds || {}).filter(([, build]) => build.by === "plugins" || build.plugins?.length)
+      .map(([screen, build]) => `${screen}:${build.state}`).join(), (now, before) => { if (loaded.value && now !== before) reloadPlugins(); });
+  });
 
   // ---- A plugin's details (PluginDetail): taking it off, what an update brings, a screen's row ----
   /** What taking a plugin off these screens takes with it: the plugins that need it (they go with it), and the ones that
@@ -648,7 +652,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   /** GitHub's comparison of the commit this screen (else the first with the update) runs with the one on offer. */
   function compareFor(plugin: Plugin, screen: Screen | null) {
     const shown = screen || realScreens().find((s) => hasUpdate(s, plugin));
-    return compareUrl(plugin.repo, shown ? installedOn(shown, plugin.id)?.ref : null, plugin.ref);
+    return compareUrl(plugin.repo, shown ? installedOn(shown, plugin.id)?.ref : null, shown ? offeredTo(shown, plugin).ref : plugin.ref);
   }
   /** A screen's line on the Plugins page: building, a change the box asks for, a test's source, an update, the version it
    * runs, why it does not fit, that its YAML needs the plugins file, or the board it is. `wanted`: its box is ticked. */
@@ -660,7 +664,7 @@ export const usePluginsStore = defineStore("plugins", () => {
     if (wanted && !have) return t("editor.plugins.pending.add");
     if (!wanted && have) return t("editor.plugins.pending.remove");
     if (isTest(have)) return t(`editor.plugins.source.${have!.source}`);
-    if (hasUpdate(screen, plugin)) return t("editor.plugins.screen_update", { from: have!.version, to: plugin.version });
+    if (hasUpdate(screen, plugin)) return t("editor.plugins.screen_update", { from: have!.version, to: offeredTo(screen, plugin).version });
     if (have) return t("editor.plugins.screen_version", { version: have.version });
     const result = fits(plugin, screen);
     if (!result.ok) return t(`editor.plugins.misfit_short.${result.reason}`);

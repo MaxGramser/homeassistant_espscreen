@@ -237,8 +237,7 @@
       "refused": "Odrzucono",
       "command_sent": "Wysłano polecenie...",
       "updating": "Aktualizowanie...",
-      "confirmed": "Potwierdzone przez Home Assistant",
-      "no_answer": "Brak odpowiedzi"
+      "no_response": "Brak odpowiedzi"
     },
     "alert": {
       "notification": "Powiadomienie",
@@ -287,6 +286,7 @@
       "pause_cleaning": "Wstrzymaj sprzątanie",
       "pause": "Pauza",
       "resume": "Wznów",
+      "starting": "Uruchamianie…",
       "start_cleaning": "Rozpocznij sprzątanie",
       "clean": "Sprzątaj",
       "dock": "Stacja",
@@ -366,7 +366,13 @@
       "live": "Na żywo",
       "recording": "Nagrywanie",
       "tap_to_view": "Zobacz",
-      "no_image_yet": "Brak obrazu"
+      "no_image_yet": "Brak obrazu",
+      "zoom": "Zoom",
+      "privacy_on": "Tryb prywatności jest włączony",
+      "privacy_hint": "Kamera nic nie widzi i nie słyszy",
+      "privacy_end": "Wyłącz",
+      "controls": "Sterowanie",
+      "hold": "Przytrzymaj"
     },
     "calibration": {
       "title": "Postępuj według kalibracji",
@@ -771,6 +777,56 @@
       "offline": "Offline",
       "missed_at": "Nieodebrane połączenie",
       "no_screens": "Brak innego ekranu do połączenia"
+    },
+    "zoom": {
+      "people": "Na spotkaniu",
+      "everyone": "Wszyscy",
+      "speaker": "Mówca",
+      "mute_all": "Wycisz wszystkich",
+      "waits": "Chce dołączyć",
+      "hand": "Podnosi rękę",
+      "speaks": "Mówi",
+      "pinned": "Przypięto",
+      "asked": "Poproszono o głos",
+      "host": "Gospodarz",
+      "nobody": "Nikogo innego jeszcze nie ma",
+      "options": "Opcje",
+      "sound": "Dźwięk"
+    },
+    "clock_page": {
+      "title": "Zegar",
+      "today": "Dziś",
+      "this_week": "Ten tydzień",
+      "day_of": "dzień {n} z {total}",
+      "days_left": "został 1 dzień | zostały {n} dni | zostało {n} dni",
+      "time_left": "zostało {hours} godz. {minutes} min",
+      "week": "Numer tygodnia",
+      "week_note": "ISO, z {total}",
+      "day_of_year": "Dzień roku",
+      "of_total": "z {total}",
+      "month": "Miesiąc",
+      "month_note": "{month}, kwartał {q}",
+      "leap_year": "Rok przestępny",
+      "yes": "Tak",
+      "no": "Nie",
+      "next_leap": "następny to {year}",
+      "year_days": "{n} dni",
+      "zone": "Strefa czasowa",
+      "zone_winter": "{zone}, czas zimowy",
+      "zone_summer": "{zone}, czas letni",
+      "summer_time": "Czas letni",
+      "winter_time": "Czas zimowy",
+      "clock_forward": "zegar o godzinę do przodu",
+      "clock_back": "zegar o godzinę do tyłu",
+      "no_change": "Bez zmiany",
+      "same_all_year": "cały rok ten sam czas",
+      "synced": "Zsynchronizowano",
+      "not_yet": "Jeszcze nie",
+      "unix": "Czas Unix",
+      "unix_note": "sekundy od 1970",
+      "moon": "Księżyc",
+      "waxing_full": "przybywa, pełnia {date}",
+      "waning_new": "ubywa, nów {date}"
     }
   },
   "addon": {
@@ -954,7 +1010,13 @@
         "build_ended": "Ta kompilacja już się zakończyła.",
         "log_gone": "Ten dziennik kompilacji nie jest już przechowywany.",
         "friendly_name_quote": "Nazwa ekranu nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
-        "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2."
+        "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2.",
+        "prebuilt": {
+          "building": "GitHub nadal tworzy szybki start tej wersji. Spróbuj później albo zbuduj samodzielnie.",
+          "missing": "Szybki start jest teraz niedostępny. Zbuduj samodzielnie.",
+          "language": "Szybki start nie ma liter twojego języka. Zbuduj samodzielnie.",
+          "revision": "Szybki start nie pasuje do układu na tej płytce. Zbuduj samodzielnie."
+        }
       },
       "updates": {
         "automatic": "Włącz lub wyłącz automatyczne aktualizacje.",
@@ -1057,6 +1119,7 @@
         "other_include": "YAML tego ekranu ma już inny include tessera_plugins.",
         "link_invalid": "To nie jest link do repozytorium GitHub (https://github.com/wlasciciel/repozytorium).",
         "link_not_found": "Nie znaleziono tam wtyczki: brak wydania lub brak pliku tessera-plugin.yaml w tym folderze.",
+        "link_no_branch": "To repozytorium nie ma gałęzi o nazwie {branch}.",
         "link_rate": "GitHub teraz nie odpowiada (za dużo zapytań w ciągu godziny). Spróbuj później.",
         "folder": "Folder {folder} w tessera-plugins nie jest jeszcze wtyczką: {why}",
         "manifest": "Opis wtyczki jest nieprawidłowy: {why}",
@@ -1150,6 +1213,7 @@
       "steps": {
         "request": "Ten krok nie istnieje na tym ekranie."
       },
+      "map_picture_none": "Mapy tego robota nie można teraz odczytać.",
       "button_image": "To nie jest obraz, który aplikacja potrafi odczytać. Spróbuj JPEG, PNG lub HEIC.",
       "storage": {
         "offline": "Ekran teraz nie odpowiada.",
@@ -1167,6 +1231,18 @@
         "enough": "Dwa pliki są już w drodze. Spróbuj ponownie za chwilę.",
         "lost": "Ten plik przepadł, bo aplikacja uruchomiła się ponownie. Dodaj go jeszcze raz.",
         "unknown": "Firmware tego ekranu jeszcze tego nie potrafi."
+      },
+      "boards": {
+        "is_plugin": "To jest wtyczka, a nie płytka. Dodaj ją na stronie Wtyczki.",
+        "not_found": "Nie znaleziono tam płytki: brak pliku tessera-board.yaml w tym miejscu.",
+        "invalid": "Tej płytki nie można jeszcze użyć. Dla autora: {why}",
+        "taken": "Masz już inną płytkę z tym id: {name}. Najpierw ją zapomnij.",
+        "other_id": "Autor nadał tej płytce inne id. Dodaj ją ponownie jako nową płytkę.",
+        "no_folder": "W {folder} nie ma płytki.",
+        "zip": "To nie jest plik zip z jedną płytką.",
+        "slow": "Wczytywanie płytki trwało zbyt długo. Spróbuj ponownie.",
+        "in_use": "Te ekrany nadal używają tej płytki: {screens}.",
+        "unknown": "Tessera nie ma (już) tej płytki."
       }
     },
     "status": {
@@ -1256,7 +1332,9 @@
           "map": "Mapa",
           "rooms": "Wybór pokoi",
           "routines": "Procedury",
-          "map_rooms": "Mapa i pokoje"
+          "map_rooms": "Mapa i pokoje",
+          "floor": "Podłoga",
+          "floor_wood": "Drewniana podłoga"
         },
         "cover": {
           "buttons": "Otwórz, stop, zamknij",
@@ -1380,7 +1458,7 @@
         },
         "tap_sound": {
           "label": "Dźwięk dotyku",
-          "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk, zanim e-papier wydrukuje odpowiedź."
+          "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk."
         },
         "greys": {
           "label": "Odcienie szarości",
@@ -1669,6 +1747,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Teraz",
+        "none": "Brak spotkań"
+      },
       "builtin": {
         "clock": "Zegar",
         "nightstand": "Zegar przy łóżku",
@@ -1778,7 +1860,8 @@
           "lcd": "LCD",
           "wander": "Wędrująca godzina",
           "onedot": "Jedna kropka",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Pogoda"
         }
       }
     },
@@ -1843,6 +1926,28 @@
     },
     "sounds": {
       "test": "Test dzwonka"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Automatyzacja wprowadza ekran na twoje spotkanie Zoom. Mikrofon, dźwięk i kamera są wyłączone, chyba że je włączysz.",
+        "planned": "O planowanej godzinie",
+        "planned_hint": "Także gdy nikogo jeszcze nie ma",
+        "started": "Gdy naprawdę się zacznie",
+        "started_hint": "Około pół minuty po wejściu pierwszej osoby",
+        "ended": "Gdy się skończy",
+        "ended_hint": "Około pół minuty po wyjściu wszystkich",
+        "title": "Tytuł",
+        "meeting": "Spotkanie",
+        "meeting_hint": "Numer albo next dla najbliższego na liście",
+        "start": "Planowana godzina",
+        "join": "Dołącz do spotkania",
+        "join_hint": "Budzi się i wchodzi na spotkanie.",
+        "microphone": "Mikrofon",
+        "speaker": "Dźwięk",
+        "camera": "Kamera",
+        "leave": "Opuść spotkanie",
+        "leave_hint": "Dla pozostałych spotkanie trwa dalej"
+      }
     }
   },
   "editor": {
@@ -1880,9 +1985,14 @@
       "ideas": "Pomysły"
     },
     "api": {
-      "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie."
+      "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie.",
+      "no_answer": "Home Assistant nie odpowiedział na czas."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Polecenie skopiowane",
+        "selected": "Nie udało się skopiować. Zaznacz tekst samodzielnie."
+      },
       "api_key": {
         "copied": "Skopiowano klucz API.",
         "selected": "Klucz API jest zaznaczony. Skopiuj skrótem Ctrl+C lub Command+C."
@@ -1962,7 +2072,10 @@
         "downloaded": "Firmware pobrany. Wgraj go na ekran przez ESPHome Web.",
         "not_flashed": "Jeszcze nie zainstalowany: Firmware i USB → {file}.",
         "adding": "W Wi-Fi. Przygotowuję...",
-        "failed": "Tessera nie może sama dodać go do Home Assistant. Dodaj go w sekcji Ustawienia → Urządzenia oraz usługi, z kluczem API poniżej."
+        "failed": "Tessera nie może sama dodać go do Home Assistant. Dodaj go w sekcji Ustawienia → Urządzenia oraz usługi, z kluczem API poniżej.",
+        "broken_off": "Jeszcze nie ma go na ekranie.",
+        "stopped": "Instalacja została zatrzymana.",
+        "resume": "Kontynuuj instalację"
       },
       "copy_api_key": "Kopiuj klucz API",
       "files": "Pobierz pliki ekranu",
@@ -2174,8 +2287,11 @@
     },
     "page": {
       "label": "Strona {page}",
+      "updating": "Aktualizowanie",
+      "updating_hint": "Te kafelki pochodzą z Twojej ostatniej wizyty. Właśnie się aktualizują.",
       "remove": "Usuń stronę",
       "edit_bar": "Edytuj górny pasek",
+      "edit_pager": "Ustaw pasek stron i Dock",
       "move_title": "Przeciągnij tę stronę w inne miejsce w rzędzie albo użyj ← i →",
       "move_aria": "Przenieś stronę {page}",
       "cell": {
@@ -2236,6 +2352,8 @@
       "resize": "Przeciągnij, aby zmienić rozmiar biblioteki",
       "filter_label": "Filtruj według typu",
       "no_room": "Bez pomieszczenia",
+      "room_all": "Pokaż wszystkie ({n})",
+      "room_fewer": "Pokaż mniej",
       "tiles": {
         "view": "Jak biblioteka pokazuje encje",
         "best": "Najlepszy",
@@ -2346,7 +2464,9 @@
         "card": "„{name}”, własny widok na ekranie",
         "bar": "Element górnego paska „{name}”",
         "settings": "Ustawienia",
-        "settings_where": "Na stronie ustawień ekranu i tutaj, w szczegółach na karcie Wtyczki"
+        "settings_where": "Na stronie ustawień ekranu i tutaj, w szczegółach na karcie Wtyczki",
+        "tells": "Może uruchomić automatyzację: {name}",
+        "does": "Automatyzacja może poprosić: {name}"
       },
       "may": {
         "title": "Co może robić",
@@ -2804,6 +2924,8 @@
       "watch": "duża wartość",
       "forecast": "prognoza dzienna",
       "hourly": "prognoza godzinowa",
+      "glow": "wypełniony światłem",
+      "sky": "niebo",
       "graph": "wykres",
       "meter": "wskaźnik",
       "digital": "zegar cyfrowy",
@@ -2855,11 +2977,16 @@
         "watch": "Duża wartość",
         "forecast": "Prognoza dzienna",
         "hourly": "Prognoza godzinowa",
+        "glow": "Wypełniony światłem",
+        "sky": "Niebo",
+        "glow_hint": "Cały kafelek jest światłem lampy, zależnie od jasności. Przeciągnij palcem, aby ściemnić, dotknij, aby przełączyć, przytrzymaj, aby otworzyć kartę.",
+        "sky_hint": "Kafelek jest niebem za oknem: płynące chmury, deszcz, śnieg i gwiazdy, a na nim temperatura.",
+        "scene_needs_board": "Ten ekran nie ma dość pamięci, aby to narysować, i pokazuje zwykły kafelek.",
         "graph": "Wykres",
         "meter": "Wskaźnik",
         "sunpath": "Tor słońca",
         "live": "Obraz na żywo",
-        "live_needs_firmware": "Obraz na żywo wymaga firmware 0.2.77 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
+        "live_needs_firmware": "Obraz na żywo wymaga firmware 0.2.77 lub nowszego: po zapisaniu naciśnij „Aktualizuj” przy tym ekranie.",
         "live_card_hint": "Obraz wypełnia kafelek i odświeża się w tempie poniżej, dopóki strona jest na ekranie. Dotknięcie nadal otwiera go na pełnym ekranie.",
         "live_card_needs_firmware": "Obraz wypełniający kafelek wymaga firmware 0.3.7 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie. Do tego czasu ekran pokazuje mały obraz w miejscu ikony.",
         "cover": "Okładka albumu",
@@ -2889,6 +3016,7 @@
         "onedot": "Jedna kropka",
         "pride": "Pride"
       },
+      "clock_seconds": "Sekundy",
       "refresh": {
         "label": "Odświeżanie",
         "seconds": "Co {n} s",
@@ -3031,6 +3159,13 @@
         "hold_timer": "Przytrzymaj kafelek, aby anulować minutnik.",
         "detail_no_toggle": "Dotknięcie otwiera kartę i już nie włącza ani nie wyłącza. Przy opcji {auto} dotknięcie włącza lub wyłącza, a przytrzymanie otwiera kartę."
       },
+      "press": {
+        "custom": "Coś innego",
+        "hold": "Po przytrzymaniu",
+        "this_tile": "Ten kafelek",
+        "parts": "Przyciski i suwaki na kafelku działają nadal. To dotyczy reszty kafelka.",
+        "needs_firmware": "Oprogramowanie tego ekranu jeszcze tego nie potrafi: naciśnij Aktualizuj przy ekranie. Do tego czasu dotknięcie otwiera kartę kafelka, a przytrzymanie robi to, co zawsze."
+      },
       "guard": {
         "label": "Odblokowanie tutaj",
         "confirm": "Po potwierdzeniu",
@@ -3044,6 +3179,28 @@
         "50": "50 %",
         "100_hint": "Jak w Home Assistant: 0 % to zamknięte, 100 % całkiem otwarte.",
         "50_hint": "Dla żaluzji otwartych przy 50 % i zamkniętych przy 0 % i 100 %, w jedną i w drugą stronę, jak SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Twoja własna mapa",
+        "hint": "Twój własny plan zastępuje mapę rysowaną przez robota. Należy do robota: ustawiasz go raz, a ma go każdy kafelek na każdym ekranie. Robot nadal po nim jeździ.",
+        "none": "Mapy tego robota nie można teraz odczytać.",
+        "robots": "Mapa robota",
+        "download": "Pobierz tę mapę",
+        "use": "Wybierz plan dla {robot}",
+        "belongs": "Domyślny plan dla {robot}.",
+        "belongs_map": "Domyślny plan dla {robot} na mapie {map}.",
+        "screens": "Teraz na: {screens}. Ekran dodany później też go pokaże.",
+        "another": "Inny obraz",
+        "place": "Dopasuj położenie",
+        "place_hint": "Przeciągaj obraz, aż jego ściany pokryją się ze ścianami robota.",
+        "size": "Rozmiar",
+        "again": "Ułóż ponownie",
+        "done": "Gotowe",
+        "remove": "Użyj mapy robota",
+        "remove_ask": "Wrócić do mapy robota? Twój obraz zostanie usunięty.",
+        "prompt_title": "Poproś AI o narysowanie",
+        "prompt": "Narysuj ten plan na nowo w czystym, nowoczesnym stylu. Zachowaj każdą ścianę, każdy otwór drzwiowy i każde pomieszczenie dokładnie w tym samym miejscu i w tym samym rozmiarze, a cały obraz w rozmiarze 1536 x 1024 pikseli z tymi samymi marginesami. Widok prosto z góry, bez perspektywy, bez tekstu, bez etykiet i bez mebli, których tu nie ma. Łagodne kolory pomieszczeń, ostre ściany, jednolite tło.",
+        "prompt_copy": "Kopiuj to polecenie"
       },
       "cover": {
         "title": "Osłona",
@@ -3305,7 +3462,6 @@
           "blue-grey": "Niebieskoszary"
         }
       },
-      "anchor_hint": "Kliknij ikonę, aby wybrać inną, lub nazwę, aby zmienić nazwę kafelka",
       "grow": {
         "title": "Miejsce na więcej sterowania",
         "applied": "Przy {columns} × {rows} mieści się więcej sterowania. Wybierz, co pokazuje ten kafelek; zmienisz to później w Sterowaniu.",
@@ -3409,6 +3565,8 @@
         "who": "Dzwoni do",
         "who_hint_all": "Dotknięcie otwiera listę ekranów.",
         "who_hint_one": "Dotknięcie od razu dzwoni do tego ekranu.",
+        "who_hint_zoom": "Kafelek mówi, które spotkanie i kiedy. Dotknij, aby dołączyć.",
+        "next_zoom": "Następne spotkanie Zoom",
         "everyone": "Wybór z listy",
         "kind": "Rodzaj połączenia",
         "kind_hint": "Wideo wymaga wtyczki Screen camera z jej częścią Video na obu ekranach, w przeciwnym razie jest to połączenie z dźwiękiem.",
@@ -3458,6 +3616,7 @@
         "icon_size_normal": "Normalny",
         "icon_size_large": "Duży",
         "kinds": {
+          "card": "Otwórz jego kartę",
           "none": "Nic",
           "page": "Przejdź do strony",
           "back": "Wstecz",
@@ -3524,6 +3683,29 @@
             "automation": "Która automatyzacja?",
             "press": "Który przycisk?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Sterowanie",
+        "panel": "Panel w pełnym widoku",
+        "panel_hint": "Obok lub pod obrazem po otwarciu kamery: kierunki, zoom i tryb prywatności. Pozostałe przełączniki mają własną stronę.",
+        "found": "Znaleziono na {device}: wszystko ustawia się samo. Wyłącz to, czego nie chcesz, lub wybierz inną encję.",
+        "none": "Na urządzeniu tej kamery nie znaleziono niczego do jej obracania ani przełączania. Wybierz encję dla każdej części, którą chcesz.",
+        "auto": "Jak znaleziono: {name}",
+        "auto_none": "Nie znaleziono",
+        "off": "Wył.",
+        "roles": {
+          "move": "Kierunki",
+          "home": "Pozycja strażnika",
+          "zoom": "Zoom",
+          "presets": "Pozycje",
+          "mode": "Dzień i noc",
+          "privacy": "Tryb prywatności",
+          "tracking": "Śledzenie",
+          "ir": "Podczerwień",
+          "light": "Światło",
+          "sleep": "Uśpienie",
+          "siren": "Syrena"
         }
       }
     },
@@ -3602,6 +3784,7 @@
         "overflow": "Nie mieści się obok nazwy",
         "hidden_signal": "Ukryty, dopóki sygnał jest dobry",
         "hidden_link": "Ukryty, dopóki wszystko jest połączone",
+        "hidden_plugin": "Tej wtyczki nie ma na tym ekranie",
         "hidden_battery": "Ukryte, dopóki bateria ma ponad 20 %"
       },
       "analog_sample": "Mała tarcza z godziną",
@@ -3630,7 +3813,6 @@
         "none_found": "Nie znaleziono encji.",
         "plugins": "Z wtyczek"
       },
-      "left_hint": "Tytuł i przycisk strony głównej: w ustawieniach strony",
       "wifi_sample": "Sygnał tego ekranu",
       "link_sample": "Tylko gdy brakuje Home Assistant lub Tessera",
       "battery_sample": "Bateria tego ekranu",
@@ -3640,12 +3822,12 @@
       "battery_hint": "Ekran sam odczytuje swoją baterię, więc ten element zostaje na pasku, gdy Home Assistant jest niedostępny. Ikona pokazuje poziom tak, jak rysuje go Home Assistant, z błyskawicą podczas ładowania.",
       "battery_show_hint": "Tylko gdy słaba zostawia pasek pusty, dopóki bateria nie spadnie do 20 % lub mniej.",
       "status_firmware": "Ten element pojawia się od firmware {version}. Do tej aktualizacji ekran go pomija.",
-      "plugin_item": "Pokazuje to, co mówi jego wtyczka, tylko gdy ma coś do powiedzenia. Na ekranie bez tej wtyczki się nie pojawia.",
+      "plugin_item": "Pokazuje to, co mówi wtyczka, tylko gdy ma coś do powiedzenia.",
+      "plugin_example": "„{example}” to przykład. Ekran pokazuje to, co wtyczka mówi w danej chwili, i nic, gdy nie ma nic do powiedzenia.",
       "left_move": "W lewo",
       "right_move": "W prawo",
       "strip": {
         "left_title": "Tytuł i przycisk Home",
-        "left_hint": "Lewa strona · ustawiana w: {page}",
         "place": "Element {place} z {count}",
         "hint": "Dotknij elementu na pasku, aby go ustawić. Przeciągnij w lewo lub w prawo, aby go przenieść, albo poza pasek, aby go usunąć.",
         "copy": "Kopiuj ten pasek na inne strony",
@@ -3717,7 +3899,7 @@
         "standby_off": "Włącz Auto czuwanie, aby go używać.",
         "needs_firmware": "Zaktualizuj ten ekran do firmware {version}, aby używać wygaszacza.",
         "no_pictures": "Ten ekran nie ma pamięci na obrazy, więc pokazuje zegar.",
-        "lead": "Pokazuje pierwszy dostępny",
+        "lead": "Od góry do dołu: ekran pokazuje pierwszy, który ma co pokazać",
         "use": "Użyj: {name}",
         "kinds": {
           "media": "Odtwarzana muzyka",
@@ -3787,7 +3969,8 @@
           "lcd": "LCD",
           "wander": "Wędrująca godzina",
           "onedot": "Jedna kropka",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Pogoda"
         },
         "look": "Wygląd",
         "look_dark": "Ciemny",
@@ -3796,6 +3979,9 @@
         "numerals": "Cyfry",
         "numerals_none": "Brak",
         "seconds": "Wskazówka sekundowa",
+        "library_seconds": "Sekundy",
+        "sky_clock": "Pokaż zegar",
+        "sky_clock_hint": "Po wyłączeniu na całym ekranie zostaje sama pogoda: bez godziny, daty i temperatury.",
         "minute_hand": "Wskazówka minutowa",
         "minute_hand_hint": "Bez niej zegar pokazuje samą wskazówkę godzinową i zmienia się co dziesięć minut: oszczędza to baterię i daje spokój ekranowi e-papierowemu.",
         "face_alone_hint": "Ta tarcza pokazuje tylko godzinę. Temperatura i encje są na tarczach Klasyczna i Cyfrowa.",
@@ -3893,7 +4079,7 @@
       "phases": {
         "install": "Kompilowanie i instalowanie…",
         "verify": "Oczekiwanie na powrót ekranu…",
-        "settle": "Sprawdzanie, czy działa stabilnie…",
+        "settle": "Sprawdzanie, czy działa stabilnie. Nie odłączaj zasilania jeszcze przez minutę…",
         "ready": "Skompilowane z wyprzedzeniem: zainstaluje się, gdy wcześniejsze ekrany przejdą kontrolę"
       },
       "new_language": "Nowy język: {name}",
@@ -4037,6 +4223,10 @@
         "mismatch_text": "{name} odpowiedział innym odciskiem niż ten, który sprawdzono. Jeśli zainstalowano go ponownie, sparuj go ponownie.",
         "send": "Kompiluj ekrany na tym serwerze",
         "send_hint": "Wyłączone lub gdy serwer jest nieosiągalny: kompilacje działają tutaj.",
+        "symbols": "Zachowaj informacje debugowania",
+        "symbols_hint": "Pomaga znaleźć przyczynę awarii. Włącz i zaktualizuj ekran: plik potrzebny do odczytania następnej awarii zostanie tutaj. Pobieranie trwa dłużej.",
+        "symbols_kept": "Zachowane z ostatniej kompilacji. Te pliki zawierają hasło do Wi-Fi i klucze ekranu: udostępniaj je tylko zaufanej osobie.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Kompiluje z ESPHome {version}, tym samym co Tessera.",
         "version_other": "Kompiluje z ESPHome {ours}, którego używa Tessera. Serwer instaluje go raz, obok własnego {theirs}.",
         "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego każdy ekran jest kompilowany tutaj, co trwa znacznie dłużej. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie. Poniżej jest to, co zgłosił serwer: jeśli w ogóle nie może zainstalować tego ESPHome, użyj innego komputera jako serwera kompilacji.",
@@ -4107,6 +4297,11 @@
           "on": "Widoczny w edytorze",
           "off": "Wyłączony"
         },
+        "drawing": {
+          "title": "Rysowanie kafelków",
+          "browser": "Przez tę przeglądarkę",
+          "app": "Przez Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Wideo: {state}",
@@ -4124,6 +4319,17 @@
         "hint": "Po wyłączeniu jego przycisk i czat znikają w każdej przeglądarce, która otwiera tę aplikację. Twoje strony pozostają bez zmian.",
         "on": "Layoutbot wrócił do edytora.",
         "off": "Layoutbot jest wyłączony."
+      },
+      "drawing": {
+        "text": "Edytor pokazuje kafelki tak, jak rysują je Twoje ekrany. Ta przeglądarka rysuje je sama, tak jest najszybciej.",
+        "label": "Niech rysuje Home Assistant",
+        "hint": "Dla wolnego tabletu i tylko dla tej przeglądarki. Zmianę widać chwilę później, a długie nazwy się nie przewijają. Za pierwszym razem Home Assistant pobiera do tego około 31 MB.",
+        "cannot": "Ta przeglądarka nie może sama narysować kafelków, więc robi to Home Assistant.",
+        "ahead_text": "Biblioteka i strony mogą być gotowe, zanim otworzysz edytor.",
+        "ahead_label": "Rysuj kafelki z wyprzedzeniem",
+        "ahead_hint": "Gdy przez 20 minut nikt nie używa edytora, Home Assistant rysuje kafelki w tle. Dzięki temu pojawiają się od razu, także po aktualizacji. Przestaje, gdy tylko ktoś otworzy edytor. Za pierwszym razem pobiera do tego około 31 MB.",
+        "ahead_ready": "Gotowe kafelki: {ready} z {total}.",
+        "ahead_none": "Zaczyna się, gdy ekran jest otwarty w edytorze od minuty i nikt go nie używa."
       }
     },
     "firmware": {
@@ -4185,10 +4391,10 @@
         "RELAY_BOARD": "Przekaźniki"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz drugi, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
+        "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz inny, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
         "FLASH_SIZE": "Większość tych płytek ma 16 MB. Wybierz 8 MB, gdy ekran po instalacji pozostaje czarny i ciągle uruchamia się od nowa.",
         "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny.",
-        "PANEL": "Seeed montuje jeden z dwóch paneli; etykieta nie mówi który. Zacznij od GX. Wybierz DX tylko wtedy, gdy z GX ekran nie reaguje na dotyk.",
+        "PANEL": "GX jest prawie zawsze właściwy: Seeed montuje go od lipca 2025. Wybierz DX tylko wtedy, gdy z GX ekran nie reaguje na dotyk.",
         "RELAY_BOARD": "Panel 86 ma dwa przekaźniki na tylnej płytce. ESP32-P4-WIFI6-Touch-LCD-4B nie ma żadnego: wybierz Bez przekaźników, a ekran nie dostanie przełączników przekaźników."
       },
       "choice_option": {
@@ -4299,9 +4505,6 @@
         "limit_title": "Za mało pamięci, aby skompilować firmware",
         "limit": "Skończyła się pamięć, także z jednym kompilatorem naraz. Zatrzymaj na chwilę kilka dodatków albo daj maszynie więcej pamięci, potem spróbuj ponownie."
       },
-      "grid": "Siatka",
-      "grid_hint": "Proponowana siatka jest najlepsza dla tego ekranu. Możesz ją zmienić, wraz z orientacją, później obok stron w edytorze, bez ponownej kompilacji.",
-      "grid_best": "Wróć do najlepszej",
       "waits_turn": "Teraz kompilowany jest inny ekran. Ten czeka na swoją kolej i zacznie sam zaraz potem.",
       "name_quote": "Nazwa nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
       "flow": {
@@ -4334,6 +4537,14 @@
         "name_lead": "Zwykle to pomieszczenie, w którym zawiśnie.",
         "name_placeholder": "Kuchnia",
         "rooms": "Pomieszczenia w Home Assistant",
+        "room": "W którym pomieszczeniu jest?",
+        "room_choose": "Wybierz pomieszczenie",
+        "room_none": "Bez pomieszczenia",
+        "room_search": "Szukaj lub wpisz nowe",
+        "room_add": "Dodaj „{name}”",
+        "room_new": "Nowe",
+        "room_empty": "W Home Assistant nie ma jeszcze pomieszczeń. Wpisz nazwę, aby dodać pierwsze.",
+        "room_hint": "Home Assistant umieści ekran w tym pomieszczeniu i będzie wiedzieć, gdzie jesteś, gdy do niego mówisz.",
         "hang_title": "Jak będzie wisiał?",
         "hang_lead": "Możesz to później zmienić, bez ponownej instalacji.",
         "tiles_a_page": "{n} kafelek na stronie | {n} kafelki na stronie | {n} kafelków na stronie",
@@ -4378,23 +4589,32 @@
         },
         "lead": {
           "build": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Możesz zamknąć to okno: wszystko działa dalej.",
-          "build_browser": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Zostaw tę stronę otwartą: wgra oprogramowanie na ekran, gdy tylko będzie gotowe.",
+          "build_browser": "To zwykle trwa od 5 do 20 minut, za pierwszym razem najdłużej. Zostaw Tesserę otwartą: wgra oprogramowanie na ekran, gdy tylko będzie gotowe.",
           "write": "Zostaw kabel podłączony, aż to się skończy.",
           "write_self": "Pobierz plik i wgraj go na ekran przez ESPHome Web. Ta strona zobaczy ekran, gdy tylko połączy się z Twoją siecią Wi-Fi.",
           "wifi": "Uruchamia się i łączy z Twoją siecią Wi-Fi. To zwykle trwa krócej niż minutę.",
           "wifi_calibrate": "Uruchamia się i łączy z Twoją siecią Wi-Fi. Najpierw poprosi Cię o dotknięcie kilku krzyżyków na ekranie: dzięki temu uczy się, gdzie jest Twój palec.",
-          "ha": "Tessera dodaje go do ESPHome w Home Assistant i pozwala mu sterować Twoim domem. Nie musisz nic robić."
+          "ha": "Tessera dodaje go do ESPHome w Home Assistant i pozwala mu sterować Twoim domem. Nie musisz nic robić.",
+          "build_quick": "Gotowe oprogramowanie jest pobierane i dostaje nazwę oraz Wi-Fi twojego ekranu. Zwykle trwa to mniej niż minutę."
         },
         "steps": {
           "build": "Tworzenie oprogramowania",
           "write": "Wgrywanie na ekran",
           "write_self": "Wgrywasz je na ekran",
           "wifi": "Uruchamianie i łączenie z Twoją siecią Wi-Fi",
-          "ha": "Dodawanie do Home Assistant"
+          "ha": "Dodawanie do Home Assistant",
+          "build_quick": "Przygotowanie oprogramowania"
         },
         "may_close": "możesz zamknąć to okno",
-        "keep_open_title": "Nie zamykaj tej strony",
-        "keep_open": "Ta strona sama wgrywa oprogramowanie na ekran, gdy tylko zostanie zbudowane. Jeśli zamkniesz tę kartę, opuścisz stronę albo komputer przejdzie w stan uśpienia, nic nie zostanie zapisane. Zostaw też podłączony kabel USB.",
+        "keep_open_title": "Nie zamykaj Tessery",
+        "keep_open": "Możesz przeglądać inne strony Tessery: to będzie trwać dalej. Jeśli zamkniesz tę kartę, otworzysz coś innego w Home Assistant albo komputer przejdzie w stan uśpienia, instalacja się zatrzyma. Zostaw też podłączony kabel USB.",
+        "goes_on": "{name}: instalacja trwa w tle. Nie zamykaj Tessery.",
+        "back_to": "Wróć do instalacji",
+        "stopped": "Instalacja {name} została zatrzymana.",
+        "resume_title": "{name} nie jest jeszcze gotowy",
+        "resume_lead": "To, co już powstało, jest zachowane. Podłącz ekran kablem USB do tego komputera i kontynuuj.",
+        "resume_go": "Połącz i kontynuuj",
+        "resume_later": "Później",
         "show_log": "Co dokładnie się dzieje",
         "to_pages": "Stwórz jego strony",
         "another": "Dodaj kolejny ekran",
@@ -4403,6 +4623,31 @@
           "wifi": "W Twojej sieci Wi-Fi",
           "ha": "W Home Assistant",
           "actions": "Może sterować Twoim domem"
+        },
+        "way": {
+          "title": "Jak chcesz go zainstalować?",
+          "lead": "Oprogramowanie dla tego ekranu jest gotowe. Szybki start jest najlepszy, chyba że od razu chcesz wtyczek lub masz własny YAML.",
+          "lead_build": "Oprogramowanie tego ekranu zostanie najpierw dla ciebie zbudowane. Działa tak samo dobrze, tylko trwa dłużej.",
+          "quick": "Szybki start",
+          "quick_detail": "Gotowe oprogramowanie, na ekranie w kilka minut.",
+          "recommended": "Zalecane",
+          "build": "Zbuduj samodzielnie",
+          "build_detail": "Najpierw budowane dla tego ekranu, potem instalowane.",
+          "build_instead": "Zbuduj mimo to",
+          "points": {
+            "ready": "Nic nie trzeba budować, więc instalacja jest bardzo szybka",
+            "own": "Dostaje nazwę, Wi-Fi i język twojego ekranu",
+            "camera": "Screen camera jest w zestawie",
+            "later": "Wtyczki możesz dodać później, z aktualizacją",
+            "plugins": "Wybierz wtyczki teraz, a będą od razu",
+            "override": "Potrzebne, jeśli używasz własnego YAML (lokalny override)",
+            "slow": "Wolno: często 5 do 20 minut przed instalacją"
+          },
+          "why": {
+            "building": "GitHub nadal tworzy szybki start tej wersji. Może to potrwać pół godziny. Ta strona zobaczy, gdy będzie gotowy, albo zbuduj teraz samodzielnie.",
+            "missing": "Szybki start jest teraz niedostępny. Zawsze możesz zbudować oprogramowanie samodzielnie.",
+            "language": "Szybki start nie ma liter twojego języka, więc ten ekran dostaje własne oprogramowanie."
+          }
         }
       },
       "no_usb": {
@@ -4426,6 +4671,27 @@
         "note": "Linki partnerskie: płacisz tyle samo lub mniej.",
         "code": "Aby dostać zniżkę w {shop}, zaloguj się tam na swoje konto i użyj kodu {code} przy płatności.",
         "off": "{n}% zniżki"
+      },
+      "own": {
+        "tag": "Dodana przez ciebie",
+        "add": "Dodaj płytkę przez link lub folder",
+        "title": "Dodaj płytkę",
+        "lead": "Dla ekranu, którego Tessera jeszcze nie zna, przygotowanego przez kogoś innego lub przez ciebie.",
+        "file": "Plik",
+        "file_hint": "Plik zip, który ktoś ci przysłał",
+        "folder_hint": "Umieść folder płytki w {folder} w swoim Home Assistant, a pojawi się tutaj.",
+        "read": "Wczytaj płytkę",
+        "warning": "Dodawaj tylko płytki od osób, którym ufasz: ich oprogramowanie działa na urządzeniu w twojej sieci.",
+        "made_by": "Autor: {maker}, wersja {version}. Tessera nie testowała tej płytki.",
+        "page": "O tej płytce",
+        "works": "Działa",
+        "does_not_work": "Nie działa",
+        "not_tested": "Jeszcze nie sprawdzono",
+        "forget": "Zapomnij tę płytkę",
+        "update": "Zaktualizuj płytkę do wersji {version}",
+        "helper_title": "Nie ma twojego ekranu na liście?",
+        "helper_text": "Z pomocnikiem płytek uruchomisz go razem z AI, taką jak Claude Code. Ustali, jak połączona jest twoja płytka, i sprawdzi ją z tobą przez USB. Wynik użyjesz tutaj lub wyślesz komuś.",
+        "helper_button": "Pobierz pomocnika płytek"
       }
     },
     "alerts": {
@@ -4683,15 +4949,13 @@
       "cleared": "Po zapisaniu nadpisanie będzie puste.",
       "checking_waits": "Czeka na trwającą kompilację, potem sprawdza…"
     },
-    "mockup": {
-      "home": "Dom"
-    },
     "pages": {
       "repaired": "Strona {page}, kafelek „{tile}”: usunięto to, co nie pasowało ({what}).",
       "repaired_tile": "Strona {page}: usunięto kafelek „{tile}”, już nie pasował.",
       "mode": "Tryb edytora",
       "redo": "Ponów",
       "title": "Tytuł strony",
+      "rename": "Zmień tytuł",
       "title_hint": "Pozostaw puste, aby użyć tytułu ekranu.",
       "is_home": "Strona główna",
       "set_home": "Ustaw jako główną",
@@ -4714,8 +4978,8 @@
       "dock_hint_hidden": "Strona zostaje w przewijaniu i kropkach stron; pomija ją tylko Dock.",
       "wizard_home": "Przycisk strony głównej",
       "home_control": "Pokaż przycisk strony głównej na tej stronie",
-      "edit_topbar": "Edytuj górny pasek tej strony",
       "order": "Kolejność stron",
+      "every_page": "Każda strona",
       "order_hint": "Polecenia z numerami stron używają tej kolejności. Nazwane linki zachowują cel.",
       "automation_id": "Identyfikator dla automatyzacji",
       "automation_id_hint": "Użyj tego identyfikatora jako strony w akcji Show page. Zostaje przy tej stronie, gdy zmieniasz kolejność stron lub je usuwasz; numer strony nie.",
@@ -4757,6 +5021,7 @@
       "copy_items": "Tylko elementy, zachowaj tytuły i przyciski strony głównej",
       "copy_whole": "Cały pasek, wraz z tytułem i przyciskiem strony głównej",
       "copy_apply": "Kopiuj do wybranych stron",
+      "bar_copied": "Skopiowano górny pasek na {n} stronę | Skopiowano górny pasek na {n} strony | Skopiowano górny pasek na {n} stron",
       "grid_changed": "Siatka ekranu się zmieniła. Sprawdź pozycje kafelków przed zapisem lub wysłaniem.",
       "grid_review": "Sprawdź dostosowanie siatki",
       "grid_review_hint": "Porównaj zapisane pozycje po lewej z proponowanymi po prawej. Kafelki, które się nie mieszczą, przechodzą na nową stronę zaraz za swoją. Nic nie zostanie wysłane przed zapisem.",
@@ -4775,7 +5040,6 @@
       "connections": "Połączenia",
       "connections_selected": "Zaznaczone",
       "sections": {
-        "title": "Tytuł",
         "navigation": "Nawigacja"
       },
       "home_hint": "Przycisk strony głównej i przesunięcie w górę prowadzą tutaj.",
@@ -4783,8 +5047,6 @@
       "actions_blocked": "Home Assistant jeszcze nie pozwala temu ekranowi wykonywać akcji, więc dotknięcie kafelka nic nie robi.",
       "allow_actions": "Zezwól na akcje",
       "actions_allowed": "{name} może teraz sterować twoimi urządzeniami.",
-      "part_page": "Strona: tytuł i nawigacja",
-      "part_page_hint": "Tytuł, strona główna i jak tu trafić",
       "home_control_hint": "Umieszcza przycisk Home po lewej stronie górnego paska tej strony. Prowadzi do strony głównej.",
       "place_on_new_page": "Na nowej stronie"
     },
@@ -4887,9 +5149,28 @@
       },
       "group_ha": "Podłączony do komputera z Home Assistant",
       "group_here": "Podłączony do tego komputera",
-      "group_wifi": "Przez Wi-Fi"
+      "group_wifi": "Przez Wi-Fi",
+      "only_usb": "Nie ma Twojego ekranu na liście? Przeglądarka pokazuje teraz tylko porty USB.",
+      "every_port": "Pokaż wszystkie porty"
+    },
+    "first_drawing": {
+      "tiles": "Przygotowywanie kafelków",
+      "screens": "Przygotowywanie ekranów",
+      "hint": "Za pierwszym razem i po aktualizacji trwa to chwilę. Potem wszystko pojawia się od razu.",
+      "fetching": "Pobieranie tego, co rysuje ekrany: {percent}%",
+      "preparing": "Home Assistant pobiera jednorazowo to, czego potrzebuje do rysowania: {percent}%",
+      "drawing_tiles": "Rysowanie kafelków…",
+      "drawing_screens": "Rysowanie ekranów…",
+      "again": "Nie udało się. Tessera sama spróbuje ponownie.",
+      "without": "Nie można teraz narysować kafelków, więc widać ich nazwy. Wszystko inne działa, a Tessera próbuje dalej. Powód: {reason}"
     },
     "preview": {
+      "title": "Podgląd",
+      "hint": "Własny firmware ekranu, narysowany z układu, który edytujesz. Dotykaj, przytrzymuj i przesuwaj jak na ekranie. Zmiany układu nie są zapisywane.",
+      "control": "Dotknięcia sterują urządzeniami",
+      "control_hint": "Po włączeniu dotknięcia mogą sterować urządzeniami Home Assistant i zmieniać ustawienia tego panelu. Po wyłączeniu ustawienia sprzętu są tylko do odczytu, a pozostałe zmiany pozostają w podglądzie.",
+      "action_error": "Polecenie Home Assistant nie powiodło się: {message}",
+      "held": "W domu nic się nie zmieniło. Włącz „Dotknięcia sterują urządzeniami”, aby zrobić to naprawdę.",
       "virtual": "Podgląd wirtualny",
       "intro": "Zaprojektuj ekran z encjami Home Assistant bez parowania sprzętu. Podglądy są zapisywane w tej przeglądarce.",
       "profile": "Płytka / profil",
@@ -4922,7 +5203,8 @@
       "kind": {
         "tile": "Kafelek",
         "page": "Strona",
-        "bar": "Górny pasek"
+        "bar": "Górny pasek",
+        "pager": "Pasek stron"
       },
       "back": "Wróć do: {name}"
     },
@@ -5246,7 +5528,8 @@
           "doorbell": "Startuje, gdy dzwoni ten dzwonek (Doorbell rang w Home Assistant).",
           "event": "Startuje za każdym razem, gdy wyzwoli się to zdarzenie.",
           "on": "Startuje, gdy to się włączy.",
-          "press": "Startuje przy każdym naciśnięciu."
+          "press": "Startuje przy każdym naciśnięciu.",
+          "signal": "Uruchamia się za każdym razem, gdy to się dzieje."
         },
         "back": "Wstecz",
         "next": "Dalej",
@@ -5499,6 +5782,43 @@
       "contrast_tiles": "Kafelki też w kontraście",
       "contrast_tiles_hint": "Cała sekcja w drugim wyglądzie, również karty kafelków: ciemne karty na ciemnym panelu za dnia, jasne w trybie ciemnym."
     },
+    "places": {
+      "gear": "Ustaw tę stronę",
+      "gear_aria": "Ustaw stronę {page}",
+      "console": "Konsola",
+      "widgets": "Pasek boczny",
+      "light": "Jasna konsola",
+      "bar_settings": "Ustawienia górnego paska",
+      "pager_settings": "Dock i strony",
+      "page_settings": "Ustawienia strony",
+      "add": "Dodaj",
+      "inside": "Zawartość",
+      "ground": "Tło",
+      "ground_dark": "Ciemne",
+      "ground_light": "Jasne",
+      "takes_console": "Ogrzewanie, światła, muzyka, odkurzacz, zamki i zasłony, każde jako pierścień do obracania.",
+      "takes_widgets": "Informacje do czytania: godzina, pogoda, kalendarz, lista zadań, czujniki i widżety wtyczek.",
+      "room_console": "Użyte pierścienie: {n} z {most}",
+      "room_widgets": "Użyte wiersze: {n} z {most}",
+      "remove_console": "Usuń konsolę",
+      "remove_widgets": "Usuń pasek boczny",
+      "for_console": "Do konsoli",
+      "for_widgets": "Do paska bocznego",
+      "show_all": "Pokaż znowu wszystko",
+      "only_widgets": "Ten widżet pasuje tylko do paska bocznego.",
+      "turn_on_console": "Włącz konsolę",
+      "turn_on_widgets": "Włącz pasek boczny",
+      "not_in_console": "To nie pasuje do konsoli. Biblioteka pokazuje teraz, co pasuje.",
+      "not_in_widgets": "To nie pasuje do paska bocznego. Biblioteka pokazuje teraz, co pasuje.",
+      "no_glass": "Ten ekran jest na to za mały.",
+      "page_full": "Nie ma już wolnej strony na kafelki, które muszą zrobić miejsce.",
+      "there": "Ta strona już to ma.",
+      "console_full": "Konsola jest pełna. Przeciągnij kafelek na pierścień, aby je zamienić.",
+      "column_full": "Pasek boczny jest pełny. Najpierw obniż jeden z widżetów.",
+      "moved_on": "Kafelki przeniesione na stronę {page}: {n}",
+      "off_with_widgets": "Pasek boczny usunięty razem z widżetami, które pasują tylko tam: {n}",
+      "update_screen": "Ten ekran jeszcze tego nie rysuje. Zaktualizuj jego oprogramowanie, aby zobaczyć to na szkle."
+    },
     "auto": {
       "groups": {
         "lights": "Światła",
@@ -5532,6 +5852,7 @@
       "summary": "{pages} strona · kafelki: {tiles} | {pages} strony · kafelki: {tiles} | {pages} stron · kafelki: {tiles}",
       "summary_sections": "{n} sekcja | {n} sekcje | {n} sekcji",
       "from_rooms": "z {n} pomieszczenia | z {n} pomieszczeń | z {n} pomieszczeń",
+      "own_room": "Zaczyna się od: {room}, gdzie znajduje się ten ekran.",
       "left_out": "Jeszcze {n} encja nie zmieściła się na tym ekranie; jest w bibliotece. | Jeszcze {n} encje nie zmieściły się na tym ekranie; są w bibliotece. | Jeszcze {n} encji nie zmieściło się na tym ekranie; są w bibliotece.",
       "replace": "Zastąp strony",
       "replace_hint": "Ekran dostanie te strony zamiast obecnych.",
@@ -5542,6 +5863,7 @@
       "made": "Układ z {pages} stroną jest gotowy. Cofnij go wycofa. | Układ z {pages} stronami jest gotowy. Cofnij go wycofa. | Układ z {pages} stronami jest gotowy. Cofnij go wycofa.",
       "offer_title": "Czy mam utworzyć pierwszy układ?",
       "offer_text": "Tessera może ułożyć ten ekran na podstawie obszarów i urządzeń z Home Assistant. Potem możesz wszystko zmienić.",
+      "offer_room": "Tessera zaczyna od: {room}, gdzie jest ten ekran, a potem układa resztę domu. Potem możesz wszystko zmienić.",
       "offer_make": "Utwórz pierwszy układ",
       "offer_empty": "Zacznij od pustego"
     },
@@ -5814,16 +6136,28 @@
         "again": "Te pomysły znajdziesz ponownie w Pomysłach na pasku bocznym."
       },
       "ideas": {
+        "home": {
+          "label": "Konsola",
+          "title": "Cały dom w mgnieniu oka",
+          "text": "Duże pierścienie do ogrzewania, lampy, muzyki i robota, obracane palcem. Obok spokojna kolumna z godziną, pogodą i planem dnia.",
+          "needs": "Konsola mieści się na każdym ekranie. Pasek boczny jest dla ekranów od 7 cali."
+        },
+        "door": {
+          "label": "Dzwonek i połączenia",
+          "title": "Otwórz drzwi z każdego pokoju",
+          "text": "Ktoś dzwoni, a ekran pokazuje kto, z przyciskami do rozmowy i otwarcia drzwi. Ekrany dzwonią też do siebie, z obrazem tam, gdzie jest kamera.",
+          "needs": "Skonfiguruj dzwonek w Zdarzeniach. Obraz na żywo, dźwięk i połączenia wymagają ekranu z ESP32-P4."
+        },
         "energy": {
           "label": "Energia",
           "title": "Zobacz, dokąd płynie prąd",
-          "text": "Fotowoltaika, sieć, magazyn energii i największe odbiorniki na jednym obrazie na żywo, prosto z panelu Energia w Home Assistant. Dotknij koła, by zobaczyć jego dzień.",
+          "text": "Fotowoltaika, sieć, magazyn energii i największe odbiorniki na jednym obrazie na żywo, prosto z panelu Energia w Home Assistant. Pierścienie, skale i paski pokazują każdy inny czujnik w jego zakresie.",
           "needs": "Wymaga skonfigurowanego panelu Energia w Home Assistant."
         },
         "music": {
           "label": "Muzyka",
           "title": "Okładka albumu, w dużym formacie",
-          "text": "Powiększ kafelek odtwarzacza, a okładka wypełni go od krawędzi do krawędzi, z utworem i przyciskami w rogach.",
+          "text": "Powiększ kafelek odtwarzacza, a okładka wypełni go od krawędzi do krawędzi. Przeglądaj playlisty i albumy na ekranie i odtwarzaj je na dowolnym głośniku w domu.",
           "needs": "Duża okładka jest dla ekranów od 7 cali."
         },
         "calendar": {
@@ -5862,18 +6196,6 @@
           "text": "Kafelek pogody pokazuje nadchodzące dni lub godziny, z deszczem i jego prawdopodobieństwem.",
           "needs": "Działa z każdą encją pogody w Home Assistant."
         },
-        "meters": {
-          "label": "Wskaźniki",
-          "title": "Czujniki w mgnieniu oka",
-          "text": "Pierścienie, skale i paski pokazują, gdzie wartość leży w swoim zakresie, z jej dniem w tle.",
-          "needs": "Dla każdego czujnika z liczbą."
-        },
-        "albums": {
-          "label": "Biblioteka muzyki",
-          "title": "Twoja muzyka, po okładkach",
-          "text": "Przeglądaj playlisty i albumy na ekranie i odtwarzaj je na dowolnym głośniku w domu.",
-          "needs": "Wymaga odtwarzacza, którego bibliotekę Home Assistant może przeglądać, jak Spotify czy Sonos."
-        },
         "clocks": {
           "label": "Wygaszacz",
           "title": "Zegar, gdy ekran odpoczywa",
@@ -5883,8 +6205,8 @@
         "events": {
           "label": "Zdarzenia",
           "title": "Gdy coś się dzieje, ekran to mówi",
-          "text": "Automatyzacja pokazuje alert z przyciskami do odpowiedzi, dzwonek otwiera swoją kamerę z przyciskiem do rozmowy, a ekrany dzwonią do siebie.",
-          "needs": "Skonfiguruj je w Zdarzeniach. Połączenia i obraz na żywo z dźwiękiem z dzwonka wymagają ekranu z ESP32-P4."
+          "text": "Automatyzacja pokazuje alert nad stroną, z przyciskami do odpowiedzi: brama garażowa jest nadal otwarta, pranie gotowe.",
+          "needs": "Skonfiguruj je w Zdarzeniach."
         },
         "plugins": {
           "label": "Wtyczki",
@@ -6004,6 +6326,41 @@
           "text": "Zobaczysz, co jest na jego karcie SD, gdy ekran wróci."
         }
       }
+    },
+    "signals": {
+      "create": "Utwórz automatyzację",
+      "title": "Nowa automatyzacja: {name}",
+      "description": "Utworzona w Zdarzeniach Tessery: {name}.",
+      "steps": {
+        "when": {
+          "title": "Kiedy?",
+          "help": "Co uruchamia automatyzację."
+        },
+        "only": {
+          "title": "Tylko gdy coś jest włączone?",
+          "help": "Na przykład światła w studiu. Możesz to pominąć albo później dodać więcej warunków w Home Assistant."
+        },
+        "what": {
+          "title": "Co ma się stać?",
+          "help": "Co wtedy robi ekran."
+        },
+        "screen": {
+          "title": "Który ekran?",
+          "help": "Na liście są tylko ekrany, które to potrafią."
+        },
+        "with": {
+          "title": "Jak?",
+          "help": "To, co zostawisz wyłączone, pozostanie wyłączone."
+        }
+      },
+      "contains": "Tylko z tym w „{field}”",
+      "contains_hint": "Zostaw puste, by działało za każdym razem. Wielkość liter nie ma znaczenia.",
+      "pick_only": "Wybierz światło, przełącznik lub czujnik",
+      "only": "Tylko gdy to jest włączone",
+      "nothing": "Nic",
+      "no_screen": "Żaden ekran nie może teraz tego zrobić. Musi być online i mieć najnowsze oprogramowanie.",
+      "tells": "Co przekazuje do Home Assistant",
+      "tells_hint": "Aby uruchomić własną automatyzację: dodaj w niej wyzwalacz, wybierz w jego menu Edytuj w YAML i wklej to."
     }
   }
 }

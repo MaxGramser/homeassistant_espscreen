@@ -103,13 +103,13 @@ class CameraBoxes(unittest.TestCase):
                 self.assertNotIn('camera', entry, board)
                 for way in core.ORIENTATIONS:
                     self.assertNotIn('camera', entry['orientations'][way], f'{board} {way}')
-                self.assertNotIn(board, picture_question.BOXES, board)
+                self.assertIsNone(picture_question.board_boxes(board), board)
                 continue
             stated = {'full': [int(values['CAMERA_FULL_W']), int(values['CAMERA_FULL_H'])],
                       'thumb': entry['orientations']['landscape']['camera']['thumb']}
             self.assertEqual(entry['camera'], stated, board)
             self.assertEqual(entry['orientations']['landscape']['camera'], stated, board)
-            self.assertEqual(picture_question.BOXES[board], {view: tuple(box) for view, box in stated.items()}, board)
+            self.assertEqual(picture_question.board_boxes(board), {view: tuple(box) for view, box in stated.items()}, board)
 
     def test_a_screen_standing_up_gets_a_picture_standing_up(self):
         for board, (width, height, *_) in STANDING_UP.items():

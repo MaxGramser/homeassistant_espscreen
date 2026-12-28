@@ -35,7 +35,7 @@ const title = computed(() => {
           <li>{{ t("editor.installer.flow.here_click") }}</li>
           <li>{{ t("editor.installer.flow.here_pick") }}</li>
         </ol>
-        <BrowserFlash :state="install.flash.state" />
+        <BrowserFlash :state="install.flash.state" @every="install.installEvery" />
       </template>
       <template v-else>
         <p class="ob-lead" id="target-hint">{{ t("editor.installer.flow.file_lead") }}</p>

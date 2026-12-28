@@ -76,15 +76,17 @@ class P4Core(unittest.TestCase):
     def test_every_p4_board_asks_an_esphome_whose_display_driver_starts_on_rev3(self):
         """ESPHome's mipi_dsi before 2026.9.1 names a display clock that only pre-v3 silicon has, and stops a chip of
         revision 3 while the display starts (esphome/esphome#18984). A board of any P4 model may carry that silicon,
-        so every P4 board file asks for 2026.9.1 at least: an older ESPHome refuses the build instead of making a
-        firmware that never shows a picture."""
+        so every P4 board asks for 2026.9.1 at least (the core file does, for all of them): an older ESPHome refuses the
+        build instead of making a firmware that never shows a picture. No file of a board may state an older one, which
+        would win over the core file's."""
         p4 = {p.resolve() for p in HARDWARE.glob('*.yaml') if re.search(r'^esp32_hosted:', p.read_text(), re.M)}
         boards = [board for board in (ROOT / 'packages' / 'boards').glob('*.yaml') if includes(board) & p4]
         self.assertGreaterEqual(len(boards), 14)
         for board in boards:
-            floor = re.search(r'(?m)^  min_version: (\d+)\.(\d+)\.(\d+)', board.read_text())
-            self.assertIsNotNone(floor, board.name)
-            self.assertGreaterEqual(tuple(map(int, floor.groups())), (2026, 9, 1),
+            stated = [tuple(map(int, found)) for path in (board, *includes(board))
+                      for found in re.findall(r'(?m)^  min_version: (\d+)\.(\d+)\.(\d+)', path.read_text())]
+            self.assertTrue(stated, board.name)
+            self.assertGreaterEqual(min(stated), (2026, 9, 1),
                                     f'{board.name}: min_version 2026.9.1 or newer (docs/CHIP_REVISIONS.md)')
 
     def test_every_p4_display_is_esphomes_own_driver(self):

@@ -94,10 +94,10 @@ class NewScreenSwipes(unittest.TestCase):
         # known before too), and load_settings changes it only when a record was stored.
         header = (ROOT / 'components/smart_display/settings_screen.h').read_text()
         self.assertRegex(header, r'\bint32_t swipe_pages = 0,')
-        tiles = (ROOT / 'components/smart_display/runtime_tiles.h').read_text()
+        tiles = (ROOT / 'components/smart_display/stored_settings_lvgl.h').read_text()
         load = tiles[tiles.index('inline void load_settings()'):tiles.index('inline void persist_settings()')]
         self.assertEqual(re.findall(r'.*swipe_pages\s*=.*', load),
-                         ['  if(swipe_preference.load(&swipe_saved))swipe_pages=swipe_saved==1;'])
+                         ['  if (swipe_preference.load(&swipe_saved)) swipe_pages = swipe_saved == 1;'])
 
 
 if __name__ == '__main__':

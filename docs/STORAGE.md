@@ -277,7 +277,7 @@ Every step is additive. The hello's record and feature are new keys that an olde
 | `components/smart_display/storage_volume.h`, `sd_files.h` | The seam: `Volume`, and what `Slot` gains for it |
 | `components/sd_card/sd_card.cpp`, `.h` | `Volume` on FatFs, `with`, `look`, the free room, the count |
 | `components/smart_display/http_get.h` | A POST with a chunked body, which a screen's voice uses too |
-| `components/smart_display/page_receiver.cpp`, `packages/core.yaml`, `packages/features/camera.yaml` | The op `storage`, the event, the hello, the tick |
+| `components/smart_display/receive_answers.h`, `packages/core.yaml`, `packages/features/camera.yaml` | The op `storage`, the event, the hello, the tick |
 | `docs/SD_CARD.md`, `docs/ARCHITECTURE.md` | "Read only" becomes the rules above; storage becomes a layer on the map |
 
 A board without a slot compiles none of it. The boards with a slot are ESP32-P4 and, with the Guition 4848S040,
@@ -338,7 +338,7 @@ app and the screen can read a photo on its way, and only then.
 | `screen_manager/app/storage.py` | The service, the queue, the links. Test: `tests/test_storage.py`, with `tests/storage_screen.py` as a screen that is full, gone, away, silent and wrong |
 | `screen_manager/app/picture_links.py` | The routes `/storage/...` on the port's app; its limit of 1 KB a request does not hold for them |
 | `screen_manager/app/page_delivery.py` | `storage_of(answer)` beside `steps_of`, read at every ping |
-| `screen_manager/app/server.py` | Under `/api/screens/{id}/storage`: the overview, `photos`, `files`, `count`, `small/<key>` and `large/<key>`, `delete`, `look` (the tab is open) and `uploads`. A list and a delete are a POST, so no name stands in an address. The event `esphome.screen_storage`, and the record in the inventory |
+| `screen_manager/app/routes/storage.py` | Under `/api/screens/{id}/storage`: the overview, `photos`, `files`, `count`, `small/<key>` and `large/<key>`, `delete`, `look` (the tab is open) and `uploads`. A list and a delete are a POST, so no name stands in an address. The event `esphome.screen_storage`, and the record in the inventory |
 | `screen_manager/app/photo_album.py` | The first consumer, below |
 
 Risks: memory on a small Raspberry Pi (a HEIC of 50 megapixels is 150 MB while it is decoded, so one photo at a time for

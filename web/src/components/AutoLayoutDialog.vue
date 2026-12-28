@@ -72,6 +72,7 @@ onMounted(() => { dialog.value?.showModal(); propose(); });
           <span v-if="result.sections"> · {{ t("editor.auto.summary_sections", { n: result.sections }, result.sections) }}</span>
           <span v-if="result.rooms"> · {{ t("editor.auto.from_rooms", { n: result.rooms }, result.rooms) }}</span>
         </p>
+        <p v-if="result.own" class="own-room" id="auto-own-room"><Icon name="home" />{{ t("editor.auto.own_room", { room: result.own }) }}</p>
         <LayoutPictures v-slot="{ picture }" :layout="result.layout">
           <ol class="thumbs" :aria-label="t('editor.auto.title')">
             <li v-for="(page, index) in shown" :key="page.id" class="thumb">
@@ -104,6 +105,9 @@ header h2 { margin: 0; font-size: 18px; flex: 1; }
 .modes :deep(.choice-card) { min-width: 0; height: 100%; }
 .status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; padding: 28px 0; justify-content: center; }
 .summary { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
+/* Where the layout starts, and why: the room the screen is in. */
+.own-room { display: flex; align-items: center; gap: 7px; margin: 0 0 12px; font-size: 13px; color: var(--ink-2); }
+.own-room .ui-icon { font-size: 17px; color: var(--accent); }
 .summary b { color: var(--ink); font-weight: 600; }
 .thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
 .thumb { display: grid; gap: 6px; min-width: 0; }

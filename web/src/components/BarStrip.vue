@@ -30,7 +30,8 @@ const wrap = computed(() => props.items.length > 6);
 function faceOf(item: HeaderItem): StripFace {
   if (props.face) return props.face(item);
   const view = topbar.topbarView(item);
-  const code = topbar.topbarGlyph(item);
+  // As on the glass: the time and the date are words alone, the dial of an analog clock stands here as its icon.
+  const code = item.type === "clock" || item.type === "date" ? undefined : topbar.topbarGlyph(item);
   const iconOnly = view.analog || item.content === "icon";
   return { glyph: code ? glyph(code) : "", text: iconOnly ? "" : view.text || "", color: view.color || undefined, shown: view.shown };
 }
@@ -46,7 +47,7 @@ const justAdded = (item: HeaderItem) => topbar.topbarAdded?.key === itemKey(item
 <template>
   <TabsRoot :model-value="selected" activation-mode="automatic" @update:model-value="(value) => emit('select', String(value))">
     <TabsList class="bar-strip" :class="{ wrap, saver }" :aria-label="label || t('editor.topbar.title')">
-      <TabsTrigger value="left" class="strip-slot strip-left" :title="leftTitle || t('editor.topbar.strip.left_title')">
+      <TabsTrigger value="left" class="strip-slot strip-left" :class="{ bare: !title }" :title="leftTitle || t('editor.topbar.strip.left_title')">
         <TesseraMark v-if="home" class="strip-home" />
         <span class="strip-title">{{ title }}</span>
         <small v-if="wrap" class="strip-count">{{ t('editor.topbar.items', { used: items.length }, max) }}</small>
@@ -57,7 +58,7 @@ const justAdded = (item: HeaderItem) => topbar.topbarAdded?.key === itemKey(item
           :title="topbar.topbarLabel(item)" :aria-label="t('editor.topbar.item_label', { name: topbar.topbarLabel(item), slot: i + 1 })"
           @pointerdown="press($event, i)">
           <span v-if="faceOf(item).glyph" class="mdi" :style="faceOf(item).color ? { color: faceOf(item).color } : undefined">{{ faceOf(item).glyph }}</span>
-          <span v-if="faceOf(item).text && faceOf(item).shown" class="strip-text">{{ faceOf(item).text }}</span>
+          <span v-if="faceOf(item).text && (faceOf(item).shown || !faceOf(item).glyph)" class="strip-text">{{ faceOf(item).text }}</span>
         </TabsTrigger>
         <template #menu>
           <UiMenuItem icon="delete-outline" danger @select="emit('remove', i)">{{ t("editor.common.remove") }}</UiMenuItem>

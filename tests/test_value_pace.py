@@ -75,7 +75,7 @@ class ValuePaceTest(unittest.TestCase):
 class ManagerPaces(unittest.IsolatedAsyncioTestCase):
     async def test_a_sensor_tile_waits_and_a_lamp_does_not(self):
         from manager_fixtures import with_screen_grid
-        from server import Manager
+        from manager import Manager
         import test_scaling
         with tempfile.TemporaryDirectory() as tmp:
             m = Manager(with_screen_grid(test_scaling.fake_ha()), Path(tmp) / 'screens.json')

@@ -107,7 +107,7 @@ class CapabilityCacheTests(unittest.TestCase):
 class OfflineSaves(unittest.TestCase):
     def test_a_template_tile_for_an_offline_screen_needs_no_firmware_it_has(self):
         try:
-            from server import Manager
+            from manager import Manager
         except ImportError:
             self.skipTest('Run using .venv-portal/bin/python for server tests')
         from types import SimpleNamespace

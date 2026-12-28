@@ -10,8 +10,8 @@
 // (33 ms between restarts instead of 17) was a blue flash and nothing else was, 0 flags; none on the other core.
 //
 // So the channel is put in the DMA's auto-reload mode: it repeats its one block, the whole frame buffer, in hardware,
-// and no interrupt stands between two frames (10 ms with the interrupts off: not one flash). ESP-IDF's DMA driver has no
-// call that changes a running channel's block type, so the switch itself is made with its low-level functions. The
+// and no interrupt stands between two frames (10 ms with the interrupts off: not one flash). ESP-IDF's DMA driver has
+// no call that changes a running channel's block type, so the switch itself is made with its low-level functions. The
 // channel is the one ESP-IDF creates for the DSI bridge (the wrap of dw_gdma_new_channel below).
 #include "glass_dsi_refresh.h"
 
@@ -35,8 +35,10 @@
 static dw_gdma_channel_handle_t panel_channel = nullptr;
 
 // The channel that feeds the DSI bridge, as ESP-IDF creates it (-Wl,--wrap=dw_gdma_new_channel, engine_build.py).
-extern "C" esp_err_t __real_dw_gdma_new_channel(const dw_gdma_channel_alloc_config_t *config, dw_gdma_channel_handle_t *ret);
-extern "C" esp_err_t __wrap_dw_gdma_new_channel(const dw_gdma_channel_alloc_config_t *config, dw_gdma_channel_handle_t *ret) {
+extern "C" esp_err_t __real_dw_gdma_new_channel(const dw_gdma_channel_alloc_config_t *config,
+                                                dw_gdma_channel_handle_t *ret);
+extern "C" esp_err_t __wrap_dw_gdma_new_channel(const dw_gdma_channel_alloc_config_t *config,
+                                                dw_gdma_channel_handle_t *ret) {
   const esp_err_t err = __real_dw_gdma_new_channel(config, ret);
   if (err == ESP_OK && config->dst.role == DW_GDMA_ROLE_PERIPH_DSI) panel_channel = *ret;
   return err;
@@ -49,9 +51,9 @@ namespace {
 
 constexpr const char *TAG = "glass";
 constexpr uint32_t HOLD_FAILED = 0x484F4C44;
-constexpr int64_t FRAME_WAIT_US = 100000;   // more than any panel's frame
+constexpr int64_t FRAME_WAIT_US = 100000;  // more than any panel's frame
 constexpr int64_t BLANKING_WAIT_US = 50000;
-constexpr uint32_t FRAME_POLL_US = 5000;    // shorter than any panel's frame
+constexpr uint32_t FRAME_POLL_US = 5000;  // shorter than any panel's frame
 
 RTC_NOINIT_ATTR uint32_t hold_failed;  // kept over the restart below
 
@@ -68,7 +70,8 @@ void poll_frames(void *) {
 
 bool enabled(int ch) { return DW_GDMA.chen0.val & (1u << ch); }
 
-template<typename Done> bool wait_for(Done done) {
+template <typename Done>
+bool wait_for(Done done) {
   const int64_t from = esp_timer_get_time();
   while (!done())
     if (esp_timer_get_time() - from > FRAME_WAIT_US) return false;
@@ -80,7 +83,10 @@ template<typename Done> bool wait_for(Done done) {
 bool switch_to_reload(int ch, uint32_t base, size_t bytes) {
   volatile dmac_channel_reg_t &c = DW_GDMA.ch[ch];
   const auto sent = [&]() { return (uint32_t) c.sar0.sar0 - base; };
-  if (!wait_for([&]() { const uint32_t s = sent(); return s >= bytes / 5 && s <= bytes * 2 / 3; })) {
+  if (!wait_for([&]() {
+        const uint32_t s = sent();
+        return s >= bytes / 5 && s <= bytes * 2 / 3;
+      })) {
     ESP_LOGW(TAG, "the panel's DMA does not move through its frame buffer as expected: it keeps the driver's restart");
     return false;
   }
@@ -128,13 +134,14 @@ bool hold_refresh(void *frame_buffer, size_t bytes, FrameSeen frame_seen) {
   int ch = -1;
   if (!panel_channel || dw_gdma_channel_get_id(panel_channel, &ch) != ESP_OK) return false;
   volatile dmac_channel_reg_t &c = DW_GDMA.ch[ch];
-  if (c.cfg0.src_multblk_type != DW_GDMA_BLOCK_TRANSFER_LIST || c.cfg0.dst_multblk_type != DW_GDMA_BLOCK_TRANSFER_LIST ||
-      ((size_t) c.block_ts0.block_ts + 1) * 8 != bytes) {
+  if (c.cfg0.src_multblk_type != DW_GDMA_BLOCK_TRANSFER_LIST ||
+      c.cfg0.dst_multblk_type != DW_GDMA_BLOCK_TRANSFER_LIST || ((size_t) c.block_ts0.block_ts + 1) * 8 != bytes) {
     ESP_LOGW(TAG, "the panel's DMA is not set up as expected: it keeps the driver's restart");
     return false;
   }
   // The DMA may read the frame buffer through another view of the same memory (only the top of its address differs, on
-  // a revision 3 chip): what counts is how far into the frame it is, and the address it reads through is the one to reload.
+  // a revision 3 chip): what counts is how far into the frame it is, and the address it reads through is the one to
+  // reload.
   const uint32_t reading = c.sar0.sar0;
   const uint32_t base = reading - ((reading - (uint32_t) frame_buffer) & 0x0FFFFFFF);
   if (!switch_to_reload(ch, base, bytes)) return false;

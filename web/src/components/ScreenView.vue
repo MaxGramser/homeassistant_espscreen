@@ -5,7 +5,7 @@
 import { useEventListener, useFileDialog } from "@vueuse/core";
 import { computed, provide, ref, watch } from "vue";
 import { t } from "../i18n";
-import { needsUpdate, restarting, restartingText } from "../model/screen-status";
+import { needsUpdate, restarting, restartingText, sendingText } from "../model/screen-status";
 import { isEditableTarget } from "../composables/isEditableTarget";
 import { useConfirm } from "../composables/useConfirm";
 import LayoutBotKey from "./LayoutBotKey.vue";
@@ -28,6 +28,7 @@ import UiMenuLabel from "./ui/UiMenuLabel.vue";
 import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
 import UiMenuSub from "./ui/UiMenuSub.vue";
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import { useBuildsStore } from "../stores/builds";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
@@ -38,8 +39,11 @@ import { removeTile } from "../editor/tiles";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
+import { copyLayoutFrom, exportLayout, importLayout } from "../editor/layout-files";
 
 const ui = useUiStore();
+// The Preview is the firmware under a finger: only a browser that runs it has one.
+const who = useWhoDrawsStore();
 const bot = useLayoutbotStore();
 // The library stands in a pane of its own under the page: LayoutView.vue moves it into this view's dock.
 provide("libraryDock", true);
@@ -69,7 +73,7 @@ const statusText = computed(() => screen.value.virtual ? t("editor.preview.virtu
 // A screen away because its update restarts it says so (model/screen-status.ts restarting), not "offline".
 const away = computed(() => !screen.value.online && !restarting(screen.value, builds.building(screen.value)));
 const statusKind = computed(() => away.value ? "off" : !screen.value.online ? "update" : screen.value.in_sync ? "good" : "update");
-const statusWord = computed(() => away.value ? t("editor.common.offline") : !screen.value.online ? t("editor.update.restarting_short") : screen.value.in_sync ? t("editor.common.online") : t("editor.screen_view.sending"));
+const statusWord = computed(() => away.value ? t("editor.common.offline") : !screen.value.online ? t("editor.update.restarting_short") : screen.value.in_sync ? t("editor.common.online") : sendingText(screen.value));
 const updateReady = computed(() => needsUpdate(screen.value) && screen.value.online && screen.value.update?.profile && screen.value.update?.host);
 const others = computed(() => inv.inventory.screens.filter((s) => s.id !== screen.value.id && s.layout?.tiles?.length));
 function closeMenu() { ui.menuOpen = false; }
@@ -96,7 +100,7 @@ const { confirm, prompt, question } = useConfirm();
 async function copyFrom(id: string) {
   closeMenu();
   if (doc.dirty && !(await confirm(t("editor.screen_view.confirm.copy"), { confirm: t("editor.confirm.replace_layout"), danger: true }))) return;
-  doc.copyLayoutFrom(id);
+  copyLayoutFrom(id);
 }
 // Import: the browser's file chooser for a layout file, the same file again as often as it is chosen.
 const chooser = useFileDialog({ accept: "application/json,.json", multiple: false, reset: true });
@@ -104,7 +108,7 @@ chooser.onChange(async (files) => {
   const file = files?.[0];
   if (!file) return;
   if (doc.dirty && !(await confirm(t("editor.screen_view.confirm.import"), { confirm: t("editor.confirm.replace_layout"), danger: true }))) return;
-  doc.importLayout(await file.text());
+  importLayout(await file.text());
 });
 function pickFile() { closeMenu(); chooser.open(); }
 // The phone's menu (app 0.4.40) holds what the toolbar and the tabs hold on a wider page.
@@ -113,7 +117,7 @@ function phoneBack() {
   session.goHome();
 }
 const phoneStatus = computed(() => away.value ? t("editor.common.offline") : !screen.value.online ? t("editor.update.restarting_short")
-  : doc.dirty ? t("editor.phone.not_sent") : screen.value.in_sync ? t("editor.phone.on_screen") : t("editor.screen_view.sending"));
+  : doc.dirty ? t("editor.phone.not_sent") : screen.value.in_sync ? t("editor.phone.on_screen") : sendingText(screen.value));
 function phoneSettings() { closeMenu(); insp.closeInspector(); ui.tab = "settings"; }
 async function phoneRename() {
   closeMenu();
@@ -228,6 +232,7 @@ useEventListener(document, "keydown", onKey);
             <button type="button" role="menuitem" :disabled="!doc.undoCount" :title="doc.undoWhat ? t('editor.undo.undo', { what: doc.undoWhat }) : undefined" @click="doc.undo"><Icon name="undo" />{{ t("editor.common.undo") }}</button>
             <button type="button" role="menuitem" :disabled="!doc.redoCount" :title="doc.redoWhat ? t('editor.undo.redo', { what: doc.redoWhat }) : undefined" @click="doc.redo"><Icon name="redo" />{{ t("editor.pages.redo") }}</button>
           </div>
+          <UiMenuItem v-if="who.able" id="phone-preview" icon="play" @select="ui.tab = 'layout'; ui.previewOpen = true">{{ t("editor.preview.title") }}</UiMenuItem>
           <UiMenuItem icon="file-plus-outline" @select="ui.tab = 'layout'; ui.pageWizardOpen = true">{{ t("editor.layout.add_page") }}</UiMenuItem>
           <UiMenuItem icon="view-column-outline" @select="ui.tab = 'layout'; ui.pagesSheet = true">{{ t("editor.phone.pages_order") }}</UiMenuItem>
           <UiMenuItem icon="page-layout-header" @select="ui.tab = 'layout'; insp.openBar(0, doc.barPage)">{{ t("editor.page.edit_bar") }}</UiMenuItem>
@@ -250,7 +255,7 @@ useEventListener(document, "keydown", onKey);
           :hint="others.length ? t('editor.screen_view.menu.copy_screens', others.length) : t('editor.screen_view.menu.copy_none')">
           <UiMenuItem v-for="other in others" :key="other.id" icon="monitor-dashboard" :hint="t('editor.screen_view.menu.copy_tiles', other.layout.tiles.length)" @select="copyFrom(other.id)">{{ other.name }}</UiMenuItem>
         </UiMenuSub>
-        <UiMenuItem id="export-layout" icon="tray-arrow-down" hint="JSON" @select="doc.exportLayout()">{{ t("editor.screen_view.menu.export") }}</UiMenuItem>
+        <UiMenuItem id="export-layout" icon="tray-arrow-down" hint="JSON" @select="exportLayout()">{{ t("editor.screen_view.menu.export") }}</UiMenuItem>
         <UiMenuItem id="import-layout" icon="tray-arrow-up" hint="JSON" @select="pickFile">{{ t("editor.screen_view.menu.import") }}</UiMenuItem>
         <UiMenuSeparator />
         <UiMenuLabel>{{ t("editor.screen_view.menu.group_advanced") }}</UiMenuLabel>

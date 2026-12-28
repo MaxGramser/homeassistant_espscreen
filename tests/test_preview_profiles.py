@@ -6,12 +6,15 @@ sizes, and with glyphs of its own bits a pixel (a glass of ink builds its letter
 icons at 2). A board of 4 MB runs the lite tier of the firmware, whose cards differ, and is drawn by that build.
 """
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'web/wasm'))
+sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+import drawn_text  # noqa: E402
 import preview_profiles  # noqa: E402
 
 SHAPES = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
@@ -38,6 +41,17 @@ class Profiles(unittest.TestCase):
         self.assertEqual(len(keys), len(set(keys)))
         for key in keys:
             self.assertRegex(key, r'^[a-z][a-z0-9_]*$', 'a key is a folder, a C++ namespace and a file')
+
+    def test_every_text_font_draws_the_letters_of_every_language(self):
+        """One set of fonts draws the screens of every language, where a screen carries its own language's letters
+        alone: a Russian screen's names stood in the editor as boxes (GitHub #465)."""
+        letters = set().union(*drawn_text.SCRIPT_GLYPHS.values())
+        for profile in self.made:
+            text = '\n'.join(profile.drawn.fonts)
+            for font in ('headline', 'watch_value', 'label', 'sublabel', 'sublabel_big'):
+                own = re.search(r'(?m)^    id: ' + font + r'\n(?:    .*\n)*?    glyphs: (\[(?s:.*?)\])$', text)
+                self.assertIsNotNone(own, f'{profile.key}: {font}')
+                self.assertFalse(letters - set(own[1]), f'{profile.key}: {font}')
 
     def test_a_glass_without_a_board_takes_the_one_tried_furthest(self):
         # The first profile of a density is the one a hand-sized preview screen gets (model/preview.ts profileOf).

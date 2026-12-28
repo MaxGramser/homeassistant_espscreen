@@ -237,8 +237,7 @@
       "refused": "Rifiutato",
       "command_sent": "Comando inviato...",
       "updating": "Aggiornamento...",
-      "confirmed": "Confermato da Home Assistant",
-      "no_answer": "Nessuna risposta"
+      "no_response": "Nessuna risposta"
     },
     "alert": {
       "notification": "Notifica",
@@ -287,6 +286,7 @@
       "pause_cleaning": "Pausa pulizia",
       "pause": "Pausa",
       "resume": "Riprendi",
+      "starting": "Avvio…",
       "start_cleaning": "Avvia pulizia",
       "clean": "Pulisci",
       "dock": "Base",
@@ -366,7 +366,13 @@
       "live": "Dal vivo",
       "recording": "Registrazione",
       "tap_to_view": "Tocca per vedere",
-      "no_image_yet": "Niente immagine"
+      "no_image_yet": "Niente immagine",
+      "zoom": "Zoom",
+      "privacy_on": "La modalità privacy è attiva",
+      "privacy_hint": "La telecamera non vede e non sente nulla",
+      "privacy_end": "Disattiva",
+      "controls": "Comandi",
+      "hold": "Tieni premuto"
     },
     "calibration": {
       "title": "Segui la calibrazione",
@@ -771,6 +777,56 @@
       "offline": "Offline",
       "missed_at": "Chiamata persa",
       "no_screens": "Nessun altro schermo da chiamare"
+    },
+    "zoom": {
+      "people": "Nella riunione",
+      "everyone": "Tutti",
+      "speaker": "Relatore",
+      "mute_all": "Silenzia tutti",
+      "waits": "Vuole entrare",
+      "hand": "Alza la mano",
+      "speaks": "Parla",
+      "pinned": "Fissato",
+      "asked": "Invitato a parlare",
+      "host": "Host",
+      "nobody": "Non c'è ancora nessuno",
+      "options": "Opzioni",
+      "sound": "Audio"
+    },
+    "clock_page": {
+      "title": "Orologio",
+      "today": "Oggi",
+      "this_week": "Questa settimana",
+      "day_of": "giorno {n} di {total}",
+      "days_left": "manca 1 giorno | mancano {n} giorni",
+      "time_left": "mancano {hours} h {minutes} min",
+      "week": "Numero settimana",
+      "week_note": "ISO, di {total}",
+      "day_of_year": "Giorno dell'anno",
+      "of_total": "di {total}",
+      "month": "Mese",
+      "month_note": "{month}, trimestre {q}",
+      "leap_year": "Anno bisestile",
+      "yes": "Sì",
+      "no": "No",
+      "next_leap": "il prossimo è il {year}",
+      "year_days": "{n} giorni",
+      "zone": "Fuso orario",
+      "zone_winter": "{zone}, ora solare",
+      "zone_summer": "{zone}, ora legale",
+      "summer_time": "Ora legale",
+      "winter_time": "Ora solare",
+      "clock_forward": "avanti di un’ora",
+      "clock_back": "indietro di un’ora",
+      "no_change": "Nessun cambio",
+      "same_all_year": "stessa ora tutto l'anno",
+      "synced": "Sincronizzato",
+      "not_yet": "Non ancora",
+      "unix": "Ora Unix",
+      "unix_note": "secondi dal 1970",
+      "moon": "Luna",
+      "waxing_full": "crescente, piena il {date}",
+      "waning_new": "calante, nuova il {date}"
     }
   },
   "addon": {
@@ -954,7 +1010,13 @@
         "build_ended": "Questa compilazione è già terminata.",
         "log_gone": "Questo log di compilazione non è più conservato.",
         "friendly_name_quote": "Il nome di uno schermo non può contenere \" né \\. Scrivi 4 pollici come 4in, per esempio.",
-        "chip_revision": "La revisione del chip deve essere un numero intero, come 302 per v3.2."
+        "chip_revision": "La revisione del chip deve essere un numero intero, come 302 per v3.2.",
+        "prebuilt": {
+          "building": "GitHub sta ancora creando l'avvio rapido di questa versione. Riprova più tardi o crea il software tu.",
+          "missing": "L'avvio rapido non è disponibile al momento. Crea il software tu.",
+          "language": "L'avvio rapido non ha le lettere della tua lingua. Crea il software tu.",
+          "revision": "L'avvio rapido non è adatto al chip di questa scheda. Crea il software tu."
+        }
       },
       "updates": {
         "automatic": "Scegli attivo o disattivo per gli aggiornamenti automatici.",
@@ -1057,6 +1119,7 @@
         "other_include": "Lo YAML di questo schermo ha già un altro include tessera_plugins.",
         "link_invalid": "Questo non è un link a un repository GitHub (https://github.com/proprietario/repository).",
         "link_not_found": "Nessun plugin trovato: nessuna release o nessun tessera-plugin.yaml in quella cartella.",
+        "link_no_branch": "Questo repository non ha un branch chiamato {branch}.",
         "link_rate": "GitHub non risponde ora (troppe richieste in un'ora). Riprova più tardi.",
         "folder": "La cartella {folder} in tessera-plugins non è ancora un plugin: {why}",
         "manifest": "La descrizione del plugin non è valida: {why}",
@@ -1150,6 +1213,7 @@
       "steps": {
         "request": "Questo passaggio non esiste su questo schermo."
       },
+      "map_picture_none": "La mappa di questo robot ora non è leggibile.",
       "button_image": "Non è un'immagine che l'app sa leggere. Prova un JPEG, PNG o HEIC.",
       "storage": {
         "offline": "Lo schermo non risponde in questo momento.",
@@ -1167,6 +1231,18 @@
         "enough": "Due file sono già in viaggio. Riprova tra un momento.",
         "lost": "Questo file è andato perso perché l'app si è riavviata. Aggiungilo di nuovo.",
         "unknown": "Il firmware di questo schermo non sa ancora farlo."
+      },
+      "boards": {
+        "is_plugin": "Questo è un plugin, non una scheda. Aggiungilo nella pagina Plugin.",
+        "not_found": "Nessuna scheda trovata: non c'è un tessera-board.yaml in quel posto.",
+        "invalid": "Questa scheda non è ancora utilizzabile. Per chi l'ha creata: {why}",
+        "taken": "Hai già un'altra scheda con questo id: {name}. Dimentica prima quella.",
+        "other_id": "Chi ha creato questa scheda le ha dato un altro id. Aggiungila di nuovo come scheda nuova.",
+        "no_folder": "Non c'è nessuna scheda in {folder}.",
+        "zip": "Questo non è uno zip con una sola scheda.",
+        "slow": "La lettura della scheda ha richiesto troppo tempo. Riprova.",
+        "in_use": "Questi schermi usano ancora questa scheda: {screens}.",
+        "unknown": "Tessera non ha (più) questa scheda."
       }
     },
     "status": {
@@ -1256,7 +1332,9 @@
           "map": "Mappa",
           "rooms": "Scegli le stanze",
           "routines": "Routine",
-          "map_rooms": "Mappa e stanze"
+          "map_rooms": "Mappa e stanze",
+          "floor": "Pavimento",
+          "floor_wood": "Parquet"
         },
         "cover": {
           "buttons": "Apri, ferma, chiudi",
@@ -1380,7 +1458,7 @@
         },
         "tap_sound": {
           "label": "Suono al tocco",
-          "hint": "Un breve tic appena lo schermo rileva un tocco o un tasto, prima che la carta elettronica abbia stampato la risposta."
+          "hint": "Un breve tic appena lo schermo rileva un tocco o un tasto."
         },
         "greys": {
           "label": "Toni di grigio",
@@ -1669,6 +1747,10 @@
       }
     },
     "screen": {
+      "zoom": {
+        "now": "Adesso",
+        "none": "Nessuna riunione"
+      },
       "builtin": {
         "clock": "Orologio",
         "nightstand": "Orologio da comodino",
@@ -1778,7 +1860,8 @@
           "lcd": "LCD",
           "wander": "Ora vagante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Meteo"
         }
       }
     },
@@ -1843,6 +1926,28 @@
     },
     "sounds": {
       "test": "Prova della suoneria"
+    },
+    "signals": {
+      "zoom": {
+        "summary": "Un'automazione porta uno schermo nella tua riunione Zoom. Microfono, audio e videocamera restano spenti, a meno che tu li accenda.",
+        "planned": "All'ora prevista",
+        "planned_hint": "Anche se non c'è ancora nessuno",
+        "started": "Quando inizia davvero",
+        "started_hint": "Circa mezzo minuto dopo che qualcuno è entrato",
+        "ended": "Quando è finita",
+        "ended_hint": "Circa mezzo minuto dopo che tutti sono usciti",
+        "title": "Titolo",
+        "meeting": "Riunione",
+        "meeting_hint": "Il numero, oppure next per la prossima del tuo elenco",
+        "start": "Ora prevista",
+        "join": "Partecipare a una riunione",
+        "join_hint": "Si riattiva ed entra nella riunione.",
+        "microphone": "Microfono",
+        "speaker": "Audio",
+        "camera": "Videocamera",
+        "leave": "Lasciare la riunione",
+        "leave_hint": "La riunione continua per gli altri"
+      }
     }
   },
   "editor": {
@@ -1880,9 +1985,14 @@
       "ideas": "Idee"
     },
     "api": {
-      "failed": "Non ha funzionato. Ricarica la pagina e riprova."
+      "failed": "Non ha funzionato. Ricarica la pagina e riprova.",
+      "no_answer": "Home Assistant non ha risposto in tempo."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Richiesta copiata",
+        "selected": "Copia non riuscita. Seleziona il testo da solo."
+      },
       "api_key": {
         "copied": "Chiave API copiata.",
         "selected": "La chiave API è selezionata. Copiala con Ctrl+C o Command+C."
@@ -1962,7 +2072,10 @@
         "downloaded": "Firmware scaricato. Installalo sullo schermo con ESPHome Web.",
         "not_flashed": "Non ancora installato: Firmware e USB → {file}.",
         "adding": "Sulla tua Wi-Fi. Lo sto preparando...",
-        "failed": "Tessera non riesce ad aggiungerlo da solo a Home Assistant. Aggiungilo in Impostazioni → Dispositivi e servizi, con la chiave API qui sotto."
+        "failed": "Tessera non riesce ad aggiungerlo da solo a Home Assistant. Aggiungilo in Impostazioni → Dispositivi e servizi, con la chiave API qui sotto.",
+        "broken_off": "Non ancora sullo schermo.",
+        "stopped": "L'installazione si è fermata.",
+        "resume": "Continua l'installazione"
       },
       "copy_api_key": "Copia chiave API",
       "files": "Scarica i file dello schermo",
@@ -2174,8 +2287,11 @@
     },
     "page": {
       "label": "Pagina {page}",
+      "updating": "Aggiornamento",
+      "updating_hint": "Questi riquadri sono della tua ultima visita. Si stanno aggiornando.",
       "remove": "Rimuovi pagina",
       "edit_bar": "Modifica barra superiore",
+      "edit_pager": "Imposta la barra delle pagine e il Dock",
       "move_title": "Trascina questa pagina in un altro punto della fila, o usa ← e →",
       "move_aria": "Sposta la pagina {page}",
       "cell": {
@@ -2236,6 +2352,8 @@
       "resize": "Trascina per ridimensionare la libreria",
       "filter_label": "Filtra per tipo",
       "no_room": "Senza stanza",
+      "room_all": "Mostra tutto ({n})",
+      "room_fewer": "Mostra meno",
       "tiles": {
         "view": "Come la libreria mostra le entità",
         "best": "Ideale",
@@ -2346,7 +2464,9 @@
         "card": "«{name}», una vista tutta sua sullo schermo",
         "bar": "Elemento della barra superiore «{name}»",
         "settings": "Impostazioni",
-        "settings_where": "Nella pagina impostazioni dello schermo e qui, nei suoi dettagli della scheda Plugin"
+        "settings_where": "Nella pagina impostazioni dello schermo e qui, nei suoi dettagli della scheda Plugin",
+        "tells": "Può avviare un'automazione: {name}",
+        "does": "Un'automazione può chiedere: {name}"
       },
       "may": {
         "title": "Cosa può fare",
@@ -2804,6 +2924,8 @@
       "watch": "valore grande",
       "forecast": "previsioni giornaliere",
       "hourly": "previsioni orarie",
+      "glow": "pieno di luce",
+      "sky": "cielo",
       "graph": "grafico",
       "meter": "indicatore",
       "digital": "orologio digitale",
@@ -2855,6 +2977,11 @@
         "watch": "Valore grande",
         "forecast": "Previsioni giornaliere",
         "hourly": "Previsioni orarie",
+        "glow": "Pieno di luce",
+        "sky": "Cielo",
+        "glow_hint": "L’intero riquadro è la luce della lampada, in base all’intensità. Trascina il dito per regolarla, tocca per accendere o spegnere, tieni premuto per la scheda.",
+        "sky_hint": "Il riquadro è il cielo di fuori: nuvole che passano, pioggia, neve e stelle, con la temperatura.",
+        "scene_needs_board": "Questo schermo non ha memoria sufficiente per disegnarlo e mostra il riquadro standard.",
         "graph": "Grafico",
         "meter": "Indicatore",
         "sunpath": "Percorso del sole",
@@ -2889,6 +3016,7 @@
         "onedot": "Un punto",
         "pride": "Pride"
       },
+      "clock_seconds": "Secondi",
       "refresh": {
         "label": "Aggiorna",
         "seconds": "Ogni {n} s",
@@ -3031,6 +3159,13 @@
         "hold_timer": "Tieni premuto il riquadro per annullare il timer.",
         "detail_no_toggle": "Un tocco apre la scheda e non accende né spegne più. Con {auto}, un tocco accende o spegne e tenere premuto apre la scheda."
       },
+      "press": {
+        "custom": "Qualcos'altro",
+        "hold": "Tenendo premuto",
+        "this_tile": "Questo riquadro",
+        "parts": "I tasti e i cursori sul riquadro continuano a funzionare. Questo riguarda il resto del riquadro.",
+        "needs_firmware": "Il firmware di questo schermo non può ancora farlo: premi Aggiorna sullo schermo. Fino ad allora un tocco apre la scheda del riquadro e tenerlo premuto fa quello che ha sempre fatto."
+      },
       "guard": {
         "label": "Sblocco qui",
         "confirm": "Dopo conferma",
@@ -3044,6 +3179,28 @@
         "50": "50 %",
         "100_hint": "Come in Home Assistant: 0 % è chiuso, 100 % del tutto aperto.",
         "50_hint": "Per tende aperte al 50 % e chiuse allo 0 % e al 100 %, da un lato e dall'altro, come lo SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "La tua mappa",
+        "hint": "Una planimetria tua prende il posto della mappa disegnata dal robot. Appartiene al robot: la scegli una volta e ogni riquadro su ogni schermo la mostra. Il robot continua a muoversi sopra.",
+        "none": "La mappa di questo robot ora non è leggibile.",
+        "robots": "La mappa del robot",
+        "download": "Scarica questa mappa",
+        "use": "Scegli una planimetria per {robot}",
+        "belongs": "La planimetria predefinita di {robot}.",
+        "belongs_map": "La planimetria predefinita di {robot} sulla mappa {map}.",
+        "screens": "Ora su {screens}. La mostra anche uno schermo aggiunto più tardi.",
+        "another": "Altra immagine",
+        "place": "Posiziona",
+        "place_hint": "Trascina la tua immagine finché i suoi muri cadono su quelli del robot.",
+        "size": "Dimensione",
+        "again": "Riposiziona",
+        "done": "Fatto",
+        "remove": "Usa la mappa del robot",
+        "remove_ask": "Tornare alla mappa del robot? La tua immagine viene rimossa.",
+        "prompt_title": "Falla disegnare da un'IA",
+        "prompt": "Ridisegna questa planimetria in uno stile pulito e moderno. Mantieni ogni muro, ogni apertura e ogni stanza esattamente nello stesso punto e della stessa dimensione, e mantieni l'intera immagine a 1536 x 1024 pixel con gli stessi margini. Vista dall'alto, senza prospettiva, senza testo, senza etichette e senza mobili che qui non ci sono. Colori tenui per stanza, muri nitidi, uno sfondo uniforme.",
+        "prompt_copy": "Copia questa richiesta"
       },
       "cover": {
         "title": "Copertura",
@@ -3305,7 +3462,6 @@
           "blue-grey": "Grigio blu"
         }
       },
-      "anchor_hint": "Fai clic sull'icona per sceglierne un'altra, o sul nome per rinominare il riquadro",
       "grow": {
         "title": "Spazio per più controlli",
         "applied": "A {columns} × {rows} ci stanno più controlli. Scegli cosa mostra questo riquadro; puoi cambiarlo dopo in Controlli.",
@@ -3409,6 +3565,8 @@
         "who": "Chiama",
         "who_hint_all": "Un tocco apre l'elenco degli schermi.",
         "who_hint_one": "Un tocco chiama subito questo schermo.",
+        "who_hint_zoom": "Il riquadro dice quale riunione e quando. Un tocco per partecipare.",
+        "next_zoom": "La prossima riunione Zoom",
         "everyone": "Scegli dall'elenco",
         "kind": "Tipo di chiamata",
         "kind_hint": "Il video richiede il plugin Screen camera con la sua parte Video su entrambi gli schermi, altrimenti è una chiamata con audio.",
@@ -3458,6 +3616,7 @@
         "icon_size_normal": "Normale",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Aprire la sua scheda",
           "none": "Niente",
           "page": "Vai a una pagina",
           "back": "Indietro",
@@ -3524,6 +3683,29 @@
             "automation": "Quale automazione?",
             "press": "Quale pulsante?"
           }
+        }
+      },
+      "camera_controls": {
+        "title": "Comandi",
+        "panel": "Pannello nella vista completa",
+        "panel_hint": "Accanto o sotto l’immagine quando si apre la telecamera: le direzioni, lo zoom e la modalità privacy. Gli altri interruttori sono in una pagina propria.",
+        "found": "Trovato su {device}: tutto si imposta da sé. Disattiva ciò che non vuoi o scegli un’altra entità.",
+        "none": "Sul dispositivo di questa telecamera non è stato trovato nulla per muoverla o commutarla. Scegli un’entità per ogni parte che vuoi.",
+        "auto": "Come trovato: {name}",
+        "auto_none": "Non trovato",
+        "off": "Spento",
+        "roles": {
+          "move": "Direzioni",
+          "home": "Posizione di guardia",
+          "zoom": "Zoom",
+          "presets": "Posizioni",
+          "mode": "Giorno e notte",
+          "privacy": "Modalità privacy",
+          "tracking": "Inseguimento",
+          "ir": "Infrarossi",
+          "light": "Luce",
+          "sleep": "Riposo",
+          "siren": "Sirena"
         }
       }
     },
@@ -3602,6 +3784,7 @@
         "overflow": "Non sta accanto al nome",
         "hidden_signal": "Nascosto finché il segnale è buono",
         "hidden_link": "Nascosto finché tutto è connesso",
+        "hidden_plugin": "Il plugin non è su questo schermo",
         "hidden_battery": "Nascosto finché la batteria è sopra il 20 %"
       },
       "analog_sample": "Piccolo quadrante con l'ora",
@@ -3630,7 +3813,6 @@
         "none_found": "Nessuna entità trovata.",
         "plugins": "Dai plugin"
       },
-      "left_hint": "Titolo e pulsante Home: nelle impostazioni della pagina",
       "wifi_sample": "Il segnale di questo schermo",
       "link_sample": "Solo quando Home Assistant o Tessera manca",
       "battery_sample": "La batteria di questo schermo",
@@ -3640,12 +3822,12 @@
       "battery_hint": "Lo schermo legge la propria batteria, quindi questo elemento resta nella barra quando Home Assistant non c'è. L'icona segue il livello come la disegna Home Assistant, con un fulmine durante la ricarica.",
       "battery_show_hint": "Solo se scarica lascia la barra libera finché la batteria non è al 20 % o meno.",
       "status_firmware": "Questo elemento compare dal firmware {version}. Fino a quell'aggiornamento, lo schermo lo omette.",
-      "plugin_item": "Mostra ciò che dice il suo plugin, solo quando ha qualcosa da dire. Su uno schermo senza quel plugin non compare.",
+      "plugin_item": "Mostra quello che dice il plugin, solo quando ha qualcosa da dire.",
+      "plugin_example": "“{example}” è un esempio. Lo schermo mostra quello che il plugin dice in quel momento, e niente quando non ha nulla da dire.",
       "left_move": "Sposta a sinistra",
       "right_move": "Sposta a destra",
       "strip": {
         "left_title": "Titolo e pulsante Home",
-        "left_hint": "Lato sinistro · si imposta in {page}",
         "place": "Elemento {place} di {count}",
         "hint": "Tocca un elemento della barra per impostarlo. Trascinalo a sinistra o a destra per spostarlo, o fuori dalla barra per rimuoverlo.",
         "copy": "Copia questa barra su altre pagine",
@@ -3717,7 +3899,7 @@
         "standby_off": "Attiva Standby automatico per usarlo.",
         "needs_firmware": "Aggiorna questo schermo al firmware {version} per usare un salvaschermo.",
         "no_pictures": "Questo schermo non ha memoria per le immagini, quindi mostra l'orologio.",
-        "lead": "Mostra il primo disponibile",
+        "lead": "Dall'alto in basso: lo schermo mostra il primo che ha qualcosa da mostrare",
         "use": "Usa {name}",
         "kinds": {
           "media": "Musica in riproduzione",
@@ -3787,7 +3969,8 @@
           "lcd": "LCD",
           "wander": "Ora vagante",
           "onedot": "Un punto",
-          "pride": "Pride"
+          "pride": "Pride",
+          "sky": "Meteo"
         },
         "look": "Aspetto",
         "look_dark": "Scuro",
@@ -3796,6 +3979,9 @@
         "numerals": "Numeri",
         "numerals_none": "Nessuno",
         "seconds": "Lancetta dei secondi",
+        "library_seconds": "Secondi",
+        "sky_clock": "Mostra l'orologio",
+        "sky_clock_hint": "Se disattivato, resta solo il meteo su tutto lo schermo: niente ora, data o temperatura.",
         "minute_hand": "Lancetta dei minuti",
         "minute_hand_hint": "Senza, l'orologio mostra solo la lancetta delle ore e cambia ogni dieci minuti: risparmia la batteria e tiene tranquillo uno schermo e-paper.",
         "face_alone_hint": "Questo quadrante mostra solo l'ora. La temperatura e le entità compaiono su Classico e Digitale.",
@@ -3893,7 +4079,7 @@
       "phases": {
         "install": "Compilazione e installazione…",
         "verify": "In attesa che lo schermo torni online…",
-        "settle": "Verifica della stabilità…",
+        "settle": "Verifica che resti stabile. Lascialo collegato ancora un minuto…",
         "ready": "Compilato in anticipo: si installa appena gli schermi precedenti superano il controllo"
       },
       "new_language": "Nuova lingua: {name}",
@@ -4037,6 +4223,10 @@
         "mismatch_text": "{name} ha risposto con un'impronta diversa da quella che hai controllato. Se l'hai reinstallato, abbinalo di nuovo.",
         "send": "Compila gli schermi su questo server",
         "send_hint": "Se disattivato, o se il server non è raggiungibile: le compilazioni avvengono qui.",
+        "symbols": "Conserva le informazioni di debug",
+        "symbols_hint": "Per trovare la causa di un crash. Attivalo e aggiorna lo schermo: il file per leggere il prossimo crash resta qui. I download richiedono più tempo.",
+        "symbols_kept": "Conservato dall'ultima compilazione. Questi file contengono la password del Wi-Fi e le chiavi dello schermo: condividili solo con qualcuno di cui ti fidi.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compila con ESPHome {version}, la stessa di Tessera.",
         "version_other": "Compila con ESPHome {ours}, quella usata da Tessera. Il server la installa una volta, accanto alla sua {theirs}.",
         "update_text": "{name} non è riuscito a installare ESPHome {ours}, la versione con cui compila Tessera. Per questo ogni schermo viene compilato qui, e ci vuole molto di più. Aggiorna ESPHome sul server di compilazione a {ours} o successivo, poi compila di nuovo. Sotto trovi ciò che ha riportato il server: se non può proprio installare questo ESPHome, usa un altro computer come server di compilazione.",
@@ -4107,6 +4297,11 @@
           "on": "Visibile nell'editor",
           "off": "Disattivato"
         },
+        "drawing": {
+          "title": "Disegno dei riquadri",
+          "browser": "Da questo browser",
+          "app": "Da Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -4124,6 +4319,17 @@
         "hint": "Se disattivato, il pulsante e la chat spariscono in ogni browser che apre questa app. Le tue pagine restano come sono.",
         "on": "Layoutbot è di nuovo nell'editor.",
         "off": "Layoutbot è disattivato."
+      },
+      "drawing": {
+        "text": "L'editor mostra i riquadri come li disegnano i tuoi schermi. Questo browser li disegna da solo, ed è il modo più veloce.",
+        "label": "Falli disegnare a Home Assistant",
+        "hint": "Per un tablet lento, e solo per questo browser. Le modifiche si vedono un attimo dopo e i nomi lunghi restano fermi. La prima volta Home Assistant scarica circa 31 MB.",
+        "cannot": "Questo browser non può disegnare i riquadri da solo, quindi lo fa Home Assistant.",
+        "ahead_text": "La libreria e le pagine possono essere pronte prima che tu apra l'editor.",
+        "ahead_label": "Disegna i riquadri in anticipo",
+        "ahead_hint": "Quando nessuno usa l'editor da 20 minuti, Home Assistant disegna i riquadri in background. Così compaiono subito, anche dopo un aggiornamento. Si ferma appena qualcuno apre l'editor. La prima volta scarica circa 31 MB.",
+        "ahead_ready": "{ready} riquadri su {total} sono pronti.",
+        "ahead_none": "Inizia quando uno schermo è aperto nell'editor da un minuto senza essere usato."
       }
     },
     "firmware": {
@@ -4185,10 +4391,10 @@
         "RELAY_BOARD": "Relè"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Inizia con il primo. Scegli l'altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
+        "DISPLAY_MODEL": "Inizia con il primo. Scegline un altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
         "FLASH_SIZE": "La maggior parte di queste schede ha 16 MB. Scegli 8 MB se lo schermo resta nero dopo l'installazione e si riavvia di continuo.",
         "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra.",
-        "PANEL": "Seeed monta uno di due pannelli; l'etichetta non dice quale. Inizia con GX. Scegli DX solo se con GX lo schermo non risponde al tocco.",
+        "PANEL": "GX è quasi sempre quello giusto: Seeed lo monta da luglio 2025. Scegli DX solo se con GX lo schermo non risponde al tocco.",
         "RELAY_BOARD": "Il pannello 86 ha due relè sulla scheda posteriore. Il ESP32-P4-WIFI6-Touch-LCD-4B non ne ha: scegli Nessun relè e lo schermo non avrà interruttori dei relè."
       },
       "choice_option": {
@@ -4299,9 +4505,6 @@
         "limit_title": "Memoria insufficiente per compilare il firmware",
         "limit": "La memoria è finita, anche con un compilatore alla volta. Ferma qualche componente aggiuntivo per un po' o dai più memoria alla macchina, poi riprova."
       },
-      "grid": "Griglia",
-      "grid_hint": "La griglia proposta è la migliore per questo schermo. Puoi cambiarla, e l’orientamento, più tardi accanto alle pagine nell’editor, senza ricompilare.",
-      "grid_best": "Torna alla migliore",
       "waits_turn": "Ora si sta compilando un altro schermo. Questo aspetta il suo turno e parte da solo subito dopo.",
       "name_quote": "Un nome non può contenere \" né \\. Scrivi 4 pollici come 4in, per esempio.",
       "flow": {
@@ -4334,6 +4537,14 @@
         "name_lead": "Di solito la stanza in cui verrà appeso.",
         "name_placeholder": "Cucina",
         "rooms": "Stanze in Home Assistant",
+        "room": "In quale stanza si trova?",
+        "room_choose": "Scegli una stanza",
+        "room_none": "Nessuna stanza",
+        "room_search": "Cerca o scrivi una nuova stanza",
+        "room_add": "Aggiungi “{name}”",
+        "room_new": "Nuova",
+        "room_empty": "Ancora nessuna stanza in Home Assistant. Scrivi un nome per aggiungerne una.",
+        "room_hint": "Home Assistant mette lo schermo in questa stanza e così sa dove sei quando gli parli.",
         "hang_title": "Come sarà appeso?",
         "hang_lead": "Puoi cambiarlo più tardi, senza reinstallare.",
         "tiles_a_page": "{n} riquadro per pagina | {n} riquadri per pagina",
@@ -4378,23 +4589,32 @@
         },
         "lead": {
           "build": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Puoi chiudere questa finestra: continua da solo.",
-          "build_browser": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Lascia aperta questa pagina: mette il software sullo schermo appena è pronto.",
+          "build_browser": "Di solito ci vogliono da 5 a 20 minuti, la prima volta di più. Lascia aperto Tessera: mette il software sullo schermo appena è pronto.",
           "write": "Lascia il cavo collegato finché non ha finito.",
           "write_self": "Scarica il file e mettilo sullo schermo con ESPHome Web. Questa pagina vede lo schermo appena è sul tuo Wi-Fi.",
           "wifi": "Si avvia e si collega al tuo Wi-Fi. Di solito ci vuole meno di un minuto.",
           "wifi_calibrate": "Si avvia e si collega al tuo Wi-Fi. Prima ti chiede di toccare alcune croci sullo schermo: così impara dove si trova il tuo dito.",
-          "ha": "Tessera lo aggiunge a ESPHome in Home Assistant e gli permette di controllare la tua casa. Non devi fare nulla."
+          "ha": "Tessera lo aggiunge a ESPHome in Home Assistant e gli permette di controllare la tua casa. Non devi fare nulla.",
+          "build_quick": "Il software già pronto viene scaricato e riceve il nome e il Wi-Fi del tuo schermo. Di solito ci vuole meno di un minuto."
         },
         "steps": {
           "build": "Creazione del software",
           "write": "Installazione sullo schermo",
           "write_self": "Lo metti tu sullo schermo",
           "wifi": "Avvio e connessione al tuo Wi-Fi",
-          "ha": "Aggiunta a Home Assistant"
+          "ha": "Aggiunta a Home Assistant",
+          "build_quick": "Preparazione del software"
         },
         "may_close": "puoi chiudere questa finestra",
-        "keep_open_title": "Lascia aperta questa pagina",
-        "keep_open": "È questa pagina a mettere il software sullo schermo, appena è pronto. Se chiudi questa scheda, lasci la pagina o il computer va in sospensione, non viene scritto nulla. Lascia collegato anche il cavo USB.",
+        "keep_open_title": "Lascia aperto Tessera",
+        "keep_open": "Guarda pure le altre pagine di Tessera: questo continua. Se chiudi questa scheda, apri altro in Home Assistant o il computer va in sospensione, si ferma. Lascia collegato anche il cavo USB.",
+        "goes_on": "{name} continua in background. Lascia aperto Tessera.",
+        "back_to": "Torna all'installazione",
+        "stopped": "L'installazione di {name} si è fermata.",
+        "resume_title": "{name} non è ancora pronto",
+        "resume_lead": "Quello che era già fatto è conservato. Collega lo schermo a questo computer con il cavo USB e continua.",
+        "resume_go": "Collega e continua",
+        "resume_later": "Più tardi",
         "show_log": "Cosa succede esattamente",
         "to_pages": "Crea le sue pagine",
         "another": "Aggiungi un altro schermo",
@@ -4403,6 +4623,31 @@
           "wifi": "Sul tuo Wi-Fi",
           "ha": "In Home Assistant",
           "actions": "Può controllare la tua casa"
+        },
+        "way": {
+          "title": "Come vuoi installarlo?",
+          "lead": "Il software per questo schermo è pronto. L'avvio rapido è la scelta migliore, a meno che tu non voglia subito dei plugin o abbia un tuo YAML.",
+          "lead_build": "Il software di questo schermo viene prima creato per te. Funziona altrettanto bene, ci vuole solo di più.",
+          "quick": "Avvio rapido",
+          "quick_detail": "Software già pronto, sul tuo schermo in pochi minuti.",
+          "recommended": "Consigliato",
+          "build": "Crealo tu",
+          "build_detail": "Prima creato per questo schermo, poi installato.",
+          "build_instead": "Crealo comunque",
+          "points": {
+            "ready": "Niente da creare, quindi si installa molto in fretta",
+            "own": "Riceve il nome, il Wi-Fi e la lingua del tuo schermo",
+            "camera": "Screen camera è incluso",
+            "later": "I plugin si possono aggiungere più tardi, con un aggiornamento",
+            "plugins": "Scegli ora i plugin e ci saranno da subito",
+            "override": "Necessario se usi un tuo YAML (override locale)",
+            "slow": "Lento: spesso da 5 a 20 minuti prima dell'installazione"
+          },
+          "why": {
+            "building": "GitHub sta ancora creando l'avvio rapido di questa versione. Può volerci mezz'ora. Questa pagina lo vede appena è pronto, oppure crealo tu adesso.",
+            "missing": "L'avvio rapido non è disponibile al momento. Puoi sempre creare il software tu.",
+            "language": "L'avvio rapido non ha le lettere della tua lingua, quindi questo schermo riceve un software suo."
+          }
         }
       },
       "no_usb": {
@@ -4426,6 +4671,27 @@
         "note": "Link di affiliazione: paghi lo stesso o meno.",
         "code": "Per lo sconto su {shop}, accedi al tuo account e usa il codice {code} al pagamento.",
         "off": "{n}% di sconto"
+      },
+      "own": {
+        "tag": "Aggiunta da te",
+        "add": "Aggiungi una scheda con un link o una cartella",
+        "title": "Aggiungi una scheda",
+        "lead": "Per uno schermo che Tessera non conosce ancora, preparato da qualcun altro o da te.",
+        "file": "File",
+        "file_hint": "Lo zip che ti hanno inviato",
+        "folder_hint": "Metti la cartella della scheda in {folder} sul tuo Home Assistant e apparirà qui.",
+        "read": "Leggi la scheda",
+        "warning": "Aggiungi solo una scheda di qualcuno di cui ti fidi: il suo software gira su un dispositivo della tua rete.",
+        "made_by": "Creata da {maker}, versione {version}. Tessera non ha testato questa scheda.",
+        "page": "Informazioni sulla scheda",
+        "works": "Funziona",
+        "does_not_work": "Non funziona",
+        "not_tested": "Non ancora testato",
+        "forget": "Dimentica questa scheda",
+        "update": "Aggiorna la scheda alla versione {version}",
+        "helper_title": "Il tuo schermo non è nell'elenco?",
+        "helper_text": "Con l'assistente per schede lo fai funzionare insieme a un'IA come Claude Code. Scopre come è collegata la tua scheda e la prova con te via USB. Il risultato lo usi qui o lo invii a qualcuno.",
+        "helper_button": "Scarica l'assistente per schede"
       }
     },
     "alerts": {
@@ -4683,15 +4949,13 @@
       "cleared": "Lo YAML personalizzato sarà vuoto dopo il salvataggio.",
       "checking_waits": "In attesa della compilazione in corso, poi controllo…"
     },
-    "mockup": {
-      "home": "Casa"
-    },
     "pages": {
       "repaired": "Pagina {page}, tessera «{tile}»: tolto ciò che non andava ({what}).",
       "repaired_tile": "Pagina {page}: tessera «{tile}» tolta, non andava più.",
       "mode": "Modalità editor",
       "redo": "Ripristina",
       "title": "Titolo della pagina",
+      "rename": "Cambia titolo",
       "title_hint": "Lascia vuoto per usare il titolo dello schermo.",
       "is_home": "Pagina iniziale",
       "set_home": "Imposta come pagina iniziale",
@@ -4714,8 +4978,8 @@
       "dock_hint_hidden": "La pagina resta nello scorrimento e nei punti di pagina; solo il Dock la esclude.",
       "wizard_home": "Tasto Home",
       "home_control": "Mostra un pulsante Home su questa pagina",
-      "edit_topbar": "Modifica la barra superiore di questa pagina",
       "order": "Ordine delle pagine",
+      "every_page": "Tutte le pagine",
       "order_hint": "I comandi numerici seguono questo ordine. I collegamenti alle pagine mantengono la destinazione.",
       "automation_id": "Id per le automazioni",
       "automation_id_hint": "Usa questo id come pagina in un'azione Show page. Resta con questa pagina quando riordini o rimuovi pagine; un numero di pagina no.",
@@ -4757,6 +5021,7 @@
       "copy_items": "Solo elementi, mantieni titoli e pulsanti Home",
       "copy_whole": "Barra intera, inclusi titolo e pulsante Home",
       "copy_apply": "Copia alle pagine selezionate",
+      "bar_copied": "Barra superiore copiata su {n} pagina | Barra superiore copiata su {n} pagine",
       "grid_changed": "La griglia dello schermo è cambiata. Controlla le posizioni prima di salvare o inviare.",
       "grid_review": "Controlla adattamento della griglia",
       "grid_review_hint": "Confronta le posizioni salvate a sinistra con quelle proposte a destra. Le tessere che non stanno più passano a una nuova pagina subito dopo la propria. Nulla viene inviato finché non salvi.",
@@ -4775,7 +5040,6 @@
       "connections": "Collegamenti",
       "connections_selected": "Selezione",
       "sections": {
-        "title": "Titolo",
         "navigation": "Navigazione"
       },
       "home_hint": "Il pulsante Home e lo scorrimento verso l’alto portano qui.",
@@ -4783,8 +5047,6 @@
       "actions_blocked": "Home Assistant non permette ancora a questo schermo di eseguire azioni, quindi toccare un riquadro non fa nulla.",
       "allow_actions": "Consenti azioni",
       "actions_allowed": "{name} ora può comandare i tuoi dispositivi.",
-      "part_page": "La pagina: titolo e navigazione",
-      "part_page_hint": "Titolo, pagina iniziale e come ci si arriva",
       "home_control_hint": "Mette il pulsante Home a sinistra nella barra in alto di questa pagina. Porta alla pagina iniziale.",
       "place_on_new_page": "In una nuova pagina"
     },
@@ -4887,9 +5149,28 @@
       },
       "group_ha": "Collegato al computer di Home Assistant",
       "group_here": "Collegato a questo computer",
-      "group_wifi": "Via Wi-Fi"
+      "group_wifi": "Via Wi-Fi",
+      "only_usb": "Il tuo schermo non è nell'elenco? Il browser ora mostra solo le porte USB.",
+      "every_port": "Mostra tutte le porte"
+    },
+    "first_drawing": {
+      "tiles": "Preparazione dei riquadri",
+      "screens": "Preparazione degli schermi",
+      "hint": "La prima volta e dopo un aggiornamento ci vuole un momento. Poi è tutto subito pronto.",
+      "fetching": "Scaricamento di ciò che disegna gli schermi: {percent}%",
+      "preparing": "Home Assistant scarica una sola volta ciò che gli serve per disegnare: {percent}%",
+      "drawing_tiles": "Disegno dei riquadri…",
+      "drawing_screens": "Disegno degli schermi…",
+      "again": "Non ha funzionato. Tessera riprova da sola.",
+      "without": "Al momento i tuoi riquadri non possono essere disegnati, quindi mostrano il loro nome. Tutto il resto funziona e Tessera continua a provare. Motivo: {reason}"
     },
     "preview": {
+      "title": "Anteprima",
+      "hint": "Il firmware stesso dello schermo, disegnato dal layout che stai modificando. Tocca, tieni premuto e scorri come sullo schermo. Le modifiche al layout non vengono salvate.",
+      "control": "I tocchi controllano i dispositivi",
+      "control_hint": "Se attivo, i tocchi possono controllare i dispositivi Home Assistant e modificare le impostazioni di questo pannello. Se disattivo, le impostazioni hardware sono di sola lettura e le altre modifiche rimangono nell’anteprima.",
+      "action_error": "Comando Home Assistant non riuscito: {message}",
+      "held": "A casa non è cambiato nulla. Attiva \"I tocchi controllano i dispositivi\" per farlo davvero.",
       "virtual": "Anteprima virtuale",
       "intro": "Progetta uno schermo con entità di Home Assistant senza associare hardware. Le anteprime vengono salvate in questo browser.",
       "profile": "Scheda / profilo",
@@ -4922,7 +5203,8 @@
       "kind": {
         "tile": "Riquadro",
         "page": "Pagina",
-        "bar": "Barra superiore"
+        "bar": "Barra superiore",
+        "pager": "Barra delle pagine"
       },
       "back": "Torna a {name}"
     },
@@ -5246,7 +5528,8 @@
           "doorbell": "Parte quando suona questo campanello (Doorbell rang di Home Assistant).",
           "event": "Parte ogni volta che scatta questo evento.",
           "on": "Parte quando questo si accende.",
-          "press": "Parte ogni volta che viene premuto."
+          "press": "Parte ogni volta che viene premuto.",
+          "signal": "Si avvia ogni volta che succede."
         },
         "back": "Indietro",
         "next": "Avanti",
@@ -5499,6 +5782,43 @@
       "contrast_tiles": "Riquadri anche a contrasto",
       "contrast_tiles_hint": "L'intera sezione nell'altro aspetto, anche le schede dei riquadri: schede scure su pannello scuro di giorno, chiare in modalità scura."
     },
+    "places": {
+      "gear": "Imposta questa pagina",
+      "gear_aria": "Imposta la pagina {page}",
+      "console": "Console",
+      "widgets": "Barra laterale",
+      "light": "Console chiara",
+      "bar_settings": "Impostazioni della barra superiore",
+      "pager_settings": "Dock e pagine",
+      "page_settings": "Impostazioni della pagina",
+      "add": "Aggiungi",
+      "inside": "Contenuto",
+      "ground": "Sfondo",
+      "ground_dark": "Scuro",
+      "ground_light": "Chiaro",
+      "takes_console": "Riscaldamento, luci, musica, un aspirapolvere, serrature e tende, ognuno come un anello da girare.",
+      "takes_widgets": "Informazioni da leggere: l'ora, il meteo, l'agenda, una lista di cose da fare, sensori e widget dei plugin.",
+      "room_console": "{n} anelli usati su {most}",
+      "room_widgets": "{n} righe usate su {most}",
+      "remove_console": "Rimuovi la console",
+      "remove_widgets": "Rimuovi la barra laterale",
+      "for_console": "Per la console",
+      "for_widgets": "Per la barra laterale",
+      "show_all": "Mostra di nuovo tutto",
+      "only_widgets": "Questo widget va solo nella barra laterale.",
+      "turn_on_console": "Attiva la console",
+      "turn_on_widgets": "Attiva la barra laterale",
+      "not_in_console": "Questo non va nella console. La libreria ora mostra cosa ci sta.",
+      "not_in_widgets": "Questo non va nella barra laterale. La libreria ora mostra cosa ci sta.",
+      "no_glass": "Questo schermo è troppo piccolo per questo.",
+      "page_full": "Non ci sono più pagine per i riquadri che devono fare spazio.",
+      "there": "Questa pagina ne ha già una.",
+      "console_full": "La console è piena. Trascina un riquadro su un anello per scambiarli.",
+      "column_full": "La barra laterale è piena. Prima rendi più basso un widget.",
+      "moved_on": "Riquadri spostati a pagina {page}: {n}",
+      "off_with_widgets": "Barra laterale rimossa, con i widget che stanno solo lì: {n}",
+      "update_screen": "Questo schermo non lo disegna ancora. Aggiorna il suo firmware per vederlo sul vetro."
+    },
     "auto": {
       "groups": {
         "lights": "Luci",
@@ -5532,6 +5852,7 @@
       "summary": "{pages} pagina · {tiles} riquadri | {pages} pagine · {tiles} riquadri",
       "summary_sections": "{n} sezione | {n} sezioni",
       "from_rooms": "da una stanza | da {n} stanze",
+      "own_room": "Inizia da {room}, la stanza in cui si trova questo schermo.",
       "left_out": "Un'altra entità non ha trovato posto su questo schermo; è nella libreria. | Altre {n} entità non hanno trovato posto su questo schermo; sono nella libreria.",
       "replace": "Sostituire le pagine",
       "replace_hint": "Lo schermo riceve queste pagine al posto di quelle attuali.",
@@ -5542,6 +5863,7 @@
       "made": "Un layout di {pages} pagina è pronto. Annulla lo toglie. | Un layout di {pages} pagine è pronto. Annulla lo toglie.",
       "offer_title": "Vuoi che crei un primo layout per te?",
       "offer_text": "Tessera può organizzare questo schermo con le tue aree e i tuoi dispositivi di Home Assistant. Dopo puoi cambiare tutto.",
+      "offer_room": "Tessera inizia da {room}, dove si trova questo schermo, e poi passa al resto della casa. Dopo puoi cambiare tutto.",
       "offer_make": "Crea un primo layout",
       "offer_empty": "Inizia vuoto"
     },
@@ -5814,16 +6136,28 @@
         "again": "Ritrovi queste idee sotto Idee nella barra laterale."
       },
       "ideas": {
+        "home": {
+          "label": "Console",
+          "title": "Tutta la casa a colpo d’occhio",
+          "text": "Grandi anelli per il riscaldamento, una lampada, la tua musica e il robot, da girare con un dito. Accanto, una colonna tranquilla con l’ora, il meteo e i programmi del giorno.",
+          "needs": "La console sta su ogni schermo. La barra laterale è per schermi da 7 pollici in su."
+        },
+        "door": {
+          "label": "Campanello e chiamate",
+          "title": "Apri la porta da qualsiasi stanza",
+          "text": "Qualcuno suona e lo schermo mostra chi è, con tasti per parlare e aprire la porta. Gli schermi si chiamano anche tra loro, con il video dove c’è una telecamera.",
+          "needs": "Configura il campanello sotto Eventi. Immagine dal vivo, audio e chiamate richiedono uno schermo con un ESP32-P4."
+        },
         "energy": {
           "label": "Energia",
           "title": "Guarda dove va la tua corrente",
-          "text": "Il fotovoltaico, la rete, la batteria e i tuoi consumi maggiori in un’immagine dal vivo, presa dalla dashboard Energia di Home Assistant. Tocca un cerchio per la sua giornata.",
+          "text": "Il fotovoltaico, la rete, la batteria e i tuoi consumi maggiori in un’immagine dal vivo, presa dalla dashboard Energia di Home Assistant. Anelli, scale e barre mostrano ogni altro sensore nel suo intervallo.",
           "needs": "Richiede la dashboard Energia configurata in Home Assistant."
         },
         "music": {
           "label": "Musica",
           "title": "La copertina, in grande",
-          "text": "Ingrandisci il riquadro di un lettore e la copertina lo riempie da bordo a bordo, con il brano e i tasti negli angoli.",
+          "text": "Ingrandisci il riquadro di un lettore e la copertina lo riempie da bordo a bordo. Sfoglia le tue playlist e i tuoi album sullo schermo e riproducili su qualsiasi altoparlante della casa.",
           "needs": "La copertina grande è per schermi da 7 pollici in su."
         },
         "calendar": {
@@ -5862,18 +6196,6 @@
           "text": "Un riquadro meteo mostra i prossimi giorni o le prossime ore, con la pioggia e la sua probabilità.",
           "needs": "Funziona con qualsiasi entità meteo di Home Assistant."
         },
-        "meters": {
-          "label": "Indicatori",
-          "title": "I sensori a colpo d’occhio",
-          "text": "Anelli, scale e barre mostrano dove sta un valore nel suo intervallo, con la sua giornata dietro.",
-          "needs": "Per qualsiasi sensore con un numero."
-        },
-        "albums": {
-          "label": "Libreria musicale",
-          "title": "La tua musica, dalle copertine",
-          "text": "Sfoglia playlist e album sullo schermo e riproducili su qualsiasi altoparlante della casa.",
-          "needs": "Richiede un lettore di cui Home Assistant possa sfogliare la libreria, come Spotify o Sonos."
-        },
         "clocks": {
           "label": "Salvaschermo",
           "title": "Un orologio mentre lo schermo riposa",
@@ -5883,8 +6205,8 @@
         "events": {
           "label": "Eventi",
           "title": "Quando succede qualcosa, lo schermo lo dice",
-          "text": "Un’automazione mostra un avviso con tasti per rispondere, un campanello apre la sua telecamera con un tasto per parlare, e gli schermi si chiamano tra loro.",
-          "needs": "Configurali sotto Eventi. Le chiamate e l’immagine dal vivo con audio di un campanello richiedono uno schermo con un ESP32-P4."
+          "text": "Un’automazione mostra un avviso sopra la pagina, con tasti per rispondere: il garage è ancora aperto, la lavatrice ha finito.",
+          "needs": "Configurali sotto Eventi."
         },
         "plugins": {
           "label": "Plugin",
@@ -6004,6 +6326,41 @@
           "text": "Vedrai cosa c'è sulla sua scheda SD quando lo schermo sarà tornato."
         }
       }
+    },
+    "signals": {
+      "create": "Crea un'automazione",
+      "title": "Nuova automazione: {name}",
+      "description": "Creata negli eventi di Tessera: {name}.",
+      "steps": {
+        "when": {
+          "title": "Quando?",
+          "help": "Che cosa avvia l'automazione."
+        },
+        "only": {
+          "title": "Solo se qualcosa è acceso?",
+          "help": "Per esempio le luci dello studio. Puoi saltarlo o aggiungere altre condizioni più tardi in Home Assistant."
+        },
+        "what": {
+          "title": "Che cosa deve succedere?",
+          "help": "Che cosa fa lo schermo in quel momento."
+        },
+        "screen": {
+          "title": "Quale schermo?",
+          "help": "Sono elencati solo gli schermi che possono farlo."
+        },
+        "with": {
+          "title": "Come?",
+          "help": "Quello che lasci spento resta spento."
+        }
+      },
+      "contains": "Solo con questo in «{field}»",
+      "contains_hint": "Lascia vuoto per ogni volta. Le maiuscole non contano.",
+      "pick_only": "Scegli una luce, un interruttore o un sensore",
+      "only": "Solo mentre questo è acceso",
+      "nothing": "Niente",
+      "no_screen": "Nessuno schermo può farlo ora. Deve essere online, con il firmware più recente.",
+      "tells": "Che cosa comunica a Home Assistant",
+      "tells_hint": "Per avviare un'automazione tua: aggiungi lì un attivatore, scegli Modifica in YAML nel suo menu e incolla questo."
     }
   }
 }

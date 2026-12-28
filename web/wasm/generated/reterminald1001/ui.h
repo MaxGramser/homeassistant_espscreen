@@ -239,6 +239,7 @@ theme::paints = []() {
 
           };
 theme::paints();
+lv_obj_report_style_change(nullptr);
 runtime_tiles::watch_font = headline;
 runtime_tiles::watch_value_font = watch_value;
 runtime_tiles::large_title_font = large_title;

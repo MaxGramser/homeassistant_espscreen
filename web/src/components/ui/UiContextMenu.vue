@@ -18,12 +18,13 @@ function follow() {
 // finger held on a tile or a bar item drags it, and the ··· stays the way to the menu on a touch screen. Reka's own
 // hold to open and the menu a long press sends both wait for a mouse.
 import { ContextMenuContent, ContextMenuPortal, ContextMenuRoot, ContextMenuTrigger } from "reka-ui";
+import { keepsFocus } from "./menu-focus";
 defineProps<{ width?: string; disabled?: boolean }>();
 const open = defineModel<boolean>("open", { default: false });
 follow();
 // A closed menu gives the focus back to its thing once it has faded. A menu opened on something else meanwhile has the
-// focus by then, and taking it closed that menu at once: it keeps it.
-function closeFocus(e: Event) { if (document.activeElement?.closest("[role='menu']")) e.preventDefault(); }
+// focus by then, and taking it closed that menu at once: it keeps it, and so does a field an item put it in (menu-focus.ts).
+const closeFocus = keepsFocus;
 </script>
 
 <template>

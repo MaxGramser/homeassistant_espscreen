@@ -23,6 +23,8 @@ const topbar = useTopbarStore();
 const screensaver = useScreensaverStore();
 const insp = useInspectorStore();
 
+// `headless`: on a page that is named Screensaver already, the card has no title of its own.
+defineProps<{ headless?: boolean }>();
 onMounted(() => topbar.loadTopbarPreview(0));
 const pictures = computed(() => Boolean(screensaver.saver?.pictures));
 // The rows are the steps this screen shows; a step it does not show keeps its place in the order (setOrder).
@@ -42,7 +44,7 @@ function open(e: MouseEvent, kind: SaverStep) {
 
 <template>
   <section v-if="screensaver.saver && screensaver.saver.standby" class="set-card" id="settings-screensaver" :class="{ inactive: !screensaver.saverReady }">
-    <h4><span class="mdi">{{ glyph("F04B2") }}</span>{{ t("editor.screen_settings.screensaver.title") }}</h4>
+    <h4 v-if="!headless"><span class="mdi">{{ glyph("F04B2") }}</span>{{ t("editor.screen_settings.screensaver.title") }}</h4>
     <div class="srow setting-toggle" :class="{ inactive: !screensaver.saverReady || !screensaver.standbyOn }" data-setting="screensaver"
       @click="screensaver.saverReady && !($event.target as HTMLElement).closest('button') && screensaver.changeSaver({ show: !screensaver.saver.show })">
       <span class="s-label" id="screensaver-show-label">{{ t("editor.screen_settings.screensaver.show") }}</span>

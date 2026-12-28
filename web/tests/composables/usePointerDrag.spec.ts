@@ -17,11 +17,15 @@ describe("a press that may become a drag", () => {
     expect(following(live)).toEqual(["pointercancel", "pointermove", "pointerup"]);
     document.dispatchEvent(pointer("pointermove", { x: 14, y: 10 }));
     expect(started).not.toHaveBeenCalled();
+    // No text is selected from the press on, and again as ever once it is over.
+    const selects = () => document.body.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true }));
+    expect(selects()).toBe(false);
     document.dispatchEvent(pointer("pointermove", { x: 16, y: 10 }));
     expect([drag.dragging.value, moved.mock.calls.length]).toEqual([true, 1]);
     document.dispatchEvent(pointer("pointerup", { x: 30, y: 10 }));
     expect(ended).toHaveBeenCalledWith(expect.objectContaining({ dragged: true, dropped: true }));
     expect(following(live)).toEqual([]);
+    expect(selects()).toBe(true);
     // The click that follows a drag is the drag's.
     const click = new MouseEvent("click", { cancelable: true });
     expect(drag.suppressClick(click)).toBe(true);

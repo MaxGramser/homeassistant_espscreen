@@ -18,6 +18,7 @@ import { clipboardText } from "../helpers/browser";
 import { answerDialogs } from "../helpers/dialogs";
 import { fakeApi, failure, type ApiRequest } from "../helpers/fake-api";
 import { openScreen, screenFixture } from "../helpers/fixtures";
+import { exportLayout, importLayout, layoutJson } from "../../src/editor/layout-files";
 
 const t = (key: string, named: Record<string, unknown> = {}) => i18n.global.t(key, named);
 const screen = (id: string, tiles: { entity: string; name: string; slot: number }[] = [], pages = 1) =>
@@ -107,6 +108,30 @@ describe("undo", () => {
 });
 
 describe("saving", () => {
+  it("gives up a save the app never answers, keeps the draft, and can save again", async () => {
+    const { api } = addon(screen("hall", [{ entity: "light.a", name: "Lamp", slot: 0 }]));
+    openScreen("hall");
+    const doc = useDocumentStore(), ui = useUiStore();
+    setScreenTitle("Hall");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      // The app restarts under the page: this request is never answered.
+      api.defer("PUT screens/:id");
+      const saving = doc.save();
+      expect(doc.busy).toBe(true);
+      await vi.advanceTimersByTimeAsync(29000);
+      expect(doc.busy).toBe(true);
+      await vi.advanceTimersByTimeAsync(2000);
+      await saving;
+      // Not for as long as the page stands: the button is free again, and the draft is still unsaved.
+      expect([doc.busy, doc.dirty]).toEqual([false, true]);
+      expect(ui.notice?.message).toBe(t("editor.api.failed"));
+    } finally { vi.useRealTimers(); }
+    await doc.save();
+    expect(api.count("PUT screens/:id")).toBe(2);
+    expect(doc.dirty).toBe(false);
+  });
+
   it("keeps an edit made while the save is on its way unsaved, and says so", async () => {
     const { api } = addon(screen("hall", [{ entity: "light.a", name: "Lamp", slot: 0 }]));
     openScreen("hall");
@@ -227,18 +252,18 @@ describe("a layout exported and imported again", () => {
     setScreenTitle("Hall");
     doc.moveWorkspacePage(doc.document!.pages[1].id, 4, 2);
     const hall = clone(doc.document!), positions = doc.workspacePositions();
-    doc.exportLayout();
+    exportLayout();
     await vi.waitFor(() => expect(clipboardText()).not.toBe(""));
     const text = clipboardText();
     expect(downloads).toEqual(["hall.layout.json"]);
-    expect(text).toBe(doc.layoutJson());
+    expect(text).toBe(layoutJson());
     expect(JSON.parse(text)).toMatchObject({ esp_screens_layout: 2, sourceGrid: { columns: 2, rows: 3 } });
 
     // Leaving the edited screen asks first.
     answerDialogs(true);
     await openScreen("desk");
     const desk = clone(doc.document!);
-    await doc.importLayout(text);
+    await importLayout(text);
     // The same pages, titles and tiles, the Go to page tile leading to the same page, the same places on the map: other ids.
     const ids = (layout: typeof hall) => layout.pages.map((page) => page.id);
     const shape = (layout: typeof hall) => ({ title: layout.title, home: ids(layout).indexOf(layout.homePageId), pages: layout.pages.map((page) => ({

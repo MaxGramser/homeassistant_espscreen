@@ -146,7 +146,7 @@ class Finding(unittest.IsolatedAsyncioTestCase):
         root = Path(tmp.name)
         manager = type('Manager', (), {'page_senders': {}})()
         service = plugin_service.Plugins(manager, root / 'data', root / 'esphome')
-        entry = plugin_service.Entry(manifest(), {'en': ENGLISH}, {}, source, 'tessera', repo='https://github.com/someone/tessera-bus',
+        entry = plugin_service.known.Entry(manifest(), {'en': ENGLISH}, {}, source, 'tessera', repo='https://github.com/someone/tessera-bus',
                                      path='.', ref='a' * 40, folder=str(root / 'bus') if source == 'folder' else None)
         (service.folders if source == 'folder' else service.index)['bus'] = entry
         service.store.put('hall', {'id': 'bus', 'version': '1.0.0', 'source': source, 'ref': 'a' * 40, 'state': 'active'})
@@ -235,7 +235,7 @@ class Finding(unittest.IsolatedAsyncioTestCase):
         service.http = Github({'index.json': json.dumps(listing).encode(), 'bus-1.0.0.wasm': body})
         service.store.put('hall', {'id': 'bus', 'version': '1.0.0', 'source': 'branch', 'ref': 'a' * 40, 'state': 'active'})
         import plugins as plugin_service
-        service.links['bus'] = plugin_service.Entry(manifest(), {'en': ENGLISH}, {}, 'branch', 'test',
+        service.links['bus'] = plugin_service.known.Entry(manifest(), {'en': ENGLISH}, {}, 'branch', 'test',
                                                     repo='https://github.com/someone/tessera-bus', path='.', ref='a' * 40)
         self.assertEqual(await service.modules_on('hall', ABI), [])
         self.assertIsNone(await service.module('bus', ABI, 'hall'))

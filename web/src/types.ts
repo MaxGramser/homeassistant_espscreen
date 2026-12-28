@@ -1,16 +1,19 @@
-/** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+/** The cards built into a screen, with no Home Assistant entity of their own (core/tiles.py BUILTIN, the page tiles aside). */
+import type { SignalSource } from "./model/signals";
 import type { ScreenStorage } from "./model/storage";
 
 export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text" | "button";
 export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today", "screen.button"];
 // A press of a button: a Home Assistant action (on an entity, with data), then the screen's own or a page (its id in the
 // page document; the add-on keeps its number in a flat layout). At least one part.
-export type ButtonLocal = "back" | "home" | "standby" | "settings";
+// On a tile that is no button also what is the tile's own (button.TILE_LOCALS): its card, its On / off, and nothing.
+export type ButtonLocal = "back" | "home" | "standby" | "settings" | "card" | "toggle" | "none";
 export type ButtonPress = { action?: string; target?: string; data?: Record<string, unknown>; local?: ButtonLocal; page?: string };
 // `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
 // colour itself as its face, else a pastel of it.
 // `image`: a photo of its own (api/button-images), on the key's face on a board that draws pictures.
-export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; icon_size?: "l"; image?: string };
+// A button always has a tap; any other tile has only the presses someone chose, with `ask`, and none of the look.
+export type ButtonOptions = { tap?: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; icon_size?: "l"; image?: string };
 /** How large a button's name is (button.SIZES): the tile name's step, the headline, the large value, the large title. */
 export type ButtonSize = "s" | "m" | "l" | "xl";
 /** Used today and Solar today (module energy_history, docs/ENERGY_HISTORY.md): today's hours, a tap opens the history. */
@@ -48,6 +51,10 @@ export type TileOptions = {
   // colour, and whether each disc shows its brightness (stored only when it does).
   presets?: LightPreset[];
   preset_levels?: boolean;
+  // A clock tile shows its seconds, on a face of the library that has them (stored only when it does).
+  seconds?: boolean;
+  // A camera's controls (docs/CAMERA.md, "Controls", camera_card.py): the panel off, roles left out, entities named by hand.
+  camera?: CameraControls;
   tap?: string;
   icon?: string;
   background?: string;
@@ -56,7 +63,7 @@ export type TileOptions = {
   call_to?: string;
   call_kind?: string;
   action?: { action: string; data?: Record<string, unknown> };
-  // A button's tap and hold, colour and alignment (docs/BUTTON.md).
+  // A button's tap and hold, colour and alignment, and the tap and hold someone chose for any other tile (docs/BUTTON.md).
   button?: ButtonOptions;
   // The template tile's template (docs/TEXT_TILE.md, text_tile.py): Home Assistant renders it, the screen gets rows.
   template?: string;
@@ -142,6 +149,8 @@ export type PageTile = {
   appearance: { label: string; presentation?: "single" | "wide" | "tall" | "square" | "full" | `${number}x${number}`; display?: string; icon?: string; background?: string; historyHours?: number; refresh?: number; subtitle?: string; labelScroll?: "off"; subtitleScroll?: "off"; fit?: string; overlay?: string;
     mapEntities?: string[]; mapFraming?: string; mapDistance?: string; mapFollow?: string; mapMarkers?: string; mapNames?: string;
     mapZones?: string; mapStreets?: string; mapLook?: string; energyFlow?: string;
+    // A clock tile's seconds, on a face that has them (catalogue/screen.yaml `clock`): TileOptions' seconds.
+    clockSeconds?: boolean;
     // The Call tile: whom it calls and how (docs/CALLS.md).
     callTo?: string; callKind?: string;
     // The template tile's template (docs/TEXT_TILE.md): TileOptions' template.
@@ -158,7 +167,7 @@ export type PageTile = {
     // How a cover is drawn: TileOptions' cover_kind, closes, cover_look and fabric.
     coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
-    presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions };
+    presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions; camera?: CameraControls };
   children?: ChildTile[];
 };
 export type Page = {
@@ -181,7 +190,10 @@ export type Page = {
 // A section's block on its page's grid; it holds no tiles of its own. `summary`: an entity whose state the section's
 // band shows at its right end.
 export type Section = {
-  id: string; title: string; icon?: string; summary?: string;
+  id: string; title?: string; icon?: string; summary?: string;
+  // One of the page's own two places instead of a titled section (model/places.ts): the console at the top or the widget
+  // column at the left. It has no title; `light` is a console that is light instead of dark.
+  place?: "console" | "widgets"; light?: boolean;
   // The panel in the page's opposite colour, so the section stands out (off unless chosen); with `contrastTiles` the
   // whole section is a piece of the other look, its tiles' cards too.
   contrast?: boolean; contrastTiles?: boolean;
@@ -190,7 +202,7 @@ export type Section = {
 // A section as the editor's slot view sees it (projectLayout): its page and its block in the page's cells, and every
 // field a section has. Made from Section, so a field added there is here too (model/pages.ts blockOfSection and
 // sectionOfBlock are the one way from one to the other).
-export type SectionBlock = Omit<Section, "placement"> & Section["placement"] & { page: number };
+export type SectionBlock = Omit<Section, "placement" | "title"> & Section["placement"] & { page: number; title: string };
 export type PageLayout = { title: string; homePageId: string; pages: Page[] };
 export type PageWorkspace = { revision: string; positions: Record<string, { x: number; y: number }> };
 export type PageDocument = {
@@ -241,16 +253,18 @@ export type SaverPluginSetting = { options: Record<string, PluginValue>; entity:
 // `play_on` (GitHub #182): per player, the devices it counts on by Home Assistant's `source` of it (Spotify Connect's
 // device); a player without names counts wherever it plays.
 // `face` and the rest (module clock_faces): the clock's face, Glass's numerals, the seconds hand and the face's look;
+// `library_seconds` the seconds of a face of the library that has them (off until chosen, model/clock-faces.ts hasSeconds);
 // `minute_hand` its minute hand as chosen, or null for what the screen's glass starts with (model/clock-faces.ts minuteHandOf);
+// `sky_clock`: whether the clock stands on the weather of the face `sky`, or the glass is the weather alone;
 // `face` may also be a plugin's face of the clock, and `media_face`, `photos_face` a plugin's face of those steps ('' for
 // the screen's own). `plugins`: the options and entity of each plugin face or step, by its key.
 export type ScreensaverChoice = { show: boolean; media: string; camera: string; order: SaverStep[]; off: SaverStep[]; weather?: string; more?: string[]; items?: HeaderItem[];
-  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
+  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | "sky" | PluginSaverKey; numerals?: number; seconds?: boolean; library_seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto"; sky_clock?: boolean;
   photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
   play_on?: Record<string, string[]> };
-// `faces`: the screen's board has the clock's faces (docs/MODULES.md). `photos_step`: the screen's firmware takes the photos step.
+// `faces`: the screen's board has the clock's faces (docs/MODULES.md). `skies`: it draws the weather behind the clock. `photos_step`: the screen's firmware takes the photos step.
 // `card_photos`: and the album on its SD card as their source.
-export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; photos_step?: boolean; card_photos?: boolean };
+export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; skies?: boolean; photos_step?: boolean; card_photos?: boolean };
 export type SettingsView = { owner: string; keys: string[]; values: Record<string, any>; unavailable: string[]; rotations?: number[]; switches?: string[]; calibrate?: boolean };
 // The two ways a screen can hang (app 0.2.107), chosen when it is built: lying down or standing up. A board's own
 // numbers for each way come from boards.json, which the add-on serves with the firmware status.
@@ -270,6 +284,12 @@ export type BoardCatalog = {
   settings?: string[];
   // Its own steps beyond its firmware (boards.yaml `steps`, docs/BOARD_STEPS.md), as the catalog lists them.
   steps?: { id: string; kind: string }[];
+  // A board someone added themselves (docs/OWN_BOARDS.md): what its maker says of it.
+  own?: OwnBoard;
+};
+export type OwnBoard = {
+  key: string; maker: string; version: string; link: string | null; source: "link" | "branch" | "folder" | "file";
+  works: string[]; does_not_work: string[]; not_tested: string[];
 };
 // A step of a screen's board (docs/BOARD_STEPS.md, the add-on's board_steps.view): what it is, how far it is for this
 // screen (open, put off, done, or done with something older than the app has), what the screen found of it, and what
@@ -399,7 +419,7 @@ export type Screen = {
   // A board with 4 MB of flash that still has ESPHome's partition table (app 0.4.82): its next update has to come from
   // Tessera, which moves the table; ESPHome Device Builder's firmware no longer fits its slot (core.update_in_tessera).
   update_in_tessera?: boolean;
-  firmware_known?: string | null; tile_limit?: number; page_limit?: number; full_page?: boolean; page_tiles_repeat?: boolean; entity_tiles_repeat?: boolean; no_title?: boolean; climate_range?: boolean; vacuum_tile?: boolean;
+  firmware_known?: string | null; tile_limit?: number; page_limit?: number; full_page?: boolean; page_tiles_repeat?: boolean; entity_tiles_repeat?: boolean; no_title?: boolean; climate_range?: boolean; vacuum_tile?: boolean; vacuum_floor?: boolean;
   // The language its firmware was built in (app 0.2.90); null for older firmware, which is English.
   language?: string | null;
   // What the screen looks like (app 0.2.94): the glass it draws on, the cells of one page, its density and its look,
@@ -420,7 +440,7 @@ export type Screen = {
     inks?: number } | null;
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).
-  sections?: boolean; sections_drawn?: boolean;
+  sections?: boolean; sections_drawn?: boolean; places_drawn?: boolean;
   // Which way it was built to hang (app 0.2.107): a screen standing up has another canvas and another grid, and
   // while it is offline only the YAML of its own profile says so.
   orientation?: Orientation;
@@ -438,6 +458,10 @@ export type Screen = {
   energy_tiles?: boolean;
   /** The board has the module call: the Call tile is offered. */
   call_tiles?: boolean;
+  // Whether its firmware does a tap or a hold someone chose on any tile (docs/BUTTON.md); null before its hello.
+  tile_press?: boolean | null;
+  /** A Call tile may stand for the next Zoom meeting (docs/ZOOM.md): a bridge is connected and the firmware can. */
+  zoom_tiles?: boolean;
   // Whether its board has the to-do card (boards.json `modules` has todo, docs/TODO.md): 8 MB of flash or more. The
   // library offers to-do lists there only.
   todo_lists?: boolean;
@@ -452,6 +476,9 @@ export type Screen = {
   // Whether its board draws a cover as a window (boards.json `modules` has cover_window) on a glass with shades
   // (docs/COVERS.md): elsewhere a cover is drawn flat, and the editor offers no style.
   cover_window?: boolean;
+  // Whether it draws a light as its glow and the weather as its sky (boards.json `modules` has scene_tiles, docs/SCENES.md)
+  // on a lit glass: elsewhere the editor offers neither.
+  scene_tiles?: boolean;
   /** Streams a camera live (a P4 whose hello says `live`, or such a board while it is offline): Live is a camera tile's
    * first and default pace there (app dev). */
   live_camera?: boolean;
@@ -491,7 +518,7 @@ export type Build = {
   id?: number; by: "update" | "plugins" | "icons" | "install"; state: "queued" | "running"; place?: number; file?: string | null;
   stage?: string | null; phase?: string | null; plugins?: string[];
 } & ServerSide;
-// Where a build's compile runs (the add-on's build_server.py): `server` with the build server's name and its step
+// Where a build's compile runs (the add-on's build_server/): `server` with the build server's name and its step
 // (`remote`), or `here` after a fallback, with the reason (`fallback`, editor.build.server.fallback.<reason>).
 export type ServerSide = { where?: "server" | "here" | null; server?: string | null; remote?: BuildServerStep | null; fallback?: string | null };
 export type BuildServerStep = "bundle" | "send" | "queued" | "build" | "fetch";
@@ -506,6 +533,8 @@ export type BuildServerView = {
   building: { file: string; phase: BuildServerStep; started: number } | null;
   // `detail`: what the server said of an ESPHome it could not install (reason "provision"), the end of its pip run.
   last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; detail?: string; failed?: boolean; at: number } | null;
+  // Whether builds come back with their debug information, and the screens whose last build left it here.
+  symbols?: boolean; kept?: { name: string; bytes: number }[];
 };
 // What Look it up finds at an address: the server's name, its ESPHome, its fingerprint, and whether it wants the one-time
 // key a headless server prints.
@@ -521,6 +550,8 @@ export type LineBuild = {
   state: LineState; asked: number; started: number | null; finished: number | null; phase?: string | null; plugins?: string[];
   place?: number; after?: string | null; stage?: string | null; memory?: import("./model/install-progress").BuildMemory | null;
   reason?: string | null;
+  // The firmware GitHub made ahead goes on (docs/PREBUILT.md): fetched and filled in, not compiled.
+  prebuilt?: boolean;
   // The key of its log kept on disk (build_logs.py), from its first ESPHome step: buildLogHref downloads it.
   log?: string | null;
   // An ended plugin build: whether the screen said after its restart that it runs what was built (null: it could not
@@ -556,7 +587,7 @@ export type Inventory = {
   // The add-on's build line (build_queue.py, docs/BUILDS.md): what runs, what waits and the last that ended (newest
   // first), from the same look at the line as `builds`, in every live answer.
   line?: LineBuild[];
-  // The build server (build_server.py, docs/BUILDS.md "On a build server"), in every live answer.
+  // The build server (build_server/, docs/BUILDS.md "On a build server"), in every live answer.
   build_server?: BuildServerView;
   // The ESPHome every screen builds with in this app, the version of its image (screen_manager/Dockerfile).
   esphome?: string | null;
@@ -610,6 +641,8 @@ export type Inventory = {
   alerts?: any;
   // The doorbell's event, its fields and what comes back (model/doorbell-yaml.ts DoorbellReference).
   doorbell?: any;
+  // What Zoom and the plugins tell automations and do for them: a part of Events each (model/signals.ts).
+  signals?: SignalSource[];
   // Missing from an add-on before 0.2.90: English everywhere, and no Language card.
   language?: Languages;
   [key: string]: unknown;
@@ -625,3 +658,5 @@ export type EntityAction = {
     /** Home Assistant's words for a list's choices (its selector's translation_key). */
     labels?: Record<string, string> }[];
 };
+// A camera's controls as a tile keeps them (camera_card.validate): no default is stored.
+export type CameraControls = { tile?: "move" | "move_privacy"; panel?: false; hide?: string[]; pick?: Record<string, string> };

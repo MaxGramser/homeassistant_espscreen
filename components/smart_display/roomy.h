@@ -71,6 +71,16 @@ template <class T> struct Allocator {
 using Text = std::basic_string<char, std::char_traits<char>, Allocator<char>>;
 template <class T> using List = std::vector<T, Allocator<T>>;
 
+// The operator new of an object that goes to PSRAM first; aborts only when no memory has room, as `new` does.
+struct InPsram {
+  static void *operator new(size_t size) {
+    void *p = roomy::allocate(size);
+    if (!p) std::abort();
+    return p;
+  }
+  static void operator delete(void *p) { roomy::release(p); }
+};
+
 // Text from anything with data() and size() (std::string, a string_view), and back.
 template <class S> inline Text text(const S &from) { return Text(from.data(), from.size()); }
 template <class S> inline std::string plain(const S &from) { return std::string(from.data(), from.size()); }

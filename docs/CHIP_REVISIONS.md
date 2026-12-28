@@ -79,8 +79,8 @@ file alone: no board or hardware file sets `engineering_sample` or names an ESP3
 The display driver follows from no revision: every P4 display is ESPHome's own `mipi_dsi`. That driver up to 2026.9.0
 names a display clock that only the earlier silicon has, so on rev3 it aborts while the display starts and the screen
 restarts until safe mode (GitHub #52, #462). From 2026.9.1 on it leaves the clock to ESP-IDF, which picks the right one
-on either revision (esphome/esphome#18984). Since a board of any P4 model may carry rev3 silicon, every P4 board file
-states `min_version: 2026.9.1` or newer, and an older ESPHome refuses the build before it starts. The same test keeps
+on either revision (esphome/esphome#18984). Since a board of any P4 model may carry rev3 silicon, the core file states
+`min_version: 2026.9.1` for every P4 board, and an older ESPHome refuses the build before it starts. The same test keeps
 that floor, so a new P4 board cannot be added below it.
 
 ## A new revision rule
@@ -108,7 +108,7 @@ parts live once in a hardware file (`hardware/guition-jc8012p4a1-newer-lcd.yaml`
 ## The places a change of this kind touches
 
 - `packages/hardware/<chip>-core.yaml`: the rule, from `CHIP_REVISION`.
-- The `min_version` of the chip's board files, when the newer silicon needs a newer ESPHome (the P4's display driver).
+- The `min_version` in that same file, when the newer silicon needs a newer ESPHome (the P4's display driver).
 - `tests/test_p4_core.py`: the rule stays in the core.
 - `screen_manager/app/chip_revision.py`: only when the number comes from somewhere new.
 - `components/smart_display/chip_revision.h`, `web/src/flasher/`: only when reading the chip changes.

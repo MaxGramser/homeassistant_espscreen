@@ -172,7 +172,13 @@ class Videos:
             if device in have or now < self.tried.get(device, 0):
                 continue
             self.tried[device] = now + INTERVAL * 10
-            if await self.add(ha, device) == 'added':
+            answer = await self.add(ha, device)
+            stranded = self.stranded(ha, device, ours) if answer == 'there' else None
+            if stranded:
+                await ha.delete_config_entry(stranded)
+                removed.append(device)
+                answer = await self.add(ha, device)
+            if answer == 'added':
                 added.append(device)
                 LOG.info('%s: its video is in Home Assistant', name)
         for device, entry in have.items():
@@ -181,6 +187,26 @@ class Videos:
                 removed.append(device)
                 LOG.info('%s: its video left Home Assistant (no Video on the screen any more)', entry.get('title') or device)
         return {'added': added, 'removed': removed}
+
+    @staticmethod
+    def entries_of(ha, device):
+        """The video entries of the screen on this device, by their ids: they go with the screen (Manager.remove_screen)."""
+        return sorted({entity['config_entry_id'] for entity in getattr(ha, 'registry', None) or []
+                       if isinstance(entity, dict) and entity.get('platform') == DOMAIN and device
+                       and entity.get('device_id') == device and entity.get('config_entry_id')})
+
+    @staticmethod
+    def stranded(ha, device, ours):
+        """The entry of a screen that was removed from Home Assistant and added again, by its id, or None. Its camera
+        lost its device with the removal and stays unavailable, while Home Assistant calls the entry loaded (the
+        integration before 1.0.4) and gives the screen its old device back. Asked only after Home Assistant's own dialog
+        said the screen has an entry already: it is the one whose camera carries this screen's MAC and sits on no device.
+        A camera on any device, or one that is not in the registry yet, is never it."""
+        macs = {str(value).lower() for item in getattr(ha, 'devices', None) or [] if isinstance(item, dict) and item.get('id') == device
+                for kind, value in item.get('connections') or [] if kind == 'mac'}
+        return next((entity['config_entry_id'] for entity in getattr(ha, 'registry', None) or []
+                     if isinstance(entity, dict) and entity.get('platform') == DOMAIN and entity.get('config_entry_id') in ours
+                     and not entity.get('device_id') and str(entity.get('unique_id') or '').lower() in {f'{mac}-video' for mac in macs}), None)
 
     async def add(self, ha, device):
         """The integration's own dialog, answered with the screen's device: 'added', 'there' when the screen has an entry

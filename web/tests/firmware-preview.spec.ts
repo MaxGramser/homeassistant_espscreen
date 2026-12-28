@@ -5,6 +5,7 @@ import createModule from "../src/wasm/firmware_preview.js";
 import { api, send } from "../src/api";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useDocumentStore } from "../src/stores/document";
+import { usePluginCodeStore } from "../src/stores/plugin-code";
 import type { Glass } from "../src/composables/useScreenGlass";
 import { setHidden } from "./helpers/browser";
 import { glassWith, serveFirmware } from "./helpers/firmware";
@@ -192,6 +193,128 @@ describe("Firmware preview transport", () => {
     expect(streams[1].url).toContain('entity=media_player.other');
     wrapper!.unmount(); wrapper = undefined;
     expect(streams[1].close).toHaveBeenCalledOnce();
+  });
+
+  it("runs a plugin's code with the screen's values and lets its questions be answered, its cards waiting meanwhile", async () => {
+    vi.spyOn(usePluginCodeStore(), "codeFor").mockResolvedValue([{ id: "waste", bytes: new Uint8Array(4) }]);
+    const loaded = { ...firmware, FS: { writeFile: vi.fn() }, loadDynamicLibrary: vi.fn(async () => {}), _preview_show: vi.fn(() => 1), _preview_page: vi.fn(() => 0) };
+    vi.mocked(createModule).mockResolvedValue(loaded as any);
+    const streams: { url: string; close: ReturnType<typeof vi.fn> }[] = [];
+    vi.stubGlobal("EventSource", class { close = vi.fn(); constructor(public url: string) { streams.push(this as any); } });
+    const own = { op: "plugin", p: "waste:in", m: { at: 0, v: ["Paper"] } };
+    const question = { service: "esphome.screen_plugin", event: true, call_id: 0, data: { inbox: "preview", plugin: "waste", body: '{"ask":"call_service:calendar.get_events","re":4}' } };
+    const answer = { op: "plugin", p: "waste", m: { re: 4, ok: true, result: {} } };
+    let queued = false, give: (value: unknown) => void = () => {};
+    firmware.ccall.mockImplementation((name, result, types, args) => {
+      if (name === "preview_cards") return JSON.stringify([{ slot: 0, plugin: true }, { slot: 1, plugin: false }]);
+      if (name !== "preview_next_action" || !queued) return response(name, result, types, args);
+      queued = false; return JSON.stringify(question);
+    });
+    vi.mocked(send).mockImplementation((path) => (path === "firmware-preview/ask" ? new Promise((resolve) => { give = resolve; })
+      : Promise.resolve({ ...bundle(), follows: ["calendar.waste"], values: [own, ...bundle().values] })) as any);
+    const made = await preview(720, 720, { manual: true, examples: [0] }, { pluginsOf: { id: "hall" } } as any);
+    // The request names the code that runs and the screen it is of; the values reach the firmware, and what they come
+    // from is followed.
+    expect(vi.mocked(send).mock.calls[0]![2]).toMatchObject({ plugins: { screen: "hall", ids: ["waste"], abi: expect.stringMatching(/^[0-9a-f]{16}$/) } });
+    const told = () => firmware.ccall.mock.calls.filter(([name]) => name === "preview_receive").map(([, , , args]) => JSON.parse(String(args?.[0])));
+    expect(told()).toContainEqual(expect.objectContaining(own));
+    expect(streams.at(-1)!.url).toContain("entity=calendar.waste");
+    const waits = () => (made.vm as any).capture(0).cards.map((card: { wait?: boolean }) => Boolean(card.wait));
+    expect(waits()).toEqual([false, false]);
+    queued = true;
+    expect(waits()).toEqual([true, false]);
+    expect(send).toHaveBeenCalledWith("firmware-preview/ask", "POST", { screen: "hall", plugin: "waste", example: true,
+      body: { ask: "call_service:calendar.get_events", re: 4 } }, expect.anything());
+    give(answer);
+    await flushPromises();
+    expect(told()).toContainEqual(expect.objectContaining(answer));
+    expect(waits()).toEqual([false, false]);
+    expect(made.emitted("synced")!.at(-1)![0]).toBeNull();
+  });
+
+  it("hands the firmware the second it waits before it asks for a picture, and not one more while something is out", async () => {
+    let page = 0, waits = true, asks: object[] = [], answer: (value: unknown) => void = () => {};
+    vi.mocked(createModule).mockResolvedValue({ ...firmware, _preview_page: () => page, _preview_show: (at: number) => { page = at; return 1; } } as any);
+    const clock = () => firmware._preview_time.mock.lastCall![0] as number, start = { at: 0 };
+    vi.spyOn(performance, "now").mockReturnValue(5000);
+    firmware.ccall.mockImplementation((name, result, types, args) => {
+      if (name === "preview_cards") return JSON.stringify([{ i: 0, slot: 0, ...(waits ? { wait: true } : {}) }]);
+      // As the firmware does: it asks once its page stood for 800 ms of its own clock (camera_view.h SETTLE_MS).
+      if (name === "preview_next_action" && asks.length && clock() - start.at >= 800) return JSON.stringify(asks.shift());
+      return response(name, result, types, args);
+    });
+    vi.mocked(send).mockImplementation((path) => (path === "firmware-preview/image" ? new Promise((give) => { answer = give; }) : Promise.resolve(bundle())) as any);
+    const made = await preview(480, 480, { manual: true });
+    const capture = (at: number) => { (made.vm as any).capture(at); };
+    // A page that just came is only looked at: the sweep over the pages goes on.
+    capture(1);
+    start.at = clock();
+    asks = [{ service: "esphome.screen_camera", event: true, data: {} }];
+    expect(vi.mocked(send).mock.calls.map(([path]) => path)).not.toContain("firmware-preview/image");
+    // Looked at again, it is asked at once, though no time passed here.
+    capture(1);
+    await flushPromises();
+    expect(vi.mocked(send).mock.calls.map(([path]) => path)).toContain("firmware-preview/image");
+    const asked = clock();
+    expect(asked - start.at).toBeLessThan(1200);
+    for (let look = 0; look < 5; look += 1) capture(1);
+    expect(clock()).toBe(asked);
+    // It never goes back, and a page that waits for nothing gets none of it.
+    answer({ session: "another" });
+    await flushPromises();
+    waits = false;
+    capture(1); capture(0); capture(0);
+    expect(clock()).toBe(asked);
+  });
+
+  it("stands as it will only once a plugin has its answer, so a picture taken of it has the plugin's item in the bar", async () => {
+    let queued = true, give: (value: unknown) => void = () => {}, now = 5000;
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    vi.mocked(window.requestAnimationFrame).mockImplementation((frame) => frames.push(frame));
+    firmware.ccall.mockImplementation((name, result, types, args) => {
+      if (name === "preview_cards") return "[]";
+      if (name !== "preview_next_action" || !queued) return response(name, result, types, args);
+      queued = false; return JSON.stringify({ service: "esphome.screen_plugin", event: true, data: { plugin: "rain", body: '{"ask":"fetch:rain","re":1}' } });
+    });
+    vi.mocked(send).mockImplementation((path) => (path === "firmware-preview/ask" ? new Promise((resolve) => { give = resolve; }) : Promise.resolve(bundle())) as any);
+    const made = await preview(720, 720, {}, { pluginsOf: { id: "hall" } } as any);
+    const frame = () => { now += 1100; frames.splice(0).forEach((run) => run(now)); };
+    frame();
+    expect(made.emitted("ready")).toHaveLength(1);
+    expect(made.emitted("rested")).toBeUndefined();
+    give({ op: "plugin", p: "rain", m: { re: 1, ok: true } });
+    await flushPromises();
+    frame();
+    expect(made.emitted("rested")!.length).toBeGreaterThan(0);
+  });
+
+  it("goes by the page whose tile a plugin's item in the bar reads from, unseen, before it shows the home page", async () => {
+    const frames: FrameRequestCallback[] = [];
+    let now = 5000, queued = false, page = 0, give: (value: unknown) => void = () => {};
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    vi.mocked(window.requestAnimationFrame).mockImplementation((frame) => frames.push(frame));
+    const turned: number[] = [];
+    vi.mocked(createModule).mockResolvedValue({ ...firmware, _preview_page: () => page,
+      _preview_show: (at: number) => { page = at; turned.push(at); queued = at === 1; return 1; } } as any);
+    firmware.ccall.mockImplementation((name, result, types, args) => {
+      if (name === "preview_cards") return "[]";
+      if (name !== "preview_next_action" || !queued) return response(name, result, types, args);
+      queued = false; return JSON.stringify({ service: "esphome.screen_plugin", event: true, data: { plugin: "rain", body: '{"ask":"fetch:rain","re":1}' } });
+    });
+    vi.mocked(send).mockImplementation((path) => (path === "firmware-preview/ask" ? new Promise((resolve) => { give = resolve; }) : Promise.resolve(bundle())) as any);
+    const bar = (trailing: unknown[]) => ({ leading: [], title: { source: "screen" }, trailing });
+    const rain = { id: "t1", content: { kind: "plugin", plugin: "rain", tile: "map" }, placement: {}, appearance: {}, interaction: {} };
+    doc.document = { title: "Hall", homePageId: "a", pages: [{ id: "a", topbar: bar([{ id: "i", type: "plugin", item: "plugin:rain.soon" }]), tiles: [] }, { id: "b", topbar: bar([]), tiles: [rain] }] } as any;
+    const made = await preview(720, 720, {}, { pluginsOf: { id: "hall" } } as any);
+    const frame = () => { now += 1100; frames.splice(0).forEach((run) => run(now)); };
+    frame();
+    expect([turned, made.emitted("ready")]).toEqual([[1], undefined]);
+    give({ op: "plugin", p: "rain", m: { re: 1, ok: true } });
+    await flushPromises();
+    frame(); frame();
+    expect(turned).toEqual([1, 0]);
+    expect(made.emitted("ready")).toHaveLength(1);
   });
 
   it("asks nothing of Home Assistant but pictures: an action the firmware makes is said not to have happened", async () => {

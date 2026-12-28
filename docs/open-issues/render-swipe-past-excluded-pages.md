@@ -47,7 +47,7 @@ minutes a step), then read the first commit that fails against `swipe_pages` and
 ## Pointers
 
 `tools/render/run.py` (the navigation round, `swipe()`), `settings_screen::swipe_pages`, `go_to_page` and the page
-navigation in `components/smart_display/runtime_tiles.h`, docs/PAGES.md "The address" and "Navigation".
+navigation in `components/smart_display/edge_swipe_lvgl.h`, docs/PAGES.md "The address" and "Navigation".
 
 ## Solved: the swipe (2026-11-16)
 

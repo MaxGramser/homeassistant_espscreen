@@ -22,9 +22,9 @@ constexpr bool low(unsigned left) { return left < FLOOR; }
 // `what` leads the line ("layout applied, " or nothing): the words stay those the health line always had.
 inline void report(const char *what, unsigned left) {
   if (low(left))
-    ESP_LOGW("health", "%sloop_stack_min_free=%u, under %u: the loop task came close to the end of its stack", what, left, FLOOR);
-  else
-    ESP_LOGI("health", "%sloop_stack_min_free=%u", what, left);
+    ESP_LOGW("health", "%sloop_stack_min_free=%u, under %u: the loop task came close to the end of its stack", what,
+             left, FLOOR);
+  else ESP_LOGI("health", "%sloop_stack_min_free=%u", what, left);
 }
 #endif
 

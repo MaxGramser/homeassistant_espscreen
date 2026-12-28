@@ -8,6 +8,7 @@ import { computed, ref, watch } from "vue";
 import { api, getJson, send as request } from "../api";
 import { askConfirm } from "../composables/useConfirm";
 import { t } from "../i18n";
+import { letGo } from "../model/canvas-room";
 import { MAX_FILE, PIECE, ended, type Entry, type Overview, type Send, type SendState } from "../model/storage";
 import { useScreenStore } from "./screen";
 import { useUiStore } from "./ui";
@@ -28,7 +29,9 @@ async function smallPicture(file: File): Promise<string> {
     canvas.width = picture.width; canvas.height = picture.height;
     canvas.getContext("2d")!.drawImage(picture, 0, 0);
     picture.close();
-    return canvas.toDataURL("image/jpeg", 0.8);
+    const small = canvas.toDataURL("image/jpeg", 0.8);
+    letGo(canvas);
+    return small;
   } catch { return ""; }
 }
 

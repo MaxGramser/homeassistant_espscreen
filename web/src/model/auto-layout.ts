@@ -71,6 +71,8 @@ export type AutoResult = {
   layout: PageLayout;
   /** Tiles placed, sections made, the rooms they came from, and the candidates that found no room. */
   tiles: number; sections: number; rooms: number; leftOut: number;
+  /** The screen's own room, when it is one of the home's and has something to show: the layout starts there. */
+  own?: string;
 };
 
 // ---- Which entities, and how they group ----
@@ -81,6 +83,10 @@ export { ICONS };
 export const ROOM_GROUPS = ["lights", "covers", "climate", "media", "security", "actions", "others"] as const;
 /** The house's own groups, in the order its home page shows them. */
 export const HOUSE_GROUPS = ["weather", "alarm", "people", "energy", "cameras", "vacuum", "todo", "calendar"] as const;
+/** The groups of the screen's own room: a room's, and what the house keeps together elsewhere but stands in this very room:
+ * its vacuum, its camera, its lists. Whoever hung the screen there reaches for those first. */
+const OWN_GROUPS = ["lights", "covers", "climate", "media", "vacuum", "security", "cameras", "todo", "actions", "others"] as const;
+const OWN_HOUSE = new Set<string>(["vacuum", "cameras", "todo"]);
 type Group = (typeof ROOM_GROUPS)[number] | (typeof HOUSE_GROUPS)[number];
 /** Each group's icon, from the fixed set a section's icon is (tile_icons.ICONS; tests check every one is there). */
 export const GROUP_ICONS: Record<Group, string> = {
@@ -236,6 +242,10 @@ const RANKS: Record<string, number> = {
   alarm_control_panel: 0, climate: 0, light: 1, media_player: 1, weather: 1, cover: 2, lock: 2, vacuum: 2, humidifier: 2, water_heater: 2, fan: 2, camera: 2,
   todo: 2, calendar: 3, person: 3, switch: 3, sensor: 4, scene: 4, binary_sensor: 5,
 };
+
+/** The screen's own room goes last when room runs short: anything of it before anything of the rest of the house, and among
+ * its own tiles in the same order of kinds. */
+const OWN_RANK = -10;
 
 type Room = { sizes: Set<string>; grid: { columns: number; rows: number }; level: "rich" | "roomy" | "plain" };
 /** Whether the screen takes a rectangle: the grid has it and its hello names it. */
@@ -411,9 +421,9 @@ function summaryOf(area: HomeArea | undefined, members: Candidate[]) {
 
 /** A room's tiles in Home Assistant's order of its groups, the big ones first; its climate sensors only where it has no
  * thermostat and nothing shows its temperature (a section's summary does). */
-function roomTiles(members: Candidate[], context: string, input: AutoInput, room: Room, summary?: string) {
+function roomTiles(members: Candidate[], context: string, input: AutoInput, room: Room, summary?: string, own = false) {
   // A group first (a room's light group), a speaker before a television (its album cover is the card's), then by name.
-  const ordered = ROOM_GROUPS.flatMap((group) => members.filter((c) => c.group === group).sort((a, b) =>
+  const ordered = (own ? OWN_GROUPS : ROOM_GROUPS).flatMap((group) => members.filter((c) => c.group === group).sort((a, b) =>
     Number(Boolean(b.fact.members?.length)) - Number(Boolean(a.fact.members?.length))
     || Number(b.fact.class === "speaker") - Number(a.fact.class === "speaker") || byName(a, b)));
   // A thermostat shows the room's temperature, and so does a section's summary.
@@ -428,19 +438,22 @@ function roomTiles(members: Candidate[], context: string, input: AutoInput, room
     seen.add(kind);
     return true;
   });
+  let cameras = 0;
   const firsts = new Set<string>(), perDevice = new Map<string, number>();
   for (const c of tiles) if (c.device) perDevice.set(`${c.device}:${c.group}`, (perDevice.get(`${c.device}:${c.group}`) ?? 0) + 1);
   return tiles.map((c) => {
     const kind = c.domain === "light" && c.fact.members?.length ? "group" : c.domain;
     const first = !firsts.has(kind);
     firsts.add(kind);
-    return plan(c, labelOf(c, context, (perDevice.get(`${c.device}:${c.group}`) ?? 0) <= 1), input, room, { first });
+    const tile = plan(c, labelOf(c, context, (perDevice.get(`${c.device}:${c.group}`) ?? 0) <= 1), input, room,
+      { first, live: c.domain === "camera" && cameras++ < (input.screen.liveTiles ?? 1) });
+    return own ? { ...tile, rank: tile.rank + OWN_RANK } : tile;
   }).sort((a, b) => b.columns * b.rows - a.columns * a.rows);
 }
 
 /** The house's own tiles, each group in its order: one weather, the alarm, the people, one power meter, the cameras, the
  * vacuum, the lists and one calendar card with the others in it. */
-function houseUnits(list: Candidate[], input: AutoInput, room: Room, areaNames: Map<string, string>): Unit[] {
+function houseUnits(list: Candidate[], input: AutoInput, room: Room, areaNames: Map<string, string>, live: number): Unit[] {
   const units: Unit[] = [];
   const home = t("editor.auto.home");
   for (const group of HOUSE_GROUPS) {
@@ -473,7 +486,7 @@ function houseUnits(list: Candidate[], input: AutoInput, room: Room, areaNames: 
       // One calendar card with the others in it is the house's calendar.
       const label = group === "cameras" && where ? (members.filter((m) => m.area === c.area).length === 1 ? cutBytes(where, 80) : labelOf(c, where)) : group === "calendar" && others.length ? groupTitle("calendar")
         : c.domain === "person" && firstNames.get(given(c)) === 1 ? cutBytes(words(c.name)[0], 80) : labelOf(c, "");
-      return plan(c, label, input, room, { first, others, live: index < (input.screen.liveTiles ?? 1) });
+      return plan(c, label, input, room, { first, others, live: index < live });
     });
     const title = groupTitle(group === "alarm" ? "security" : group);
     units.push({ key: `house:${group}`, title, icon: GROUP_ICONS[group], tiles, page: home, pageIcon: "home", kind: "house", room: home });
@@ -489,7 +502,7 @@ function houseUnits(list: Candidate[], input: AutoInput, room: Room, areaNames: 
 
 /** Every unit, in the order the pages take them: the screen's own room, the house, the rooms in Home Assistant's order
  * (by floor), then what has no area. */
-function units(input: AutoInput, room: Room): { list: Unit[]; rooms: number } {
+function units(input: AutoInput, room: Room): { list: Unit[]; rooms: number; own?: string } {
   const all = candidates(input);
   const areas = new Map(input.facts.areas.map((area) => [area.id, area]));
   const areaNames = new Map(input.facts.areas.map((area) => [area.id, area.name]));
@@ -504,7 +517,7 @@ function units(input: AutoInput, room: Room): { list: Unit[]; rooms: number } {
   const floors = new Map(input.facts.floors.map((floor) => [floor.id, floor.name]));
   const addRoom = (key: string, name: string, members: Candidate[], area?: HomeArea, first = false) => {
     const summary = summaryOf(area, members);
-    const tiles = roomTiles(members, name, input, room, input.screen.sections ? summary : undefined);
+    const tiles = roomTiles(members, name, input, room, input.screen.sections ? summary : undefined, first);
     if (!tiles.length) return;
     rooms++;
     const icon = areaIcon(area?.icon, ICONS), floor = area?.floor ? floors.get(area.floor) : undefined;
@@ -515,7 +528,7 @@ function units(input: AutoInput, room: Room): { list: Unit[]; rooms: number } {
     }
     // A room that fills most of a page: a section for each of its groups. A group of one small tile joins the others of
     // its kind under one title, or the group before it when it is the only one.
-    let parts: { group: Group; tiles: Planned[] }[] = ROOM_GROUPS.map((group) => ({ group, tiles: tiles.filter((tile) => tile.candidate.group === group) })).filter((part) => part.tiles.length);
+    let parts: { group: Group; tiles: Planned[] }[] = (first ? OWN_GROUPS : ROOM_GROUPS).map((group) => ({ group, tiles: tiles.filter((tile) => tile.candidate.group === group) })).filter((part) => part.tiles.length);
     const small = (part: { tiles: Planned[] }) => part.tiles.length === 1 && part.tiles[0].columns * part.tiles[0].rows === 1;
     const singles = parts.filter(small);
     if (singles.length >= 2) parts = [...parts.filter((part) => !singles.includes(part)), { group: "others", tiles: singles.flatMap((part) => part.tiles) }];
@@ -532,10 +545,12 @@ function units(input: AutoInput, room: Room): { list: Unit[]; rooms: number } {
         summary: part === host ? summary : undefined, kind: "own", room: key, floor });
     }
   };
+  // What stands in the screen's own room is the room's, also what the house keeps together elsewhere.
+  const ofOwn = (c: Candidate) => Boolean(own) && c.area === own!.id && (!c.house || OWN_HOUSE.has(c.group));
   const roomless = all.filter((c) => !c.house && !areas.has(c.area));
   const withRooms = new Set(all.filter((c) => !c.house && areas.has(c.area)).map((c) => c.area)).size >= 2;
-  if (own) addRoom(own.id, own.name, all.filter((c) => !c.house && c.area === own.id), own, true);
-  out.push(...houseUnits(all.filter((c) => c.house), input, room, areaNames));
+  if (own) addRoom(own.id, own.name, all.filter(ofOwn), own, true);
+  out.push(...houseUnits(all.filter((c) => c.house && !ofOwn(c)), input, room, areaNames, (input.screen.liveTiles ?? 1) - all.filter((c) => ofOwn(c) && c.domain === "camera").length));
   if (withRooms) {
     // A home of rooms: what has none is the house's, its lights, climate, players, covers, locks and scenes by kind (as Home
     // Assistant's home page shows them), the rest (a device's own switches and sensors) left to the library.
@@ -548,7 +563,7 @@ function units(input: AutoInput, room: Room): { list: Unit[]; rooms: number } {
   }
   for (const area of areaOrder) if (area !== own) addRoom(area.id, area.name, all.filter((c) => !c.house && c.area === area.id), area);
   if (!withRooms) for (const cluster of clusters(roomless)) addRoom(`cluster:${cluster.title}`, cluster.title, cluster.members);
-  return { list: out, rooms };
+  return { list: out, rooms, own: own && (out[0]?.room === own.id) ? own.name : undefined };
 }
 
 // ---- On the pages: model/placement.ts places the units ----
@@ -639,7 +654,7 @@ export function autoLayout(input: AutoInput): AutoResult {
   const placed = placeUnits(made.list.map(placing(target.sections)), { ...target, title: (units) => titleOf(units.map((unit) => (unit as Placing).source)) });
   const pages = placed.pages.length ? placed.pages : [emptyPage(screen.topbar ? copyBar(screen.topbar) : undefined)];
   const tiles = pages.reduce((sum, page) => sum + page.tiles.length, 0);
-  return { layout: { title: screen.title, homePageId: pages[0].id, pages }, tiles, sections: placed.sections, rooms: made.rooms, leftOut: placed.left.length };
+  return { layout: { title: screen.title, homePageId: pages[0].id, pages }, tiles, sections: placed.sections, rooms: made.rooms, leftOut: placed.left.length, own: made.own };
 }
 
 /** The pages of a first layout after the pages a screen has (made with what the screen still takes): Home stays where it was. */

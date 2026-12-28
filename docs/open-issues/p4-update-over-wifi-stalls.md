@@ -50,5 +50,5 @@ fast, look at the network and at the host's memory during a compile on Home Assi
 ## Pointers
 
 ESPHome's `esphome/components/esphome/ota/ota_esphome.cpp` and `esphome/espota2.py` (`DATA_PHASE_TIMEOUT`),
-`installation_yaml` in `screen_manager/app/core.py` (a screen's `ota:`), `components/smart_display/live_view.cpp`,
+`installation_yaml` in `screen_manager/app/core/installation.py` (a screen's `ota:`), `components/smart_display/live_view.cpp`,
 docs/BUILDS.md.

@@ -14,6 +14,7 @@ import { entriesOf } from "../model/layout";
 import PhonePages from "./PhonePages.vue";
 import PageWizard from "./PageWizard.vue";
 import AutoLayoutDialog from "./AutoLayoutDialog.vue";
+import PreviewDialog from "./PreviewDialog.vue";
 import DevicePage from "./DevicePage.vue";
 import Library from "./Library.vue";
 import PageMap from "./PageMap.vue";
@@ -25,6 +26,7 @@ import UiMenuSeparator from './ui/UiMenuSeparator.vue';
 import type { IconName } from '../model/ui-icons';
 import { titleOf } from '../model/pages';
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import { useBuildsStore } from "../stores/builds";
 import { useScreenStore } from "../stores/screen";
 import { useDragStore } from "../stores/drag";
@@ -38,8 +40,11 @@ import GrowTip from "./GrowTip.vue";
 import LookTip from "./LookTip.vue";
 import LayoutBot from "./LayoutBot.vue";
 import GlassFaces from "./GlassFaces.vue";
+import { reviewScreenGrid } from "../editor/grid";
 
 const ui = useUiStore();
+// The Preview is the firmware under a finger: only a browser that runs it has one.
+const who = useWhoDrawsStore();
 const docked = inject("libraryDock", false);
 const builds = useBuildsStore();
 const scr = useScreenStore();
@@ -176,6 +181,7 @@ function onCanvasClick(e: MouseEvent) {
       </UiMenu>
       <button type="button" id="undo" class="icon-btn" :disabled="!doc.undoCount" :aria-label="undoText" :title="`${undoText} · ⌘Z`" @click="doc.undo"><Icon name="undo" /></button>
       <button type="button" id="redo" class="icon-btn" :disabled="!doc.redoCount" :aria-label="redoText" :title="`${redoText} · ⇧⌘Z`" @click="doc.redo"><Icon name="redo" /></button>
+      <button v-if="who.able" type="button" id="toolbar-preview" class="btn ghost" :title="t('editor.preview.hint')" @click="ui.previewOpen = true"><Icon name="play" />{{ t('editor.preview.title') }}</button>
       <span class="spacer"></span>
       <div class="seg views" role="group" :aria-label="t('editor.pages.mode')">
         <button type="button" :aria-pressed="doc.editorMode === 'simple'" @click="doc.setEditorMode('simple')"><Icon name="view-column-outline" />{{ t('editor.pages.view_row') }}</button>
@@ -233,13 +239,13 @@ function onCanvasClick(e: MouseEvent) {
       <button type="button" class="btn quiet mini" :disabled="doc.busy" @click="doc.resolveLayoutConflict('reload')">{{ t('editor.pages.reload_saved') }}</button>
       <button type="button" class="btn primary mini" :disabled="doc.busy" @click="doc.resolveLayoutConflict('keep')">{{ t('editor.pages.keep_mine') }}</button>
     </div>
-    <div v-if="doc.gridChanged" class="notice warn choice" role="status"><Icon name="resize" /><span class="notice-text">{{ t('editor.pages.grid_changed') }}</span><button class="btn quiet mini" @click="doc.reviewScreenGrid">{{ t('editor.pages.grid_review') }}</button></div>
+    <div v-if="doc.gridChanged" class="notice warn choice" role="status"><Icon name="resize" /><span class="notice-text">{{ t('editor.pages.grid_changed') }}</span><button class="btn quiet mini" @click="reviewScreenGrid">{{ t('editor.pages.grid_review') }}</button></div>
     <div v-if="positionsHint" id="positions-hint" class="notice warn" role="status"><Icon name="alert-circle-outline" /><span class="notice-text">{{ positionsHint }}</span></div>
     <div v-if="reachHint" id="page-reach-hint" class="notice warn" role="status"><Icon name="alert-circle-outline" /><span class="notice-text">{{ reachHint }}</span></div>
     <!-- A new screen: the first layout offered at once (docs/AUTO_LAYOUT.md). -->
     <div v-if="offerFirst" id="auto-layout-offer" class="notice choice offer" role="status">
       <span class="offer-mark"><Icon name="auto-fix" /></span>
-      <span class="notice-text"><strong>{{ t('editor.auto.offer_title') }}</strong>{{ t('editor.auto.offer_text') }}</span>
+      <span class="notice-text"><strong>{{ t('editor.auto.offer_title') }}</strong>{{ scr.currentScreen?.area ? t('editor.auto.offer_room', { room: scr.currentScreen.area }) : t('editor.auto.offer_text') }}</span>
       <button type="button" id="auto-layout-skip" class="btn quiet mini" @click="skipOffer">{{ t('editor.auto.offer_empty') }}</button>
       <button type="button" id="auto-layout-start" class="btn primary mini" @click="ui.autoLayoutOpen = true"><Icon name="auto-fix" />{{ t('editor.auto.offer_make') }}</button>
     </div>
@@ -290,6 +296,7 @@ function onCanvasClick(e: MouseEvent) {
   <LookTip />
   <!-- Layoutbot (docs/LAYOUTBOT.md): on every page width; on a phone its key stands in the dock (ScreenView.vue). -->
   <LayoutBot v-if="doc.layout" />
+  <PreviewDialog v-if="ui.previewOpen && doc.document" :key="scr.selected || ''" />
   <AutoLayoutDialog v-if="ui.autoLayoutOpen && doc.document" :key="scr.selected || ''" @close="ui.autoLayoutOpen = false" />
   <PageWizard v-if="ui.pageWizardOpen" :key="scr.selected || ''" @close="ui.pageWizardOpen = false" />
   <PhonePages v-if="ui.phone && ui.pagesSheet && doc.document" @add="ui.pagesSheet = false; ui.pageWizardOpen = true" />

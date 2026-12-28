@@ -18,7 +18,7 @@ namespace tessera {
 
 struct Sound {
   const uint8_t *data{};
-  size_t length{0};        // bytes
+  size_t length{0};  // bytes
   uint32_t rate{16000};
   uint8_t channels{1};
 };

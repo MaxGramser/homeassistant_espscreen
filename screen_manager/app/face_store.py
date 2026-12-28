@@ -27,6 +27,8 @@ import threading
 import time
 from pathlib import Path
 
+import atomic
+
 MOST_BYTES = 64 << 20         # everything kept, in bytes
 MOST_FACE = 1 << 20           # one picture: an overview of the largest glass is a few hundred KB
 MOST_REQUEST = 3 << 20        # one upload of several pictures
@@ -79,7 +81,7 @@ class FaceStore:
         self.root = Path(data) / 'faces'
         self.most, self.now = most, now
         self._sizes = None   # {path: (bytes, last used)}, read once from the folder
-        # Every request is a thread of its own (server.py faces_look, faces_keep), and two browsers ask at once.
+        # Every request is a thread of its own (routes/preview.py), and two browsers ask at once.
         self._lock = threading.RLock()
 
     # ----- what is kept -----
@@ -105,6 +107,29 @@ class FaceStore:
         with self._lock:
             paths = list(self._all())
         return sorted(Path(path).name for path in paths if path.startswith(folder))
+
+    def size(self):
+        """Everything kept, in bytes."""
+        with self._lock:
+            return sum(size for size, _ in self._all().values())
+
+    def forget_others(self, mark):
+        """The pictures another build of the firmware drew go: the editor of this app names its own in every key it asks
+        for (web/src/model/faces.ts `by`), so nobody asks for those any more."""
+        with self._lock:
+            paths = list(self._all())
+        gone = 0
+        for path in paths:
+            try:
+                with open(path, 'rb') as handle:
+                    by = json.loads(json.loads(handle.readline())['key'])[1]
+            except (OSError, ValueError, KeyError, IndexError, TypeError):
+                continue
+            if isinstance(by, str) and by.startswith('firmware:') and by != f'firmware:{mark}':
+                with self._lock:
+                    self._drop(path)
+                gone += 1
+        return gone
 
     def look(self, glass, keys):
         """The pictures kept of these keys, each as the editor handed it in. A picture that is given counts as used."""
@@ -173,10 +198,7 @@ class FaceStore:
             data = json.dumps(head, separators=(',', ':')).encode('utf-8') + b'\n' + png
             with self._lock:
                 try:
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    temporary = path.with_name(path.name + '.new')
-                    temporary.write_bytes(data)
-                    os.replace(temporary, path)
+                    atomic.write_bytes(path, data, durable=False)
                 except OSError:
                     continue
                 self._all()[str(path)] = (len(data), self.now())

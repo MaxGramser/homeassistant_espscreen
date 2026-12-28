@@ -1,0 +1,13 @@
+# ESP Screens - the glass of an M5Stack Tab5 with an ST7123 (GitHub #240), one chip for the display and the touch. The board
+# file takes this one with DISPLAY_MODEL "ST7123", which New screen asks for (boards.yaml `choices`, docs/TAB5.md).
+packages:
+  touch_part: !include ../parts/st7123.yaml
+
+display:
+  - platform: mipi_dsi
+    id: my_display
+    model: M5STACK-TAB5-ST7123
+    dimensions: {width: 720, height: 1280}
+    lanes: 2
+    update_interval: never
+    auto_clear_enabled: false

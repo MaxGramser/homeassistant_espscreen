@@ -1,0 +1,4 @@
+# ESP Screens - the large icons for a board that is sold with two sizes of flash (FLASH_SIZE, a choice of New screen): with
+# 16 MB it gets every icon at the large size, as every board with room does (docs/ICONS.md, "The large size").
+packages:
+  icons: !include large-icons.yaml

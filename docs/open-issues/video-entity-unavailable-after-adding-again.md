@@ -66,3 +66,19 @@ was made with, not once. If the entry sits in `setup_retry` and the app leaves i
 Core repository: `screen_manager/app/ha_integration/tessera_video/camera.py` (`_entry()`, `available`, `_screen()`,
 `async_setup_entry`), `screen_manager/app/screen_video.py` (`Videos.sync`, the rule for `setup_retry`),
 `tests/test_screen_video.py`. Plugins repository: nothing, the plugin was not part of it.
+
+## Solved (2026-12-23, commit 514d89e7c)
+
+Seen again on a D1001 and a Guition 7, removed and added again the same morning, and this time read before anything
+was touched. Both video entries were `loaded` with their camera on no device (`device_id` empty in the entity
+registry), while Home Assistant had given each screen its old device id back. So candidate 3 was the hole, and this is
+why the entry never waited: the integration raised `ConfigEntryNotReady` from its camera platform, and Home Assistant
+hears "not ready" only from the entry's own set up. The entry counted as loaded and nothing tried again.
+
+- The integration (1.0.4) looks for the screen before it sets the camera up, and says there that it waits.
+- `Videos.sync` makes a stranded entry again (`Videos.stranded`): only after Home Assistant's own dialog said the
+  screen has a video already, and only the entry whose camera carries the screen's MAC and sits on no device.
+- Removing a screen in the app takes its video entry along (`Manager.remove_screen`).
+
+The app's part ran against that Home Assistant: both cameras came back, and the D1001's gave three stills of 1280 by
+720. The integration's part is held by a test alone: nobody removed a screen with 1.0.4 installed yet.

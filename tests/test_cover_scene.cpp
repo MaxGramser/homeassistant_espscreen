@@ -78,6 +78,21 @@ int main() {
       before = cover;
     }
   }
+  // Slats alone, shut, close their window to its last row: drawn before another sky and garden, no pixel of the glass
+  // changes, between them or under the lowest.
+  for (const auto &z : sizes) if (z.w > 100) for (bool real : {false, true}) {
+    Painted a, b;
+    auto s = spec(BLIND, DOWN, z.w, z.h, z.mm, real);
+    s.slats = true;
+    paint(a, s, {1, 0, 0, 0});
+    s.colors.high = 0x202020; s.colors.low = 0x505050; s.colors.far = 0x808080; s.colors.near = 0xB0B0B0; s.colors.orb = 0x303030; s.colors.cloud = 0x404040;
+    paint(b, s, {1, 0, 0, 0});
+    const auto &g = a.scene.at.glass;
+    for (int y = int(std::ceil(g.y)); y < int(g.bottom()); ++y) for (int x = int(std::ceil(g.x)); x < int(g.right()); ++x) {
+      const size_t i = size_t(s.w) + size_t(y) * s.w + x;
+      if (a.px[i] != b.px[i]) { std::printf("slats %dx%d real %d: %d,%d of the glass shows the view\n", z.w, z.h, real, x, y); assert(false); }
+    }
+  }
   // A room with its curtains shut is darker, and not at night, when its lamp is on.
   for (Light l : {DAY, NIGHT}) {
     Painted open, shut;

@@ -12,6 +12,8 @@ import unittest
 import wave
 from pathlib import Path
 
+from firmware_sources import receiver_source
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import calls  # noqa: E402
@@ -281,8 +283,8 @@ class Library(unittest.TestCase):
 
     def test_the_test_key_plays_as_for_real(self):
         # A call's test is a ring of its own (state ring, its `rt`) ended by the app; the others the op `sound`.
-        server = (ROOT / 'screen_manager/app/server.py').read_text()
-        test = server[server.index('    async def sound_test(self, kind, screen_id):'):server.index('    async def alert_sounds(self')]
+        alerts = (ROOT / 'screen_manager/app/manager/alerts.py').read_text()
+        test = alerts[alerts.index('    async def sound_test(self, kind, screen_id):'):alerts.index('    async def alert_sounds(self')]
         for needle in ("'s': calls.RING", "'rt': self.sounds.link('call', base, screen_id)", "'s': calls.END", 'sounds.sound_message(link)',
                        "raise ValueError('none')", "raise ValueError('busy')"):
             self.assertIn(needle, test)
@@ -305,14 +307,14 @@ class Library(unittest.TestCase):
 
 class TheMessages(unittest.TestCase):
     def test_each_link_is_an_additive_field(self):
-        # calls.message makes no `rt`; server.call_send adds it to a ring only, so an older screen never sees it.
+        # calls.message makes no `rt`; manager.calls.call_send adds it to a ring only, so an older screen never sees it.
         say = calls.Say('kitchen', 'k1', calls.RING, 'hall', False)
         self.assertNotIn('rt', calls.message(say))
-        server = (ROOT / 'screen_manager/app/server.py').read_text()
+        server = '\n'.join(path.read_text() for path in (ROOT / 'screen_manager/app/manager').glob('*.py'))
         self.assertIn("if out.state == calls.RING:", server)
         self.assertIn("message['rt'] = self.sounds.link('call', base, mine['screen']['id'])", server)
-        receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
-        for field in ('string(root["rt"], 200)', 'string(root["ch"], 200)', 'kept_sound::play(string(root["u"], 200))'):
+        receiver = receiver_source()
+        for field in ('string(msg["rt"], 200)', 'string(msg["ch"], 200)', 'kept_sound::play(string(msg["u"], 200))'):
             self.assertIn(field, receiver)
         self.assertEqual(sounds.sound_message('http://h/files/a.wav'), {'v': 1, 'op': 'sound', 'u': 'http://h/files/a.wav'})
         # The screen says `sounds` where it plays them, and the app sends a chime or an alert's tone only there.

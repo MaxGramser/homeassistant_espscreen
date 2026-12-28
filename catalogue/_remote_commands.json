@@ -1,9 +1,9 @@
 {
- "source": "home-assistant/core 2026.10.0.dev0 (dd2a9edc 2026-09-30)",
+ "source": "home-assistant/core 2026.12.0 (75741423 2026-12-02)",
  "platforms": {
   "androidtv_remote": {
    "from": [
-    "androidtvremote2==0.3.2 remotemessage_pb2.pyi"
+    "androidtvremote2==0.3.3 remotemessage_pb2.pyi"
    ],
    "commands": [
     "HOME",
@@ -526,7 +526,7 @@
   },
   "vizio": {
    "from": [
-    "vizaio==0.7.0 vizaio/_keys.py",
+    "vizaio==0.7.1 vizaio/_keys.py",
     "homeassistant/components/vizio/remote.py"
    ],
    "commands": [
@@ -593,7 +593,7 @@
   },
   "xbox": {
    "from": [
-    "python-xbox==0.3.0 pythonxbox/api/provider/smartglass/models.py",
+    "python-xbox==0.4.0 pythonxbox/api/provider/smartglass/models.py",
     "homeassistant/components/xbox/remote.py"
    ],
    "commands": [
@@ -635,17 +635,27 @@
     "left",
     "right",
     "cancel",
+    "play",
+    "pause",
+    "stop",
+    "next",
+    "previous",
     "replay",
     "scan_forward",
     "scan_reverse",
+    "intermission_toggle",
+    "status_and_settings",
+    "go_movies",
     "go_movie_covers",
+    "go_movie_list",
+    "go_movie_collections",
     "menu_toggle"
    ]
   },
   "jvc_projector": {
    "from": [
     "homeassistant/components/jvc_projector/remote.py",
-    "pyjvcprojector==2.0.6 jvcprojector/command/command.py"
+    "pyjvcprojector==2.1.2 jvcprojector/command/command.py"
    ],
    "commands": [
     "menu",
@@ -689,7 +699,7 @@
   },
   "lyngdorf": {
    "from": [
-    "lyngdorf==2.2.0 lyngdorf/remote.py"
+    "lyngdorf==2.3.0 lyngdorf/remote.py"
    ],
    "commands": [
     "up",

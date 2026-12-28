@@ -2,9 +2,10 @@
 // families, which way a board hangs and the grids it takes, a name another screen carries, the ways in and what is sent.
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import { areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, canStep, familyLead, familyOf, familyStatus, familyTiers,
-  firstCable, gridRange, installStages, nameClash, portLabel, portName, profileRequest, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
+import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, familyLead, familyOf, familyStatus, familyTiers,
+  firstCable, installStages, nameClash, portLabel, portName, profileRequest, prebuiltPath, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
 import { elapsedText, followDetail, journey, type Follow, type Progress } from "../src/model/install-progress";
+import { previewProfiles, validPreviewShape } from "../src/model/preview";
 import { useArrival } from "../src/composables/useArrival";
 import { useInventoryStore } from "../src/stores/inventory";
 import { inScope } from "./helpers/with-setup";
@@ -52,12 +53,7 @@ describe("what it is called and how it hangs", () => {
     expect(boardOrientations(ROWS[0]).map((way) => way.key)).toEqual(["landscape", "portrait"]);
     expect(boardOrientations(board("s", { square: true }))).toEqual([]);
     expect(boardOrientations(undefined)).toEqual([]);
-    const range = gridRange(ROWS[0].orientations.landscape);
-    expect(range).toEqual({ min: [2, 2], max: [4, 3] });
-    expect(gridRange(ROWS[0].orientations.portrait)).toEqual({ min: [1, 1], max: [2, 3] });
     expect(bestGrid(ROWS[0].orientations.landscape)).toEqual({ columns: 3, rows: 2 });
-    expect([canStep({ columns: 3, rows: 2 }, range, "columns", 1), canStep({ columns: 4, rows: 2 }, range, "columns", 1), canStep({ columns: 3, rows: 2 }, range, "rows", -1)])
-      .toEqual([true, false, false]);
   });
 
   it("says when another screen carries the name or the device name already", () => {
@@ -76,8 +72,15 @@ describe("how the firmware gets onto it", () => {
     expect(installStages({ model: false, hang: false, plugins: false, wifi: false })).toEqual(["board", "name", "cable", "connect"]);
     expect(installStages({ model: true, hang: true, plugins: true, wifi: true }))
       .toEqual(["board", "model", "name", "hang", "plugins", "wifi", "cable", "connect"]);
+    // How the software gets made comes before the plugins: the quick start brings its own, so that step can fall away.
+    expect(installStages({ model: false, hang: true, way: true, plugins: false, wifi: false })).toEqual(["board", "name", "hang", "way", "cable", "connect"]);
     // The cable is in this computer to begin with only where this browser can write a board.
     expect([firstCable("ok"), firstCable("insecure"), firstCable("unsupported")]).toEqual(["here", "ha", "ha"]);
+  });
+
+  it("offers the quick start only for the screen it was made for (docs/PREBUILT.md)", () => {
+    expect(prebuiltPath("guition", {})).toBe("boards/guition/prebuilt");
+    expect(prebuiltPath("sensecapd1", { PANEL: "DX" })).toBe("boards/sensecapd1/prebuilt?PANEL=DX");
   });
 
   it("names a port by itself, and keeps what is certainly not a screen out of the way", () => {
@@ -90,19 +93,29 @@ describe("how the firmware gets onto it", () => {
     expect(screenPorts(["/dev/ttyUSB0"])).toEqual({ screens: ["/dev/ttyUSB0"], others: [] });
   });
 
+  it("finds the room a name speaks of, by whole words, the longest first", () => {
+    const areas = [{ id: "r", name: "Room" }, { id: "l", name: "Living room" }, { id: "h", name: "Hal" }, { id: "k", name: "Küche" }];
+    expect(roomOf(areas, "living-room window")).toEqual({ id: "l", name: "Living room" });
+    expect(roomOf(areas, "Küche 2")?.id).toBe("k");
+    expect(roomOf(areas, "Halloween")).toBeNull();
+    expect(roomOf(areas, "")).toBeNull();
+    // Home Assistant takes "livingroom" and "Living room" for one area.
+    expect(areaCalled(areas, "LivingRoom")?.id).toBe("l");
+  });
+
   it("offers the rooms of the home as names, the most used first, not the ones a screen has", () => {
     const entities = [{ area: "Kitchen" }, { area: "Hall" }, { area: "Kitchen" }, {}, { area: "Living room" }, { area: "Living room" }, { area: "Living room" }];
     expect(areaNames(entities, ["Hall"])).toEqual(["Living room", "Kitchen"]);
     expect(areaNames(entities, [], 1)).toEqual(["Living room"]);
   });
 
-  it("sends a choice and a grid only where they are not the board's own, and the Wi-Fi it is asked", () => {
+  it("sends a choice only where it is not the board's own, never a grid, and the Wi-Fi it is asked", () => {
     const form: InstallForm = { board: "a", orientation: "landscape", grid: { columns: 4, rows: 2 }, choices: { display: "B" }, friendly_name: "Hall",
-      name: "hall", wifi_ssid: "Home", wifi_password: "pw", target: "browser" };
+      name: "hall", room: null, wifi_ssid: "Home", wifi_password: "pw", target: "browser" };
     const choices = [{ key: "display", options: ["A", "B"] }];
-    expect(profileRequest(form, { choices, gridChosen: true, wifiMissing: ["wifi_ssid"], browser: true }))
-      .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "download", choices: { display: "B" }, grid: { columns: 4, rows: 2 }, wifi_ssid: "Home" });
-    expect(profileRequest({ ...form, choices: { display: "A" }, target: "usb" }, { choices, gridChosen: false, wifiMissing: null, browser: false }))
+    expect(profileRequest(form, { choices, wifiMissing: ["wifi_ssid"], browser: true }))
+      .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "download", choices: { display: "B" }, wifi_ssid: "Home" });
+    expect(profileRequest({ ...form, choices: { display: "A" }, target: "usb" }, { choices, wifiMissing: null, browser: false }))
       .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "usb" });
   });
 });
@@ -187,5 +200,20 @@ describe("the bar while the software is made", () => {
       { key: "restart", state: "waiting", percent: null }, { key: "done", state: "waiting", percent: null }] }) as Progress;
     expect(journey(steps(null), null, false).percent).toBe(0);
     expect(journey(steps(75), null, false).percent).toBe(7);
+  });
+});
+
+describe("a board someone added", () => {
+  const own = { key: "own-x", maker: "Someone", version: "0.1", link: null, source: "file" as const, works: [], does_not_work: [], not_tested: ["Everything"] };
+  it("stands after Tessera's, also one of the same name and size", () => {
+    const rows = boardsMatching([...ROWS, board("own-x", { status: "experimental", own })], "", "");
+    const tiers = familyTiers(boardFamilies(rows));
+    expect(tiers.more.map((family) => family.map((b) => b.key))).toEqual([["a", "a2"], ["b"], ["c"], ["own-x"]]);
+    expect(familyOf(rows, rows[4]).map((b) => b.key)).toEqual(["own-x"]);
+  });
+  it("is drawn with the letters nearest to its own density", () => {
+    const profiles = previewProfiles({ "own-x": { ...board("own-x", { dpi: 173, look: "standard" }), own } });
+    expect(profiles[0].shape.dpi).not.toBe(173);
+    expect(validPreviewShape(profiles[0].shape)).toBe(true);
   });
 });

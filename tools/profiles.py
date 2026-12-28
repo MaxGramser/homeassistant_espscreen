@@ -49,6 +49,17 @@ ENTRIES = {**{profile: board for board, _, profile in BOARD_TABLE},
            **{f'packages/{board}.yaml': board for board, _, _ in BOARD_TABLE}}
 
 
+# A board that is not of this repository (add_board): where its includes are read from.
+BESIDE = {}
+
+
+def add_board(board, path, entry):
+    """Read a board of someone's own (docs/OWN_BOARDS.md) like one of the catalog: its file, anywhere on disk, with the
+    includes it would have under packages/boards/. `entry` is what boards.yaml would say of it."""
+    path = Path(path).resolve()
+    CATALOG[board], BOARDS[board], BESIDE[path] = {**entry, 'file': str(path)}, path, ROOT / 'packages/boards'
+
+
 def board_of(name):
     return ENTRIES[str(name).replace(str(ROOT) + '/', '')]
 
@@ -58,7 +69,7 @@ def packages_of(path, *, all_variants=False):
     block = re.search(r'^packages:\n(.*?)(?=^[a-z_0-9]+:|\Z)', Path(path).read_text(), re.M | re.S)
     if not block:
         return []
-    includes = re.findall(r'!include (\S+)', block[1])
+    includes, folder = re.findall(r'!include (\S+)', block[1]), BESIDE.get(Path(path).resolve(), Path(path).parent)
     if all_variants:
         # Metadata must also know components/settings in opt-in transports. This only
         # enumerates sibling YAML files; normal resolution still uses the board's default.
@@ -66,16 +77,16 @@ def packages_of(path, *, all_variants=False):
         for include in includes:
             if '${' in include:
                 pattern = re.sub(r'\$\{\w+\}', '*', include)
-                found.extend(sorted(Path(path).parent.glob(pattern)))
+                found.extend(sorted(folder.glob(pattern)))
             else:
-                found.append(Path(path).parent / include)
+                found.append(folder / include)
         return [item.resolve() for item in found]
     if any('${' in include for include in includes):
         # A path worked out from the file's own substitutions, as ESPHome does it: the board file's own values, which
         # a screen's YAML may change when it is built.
         values = evaluate(substitutions_of(path))
         includes = [_render(include, values, strict=False) for include in includes]
-    return [(Path(path).parent / include).resolve() for include in includes]
+    return [(folder / include).resolve() for include in includes]
 
 
 def chain(path, *, all_variants=False):
@@ -102,6 +113,13 @@ def flash_mb(board):
         if size:
             found = int(size[1])
     return found
+
+
+def smallest_flash(board):
+    """The smallest flash chip a board is offered with (its choice FLASH_SIZE in boards.yaml), as "8MB"; empty for a board
+    with one size. Its firmware has to fit that one too, so tools/check.sh builds the board for it (GitHub #618)."""
+    sizes = (CATALOG.get(board, {}).get('choices') or {}).get('FLASH_SIZE') or []
+    return min(map(str, sizes), key=lambda size: int(size.removesuffix('MB')), default='')
 
 
 def esphome_floor(board, tree=ROOT):
@@ -144,14 +162,21 @@ def modules(board):
     return _modules().modules_for(tier(board))
 
 
+def still(board):
+    """Whether a board's glass is one of ink, on which nothing moves: its files state the inks it prints (PAPER_INKS)."""
+    return bool(int(str(substitutions(BOARDS[board]).get('PAPER_INKS', '0')).strip('"') or 0))
+
+
 def preview_lacks(board):
     """What the editor's firmware preview of this board does not draw, as the features a screen says in its hello
     (modules.py `hello`): those of the modules the preview of its tier is built without (web/wasm/toolchain.py
     preview_modules). The app shapes what it sends such a preview by them, as it does for a screen by its hello
     (core.PreviewFeatures), so a board with 4 MB of flash is shown what its own screens are sent."""
     table, has = _modules(), set(modules(board))
-    return sorted(feature for name, module in table.MODULES.items() if not (module['preview'] and name in has)
-                  for feature in module['hello'])
+    lacks = {feature for name, module in table.MODULES.items() if not (module['preview'] and name in has)
+             for feature in module['hello']}
+    # A glass of ink says none of what moves (packages/core.yaml, docs/PAPER.md).
+    return sorted(lacks | (set(table.MOVING) if still(board) else set()))
 
 
 def wide_slots(board):
@@ -242,7 +267,9 @@ def _jinja():
             raise SystemExit('tools/profiles.py needs jinja2 to work out the sizes a look computes: pip install jinja2 '
                              '(or run with PYTHON=.venv-portal/bin/python)') from error
         import math
-        _JINJA = jinja2.Environment(variable_start_string='${', variable_end_string='}', block_start_string='<%',
+        from jinja2.sandbox import SandboxedEnvironment
+        # In the sandbox, as ESPHome's own: the expressions may be of a board someone else made (add_board).
+        _JINJA = SandboxedEnvironment(variable_start_string='${', variable_end_string='}', block_start_string='<%',
                                     block_end_string='%>', undefined=jinja2.StrictUndefined)
         _JINJA.globals.update({'math': math, 'ord': ord, 'chr': chr, 'len': len})
     return _JINJA
@@ -312,8 +339,9 @@ def substitutions(name):
 
 
 def board_values(board):
-    """A board's substitutions as a screen of that board sees them, through its checkout entry."""
-    return substitutions(PROFILES[[b for b, _, _ in BOARD_TABLE].index(board)])
+    """A board's substitutions as a screen of that board sees them: the board file over the core. What an entry adds
+    (where the fonts come from) is no size of the board's."""
+    return evaluate({**raw_substitutions(CORE), **raw_substitutions(BOARDS[board])})
 
 
 def resolve(source, values):
@@ -348,5 +376,14 @@ def glyphs(source, font):
 def merged(name):
     """Closer to what ESPHome builds: the chain's files without their substitutions blocks, every ${NAME} filled in.
     For a check that counts things, so a hook's definition in a board or feature file is not counted next to its use."""
-    without = [re.sub(r'^substitutions:\n(.*?)(?=^[a-z_0-9]+:|\Z)', '', path.read_text(), count=1, flags=re.M | re.S) for path in files(name)]
-    return resolve('\n'.join(without), substitutions(name))
+    return _merged(files(name), substitutions(name))
+
+
+def merged_board(board):
+    """The same of a board without an entry of its own: the core and the board file's chain."""
+    return _merged([CORE, *chain(BOARDS[board])], board_values(board))
+
+
+def _merged(paths, values):
+    without = [re.sub(r'^substitutions:\n(.*?)(?=^[a-z_0-9]+:|\Z)', '', path.read_text(), count=1, flags=re.M | re.S) for path in paths]
+    return resolve('\n'.join(without), values)

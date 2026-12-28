@@ -14,6 +14,7 @@ import type { Inventory, PageDocument, Screen, Tile } from "../../src/types";
 import { answerDialogs } from "../helpers/dialogs";
 import { fakeApi } from "../helpers/fake-api";
 import { openScreen, screenFixture } from "../helpers/fixtures";
+import { copyLayoutFrom } from "../../src/editor/layout-files";
 
 const screen = (id: string, tiles: Tile[] = [], pages = 1) =>
   screenFixture({ id, name: id, online: true, firmware: "0.53.0", layout: { title: id, tiles, pages } } as unknown as Screen);
@@ -68,7 +69,7 @@ describe("every drawer", () => {
     insp.openBar(0);
     insp.insert = { kind: "cell", slot: 2 };
     answerDialogs(true);
-    doc.copyLayoutFrom("desk");
+    copyLayoutFrom("desk");
     expect(doc.layout!.tiles.map((tile) => tile.entity)).toEqual(["light.b"]);
     expect([insp.inspector, insp.insertAt]).toEqual([null, 2]);
     expect((useInventoryStore().inventory.screens[1].page_document as PageDocument).layout.title).toBe("desk");

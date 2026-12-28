@@ -65,8 +65,8 @@ def modules():
     return module
 
 
-# A screen's tier decides which modules it is built with (modules.py), so its cards differ: a lite screen draws the energy
-# card in rows and its covers flat. The preview is built once for each, with a name for each one's files.
+# A screen's tier decides which modules it is built with (modules.py), so its cards differ: a lite screen draws
+# its covers flat. The preview is built once for each, with a name for each one's files.
 TIERS = {'full': 'firmware_preview', 'lite': 'firmware_preview_lite'}
 
 

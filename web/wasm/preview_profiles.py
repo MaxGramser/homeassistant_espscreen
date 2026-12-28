@@ -53,6 +53,14 @@ def density(dpi, raw):
         return str(dpi)
 
 
+def every_script(raw):
+    """The letters of every script a screen can be built with (packages/core.yaml, SCRIPT_GLYPHS_<SCRIPT>). A screen
+    carries those of its own language alone; the preview draws the screens of every language with one set of fonts
+    (GitHub #465). It shows no more than a screen does: the app leaves the letters a screen's language does not carry out
+    of the names it sends, to a preview too, and has them as boxes in a title (screen_manager/app/drawn_text.py)."""
+    return ''.join(value for key, value in sorted(raw.items()) if key.startswith('SCRIPT_GLYPHS_'))
+
+
 @dataclass(frozen=True)
 class Drawn:
     """What a board's files resolve to, as far as the preview draws it."""
@@ -71,6 +79,7 @@ class Drawn:
 def drawn(entry, dpi):
     raw = profiles.raw_substitutions(ROOT / entry)
     raw['DISPLAY_DPI'] = density(dpi, raw)
+    raw['SCRIPT_GLYPHS'] = every_script(raw)
     values = profiles.evaluate(raw)
     values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')
     core = profiles.resolve(profiles.CORE.read_text(), values)
@@ -105,7 +114,9 @@ def _boot(core, values):
     limits = re.findall(r'settings_screen::(?:hold_limit|tap_limit) = [^;]+;', core)
     touch = re.findall(r'screen_input::(?:touch_guard|edge_swipe)\.configure\([^;]+\);|screen_input::edge_snap_band = [^;]+;',
                        values.get('BOOT_TOUCH', ''))
-    return (paints, 'theme::paints();', *bindings, text_icons, *touch, *limits, hold,
+    # The styles get their colours after the widgets wear them, which LVGL has to be told once (packages/core.yaml's boot
+    # says why): without it the page keys stood in LVGL's own grey, dark on dark in the dark look.
+    return (paints, 'theme::paints();', 'lv_obj_report_style_change(nullptr);', *bindings, text_icons, *touch, *limits, hold,
             f'runtime_tiles::grid_bind(tile_scroll, {values["GRID_MARGIN"]}, {values["PAGE_BAR_H"]});')
 
 

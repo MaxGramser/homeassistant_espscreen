@@ -13,19 +13,22 @@ namespace runtime_tiles {
 // clock. The app decides which (screen_manager/app/screen_saver.py) and says so in a small message whenever that
 // changes; the screen keeps the last word and shows it the next time it goes into standby. A cover and a camera are the
 // camera's full view without its keys, holding one picture of the whole glass the app made for it (darkened, the cover
-// in its colour on long glass, picture_paint's fit `saver`) with a line or two of words over it (saver_view.h); the clock
-// takes the bedside clock's digits. Nothing on it takes a tap: it lies on the top layer without one clickable object,
-// so a finger falls through to dim_wake_overlay and only wakes the screen, the way it always did in standby (and
-// wake_tap leaves the tile it lay over alone).
+// in its colour on long glass, picture_paint's fit `saver`) with a line or two of words over it (saver_view.h); the
+// clock takes the bedside clock's digits. Nothing on it takes a tap: it lies on the top layer without one clickable
+// object, so a finger falls through to dim_wake_overlay and only wakes the screen, the way it always did in standby
+// (and wake_tap leaves the tile it lay over alone).
 SD_GLOBAL std::function<void()> saver_changed;  // the profile's apply_screen_settings, which ends in saver_sync
-inline bool saver_lit = false;               // in standby with the backlight on (the standby or night level)
+inline bool saver_lit = false;                  // in standby with the backlight on (the standby or night level)
 inline uint32_t saver_ticked = 0;
 // A camera in standby loads at a live tile's default pace rather than the full view's four seconds: a screensaver can
 // stand there all evening, and the Wi-Fi and Home Assistant need not fetch a picture every four seconds for it.
 constexpr uint32_t SAVER_CAMERA_MS = 15000;
 
 // The steps whose picture is the full view's (one picture of the whole glass the app made): a cover, a photo, a camera.
-inline bool saver_picture_kind(const std::string &kind) { return kind == "media" || kind == "photos" || kind == "camera"; }
+inline bool saver_picture_kind(const std::string &kind) {
+  return kind == "media" || kind == "photos" || kind == "camera";
+}
+
 // A plugin draws this word (plugin API 0.14): a face of the step this screen has, or a plugin's step of its own. A face
 // the screen lacks (the plugin left it) leaves the step's own face.
 inline bool saver_plugin_draws(const SaverChoice &c) { return !c.plugin.empty() && plugin_host::saver_known(c.plugin); }
@@ -35,8 +38,9 @@ inline bool saver_wanted() {
   return kind == "clock" || (saver_picture_kind(kind) && camera_supported() &&
                              (valid_entity(saver_next.entity) || saver_next.entity == SAVER_PHOTOS));
 }
-inline lv_obj_t *saver_text(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const media_card::Rect &r, const std::string &text,
-                            lv_text_align_t align = LV_TEXT_ALIGN_CENTER) {
+
+inline lv_obj_t *saver_text(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const media_card::Rect &r,
+                            const std::string &text, lv_text_align_t align = LV_TEXT_ALIGN_CENTER) {
   auto *label = lv_label_create(parent);
   lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
   if (font) lv_obj_set_style_text_font(label, font, 0);
@@ -50,9 +54,9 @@ inline lv_obj_t *saver_text(lv_obj_t *parent, const lv_font_t *font, uint32_t co
   return label;
 }
 
-// The clock's row of entities (firmware 0.50.0+): the top bar's items in the date's font, centred in `line` on its middle
-// line, a middle dot between two, the first (the temperature) staying when the glass is too narrow for all. One soft
-// ink on black, whatever an entity's colour: the screensaver gives as little light as it can.
+// The clock's row of entities (firmware 0.50.0+): the top bar's items in the date's font, centred in `line` on its
+// middle line, a middle dot between two, the first (the temperature) staying when the glass is too narrow for all. One
+// soft ink on black, whatever an entity's colour: the screensaver gives as little light as it can.
 inline void saver_row_draw(const std::vector<header_bar::Item> &row, const esphome::ESPTime &now, uint32_t ink,
                            const media_card::Rect &line, const lv_font_t *font) {
   lv_font_glyph_dsc_t zero;
@@ -63,8 +67,13 @@ inline void saver_row_draw(const std::vector<header_bar::Item> &row, const espho
   size_t count = 0;
   for (const auto &item : row) {
     if (count == pieces.size()) break;
-    auto p = page_header::piece(item.icon, header_icon_font, page_header::item_text(item, now, now_epoch(), screen_settings::current.clock_24h != 0), font, gaps);
-    if (p.width) { widths[count] = p.width; pieces[count++] = std::move(p); }
+    auto p = page_header::piece(item.icon, header_icon_font,
+                                page_header::item_text(item, now, now_epoch(), screen_settings::current.clock_24h != 0),
+                                font, gaps);
+    if (p.width) {
+      widths[count] = p.width;
+      pieces[count++] = std::move(p);
+    }
   }
   // A middle dot between two values, with a little more than half the bar's gap between two items on either side.
   const auto dot = page_header::piece(0, nullptr, "·", font, gaps);
@@ -81,13 +90,23 @@ inline void saver_row_draw(const std::vector<header_bar::Item> &row, const espho
   for (size_t k = 0; k < placed.count; ++k) {
     const auto &p = pieces[k];
     int x = line.x + placed.x[k];
-    if (k && dot.text_w) piece(saver_text(saver_root, font, ink, {x - side - dot.text_w - dot.text_left, page_header::text_top(font, baseline), dot.text_left + dot.text_w + 2, line_h}, dot.text, LV_TEXT_ALIGN_LEFT));
+    if (k && dot.text_w)
+      piece(saver_text(saver_root, font, ink,
+                       {x - side - dot.text_w - dot.text_left, page_header::text_top(font, baseline),
+                        dot.text_left + dot.text_w + 2, line_h},
+                       dot.text, LV_TEXT_ALIGN_LEFT));
     if (p.icon) {
       const auto glyph = tile_icon::utf8(p.icon);
-      piece(saver_text(saver_root, p.font, ink, {x - p.icon_left, page_header::icon_top(p.font, p.icon, middle2), p.icon_w + 2, (int) lv_font_get_line_height(p.font)}, glyph, LV_TEXT_ALIGN_LEFT));
+      piece(saver_text(saver_root, p.font, ink,
+                       {x - p.icon_left, page_header::icon_top(p.font, p.icon, middle2), p.icon_w + 2,
+                        (int) lv_font_get_line_height(p.font)},
+                       glyph, LV_TEXT_ALIGN_LEFT));
       x += p.icon_w + (p.text_w ? gaps.icon : 0);
     }
-    if (p.text_w) piece(saver_text(saver_root, font, ink, {x - p.text_left, page_header::text_top(font, baseline), p.text_left + p.text_w + 2, line_h}, p.text, LV_TEXT_ALIGN_LEFT));
+    if (p.text_w)
+      piece(saver_text(saver_root, font, ink,
+                       {x - p.text_left, page_header::text_top(font, baseline), p.text_left + p.text_w + 2, line_h},
+                       p.text, LV_TEXT_ALIGN_LEFT));
   }
 }
 }  // namespace runtime_tiles

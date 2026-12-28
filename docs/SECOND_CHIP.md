@@ -77,6 +77,22 @@ that plays on a speaker plays on the buzzer as it is: an alert's sound, a doorbe
 page, a plugin's sounds, and a sound that asks to be louder than the screen (`volume_lift.h`). It has no media player
 and no microphone: Home Assistant plays no music on a buzzer, and a call needs both ends.
 
+## The tick under a finger
+
+The buzzer ticks as a finger lands on something that takes it, and more softly at every step of a dragged slider or a
+held key; the end of a slider ticks as a press. `touch_feedback.h` says when (docs/PLUGINS.md, "Touch feedback"),
+`features/tap-sound.yaml` listens and has the switch Tap sound (on at first), and the board file names what ticks:
+`ChipSpeaker::tick`.
+
+Both ticks are one push of the coil, half a sine (`components/chip_link/chip_tick.h`): 0.18 ms for a press, half a turn
+of the pitch the buzzer rings at, and 0.6 ms for a step, which is lower and softer. They were chosen by ear on a SenseCAP
+Indicator, among ten.
+
+A tick is an ordinary short sound to the chip (`BEGIN`, one `AUDIO` and `END`), so its firmware needed no change and
+1.0.0 plays it. The frames go onto the line from the touch itself, without a turn of the screen's loop. The chip plays
+one sound at a time, so while an alert, a chime or a plugin's sound plays, ticks are left out rather than cut it off. The
+steps of a drag keep 30 ms between them. The screen's Volume counts for the ticks as for every sound.
+
 ## Building it
 
 `tools/build_chips.py` builds every chip under `chips/` (each folder's `build.sh`: the Pico SDK in `PICO_SDK_PATH`, an
@@ -111,7 +127,7 @@ screen then works as before, without sound.
 
 ## Tests
 
-`tests/test_chip_protocol.cpp` (the frames and the room), `tests/test_sounds.py` (a buzzer's sounds and their volume),
+`tests/test_chip_protocol.cpp` (the frames and the room), `tests/test_chip_tick.cpp` (the ticks), `tests/test_sounds.py` (a buzzer's sounds and their volume),
 `tests/test_board_steps.py` (the built file and its record, and every frame type: its number the same in the header,
 `tools/chip.py` and the editor's `web/src/model/board-steps.ts`, and its name on this page).
 

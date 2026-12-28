@@ -3,8 +3,9 @@
 // the clock as it is set up, or one of the faces it may have. It follows its minute, and its second where something on it
 // has a hand for that (`live`). Until it is drawn, and where a browser cannot, the glass is dark with the slot over it.
 import { useElementVisibility, useIntervalFn } from "@vueuse/core";
-import { computed, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useScreenGlass } from "../composables/useScreenGlass";
+import { letGo } from "../model/canvas-room";
 import { useInventoryStore } from "../stores/inventory";
 import { usePluginCodeStore } from "../stores/plugin-code";
 import { useUiStore } from "../stores/ui";
@@ -26,8 +27,10 @@ async function draw() {
   const room = { glass: now, plugins: await code.codeFor(now.pluginsOf), language: inv.inventory.language?.effective || "en" };
   // A canvas of its own for each drawing: a later question may be answered first, and only the last one shows.
   const into = document.createElement("canvas");
-  if (await drawSaver(room, packet, new Date(), into) && mine === asked) { source.value = into; stamp.value += 1; }
+  if (await drawSaver(room, packet, new Date(), into) && mine === asked) { letGo(source.value); source.value = into; stamp.value += 1; }
+  else letGo(into);
 }
+onBeforeUnmount(() => { asked += 1; letGo(source.value); });
 watch([glass, () => JSON.stringify(props.packet), minute, visible], draw, { immediate: true });
 const seconds = useIntervalFn(draw, 1000, { immediate: false });
 watch(() => props.live && visible.value, (on) => (on ? seconds.resume() : seconds.pause()), { immediate: true });

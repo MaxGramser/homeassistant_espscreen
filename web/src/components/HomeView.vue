@@ -72,7 +72,9 @@ const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.ca
       <BuildIndicator v-if="ui.phone" />
       <p>{{ t("editor.home.summary", { online, count: inv.inventory.screens.length }) }}</p>
     </header>
-    <BrokenNotice />
+    <!-- The tiles to look at stand in the sidebar on every page; the overview repeats them only where the sidebar is
+         behind the phone's menu. -->
+    <BrokenNotice v-if="ui.phone" />
     <div class="home-grid">
       <div v-for="{ screen, view, live, layout } in views" :key="screen.id" role="button" tabindex="0" class="home-card" :class="{ away: !screen.online && !builds.isBuilding(screen) }"
         :aria-label="t('editor.home.open', { name: screen.name })" @click="session.select(screen.id)" @keydown.enter.prevent="session.select(screen.id)" @keydown.space.prevent="session.select(screen.id)">

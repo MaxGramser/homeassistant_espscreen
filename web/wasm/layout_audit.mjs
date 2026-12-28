@@ -12,12 +12,15 @@ const out = [];
 for (const screen of screens) {
   // One module per glass and grid: preview_init sets them once, and every layout after it replaces the one before.
   const m = await createFirmware({ board: screen.board });
+  // A glass of e-paper knows its inks before anything is drawn; its look follows after (tests/test_ink_layouts.py).
+  if (screen.inks) m._preview_inks(screen.inks);
   if (m._preview_init(screen.width, screen.height, screen.dpi, screen.columns, screen.rows) !== 1) {
     out.push({ screen: screen.key, error: 'preview_init refused the glass or grid' });
     continue;
   }
   // A board that draws no pictures (the CYD) lays its media cards out without a cover's place (firmware 0.46.0).
   if (screen.pictures === false) m._preview_pictures(0);
+  if (screen.dark) m._preview_dark(1);
   let ms = 0;
   const tick = (delta = 32) => { ms += delta; m._preview_time(ms, 1789401840, 7200); m._preview_render(); };
   let n = 0;

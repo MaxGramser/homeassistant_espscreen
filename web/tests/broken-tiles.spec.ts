@@ -1,6 +1,7 @@
 // Broken tiles (model/broken-tiles.ts, stores/broken.ts, editor/tile-entity.ts and the parts that show them): a tile whose
 // entity Home Assistant no longer has, or has had no word from for a while, found on every screen, said calmly on the
 // overview and in the sidebar, and opened in the inspector with the entity picker ready.
+import { showBroken } from "../src/editor/tile-entity";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import BrokenNotice from "../src/components/BrokenNotice.vue";
@@ -125,7 +126,7 @@ describe("the broken tiles of the house", () => {
   it("counts the open screen as its draft has it: a tile given another entity is fine at once", async () => {
     const broken = useBrokenStore();
     expect(broken.tiles.map((item) => item.entity)).toEqual(["sensor.gone"]);
-    expect(await broken.show(broken.tiles[0])).toBe(true);
+    expect(await showBroken(broken.tiles[0])).toBe(true);
     const doc = useDocumentStore(), insp = useInspectorStore();
     expect(useScreenStore().selected).toBe("living");
     expect([insp.inspector?.kind, doc.currentTile?.entity, insp.entityPickerOpen]).toEqual(["tile", "sensor.gone", true]);
@@ -140,7 +141,7 @@ describe("the broken tiles of the house", () => {
 
   it("gives a tile of another kind that kind's own choices and keeps its name; one on the screen already is refused", async () => {
     const broken = useBrokenStore(), doc = useDocumentStore();
-    await broken.show(broken.tiles[0]);
+    await showBroken(broken.tiles[0]);
     expect(replaceTileEntity(doc.currentTile!, "light.a")).toBe(false);
     expect(useUiStore().notice?.message).toBe(t("editor.broken.on_screen"));
     expect(replaceTileEntity(doc.currentTile!, "light.b")).toBe(true);
@@ -185,7 +186,7 @@ describe("the parts that show them", () => {
 
   it("the tile's inspector: why, then the entities to choose, walked with the arrows and taken with Enter", async () => {
     const broken = useBrokenStore(), doc = useDocumentStore();
-    await broken.show(broken.tiles[0]);
+    await showBroken(broken.tiles[0]);
     // Shown from the list of broken tiles, the entities take the place under the tile, with why at their head.
     const fix = mount(TileEntityFix, { props: { tile: doc.currentTile!, aside: true }, attachTo: document.body });
     await flushPromises();

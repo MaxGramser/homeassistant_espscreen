@@ -15,10 +15,11 @@ The add-on asks Home Assistant for its Energy settings (`energy/get_prefs`) and 
   its power sensors in a list of its own (`power`), and the card adds those up as Home Assistant's frontend did then;
 - the battery's charge (`stat_soc`), combined as Home Assistant's energy distribution card combines it: weighted by each
   battery's usable capacity (`capacity`), a battery without one counting as the mean of the others;
-- the devices with a power sensor (`device_consumption`), split as Home Assistant's live view splits them
-  (`buildSankeyDeviceNodes` in common/sankey.ts): a device that is part of another one (`included_in_stat`) is already
-  in the value of the first device up its chain that the view draws; with none drawn above it, it stands under the
-  house itself. A sensor without a number counts as 0 W.
+- the devices with a power sensor (`device_consumption`), split as Home Assistant's list of devices splits them
+  (hui-energy-devices-graph-card.ts): a device is its own power less that of the devices right behind it
+  (`included_in_stat`, the upstream device in the Energy settings), never below 0, so a panel of 100 W with a device of
+  30 W behind it shows as 70 W beside that device. A device behind one without a power sensor counts with the first one
+  up its chain that has one, and with none it stands under the house itself. A sensor without a number counts as 0 W.
 
 `screen_manager/app/energy_flow.py` works out the moment step for step as Home Assistant's frontend does
 (`_computePowerData` in hui-power-sankey-card.ts):
@@ -41,14 +42,6 @@ sentence on the card that says where to add them, as Home Assistant hides its ow
 
 `components/smart_display/energy_card.h` places everything and `energy_view.cpp` paints it. The whole diagram is one
 LVGL object that draws in its draw event, so a card costs one object however many circles it has.
-
-The diagram is module `energy_flow` (`module_energy_flow.h`, docs/MODULES.md). A board with 4 MB of flash does not
-have it: there `energy_rows.h` plans the same moment as rows, the sun, the grid, the house and the battery, each with
-its icon in its colour, its word and its power, and the house's devices while there is room. The grid's row has an
-arrow left when power goes back to the grid and right when it is taken, the battery's down when it charges and up when
-it gives, as the diagram places them. A row with a sensor behind it opens that sensor's card. It is painted in one
-object as the diagram is (`tests/test_energy_rows.cpp`). With the calendar's lite card (docs/CALENDAR.md) that took
-48.7 KB off the CYD's image on 2026-12-09.
 
 - The geometry is power-flow-card-plus's: circles of the same size, the house's ring split by where its power comes
   from, lines a circle's fifth apart, and quarter turns where a line bends.
@@ -134,7 +127,7 @@ energy card, as it answers the history of a tile.
 ## On the wire
 
 The card is a screen card, `screen.energy`, whose state message carries the moment in `x` (`energy_flow.payload`,
-read by `page_receiver.cpp`):
+read by `receive_types.h`):
 
 | key | what |
 |---|---|
@@ -158,7 +151,6 @@ the other screen cards.
 - `screen_manager/app/energy_flow.py` and `tests/test_energy_flow.py` (with `tests/fixtures/energy/`) for what the card
   says.
 - `components/smart_display/energy_card.h` and `tests/test_energy_card.cpp` for where things go.
-- `energy_view.cpp` and `module_energy_flow.h` for how it is painted, `energy_rows.h` and `tests/test_energy_rows.cpp`
-  for the rows of a board with 4 MB.
+- `energy_view.cpp` and `energy_flow.h` for how it is painted.
 - `web/src/model/ui-scale.ts` (`ENERGY_MIN_MM`) together with `MIN_*_MM`: a parity test compares them.
 - `tools/render/energy_tiles.py` renders the card on any board with the real firmware.

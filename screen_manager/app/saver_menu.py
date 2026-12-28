@@ -26,7 +26,7 @@ SHOW = 'show'
 # The rows of choices, in the order the card shows them: the step that goes first, and the choice's field of each face.
 FIRST, FACE, MEDIA_FACE, PHOTOS_FACE = 'first', 'face', 'media_face', 'photos_face'
 # The clock's faces of the module clock_faces, after the digital clock every screen has.
-DRAWN_FACES = tuple(face for face in screen_saver.FACES if face != 'digital' and face not in screen_saver.LIBRARY_FACES)
+DRAWN_FACES = tuple(face for face in screen_saver.FACES if face not in ('digital', screen_saver.SKY, *screen_saver.LIBRARY_FACES))
 # The caps the screen keeps of a menu (saver_menu.h): more options than these are not sent.
 MAX_OPTIONS = 12
 # A screen with the clock library (its hello says clock_library, firmware 0.60.0+) keeps more: the library's faces.
@@ -50,6 +50,7 @@ class Screen:
     faces: bool = False
     plugins: dict = field(default_factory=dict)
     library: bool = False
+    skies: bool = False  # its hello says weather_sky: the weather behind the clock
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,7 @@ def offer(choice, screen):
     first = next((kind for kind in choice.get('order') or () if kind in steps and kind not in choice.get('off', ())), '')
     rows.append(Row(FIRST, tuple(steps), first))
     clock = ('digital', *(DRAWN_FACES if screen.faces else ()), *(screen_saver.LIBRARY_FACES if screen.library else ()),
+             *((screen_saver.SKY,) if screen.skies else ()),
              *_faces(screen, 'clock'))
     rows.append(Row(FACE, clock, choice.get('face') if choice.get('face') in clock else 'digital'))
     if 'media' in steps:

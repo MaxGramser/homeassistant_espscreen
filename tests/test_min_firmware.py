@@ -1,4 +1,4 @@
-"""The first firmware of a feature or a setting (core.py, every `<NAME>_MIN_FIRMWARE`): what the add-on waits for
+"""The first firmware of a feature or a setting (core/, every `<NAME>_MIN_FIRMWARE`): what the add-on waits for
 before it sends a feature, and what the skill and the docs print ("Firmware X or newer"). Each one is a firmware this
 app has shipped: never above FIRMWARE_VERSION, the shared firmware of this release (docs/SETTINGS.md, "The add-on")."""
 import re
@@ -18,9 +18,9 @@ def version(value):
 
 class FirstFirmware(unittest.TestCase):
     def test_every_one_is_a_firmware_this_app_has_shipped(self):
-        written = set(re.findall(r'(?m)^([A-Z][A-Z0-9_]*_MIN_FIRMWARE) = ', (ROOT / 'screen_manager/app/core.py').read_text()))
+        written = set(re.findall(r'(?m)^([A-Z][A-Z0-9_]*_MIN_FIRMWARE) = ', ''.join(path.read_text() for path in (ROOT / 'screen_manager/app/core').glob('*.py'))))
         found = {name: getattr(core, name) for name in dir(core) if name.endswith('_MIN_FIRMWARE')}
-        self.assertEqual(set(found), written, 'every one is a constant of core.py itself')
+        self.assertEqual(set(found), written, 'every one is a constant of core itself')
         self.assertIn('HOME_BUTTON_MIN_FIRMWARE', found)
         shipped = version(core.FIRMWARE_VERSION)
         for name, value in sorted(found.items()):

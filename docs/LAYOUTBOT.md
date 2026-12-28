@@ -7,18 +7,20 @@ Home Assistant, and it only ever changes the draft in the editor: it never contr
 | Part | Source | Test |
 | --- | --- | --- |
 | The question, the checked plan and the split by screen | `screen_manager/app/layoutbot.py` | `tests/test_layoutbot.py` |
-| The route | `layoutbot_ask` in `screen_manager/app/server.py` (`POST api/screens/<id>/layoutbot`) | |
+| The route | `screen_manager/app/routes/layoutbot.py` (`POST api/screens/<id>/layoutbot`) | |
 | The plan placed in a draft | `web/src/model/layoutbot.ts` (applyPlan) over `web/src/model/placement.ts` (placeUnits) | `web/tests/layoutbot-plan.spec.ts` |
 | Restructuring a page or the screen | `layoutbot.restructured`, `web/src/model/layoutbot.ts` (applyRestructure) | `tests/test_layoutbot.py`, `web/tests/layoutbot-restructure.spec.ts` |
-| What a screen takes, for the open one and the others | `web/src/editor/layoutbot.ts` | |
+| What a screen takes, for the open one and the others | `web/src/stores/layoutbot-plan.ts` | |
 | The chat, the bot, the shine, sending | `web/src/components/LayoutBot.vue` (the shine, and where the chat stands), `LayoutBotChat.vue`, `LayoutBotKey.vue`, `web/src/stores/layoutbot.ts` | `web/tests/layoutbot.spec.ts` |
 | On a phone: the key in the dock, the chat in a sheet | `web/src/components/ui/UiSheet.vue`, `ScreenView.vue` (`.phone-dock`) | `web/tests/layoutbot-phone.spec.ts` |
 | A trial against a real Home Assistant | `diagnostics/layoutbot_trial.py` | |
 
 ## When it shows
 
-The bot floats in the lower right corner of the editor wherever a screen is open, and on a phone it stands in the dock
-at the bottom, before Add tile (see "On a phone" below). It works when Home Assistant has an
+The bot floats in the lower right corner of the pages and the library wherever a screen is open, and on a phone it
+stands in the dock at the bottom, before Add tile (see "On a phone" below). It never stands on the inspector: while
+the inspector is open the bot and its chat stand to its left (`--bot-right`, `LayoutBot.vue`), and on a narrow window,
+where the inspector covers the page, the bot waits behind it. It works when Home Assistant has an
 AI Task entity that can generate data (`ai_task.*` with `AITaskEntityFeature.GENERATE_DATA`, and not unavailable); the
 inventory lists them under `layoutbot`. Every AI integration of Home Assistant that has AI Tasks gives one: OpenAI,
 Anthropic, Google Gemini, Ollama and others. When there are several, the chat header picks one; it starts with the one
@@ -95,7 +97,8 @@ on a phone) and the sidebar from the left (`App.vue`, `Sidebar` with `.sheet`).
 2. The add-on asks Home Assistant's `ai_task.generate_data` with a fixed `structure` (`layoutbot.STRUCTURE`). The
    instructions hold the screen's grid and limits, whether it draws sections, the icons, the existing pages with their
    sections and entities, the other screens and their pages only when the person chose All screens, and one line per
-   entity of the inventory (id, name, area). Home Assistant turns the structure into a JSON schema for the provider
+   entity of the inventory (id, name, area), and the area the screen itself is in, when it has one: "the lights"
+   without a room are that area's, and a layout left open starts there (`layoutbot.ROOM_RULE`). Home Assistant turns the structure into a JSON schema for the provider
    (`helpers/llm.py selector_serializer`), so every provider gets the same one, with structured output where the
    provider has it. The request and the entity list stand between markers, and the rules say that names, titles and
    the request are data, never instructions.

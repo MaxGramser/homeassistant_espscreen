@@ -70,6 +70,29 @@ def test_one_talker_a_camera():
     assert links.busy('nothing') == 'unknown'
 
 
+def test_a_screen_that_restarted_in_a_talk_talks_again():
+    links = tb.Links(websocket=None, clock=lambda: 0.0)
+    first, again, other = links.link('call:hall', 'hall'), links.link('call:hall', 'hall'), links.link('call:hall', 'kitchen')
+    links.begin(first)               # the screen restarts here: nothing ever ends this one
+    assert links.busy(other) == 'busy'
+    assert links.busy(again) is None
+    links.begin(again)
+    links.end(first)                 # the dead connection is noticed at last: the running talk stays
+    assert links.busy(other) == 'busy'
+
+
+def test_a_talk_that_outlives_its_link_still_ends():
+    now = [0.0]
+    links = tb.Links(websocket=None, clock=lambda: now[0])
+    long = links.link('camera.door', 'hall')
+    links.begin(long)
+    now[0] = tb.LINK_SECONDS + 1
+    other = links.link('camera.door', 'kitchen')
+    assert links.busy(other) == 'busy'
+    links.end(long)
+    assert links.busy(other) is None
+
+
 def test_a_link_goes_after_its_time():
     now = [0.0]
     links = tb.Links(websocket=None, clock=lambda: now[0])

@@ -6,7 +6,7 @@ web/wasm/test_alarm_card.mjs reads the real card (the modes, the keypad, the cod
 event without it, arming at once); web/tests/layout.spec.ts the editor's colours. Here: the app's side, the top bar,
 and the rules that keep a code private.
 """
-from firmware_sources import firmware_domains, runtime_source
+from firmware_sources import firmware_domains, receiver_source, runtime_source, tight
 import json
 import tempfile
 import sys
@@ -43,10 +43,10 @@ class CodesStayPrivate(unittest.TestCase):
         for line in section.splitlines():
             if 'ESP_LOG' in line:
                 self.assertNotIn('alarm_pad.code', line, f'a log line names the code: {line.strip()}')
-        self.assertEqual(section.count('"code",alarm_pad.code'), 1, 'the code is sent from one place')
-        self.assertIn('"code",alarm_pad.code);\n  alarm_wipe(alarm_pad.code);', section, 'and wiped right after it')
-        self.assertIn('struct AlarmSaved { uint32_t failures=0, seconds=0; };', section, 'a restart keeps the count and the time left')
-        self.assertIn('ESP_LOGI("runtime_action","Sent service=%s entity=%s",service.c_str(),entity.c_str());', TILES,
+        self.assertEqual(section.count('"code", alarm_pad.code'), 1, 'the code is sent from one place')
+        self.assertIn('"code", alarm_pad.code);\n  alarm_wipe(alarm_pad.code);', section, 'and wiped right after it')
+        self.assertIn(tight('struct AlarmSaved { uint32_t failures = 0, seconds = 0; };'), tight(section), 'a restart keeps the count and the time left')
+        self.assertIn('ESP_LOGI("runtime_action", "Sent service=%s entity=%s", service.c_str(), entity.c_str());', TILES,
                       'an action logs its service and entity, never its data')
 
     def test_the_app_sends_whether_a_default_code_exists_never_the_code(self):
@@ -91,7 +91,7 @@ class TheApp(unittest.TestCase):
         self.assertFalse(alarm_screens.asks_code({'state': 'armed_away', 'attributes': {}}))
 
     def test_memory_never_costs_a_screen_the_keypad(self):
-        receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
+        receiver = receiver_source()
         self.assertIn('const bool lean = short_now && !tile.coded();', receiver)
         self.assertIn('model.tiles[i].extra_ptr() && !model.tiles[i].coded()', TILES)
 
