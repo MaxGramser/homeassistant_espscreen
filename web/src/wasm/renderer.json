@@ -30,6 +30,15 @@
       ]
     },
     {
+      "key": "zx7d00ce01s",
+      "dpi": 133,
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "zx7d00ce01s"
+      ]
+    },
+    {
       "key": "cyd",
       "dpi": 143,
       "look": "compact",

@@ -16,6 +16,10 @@ namespace profile_waveshare7 {
 #include "waveshare7/ui.h"
 static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
+namespace profile_zx7d00ce01s {
+#include "zx7d00ce01s/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
+}
 namespace profile_cyd {
 #include "cyd/ui.h"
 static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
@@ -96,6 +100,7 @@ static const FirmwareProfile firmware_profiles[] = {
 {"crowpanel101", "standard", 118, profile_crowpanel101::font_pack_size, profile_crowpanel101::take_fonts, profile_crowpanel101::setup},
 {"reterminale1001", "standard", 124, profile_reterminale1001::font_pack_size, profile_reterminale1001::take_fonts, profile_reterminale1001::setup},
 {"waveshare7", "standard", 133, profile_waveshare7::font_pack_size, profile_waveshare7::take_fonts, profile_waveshare7::setup},
+{"zx7d00ce01s", "standard", 133, profile_zx7d00ce01s::font_pack_size, profile_zx7d00ce01s::take_fonts, profile_zx7d00ce01s::setup},
 {"cyd", "compact", 143, profile_cyd::font_pack_size, profile_cyd::take_fonts, profile_cyd::setup},
 {"freenovefnk0104s", "standard", 144, profile_freenovefnk0104s::font_pack_size, profile_freenovefnk0104s::take_fonts, profile_freenovefnk0104s::setup},
 {"hosyond40", "compact", 146, profile_hosyond40::font_pack_size, profile_hosyond40::take_fonts, profile_hosyond40::setup},
