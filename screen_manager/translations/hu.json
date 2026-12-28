@@ -1119,6 +1119,7 @@
         "other_include": "Ennek a kijelzőnek a YAML-jében már van egy másik tessera_plugins include.",
         "link_invalid": "Ez nem egy GitHub-tárolóra mutató hivatkozás (https://github.com/tulajdonos/tarolo).",
         "link_not_found": "Ott nem található bővítmény: nincs kiadás, vagy nincs tessera-plugin.yaml abban a mappában.",
+        "link_no_branch": "Ebben a repositoryban nincs {branch} nevű branch.",
         "link_rate": "A GitHub most nem válaszol (túl sok kérés egy órán belül). Próbáld újra később.",
         "folder": "A tessera-plugins {folder} mappája még nem bővítmény: {why}",
         "manifest": "A bővítmény leírása érvénytelen: {why}",

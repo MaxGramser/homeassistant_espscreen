@@ -1119,6 +1119,7 @@
         "other_include": "В YAML этого экрана уже есть другой include tessera_plugins.",
         "link_invalid": "Это не ссылка на репозиторий GitHub (https://github.com/owner/repository).",
         "link_not_found": "Плагин там не найден: нет релиза или нет tessera-plugin.yaml в этой папке.",
+        "link_no_branch": "В этом репозитории нет ветки {branch}.",
         "link_rate": "GitHub сейчас не отвечает (слишком много запросов за час). Попробуйте позже.",
         "folder": "Папка {folder} в tessera-plugins пока не плагин: {why}",
         "manifest": "Описание плагина некорректно: {why}",

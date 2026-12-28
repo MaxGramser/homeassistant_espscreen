@@ -365,7 +365,7 @@ class Shelf:
             self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15),
                                               headers={'User-Agent': self.fetcher.user_agent})
         async with self.http.get(url, headers={'Accept': 'application/vnd.github+json'}) as response:
-            if response.status == 404:
+            if response.status in (404, 422):   # 422: a commit asked by a branch that is not there
                 raise NotThere(t('addon.errors.plugins.link_not_found'))
             if response.status in (403, 429):
                 raise ValueError(t('addon.errors.plugins.link_rate'))

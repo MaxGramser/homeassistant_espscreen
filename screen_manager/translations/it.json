@@ -1119,6 +1119,7 @@
         "other_include": "Lo YAML di questo schermo ha già un altro include tessera_plugins.",
         "link_invalid": "Questo non è un link a un repository GitHub (https://github.com/proprietario/repository).",
         "link_not_found": "Nessun plugin trovato: nessuna release o nessun tessera-plugin.yaml in quella cartella.",
+        "link_no_branch": "Questo repository non ha un branch chiamato {branch}.",
         "link_rate": "GitHub non risponde ora (troppe richieste in un'ora). Riprova più tardi.",
         "folder": "La cartella {folder} in tessera-plugins non è ancora un plugin: {why}",
         "manifest": "La descrizione del plugin non è valida: {why}",

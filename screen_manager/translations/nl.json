@@ -1119,6 +1119,7 @@
         "other_include": "De YAML van dit scherm heeft al een andere tessera_plugins-include.",
         "link_invalid": "Dat is geen link naar een GitHub-repository (https://github.com/eigenaar/repository).",
         "link_not_found": "Daar is geen plugin gevonden: geen release, of geen tessera-plugin.yaml in die map.",
+        "link_no_branch": "Deze repository heeft geen branch met de naam {branch}.",
         "link_rate": "GitHub antwoordt nu niet (te veel vragen in een uur). Probeer het later opnieuw.",
         "folder": "De map {folder} in tessera-plugins is nog geen plugin: {why}",
         "manifest": "De beschrijving van de plugin klopt niet: {why}",

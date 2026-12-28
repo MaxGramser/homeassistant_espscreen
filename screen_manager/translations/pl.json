@@ -1119,6 +1119,7 @@
         "other_include": "YAML tego ekranu ma już inny include tessera_plugins.",
         "link_invalid": "To nie jest link do repozytorium GitHub (https://github.com/wlasciciel/repozytorium).",
         "link_not_found": "Nie znaleziono tam wtyczki: brak wydania lub brak pliku tessera-plugin.yaml w tym folderze.",
+        "link_no_branch": "To repozytorium nie ma gałęzi o nazwie {branch}.",
         "link_rate": "GitHub teraz nie odpowiada (za dużo zapytań w ciągu godziny). Spróbuj później.",
         "folder": "Folder {folder} w tessera-plugins nie jest jeszcze wtyczką: {why}",
         "manifest": "Opis wtyczki jest nieprawidłowy: {why}",

@@ -90,7 +90,10 @@ class GitHubLink:
                 self.branch = self.tree_ref or self.default_branch
                 if not self.branch or not BRANCH.fullmatch(self.branch):
                     raise
-        self.sha = await self.commit(self.branch)
+        try:
+            self.sha = await self.commit(self.branch)
+        except NotThere:
+            raise ValueError(t('addon.errors.plugins.link_no_branch', branch=self.branch)) from None
 
     async def commit(self, ref):
         return (await self.ask(f'{self.api}/commits/{ref}'))['sha']

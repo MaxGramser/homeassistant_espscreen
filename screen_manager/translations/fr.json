@@ -1119,6 +1119,7 @@
         "other_include": "Le YAML de cet écran a déjà un autre include tessera_plugins.",
         "link_invalid": "Ce n'est pas un lien vers un dépôt GitHub (https://github.com/proprietaire/depot).",
         "link_not_found": "Aucun plugin trouvé ici : pas de version publiée, ou pas de tessera-plugin.yaml dans ce dossier.",
+        "link_no_branch": "Ce dépôt n'a pas de branche nommée {branch}.",
         "link_rate": "GitHub ne répond pas pour le moment (trop de demandes en une heure). Réessayez plus tard.",
         "folder": "Le dossier {folder} de tessera-plugins n'est pas encore un plugin : {why}",
         "manifest": "La description du plugin n'est pas valide : {why}",
