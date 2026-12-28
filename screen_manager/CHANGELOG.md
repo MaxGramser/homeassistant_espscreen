@@ -17,6 +17,7 @@
 - **A finger that slides over a tile no longer switches it.** Only a very quick wipe was told from a tap; now a finger that moved more than 5 mm before it let go never taps, on every screen.
 - **The page bar's settings button is larger and stays put.** It went away as you moved the pointer onto it; now you can click it.
 - **A script or scene you choose for a tap counts at once.** Under **Something else**, and on a button, the editor kept your choice only after you answered the last question, "And then?", while "Stay on this page" already looked chosen. So there was nothing to save. The action is now set as soon as you pick it, and going to a page after it is an extra. Updating the app is enough.
+- **A link to a plugin on a branch that isn't there says so.** The app answered that GitHub had too many questions, also when you had only mistyped the name of the branch.
 - **A Call tile can be set to one screen, to your next meeting or to sound only.** The editor refused those choices.
 - **Another grid no longer fails on a page with two sections.** With the right one made first, the editor said "Invalid or duplicate instance ID".
 
