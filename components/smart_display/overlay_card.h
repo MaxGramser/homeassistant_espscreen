@@ -20,6 +20,7 @@
 // track may look thin, but its touch area is grown to the finger's size (`overlay_card::touchable`).
 #include <algorithm>
 #include <cstdint>
+#include "display_shape.h"
 #include "lvgl.h"
 #include "ui_scale.h"
 
@@ -30,13 +31,30 @@ enum Kind { controls, picture, graph };
 
 inline int screen_width() { return lv_display_get_horizontal_resolution(lv_display_get_default()); }
 inline int screen_height() { return lv_display_get_vertical_resolution(lv_display_get_default()); }
+inline int round_edge() { return std::max(8, std::min(screen_width(), screen_height()) / 46); }
+
+// The usable height a card's content may fill: the whole glass on rectangular screens, or the safe circular
+// workspace bottom on round screens so the last control stays clear of the lower bezel curve.
+inline int content_height() {
+#if SCREEN_ROUND
+  const auto box = display_shape::workspace(screen_width(), screen_height(), round_edge());
+  return box.y + box.h;
+#else
+  return screen_height();
+#endif
+}
 
 // The width a card's content may take: capped for controls, the whole glass for a picture. A card in two
 // columns may take twice the cap, so each column keeps its own reach.
 inline int content_width(Kind kind = controls, int columns = 1) {
   const int room = screen_width();
   if (kind != controls) return room;
+#if SCREEN_ROUND
+  const int safe = display_shape::workspace(room, screen_height(), round_edge()).w;
+  return std::min(safe, columns * ui::control_max_width() + (columns - 1) * ui::column_gap());
+#else
   return std::min(room, columns * ui::control_max_width() + (columns - 1) * ui::column_gap());
+#endif
 }
 
 // The room every card keeps between its content and the edge of its area, whatever the board and whatever the
@@ -67,6 +85,13 @@ inline void frame(lv_obj_t *root, Kind kind = controls, int columns = 1) {
   lv_obj_set_width(root, screen_width());
   lv_obj_set_style_pad_left(root, side, 0);
   lv_obj_set_style_pad_right(root, side, 0);
+#if SCREEN_ROUND
+  const int bottom_pad = std::max(0, screen_height() - content_height());
+  lv_obj_set_style_pad_bottom(root, bottom_pad, 0);
+  lv_obj_add_flag(root, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scroll_dir(root, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(root, LV_SCROLLBAR_MODE_OFF);
+#endif
 }
 
 // Where the glass's left and top edges lie in `parent`'s coordinates, those lv_obj_set_pos takes (its content area):
@@ -97,7 +122,7 @@ inline int glass_top(const lv_obj_t *parent) {
 inline void centre(lv_obj_t *root, uint32_t pinned = 0) {
   if (!root) return;
   lv_obj_update_layout(root);
-  int bar = 0, foot = screen_height(), top = INT32_MAX, bottom = 0;
+  int bar = 0, foot = content_height(), top = INT32_MAX, bottom = 0;
   for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i) {
     lv_obj_t *child = lv_obj_get_child(root, i);
     if (!child || lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN)) continue;

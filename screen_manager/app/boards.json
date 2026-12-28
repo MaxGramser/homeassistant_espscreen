@@ -3916,7 +3916,7 @@
    "line": 30,
    "title_line": 40
   },
-  "battery": false,
+  "battery": true,
   "board": "waveshare175",
   "camera": {
    "full": [
@@ -12796,7 +12796,7 @@
    "line": 30,
    "title_line": 40
   },
-  "battery": false,
+  "battery": true,
   "board": "waveshare175",
   "camera": {
    "full": [
@@ -16838,7 +16838,7 @@
    "line": 30,
    "title_line": 40
   },
-  "battery": false,
+  "battery": true,
   "board": "waveshare175",
   "camera": {
    "full": [

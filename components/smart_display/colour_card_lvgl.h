@@ -127,7 +127,7 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
   shown(colour_bar.right[1], group_page::offered(colour_entity));
   if (light_controls::demo) lv_obj_add_flag(colour_bar.back, LV_OBJ_FLAG_HIDDEN);
   detail_bar::place(card, colour_bar);
-  light_controls::setup(card, small_font, rows_width, overlay_card::screen_height(), mini_icon_font);
+  light_controls::setup(card, small_font, rows_width, overlay_card::content_height(), mini_icon_font);
   colour_commits();
   const int below = light_controls::place(v);
   light_controls::paint(v, true);

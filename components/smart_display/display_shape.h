@@ -69,4 +69,23 @@ inline Home home(int width, int height, int edge, int touch, int line, int mark,
   f.heading = band(width, height, edge, heading_y, heading_y + f.heading.h);
   return f;
 }
+
+struct Detail {
+  Rect bar, body;
+  int bottom_pad;
+};
+
+// A detail or overlay page on circular glass: the capsule top bar sits on a
+// chord wide enough for its back key, title and right key(s), and the body
+// stays inside the inscribed workspace above the lower curve.
+inline Detail detail(int width, int height, int edge, int bar_h, int gap) {
+  const auto box = workspace(width, height, edge);
+  const int r = radius(width, height, edge);
+  const int bar_y = height / 2 - r + std::max(edge, bar_h * 3 / 4);
+  const auto bar = band(width, height, edge, bar_y, bar_y + bar_h);
+  const int body_top = bar.y + bar.h + gap;
+  const int body_bottom = box.y + box.h;
+  const Rect body{box.x, body_top, box.w, std::max(0, body_bottom - body_top)};
+  return {bar, body, std::max(0, height - body_bottom)};
+}
 }  // namespace display_shape

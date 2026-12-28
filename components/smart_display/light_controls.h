@@ -37,6 +37,8 @@ struct Values {
 #ifndef LIGHT_CONTROLS_TEST
 #include "esphome/core/log.h"
 #include "lvgl.h"
+#include "detail_bar.h"
+#include "display_shape.h"
 #include "kit.h"
 #include "esphome/core/hal.h"
 #include "light_choices.h"
@@ -363,6 +365,15 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
                   const lv_font_t *icon_font = nullptr) {
   // The look decides the class, never the glass: a wide panel draws the same rows, only at its own density.
   RowPlan r{font, icon_font};
+#if SCREEN_ROUND
+  r.x = ui::px(r.large ? 10 : 5);
+  top = std::max(ui::px(r.large ? 100 : 52), detail_bar::bottom() + ui::px(4));
+  row_gap = ui::px(r.large ? 10 : 4);
+  glass_h = height;
+  const int wanted = ui::px(r.large ? 122 : 60), least = r.line_h + ui::px(r.large ? 40 : 28);
+  const int room = std::max(0, height - top);
+  spacing = std::max(least, std::min(wanted, (room + row_gap) / (3 + extra)));
+#else
   top = ui::px(r.large ? 100 : 52);
   row_gap = ui::px(r.large ? 12 : 5);
   glass_h = height;
@@ -373,6 +384,7 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
   const int wanted = ui::px(r.large ? 122 : 60), least = ui::touch_min() + r.line_h + ui::px(12);
   const int room = height - top - ui::px(r.large ? 18 : 8);
   spacing = std::max(least, std::min(wanted, (room + row_gap) / (3 + extra)));
+#endif
   row_x = r.x;
   row_w = r.w = width - 2 * r.x;
   row_h = r.h = spacing - row_gap;
@@ -391,7 +403,11 @@ inline int place(const Values &v) {
   int block = extra * spacing - row_gap;
   for (unsigned i = 0; i < 3; ++i)
     if (i == 0 ? v.color : i == 1 ? v.temperature : true) block += rows[i].h + row_gap;
+#if SCREEN_ROUND
+  const int over = glass_h - top - block;
+#else
   const int over = glass_h - top - ui::px(ui::large() ? 18 : 8) - block;
+#endif
   int y = over > ui::touch_min() ? top + over / 2 : top;
   for (unsigned i = 0; i < 3; ++i) {
     auto &row = rows[i];

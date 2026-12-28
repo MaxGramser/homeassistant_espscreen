@@ -21,6 +21,8 @@ inline std::array<int32_t, DIM_MAX + 1> grid_rows_dsc{};
 // and from under the top bar down to where the page bar starts. A board states a margin, a gap and the height of
 // that bar, all of them a look and not an orientation, and no pixel here comes from a substitution.
 inline void grid_cells();
+inline int round_edge = 9;
+
 inline void grid_bind(lv_obj_t *container, int margin, int page_bar_height) {
   tile_grid = container;
   grid_margin = margin;
@@ -39,9 +41,10 @@ inline void grid_bind(lv_obj_t *container, int margin, int page_bar_height) {
 #if SCREEN_ROUND
   // Circular glass: the tile area is the safe chord of the circle, centered,
   // and the page bar sits on the chord above the bottom edge (display_shape.h).
-  const int touch = std::max(page_bar_height, margin * 4);
+  round_edge = margin > 0 ? margin : 8;
+  const int touch = std::max(page_bar_height, round_edge * 4);
   const int line = std::max(16, page_bar_height / 2);
-  const auto frame = display_shape::home(canvas_w, canvas_h, margin, touch, line, line, margin, margin);
+  const auto frame = display_shape::home(canvas_w, canvas_h, round_edge, touch, line, line, round_edge, round_edge);
   lv_obj_set_pos(container, frame.grid.x, frame.grid.y);
   lv_obj_set_size(container, frame.grid.w, frame.grid.h);
   grid_base_height = frame.grid.h;
@@ -64,7 +67,7 @@ inline void round_header(lv_obj_t *room, lv_obj_t *time) {
   auto *display = lv_display_get_default();
   const int canvas_w = lv_display_get_horizontal_resolution(display);
   const int canvas_h = lv_display_get_vertical_resolution(display);
-  const int edge = grid_margin > 0 ? grid_margin : 8;
+  const int edge = round_edge > 0 ? round_edge : 8;
   const int touch = std::max(page_bar::band, edge * 4);
   const int line = std::max(16, page_bar::band / 2);
   const auto frame = display_shape::home(canvas_w, canvas_h, edge, touch, line, line, edge, edge);

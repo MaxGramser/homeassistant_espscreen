@@ -88,7 +88,7 @@ inline void show_detail(unsigned index) {
   const auto bar = detail_bar::make(detail_root, kind.title ? kind.title(t) : t.name,
                                     {detail_bar::BACK, [](lv_event_t *) { card_back(); }});
   opened.heading = bar.title;
-  const CardPage page{t,  index, columns, overlay_card::content_width(room, columns), overlay_card::screen_height(),
+  const CardPage page{t,  index, columns, overlay_card::content_width(room, columns), overlay_card::content_height(),
                       bar};
   if (!kind.own_state) card_state_line(page);
   if (kind.build) kind.build(page);

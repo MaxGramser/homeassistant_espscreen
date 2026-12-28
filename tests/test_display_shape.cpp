@@ -51,6 +51,25 @@ int main() {
   assert(home.grid.y >= home.heading.y + home.heading.h);
   assert(home.footer.y >= home.grid.y + home.grid.h);
 
+  // Exact Waveshare 1.75 (466 x 466, compact look) home top-bar geometry:
+  const auto ws_home = display_shape::home(w, h, 9, 67, 31, 34, 9, 9);
+  assert(inside_circle(w, h, 9, ws_home.status));
+  assert(inside_circle(w, h, 9, ws_home.heading));
+  assert(inside_circle(w, h, 9, ws_home.grid));
+  assert(inside_circle(w, h, 9, ws_home.footer));
+  assert(ws_home.heading.y >= ws_home.status.y + ws_home.status.h);
+  assert(ws_home.grid.y >= ws_home.heading.y + ws_home.heading.h);
+  assert(ws_home.footer.y >= ws_home.grid.y + ws_home.grid.h);
+
+  // Detail / overlay page geometry (e.g. RGB light card on 466 x 466):
+  const auto det = display_shape::detail(w, h, edge, 61, 8);
+  assert(inside_circle(w, h, edge, det.bar));
+  assert(inside_circle(w, h, edge, det.body));
+  assert(det.bar.w >= 240);
+  assert(det.body.y >= det.bar.y + det.bar.h + 8);
+  assert(det.body.y + det.body.h + det.bottom_pad == h);
+  assert(det.bottom_pad > 0);
+
   std::puts("display_shape ok");
   return 0;
 }

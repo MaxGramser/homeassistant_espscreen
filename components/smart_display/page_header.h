@@ -1,4 +1,5 @@
 #pragma once
+#include "display_shape.h"
 #include "header_bar.h"
 #include "kit.h"
 #include "theme.h"
@@ -332,21 +333,50 @@ class Renderer {
     // the glass as the name lies from its side. Since firmware 0.15.0 the name's capitals are centred on the slot
     // (GitHub #90), so the name and the key share one middle line whatever the fonts, and the bar stays put when the
     // key is switched off.
-    if (slot_h && lv_font_get_glyph_dsc(name_font, &cap, 'H', 0) && cap.box_h)
+    lv_font_glyph_dsc_t zero, dial_glyph;
+    if (!lv_font_get_glyph_dsc(header_text_font, &zero, '0', 0) || !zero.box_h) return;
+    auto gaps = header_bar::gaps(zero.box_h);
+    const bool has_cap = lv_font_get_glyph_dsc(name_font, &cap, 'H', 0) && cap.box_h;
+#if SCREEN_ROUND
+    const int page_h = lv_obj_get_height(page);
+    const int round_edge =
+        std::max(8, header_name_left > 0 && header_name_left < page_w / 8 ? header_name_left : page_w / 50);
+    const int grid_y = tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : 0;
+    const int status_h = std::max(16, static_cast<int>(lv_font_get_line_height(header_text_font)));
+    const int heading_h = std::max(static_cast<int>(lv_font_get_line_height(name_font)), slot_h);
+    const int round_touch = std::max(round_edge * 4, page_h / 7);
+    auto round_frame =
+        display_shape::home(page_w, page_h, round_edge, round_touch, status_h, heading_h, round_edge, round_edge);
+    if (grid_y > 0) {
+      const int avail_top = round_frame.status.y + round_frame.status.h;
+      const int hy = std::max(avail_top + 4, avail_top + (grid_y - avail_top - heading_h) / 2);
+      const int clamped_hy = std::min(hy, std::max(avail_top + 2, grid_y - round_edge - heading_h));
+      round_frame.heading = display_shape::band(page_w, page_h, round_edge, clamped_hy, clamped_hy + heading_h);
+    }
+    const int status_middle2 = 2 * round_frame.status.y + round_frame.status.h;
+    const int heading_middle2 = 2 * round_frame.heading.y + round_frame.heading.h;
+    const int middle2 = status_middle2;
+    const int item_baseline = digits_baseline(header_text_font, status_middle2);
+    const int heading_baseline =
+        has_cap ? (heading_middle2 + cap.box_h) / 2 + cap.ofs_y : (heading_middle2 + name_font->line_height) / 2;
+    lv_obj_set_y(room_label, text_top(name_font, heading_baseline));
+    int baseline = lv_obj_get_y(room_label) + (name_font->line_height - name_font->base_line);
+    lv_obj_set_pos(header_root, 0, 0);
+    lv_obj_set_size(header_root, page_w, grid_y > 0 ? grid_y : round_frame.heading.y + round_frame.heading.h + round_edge);
+#else
+    if (slot_h && has_cap)
       lv_obj_set_y(room_label, header_name_left + (slot_h + cap.box_h) / 2 + cap.ofs_y -
                                    (name_font->line_height - name_font->base_line));
     int baseline = lv_obj_get_y(room_label) + (name_font->line_height - name_font->base_line);
     lv_obj_set_pos(header_root, 0, 0);
     lv_obj_set_size(header_root, page_w, baseline + name_font->line_height);
-    lv_font_glyph_dsc_t zero, dial_glyph;
-    if (!lv_font_get_glyph_dsc(header_text_font, &zero, '0', 0) || !zero.box_h) return;
     // Every part of the bar shares the key's middle line (firmware 0.15.0+): the name's capitals, the items' digits,
     // their icons and the dial. Twice the middle keeps the halves exact. Without a key, the digits' own middle on the
     // name's line.
     int middle2 = slot_h ? 2 * header_name_left + slot_h : 2 * (baseline - zero.ofs_y) - zero.box_h;
     // The items' words put their digits on that line; their baseline follows from the digits.
     const int item_baseline = digits_baseline(header_text_font, middle2);
-    auto gaps = header_bar::gaps(zero.box_h);
+#endif
     // The dial is as large as a round icon (clock-outline) of the icon font.
     int dial = lv_font_get_glyph_dsc(header_icon_font, &dial_glyph, 0xF0150, 0) && dial_glyph.box_h
                    ? dial_glyph.box_h
@@ -394,19 +424,80 @@ class Renderer {
       widths[count] = p.width;
       parts[count++] = p;
     }
-    // The home key at the left, before the name (firmware 0.2.100+). It stands where the name starts, the name moves
-    // behind it, and the items on the right keep their space: only the name gives room.
-    left = header_name_left;
-    // The name may already stand behind the key from the last draw: the room is measured from the profile's own margin.
-    width = std::max(0, page_w + static_cast<int>(lv_obj_get_style_x(time_label, LV_PART_MAIN)) - left);
     bool home_on = false, mark_on = false;
     const bool back = view.leading == Leading::back;
     const bool draw_mark = header_home_mark && !back;
     const uint32_t leading_glyph = back ? 0xF0141 : HOME_GLYPH;
     const lv_font_t *leading_font = back && surface.back_font ? surface.back_font : header_icon_font;
     lv_font_glyph_dsc_t leading{};
-    if (view.leading != Leading::none && slot_w && slot_h &&
-        (draw_mark || (lv_font_get_glyph_dsc(leading_font, &leading, leading_glyph, 0) && leading.box_w))) {
+    const bool can_lead = view.leading != Leading::none && slot_w && slot_h &&
+                          (draw_mark || (lv_font_get_glyph_dsc(leading_font, &leading, leading_glyph, 0) && leading.box_w));
+    lv_point_t name_size;
+    lv_text_get_size(&name_size, header_name.c_str(), name_font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_EXPAND);
+    const auto name_ink = text_ink(name_font, header_name.c_str());
+#if SCREEN_ROUND
+    // Circular glass (Option 1): two centred rows inside the safe chords.
+    // Row 2 (wider chord): optional home/back key + page title, centred as a group.
+    const int key_gap = std::max(6, std::min(round_edge, gaps.item));
+    const int max_name_w = std::max(1, round_frame.heading.w - (can_lead ? slot_w + key_gap : 0));
+    const int shown_name_w = std::min<int>(name_size.x, max_name_w);
+    const int group_w = (can_lead ? slot_w + key_gap : 0) + shown_name_w;
+    int group_x = round_frame.heading.x + std::max(0, (round_frame.heading.w - group_w) / 2);
+    if (can_lead) {
+      if (draw_mark) {
+        lv_obj_set_pos(header_home_mark, group_x, (heading_middle2 - slot_h) / 2);
+        theme::as_sign(header_home_mark);
+        mark_on = true;
+      } else {
+        set_font(header_home_icon, leading_font);
+        label(header_home_icon, tile_icon::utf8(leading_glyph));
+        lv_obj_set_pos(header_home_icon, group_x + (slot_w - leading.box_w) / 2 - leading.ofs_x,
+                       icon_top(leading_font, leading_glyph, heading_middle2));
+      }
+      const int pad = gaps.item / 2;
+      lv_obj_set_pos(header_home_tap, std::max(round_frame.heading.x, group_x - pad),
+                     std::max(0, round_frame.heading.y - 4));
+      lv_obj_set_size(header_home_tap, slot_w + 2 * pad, round_frame.heading.h + 8);
+      group_x += slot_w + key_gap;
+      home_on = true;
+    }
+    set_visible(header_home_icon, home_on && !mark_on);
+    if (header_home_mark) set_visible(header_home_mark, mark_on);
+    set_visible(header_home_tap, home_on);
+    lv_obj_set_x(room_label, group_x - name_ink.left);
+    lv_obj_set_width(room_label, std::max(1, shown_name_w));
+    lv_obj_set_height(room_label, lv_font_get_line_height(name_font));
+
+    // Row 1 (upper chord): status, clock, battery and bar items centred in round_frame.status.
+    const auto centred = header_bar::centre(widths.data(), count, gaps, round_frame.status.w);
+    std::array<bool, header_bar::MAX_ITEMS> icon_on{}, text_on{}, tap_on{};
+    const int tap_pad = gaps.item / 2;
+    const int tap_y = std::max(0, round_frame.status.y - 4);
+    const int tap_band = round_frame.status.h + 8;
+    bool dial_on = false;
+    int status_left = -1, status_right = -1;
+    for (size_t k = 0; k < centred.count; ++k) {
+      const auto &p = parts[k];
+      auto &slot = header_slots[k];
+      int x = round_frame.status.x + centred.x[k];
+      const auto kind = bar.items[p.item].kind;
+      if (kind == header_bar::Kind::wifi || kind == header_bar::Kind::link || kind == header_bar::Kind::battery) {
+        if (status_left < 0) status_left = x;
+        status_right = x + p.width;
+      }
+      if (live && item_action && bar.items[p.item].card != header_bar::NO_CARD && item_taps[k]) {
+        lv_obj_set_pos(item_taps[k], std::max(round_frame.status.x, x - tap_pad), tap_y);
+        lv_obj_set_size(item_taps[k], p.width + 2 * tap_pad, tap_band);
+        lv_obj_set_user_data(item_taps[k], reinterpret_cast<void *>(static_cast<uintptr_t>(p.item)));
+        tap_on[k] = true;
+      }
+#else
+    // The home key at the left, before the name (firmware 0.2.100+). It stands where the name starts, the name moves
+    // behind it, and the items on the right keep their space: only the name gives room.
+    left = header_name_left;
+    // The name may already stand behind the key from the last draw: the room is measured from the profile's own margin.
+    width = std::max(0, page_w + static_cast<int>(lv_obj_get_style_x(time_label, LV_PART_MAIN)) - left);
+    if (can_lead) {
       // The key fills its slot from the bar's top margin down; the name's capitals are centred on it.
       const int ink_bottom = header_name_left + slot_h;
       if (draw_mark) {
@@ -443,9 +534,7 @@ class Renderer {
     if (header_home_mark) set_visible(header_home_mark, mark_on);
     set_visible(header_home_tap, home_on);
     // The name's own left bearing, so the gap to the key is the gap the bar draws everywhere else.
-    lv_obj_set_x(room_label, home_on ? left - text_ink(name_font, header_name.c_str()).left : left);
-    lv_point_t name_size;
-    lv_text_get_size(&name_size, header_name.c_str(), name_font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_EXPAND);
+    lv_obj_set_x(room_label, home_on ? left - name_ink.left : left);
     auto placement = header_bar::place(widths.data(), count, gaps, width, name_size.x);
     lv_obj_set_width(room_label, std::max(1, std::min<int>(name_size.x, placement.name_room)));
     lv_obj_set_height(room_label, lv_font_get_line_height(name_font));
@@ -475,6 +564,7 @@ class Renderer {
         lv_obj_set_user_data(item_taps[k], reinterpret_cast<void *>(static_cast<uintptr_t>(p.item)));
         tap_on[k] = true;
       }
+#endif
       if (p.dial) {
         int top = (middle2 - dial) / 2, stroke = std::max(1, (dial + 5) / 10),
             hand = std::max(1, (dial * 75 + 500) / 1000);
@@ -537,10 +627,15 @@ class Renderer {
       if (on) {
         // The whole height of the bar and half an item's gap either side, as the home key's area.
         const int pad = gaps.item / 2;
+#if SCREEN_ROUND
+        lv_obj_set_pos(status_tap, std::max(round_frame.status.x, status_left - pad), tap_y);
+        lv_obj_set_size(status_tap, status_right - status_left + 2 * pad, tap_band);
+#else
         const int band =
             tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
         lv_obj_set_pos(status_tap, std::max(0, status_left - pad), 0);
         lv_obj_set_size(status_tap, status_right - status_left + 2 * pad, band);
+#endif
       }
       set_visible(status_tap, on);
     }
