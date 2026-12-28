@@ -305,7 +305,7 @@ export type BoardChoice = BoardCatalog & {
   square: boolean; orientations: Partial<Record<Orientation, BoardOrientation>>;
   width: number; height: number; dpi: number; look?: string; camera: boolean; dimmable: boolean; can_standby: boolean;
   // Its fonts and its grid's sizes in glass pixels (boards.json, app 0.4.74), for a preview screen's mockup.
-  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"];
+  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"]; form?: NonNullable<Screen["shape"]>["form"];
   // The inks its glass prints with: 2 or 4 for e-paper (docs/PAPER.md).
   inks?: number;
   // The chip its firmware is built for, as esptool names it ("ESP32-S3"): the browser flasher checks the board on the cable.
@@ -569,6 +569,7 @@ export type VideoIntegration = {
 };
 
 export type Inventory = {
+  boards?: Record<string, Pick<BoardChoice, "form" | "spacing">>;
   editor_features?: { tall_tiles?: boolean; plugins?: boolean };
   csrf?: string;
   connected?: boolean;

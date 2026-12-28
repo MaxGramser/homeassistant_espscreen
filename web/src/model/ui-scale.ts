@@ -4,7 +4,7 @@
 export type Shape = { width?: number; height?: number; dpi?: number; look?: string; form?: "rectangle" | "round"; spacing?: Spacing;
   fonts?: { label?: number; sublabel?: number; icon_mini?: number } };
 // The glass's grid (boards.json "spacing"): its margin, the gaps between columns and between rows, a card's padding, where
-// the tile area starts under the top bar (SCROLL_Y), the page bar's height (PAGE_BAR_H) and a card's corner
+// the tile area starts under the top bar (SCROLL_Y), the bottom inset with a page bar and a card's corner
 // (TILE_RADIUS).
 type Spacing = { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; bottom?: number; radius?: number };
 
@@ -32,10 +32,10 @@ export function frameOf(shape: Shape): Required<Spacing> {
 /** A card's height in glass pixels, its padding and border included: `rows` of the page's `down` rows from row `start`,
  * as LVGL's grid shares the tile area between its rows (one fr each, as cardContent shares the columns), with the gaps
  * between them. The area runs from under the top bar to the page bar where the layout has one (more than one page,
- * page_protocol.h footer), else to the margin (runtime_tiles place_page). */
+ * page_protocol.h footer), else to the bottom inset (runtime_tiles place_page). */
 export function cardHeight(shape: Shape, down: number, rows: number, start = 0, paged = false) {
   const s = frameOf(shape), n = Math.max(1, down);
-  let free = Math.max(0, (shape.height ?? 240) - s.top - (paged ? s.page_bar : s.margin) - (n - 1) * s.gap_y), height = 0;
+  let free = Math.max(0, (shape.height ?? 240) - s.top - (paged ? s.page_bar : s.bottom) - (n - 1) * s.gap_y), height = 0;
   for (let i = 0, left = n; i < n; ++i, --left) {
     const track = Math.floor((free + Math.floor(left / 2)) / left);
     free -= track;

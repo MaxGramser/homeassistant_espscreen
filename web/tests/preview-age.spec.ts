@@ -16,7 +16,7 @@ function repository() {
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "ignore",
     env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.org", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.org" } });
   const write = (path: string, text: string) => { mkdirSync(join(root, path, ".."), { recursive: true }); writeFileSync(join(root, path), text); };
-  const commit = (message: string) => { git("add", "-A"); git("commit", "-q", "-m", message); };
+  const commit = (message: string) => { git("add", "-A"); git("commit", "--no-gpg-sign", "-q", "-m", message); };
   git("init", "-q");
   return { root, write, commit };
 }

@@ -69,7 +69,7 @@ def shapes():
             continue
         for way in board['orientations']:
             shape = core.board_shape(board, way)
-            ident = json.dumps({k: shape.get(k) for k in ('width', 'height', 'columns', 'rows', 'dpi', 'look', 'fonts', 'spacing')},
+            ident = json.dumps({k: shape.get(k) for k in ('width', 'height', 'columns', 'rows', 'dpi', 'look', 'fonts', 'spacing', 'form')},
                                sort_keys=True)
             if ident not in seen:
                 seen.add(ident)
@@ -167,7 +167,8 @@ class Grid(unittest.TestCase):
                                    'o': core.screen_options({'entity': 'switch.parity', 'options': {'size': size}}, {}, 'on') or {}}]
             sizes = ['single', 'full'] + (['wide'] if shape['columns'] >= 2 else [])
             screens.append({'key': key, 'width': shape['width'], 'height': shape['height'], 'columns': shape['columns'],
-                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'layouts': [{'key': size, 'tiles': tiles(size)} for size in sizes]})
+                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'form': shape.get('form'),
+                            'layouts': [{'key': size, 'tiles': tiles(size)} for size in sizes]})
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'screens.json'
             path.write_text(json.dumps(screens))
@@ -220,7 +221,7 @@ class Sections(unittest.TestCase):
             if shape['rows'] >= 2:
                 layouts.append({'key': 'rows2', 'tiles': tile, 'sections': [[0, 0, 2, 2, '', 'Lights', '', 0]]})
             screens.append({'key': key, 'width': shape['width'], 'height': shape['height'], 'columns': shape['columns'],
-                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'layouts': layouts})
+                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'form': shape.get('form'), 'layouts': layouts})
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'screens.json'
             path.write_text(json.dumps(screens))

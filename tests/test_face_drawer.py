@@ -240,7 +240,9 @@ class Process(unittest.IsolatedAsyncioTestCase):
 
     def test_only_a_glass_a_screen_could_have(self):
         self.assertEqual(face_drawer.glass_of({**GLASS, 'more': 1}), GLASS)
-        for wrong in ({'width': 100_000}, {'height': '480'}, {'dpi': 0}, {'columns': 9}, {'rows': True}, {'inks': -1}, {'profile': '../x'}, {'profile': None}):
+        for form in ('rectangle', 'round'):
+            self.assertEqual(face_drawer.glass_of({**GLASS, 'form': form}), {**GLASS, 'form': form})
+        for wrong in ({'width': 100_000}, {'height': '480'}, {'dpi': 0}, {'columns': 9}, {'rows': True}, {'inks': -1}, {'profile': '../x'}, {'profile': None}, {'form': 'oval'}, {'form': None}):
             with self.assertRaises(ValueError, msg=str(wrong)):
                 face_drawer.glass_of({**GLASS, **wrong})
         with self.assertRaises(ValueError):

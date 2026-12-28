@@ -493,6 +493,14 @@ Inside a card the editor draws nothing of its own: every card is the firmware's 
 firmware preview at the glass's own pixels and scaled by the page's zoom (docs/EMULATOR_ARCHITECTURE.md, "The page
 editor's own cards"). A card carried in a drag keeps all of it: it is carried in a copy of its glass.
 
+On circular glass the generated frame uses `tile_grid_lvgl.h`'s `grid_bind` parameters for `display_shape::home`,
+including the grid container's side padding. The spacing records the bottom inset with and without pagination,
+as `place_page` sizes them. On the 466 x 466 compact glass, the tiles occupy x=50, y=119, width=366 and height=228
+with pagination, or height=218 without it. `web/tests/firmware-geometry.spec.ts` selects the round firmware path
+before comparing these bounds; both browser and app drawing receive the glass's form.
+Saved preview screens read their board's current form and spacing from the full inventory, keeping their own grid
+and page document.
+
 ## What is still open, and the way it becomes durable
 
 - The sizes in the tile renderer's parts (`*_lvgl.h`) and the metric tables of the settings, effects, media and light cards go

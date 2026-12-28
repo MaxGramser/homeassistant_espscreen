@@ -28,12 +28,9 @@ def home(width, height, edge, touch, line, mark, gap, row_gap):
     return dict(status=status, heading=heading, grid=grid, footer=footer)
 
 
-def board_frame(values, line):
-    dpi = round(float(values['DISPLAY_DPI']))
-    reference = 143 if values['LOOK'].strip('"') == 'compact' else 170
-    scale = (dpi * 100 + reference // 2) // reference
-    px = lambda n: (n * scale + 50) // 100
-    mm = lambda n: (dpi * n + 12) // 25
-    mark = round(int(values['FONT_ICON_HOME_SIZE']) * 17 / 24)
-    return home(int(values['PANEL_W']), int(values['PANEL_H']), mm(1), mm(7), line, mark,
-                max(px(2), (dpi * 15 + 127) // 254), min(px(3), 4))
+def board_frame(values):
+    edge = int(values['GRID_MARGIN']) or 8
+    page_bar = int(values['PAGE_BAR_H'])
+    touch = max(page_bar, edge * 4)
+    line = max(16, page_bar // 2)
+    return home(int(values['PANEL_W']), int(values['PANEL_H']), edge, touch, line, line, edge, edge)

@@ -1,4 +1,5 @@
 ## Unreleased
+- **Round screens keep their tile proportions in the editor.** The grid now matches the firmware's circular layout, and app-side drawing uses the round shape too. Updating the app is enough.
 - **A new board, experimental: the Waveshare ESP32-S3-Touch-AMOLED-1.75.** The round 1.75-inch 466 × 466 AMOLED with CO5300 and CST9217. Choose it in **New screen**. The circular layout follows the round-display work of kegelmeier for the same panel. Display, touch and Home Assistant still need a try on the board; [the board's page](docs/WAVESHARE175.md) says what is not tried yet.
 
 ## 0.4.135 (firmware 0.83.0)

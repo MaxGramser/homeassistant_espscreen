@@ -14,6 +14,7 @@ for (const screen of screens) {
   const m = await createFirmware({ board: screen.board });
   // A glass of e-paper knows its inks before anything is drawn; its look follows after (tests/test_ink_layouts.py).
   if (screen.inks) m._preview_inks(screen.inks);
+  m._preview_shape(screen.form === 'round' ? 1 : 0);
   if (m._preview_init(screen.width, screen.height, screen.dpi, screen.columns, screen.rows) !== 1) {
     out.push({ screen: screen.key, error: 'preview_init refused the glass or grid' });
     continue;

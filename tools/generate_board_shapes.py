@@ -302,14 +302,13 @@ def shape_of(board):
     if values.get('DISPLAY_SHAPE', '').strip('"') == 'round':
         if lying['width'] != lying['height']:
             raise SystemExit(f'{board}: round glass needs a square canvas')
-        core = (profiles.ROOT / 'packages/core.yaml').read_text()
-        face = profiles.ROOT / font_metrics.font_file(core, 'sublabel_big')
-        line = font_metrics.line_height(face, int(values['FONT_SUBLABEL_BIG_SIZE']))
-        frame = display_shape.board_frame(values, line)
+        frame = display_shape.board_frame(values)
         shape['form'] = 'round'
         shape['round_frame'] = frame
-        shape['spacing'].update(margin=frame['grid']['x'], top=frame['grid']['y'],
-                                page_bar=frame['footer']['h'], bottom=lying['height'] - frame['grid']['y'] - frame['grid']['h'])
+        # grid_bind retains the container's side padding; place_page uses the footer's x as its unpaged bottom inset.
+        shape['spacing'].update(margin=frame['grid']['x'] + int(values['GRID_MARGIN']), top=frame['grid']['y'],
+                                page_bar=lying['height'] - frame['grid']['y'] - frame['grid']['h'],
+                                bottom=max(int(values['GRID_MARGIN']), frame['footer']['x']))
     # A board that draws camera pictures includes features/camera.yaml, which states the canvas they fill
     # (CAMERA_FULL_*). Without it the board has no camera at all, like the CYD: the manager then refuses a camera
     # tile instead of sending a picture that never arrives.

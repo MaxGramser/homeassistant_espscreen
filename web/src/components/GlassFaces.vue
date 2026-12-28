@@ -77,7 +77,7 @@ watch(runs, async (asked) => {
 // drawn as any other: the firmware needs nothing of a screen but its shape.
 const barExamples = computed(() => [...new Set((doc.document?.pages ?? []).flatMap((page) => page.topbar.trailing).filter(topbar.stoodIn).map((item) => item.item!))]);
 const made = computed(() => (live.value && scr.currentScreen
-  ? `${scr.currentScreen.id}:${live.value.width}x${live.value.height}:${live.value.columns}x${live.value.rows}:${profileOf(live.value)?.key}:${live.value.dark ? "dark" : "light"}:${live.value.inks ? `ink${live.value.inks}:` : ""}${inv.inventory.language?.effective || "en"}`
+  ? `${scr.currentScreen.id}:${live.value.width}x${live.value.height}:${live.value.columns}x${live.value.rows}:${profileOf(live.value)?.key}:${live.value.dark ? "dark" : "light"}:${live.value.inks ? `ink${live.value.inks}:` : ""}${inv.inventory.language?.effective || "en"}${live.value.form === "round" ? ":round" : ""}`
   : ""));
 // The glass a face is keyed by: that, and whether the pages have the bar under them, without which every card is a
 // little higher (a screen of one page, or with its page buttons off). The cards of another glass are other cards, and

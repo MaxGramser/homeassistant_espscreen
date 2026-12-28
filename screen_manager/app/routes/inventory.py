@@ -12,7 +12,7 @@ import header_bar
 import layoutbot
 import map_card
 import tile_icons
-from core import (alert_reference, backgrounds, BUILTIN, builtin_name, controls_catalogue, is_key, state_message, state_word)
+from core import (alert_reference, backgrounds, BUILTIN, builtin_name, controls_catalogue, is_key, SHAPES, state_message, state_word)
 from i18n import shown, t
 from routes.editor import Controller
 from routes.screen_view import ScreenView, status_text
@@ -93,6 +93,8 @@ class Inventory(Controller):
             if screen.get('device_id') in blocked:
                 screen['actions_blocked'] = True
         payload['entities'] = entities
+        payload['boards'] = {key: {'form': shape.get('form', 'rectangle'), 'spacing': shape.get('spacing', {})}
+                             for key, shape in SHAPES.items() if '/' not in key}
         # The device trackers a map card can show beside its person (app 0.4.35): no tiles of their own.
         payload['trackers'] = map_card.trackers(self.manager.ha.states)
         # Labels and help in the editor's language (app 0.2.90); ids and keys stay as they are.

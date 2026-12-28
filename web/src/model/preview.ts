@@ -19,7 +19,7 @@ export function previewProfiles(boards: Record<string, BoardChoice>): PreviewPro
       orientation: orientation as Orientation,
       // A board someone added may have a density the preview has no letters for: the nearest, as previewShapeOf.
       shape: { ...shape!, board: board.key, dpi: nearestDpi(board.dpi, board.look || "standard") ?? board.dpi, look: board.look || "standard", ...(board.fonts ? { fonts: board.fonts } : {}),
-        ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), ...(board.inks ? { inks: board.inks } : {}), catalog: board },
+        ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), ...(board.inks ? { inks: board.inks } : {}), ...(board.form ? { form: board.form } : {}), catalog: board },
     }))), customPreview];
 }
 

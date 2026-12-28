@@ -64,7 +64,7 @@ export const useInventoryStore = defineStore("inventory", () => {
   // that no longer reads is left out with a word about it (model/preview.ts usablePreview), the word said once for the
   // same names.
   let previewsSkipped = "";
-  function virtualScreens(): Screen[] {
+  function virtualScreens(boards = inventory.value.boards): Screen[] {
     let value: any[];
     try {
       const stored = JSON.parse(readStored(VIRTUAL_SCREENS_KEY) || "[]");
@@ -73,8 +73,11 @@ export const useInventoryStore = defineStore("inventory", () => {
     const usable = value.filter((s) => usablePreview(s, pluginsEnabled.value));
     const skipped = value.filter((s) => !usable.includes(s)).map((s) => (typeof s?.name === "string" && s.name) || "?").join(", ");
     if (skipped && skipped !== previewsSkipped) { previewsSkipped = skipped; setTimeout(() => ui.toast(t("editor.preview.skipped", { names: skipped })), 0); }
-    return usable.map((s) => ({ ...s, firmware: renderer.firmware, firmware_known: renderer.firmware,
-      tile_sizes: sizesOn(s.shape), grids: previewGrids(s.shape, s.orientation), page_capability: 'ready' }));
+    return usable.map((s) => {
+      const board = boards?.[s.shape.board ?? s.board], shape = board ? { ...s.shape, form: board.form, spacing: board.spacing } : s.shape;
+      return { ...s, shape, firmware: renderer.firmware, firmware_known: renderer.firmware,
+        tile_sizes: sizesOn(shape), grids: previewGrids(shape, s.orientation), page_capability: 'ready' };
+    });
   }
   // A storage that keeps nothing (a private window, full or blocked) is said in the page's words, not the browser's, to
   // whoever wrote: a new preview screen, a save, a rename, a removal. Each writes here first, so what was not kept is not
@@ -84,18 +87,18 @@ export const useInventoryStore = defineStore("inventory", () => {
   }
   // A preview screen kept before page documents (app 0.3.1) is brought to one by the add-on, once; one it cannot bring
   // keeps what was kept.
-  async function migrateVirtualScreens() {
-    for (const screen of virtualScreens()) {
+  async function migrateVirtualScreens(boards = inventory.value.boards) {
+    for (const screen of virtualScreens(boards)) {
       if (screen.page_document?.format === 'pages-v2') continue;
       const sourceGrid = { columns: screen.shape!.columns, rows: screen.shape!.rows };
       try {
         const record = await send<PageDocument>('firmware-preview/import', 'POST', { document: screen.layout, sourceGrid });
         record.revision = pages.instanceId();
-        persistVirtualScreens(virtualScreens().map(current => current.id === screen.id && !current.page_document
+        persistVirtualScreens(virtualScreens(boards).map(current => current.id === screen.id && !current.page_document
           ? { ...current, page_document: record, source_grid: record.sourceGrid } : current));
       } catch (error: any) { ui.toast(error.message); }
     }
-    return virtualScreens();
+    return virtualScreens(boards);
   }
   // A new preview screen, kept in this browser; the session opens it (stores/session.ts createVirtualScreen).
   function createVirtualScreen(name: string, profile: PreviewProfile) {
@@ -130,7 +133,7 @@ export const useInventoryStore = defineStore("inventory", () => {
     try {
       const data = await getJson(full ? "inventory" : "inventory?light=1");
       if (data.csrf) setCsrf(data.csrf);
-      const virtual = await migrateVirtualScreens();
+      const virtual = await migrateVirtualScreens(data.boards ?? inventory.value.boards);
       // A light poll carries only screens and update status; keep the catalogues we have.
       inventory.value = full ? data : { ...inventory.value, ...data };
       inventory.value.build_server = newerServer(data.build_server);
