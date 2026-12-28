@@ -101,25 +101,6 @@ inline void paint_parts(Widgets &w, uint32_t state_color, lv_color_t ink, lv_col
   }
 }
 
-// What is on stands on a breath of its own colour with its disc filled, so it is seen from across the room; what is off
-// stays as quiet as it is.
-inline void light_up(Widgets &w, const Tile &t, const TileTone &tone, theme::Face face, bool bare) {
-  const auto d = t.domain();
-  const bool lit = !w.key && !w.spot && !w.face && !t.is_button() && !bare && w.circle &&
-                   !lv_obj_has_flag(w.circle, LV_OBJ_FLAG_HIDDEN) && tone.on && tone.available &&
-                   face.kind == theme::Face::CARD &&
-                   (d == Domain::LIGHT || d == Domain::SWITCH || d == Domain::INPUT_BOOLEAN || d == Domain::FAN ||
-                    d == Domain::MEDIA_PLAYER || d == Domain::CLIMATE);
-  if (lit) {
-    const uint32_t ground = theme::tint(tone.accent, theme::dark ? 18 : 30);
-    set_color(w.tile, LV_STYLE_BG_COLOR, lv_color_hex(ground));
-    set_color(w.tile, LV_STYLE_BORDER_COLOR, lv_color_hex(ground));
-    set_color(w.circle, LV_STYLE_BG_COLOR, lv_color_hex(theme::foreground(tone.accent)));
-    set_color(w.icon, LV_STYLE_TEXT_COLOR, theme::color(theme::ON_ACCENT));
-    set_color(w.value, LV_STYLE_TEXT_COLOR, theme::color(theme::INK_SOFT));
-  }
-}
-
 inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   const TileTone tone = tile_tone(t);
   // An alarm panel's circle beats while it counts down or goes off, and springs once when it arms or disarms.
@@ -194,7 +175,6 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   style_tall(w, t);
   ring_favorite(w, t);
   paint_parts(w, state_color, ink, muted, icon, tone.available);
-  light_up(w, t, tone, face, bare);
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS
