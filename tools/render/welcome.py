@@ -15,7 +15,7 @@ ring. The rest comes from the harness and the plugin bench. The recipe, with ESP
     tools/render/welcome.py --floorplan ROOT/flat.png
     VACUUM_MAP=ROOT/flat.png tools/render/run.py jc8012p4a1 --only vacuum --out ROOT/vacuum
     tools/render/run.py jc8012p4a1 --only calendar|weather|saver --out ROOT/<the stage>
-    KEPT_PAGES_HOST=1 PICTURES_HOST_BYTES=6291456 tools/render/map_tiles.py jc8012p4a1 --tiles <vector tiles> --out ROOT/map
+    KEPT_PAGES_HOST=1 PICTURES_HOST_BYTES=6291456 tools/render/map_pages.py jc8012p4a1 --tiles <vector tiles> --out ROOT/map
     TESSERA_TREE=<this tree> tools/bench.py <plugin> --board jc8012p4a1 --out ROOT/plugins/<plugin>   (tessera-plugins)
         for new_music, the community's tessera-alarm-clock, and three copies with a preview.yaml of this folder:
         tessera-radio with welcome_radio_preview.yaml (radio-showcase: a player that plays), plane_radar with

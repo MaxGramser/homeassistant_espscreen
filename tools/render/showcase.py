@@ -25,7 +25,7 @@ import host  # noqa: E402
 import places  # noqa: E402
 import features  # noqa: E402
 import map_card  # noqa: E402
-import map_tiles as map_pages  # noqa: E402
+import map_pages  # noqa: E402
 import media_library  # noqa: E402
 import send_layout  # noqa: E402
 import welcome  # noqa: E402
@@ -167,7 +167,7 @@ class Showcase(places.Places):
 
 
     def map(self, tile, size, dark):
-        """Where a person is, as the add-on draws it, over the streets in ROOT/streets (map_tiles.py's --tiles)."""
+        """Where a person is, as the add-on draws it, over the streets in ROOT/streets (map_pages.py's --tiles)."""
         board = map_card.Board(json.loads((run.REPO / 'screen_manager/app/boards.json').read_text())[self.item.board])
         states = {e: {'state': HOME[e][1], 'attributes': {'friendly_name': HOME[e][0], **HOME[e][2]}} for e in ('person.sam',)}
         states['zone.home'] = {'state': '1', 'attributes': {'friendly_name': 'Home', 'latitude': SAM['latitude'], 'longitude': SAM['longitude'], 'radius': 60}}

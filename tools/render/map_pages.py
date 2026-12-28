@@ -1,7 +1,7 @@
 """Render map cards (app 0.4.33, firmware 0.20.0) with the real firmware on the host (tools/render/host.py) and the
 add-on's own renderer: every size, light and Dark mode, framed around everyone, around home and around one person.
 
-    python3 tools/render/map_tiles.py guition waveshare43 [--tiles DIR]
+    python3 tools/render/map_pages.py guition waveshare43 [--tiles DIR]
 
 The program asks for its page's pictures the way it asks ESP Screens (the esphome.screen_camera event with its question,
 `q`: the tile by its index, in the screen's look); this script answers as the add-on does (map_card.render_tile,
