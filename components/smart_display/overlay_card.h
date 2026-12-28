@@ -48,11 +48,13 @@ inline int content_height() {
 // columns may take twice the cap, so each column keeps its own reach.
 inline int content_width(Kind kind = controls, int columns = 1) {
   const int room = screen_width();
-  if (kind != controls) return room;
 #if SCREEN_ROUND
+  if (kind == picture) return room;
   const int safe = display_shape::workspace(room, screen_height(), round_edge()).w;
+  if (kind == graph) return safe;
   return std::min(safe, columns * ui::control_max_width() + (columns - 1) * ui::column_gap());
 #else
+  if (kind != controls) return room;
   return std::min(room, columns * ui::control_max_width() + (columns - 1) * ui::column_gap());
 #endif
 }

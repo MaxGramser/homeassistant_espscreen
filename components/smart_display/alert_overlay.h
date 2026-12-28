@@ -6,6 +6,7 @@
 #include "tile_icon.h"
 #include "tile_icon_names.h"
 #include "tile_palette.h"
+#include "display_shape.h"
 #include "ui_scale.h"
 #include <algorithm>
 
@@ -146,8 +147,14 @@ inline Layout plain(int canvas_w, int canvas_h, int title_line, int line) {
   const bool big = ui::large();
   Layout l;
   const int inset = ui::px(big ? 22 : 14);  // the card from the edge of the glass, and the button from the card's
+#if SCREEN_ROUND
+  const auto box = display_shape::workspace(canvas_w, canvas_h, std::max(8, std::min(canvas_w, canvas_h) / 46));
+  l.card_w = std::max(0, std::min(ui::px(big ? 420 : 292), box.w));
+  l.card_h = std::max(0, std::min(ui::px(big ? 320 : 196), box.h));
+#else
   l.card_w = std::max(0, std::min(ui::px(big ? 420 : 292), canvas_w - 2 * inset));
   l.card_h = std::max(0, std::min(ui::px(big ? 320 : 196), canvas_h - 2 * inset));
+#endif
   l.icon_x = ui::px(big ? 26 : 18);
   l.icon_y = ui::px(big ? 22 : 16);
   l.text_x = ui::px(big ? 90 : 62);

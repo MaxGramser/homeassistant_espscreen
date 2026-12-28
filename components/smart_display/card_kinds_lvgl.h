@@ -108,7 +108,11 @@ inline constexpr CardKind CARD_KINDS[] = {
     // cover's colour. A card that opens shows its cover and colour as they are; one built again keeps its face.
     {.shows = of_domain<Domain::MEDIA_PLAYER>,
      .build = render_media_detail,
+#if SCREEN_ROUND
+     .room = overlay_card::controls,
+#else
      .room = overlay_card::picture,
+#endif
      .own_state = true,
      .start = [](const Tile &) { media_face = MediaFace{}; },
      .forget = [] { media_widgets = {}; },

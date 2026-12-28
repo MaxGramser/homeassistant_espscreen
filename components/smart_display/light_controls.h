@@ -49,7 +49,8 @@ struct Values {
 #include <functional>
 namespace light_controls {
 struct Row {
-  lv_obj_t *box{}, *slider{}, *value{}, *icon{};
+  lv_obj_t *box{}, *slider{}, *name{}, *value{}, *icon{};
+  int text_x = 0;
   bool dirty = false;
   unsigned index{};
   bool off = false;
@@ -116,6 +117,19 @@ inline void choice_tapped(lv_event_t *e) {
   if (!demo && commits[row.index]) commits[row.index](value);
 }
 
+// Keep the row's title label clear of its right-aligned value label (e.g. long French labels beside "2000 K").
+inline void fit_name(Row &row) {
+  if (!row.name || !row.value || !row.box) return;
+  const lv_font_t *font = lv_obj_get_style_text_font(row.box, LV_PART_MAIN);
+  lv_point_t val_sz{0, 0};
+  const char *val_txt = lv_label_get_text(row.value);
+  if (font && val_txt && *val_txt)
+    lv_text_get_size(&val_sz, val_txt, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  const int gap = val_sz.x > 0 ? ui::px(ui::large() ? 10 : 6) : 0;
+  const int max_w = std::max(20, row_w - row.text_x - row_inset - static_cast<int>(val_sz.x) - gap);
+  lv_obj_set_width(row.name, max_w);
+}
+
 inline void preview(Row &row) {
   if (!row.slider) return;
   int value = lv_slider_get_value(row.slider);
@@ -145,6 +159,7 @@ inline void preview(Row &row) {
     if (row.off) lv_label_set_text(row.value, screen_text::tr(screen_text::txt::ha_off));
     else lv_label_set_text(row.value, screen_text::percent(value).c_str());
   }
+  fit_name(row);
 }
 
 inline void event(lv_event_t *e) {
@@ -299,7 +314,10 @@ inline void row_words(Row &row, const RowPlan &r) {
         {.x = r.inset - ui::px(r.large ? 2 : 1), .y = r.text_y + (r.line_h - icon_h) / 2, .font = r.icon_font});
     text_x += icon_h + ui::px(r.large ? 6 : 4);
   }
-  kit::words(row.box, screen_text::tr(NAMES[row.index]), {.x = text_x, .y = r.text_y});
+  row.text_x = text_x;
+  row.name = kit::words(row.box, screen_text::tr(NAMES[row.index]),
+                        {.x = text_x, .y = r.text_y, .w = std::max(20, r.w - text_x - r.inset)});
+  lv_label_set_long_mode(row.name, LV_LABEL_LONG_DOT);
   row.value = lv_label_create(row.box);
   lv_obj_align(row.value, LV_ALIGN_TOP_RIGHT, -r.inset, r.text_y);
 }
@@ -458,8 +476,10 @@ inline void paint(const Values &v, bool fresh_card) {
     row.off = i == 2 && v.brightness <= 0;
     preview(row);
     row.dirty = false;
-    if (i == 1 && !v.temperature_ready())
+    if (i == 1 && !v.temperature_ready()) {
       lv_label_set_text(row.value, screen_text::tr(screen_text::txt::light_waiting));
+      fit_name(row);
+    }
   }
 }
 
