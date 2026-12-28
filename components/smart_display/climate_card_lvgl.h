@@ -365,6 +365,7 @@ inline void climate_choose(Tile &t, int arg) {
     using F = optimistic::Field;
     wish(t,
          row.kind == 'a'   ? F::AWAY_MODE
+         : row.kind == 'p' ? F::PRESET_MODE
          : row.kind == 'f' ? F::FAN_MODE
                            : F::SWING_MODE,
          value, a.service, a.key, a.value);
@@ -377,7 +378,7 @@ inline void climate_choose(Tile &t, int arg) {
 
 inline void climate_mode_tap(Tile &t, int i) {
   const auto modes = tile_controls::climate_modes(t);
-  if (i < (int) modes.size() && modes[i] != tile_controls::current_mode(t)) climate_mode_wish(t, modes[i]);
+  if (i < (int) modes.size() && modes[i] != tile_controls::current_mode(t)) climate_chosen_mode_wish(t, modes[i]);
 }
 
 inline void climate_power_tap(Tile &t, int) {
