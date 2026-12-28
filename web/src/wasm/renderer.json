@@ -165,7 +165,8 @@
       "look": "standard",
       "tier": "full",
       "boards": [
-        "jc4880p443"
+        "jc4880p443",
+        "wavesharep443"
       ]
     },
     {
