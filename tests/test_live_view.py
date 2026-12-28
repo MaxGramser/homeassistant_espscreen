@@ -317,6 +317,22 @@ class GlassTurns(unittest.TestCase):
             self.assertIn(field, slow.group(1), f'the slow still\'s line says {field}')
 
 
+class HeadOfAnAnswer(unittest.TestCase):
+    """What a reader keeps of an answer's head (docs/CAMERA.md, "Live on the P4 boards")."""
+
+    def test_a_live_tile_keeps_the_head_alone_and_in_psram(self):
+        # The whole read in a plain std::string took up to 16 KB inside the chip a tile, in one piece: a reTerminal
+        # D1001 with four live tiles, its camera watched and its voice assistant speaking restarted (2026-12-28).
+        live = (ROOT / 'components/smart_display/live_view.cpp').read_text()
+        hear = live.split('static Answer hear_picture(')[1].split('\n}\n')[0]
+        self.assertTrue(hear.startswith('Stream &s, Line &line, roomy::Text &head,'), hear[:80])
+        self.assertIn('std::min(static_cast<size_t>(n), MAX_HEAD - before)', hear)
+        self.assertIn('at = h.length - before;', hear)
+        self.assertNotRegex(live, r'std::string head\b')
+        for name in ('file_fetch.cpp', 'picture_fetch.cpp', 'picture_fetch.h'):
+            self.assertIn('roomy::Text head_;', (ROOT / 'components/smart_display' / name).read_text(), name)
+
+
 class LiveTileName(unittest.TestCase):
     """A live tile's name lies over its pictures as the picture card lays it (render_camera_card): the tile's font, left,
     at the bottom of the card's content, in the picture's ink. A copy of the card's own label lay dark and halfway up
