@@ -4387,18 +4387,24 @@
         "DISPLAY_MODEL": "Controller del display",
         "FLASH_SIZE": "Memoria flash",
         "BOARD_VARIANT": "Scheda",
-        "PANEL": "Pannello del display"
+        "PANEL": "Pannello del display",
+        "RELAY_BOARD": "Relè"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Inizia con il primo. Scegline un altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
         "FLASH_SIZE": "La maggior parte di queste schede ha 16 MB. Scegli 8 MB se lo schermo resta nero dopo l'installazione e si riavvia di continuo.",
         "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra.",
-        "PANEL": "GX è quasi sempre quello giusto: Seeed lo monta da luglio 2025. Scegli DX solo se con GX lo schermo non risponde al tocco."
+        "PANEL": "GX è quasi sempre quello giusto: Seeed lo monta da luglio 2025. Scegli DX solo se con GX lo schermo non risponde al tocco.",
+        "RELAY_BOARD": "Il pannello 86 ha due relè sulla scheda posteriore. Il ESP32-P4-WIFI6-Touch-LCD-4B non ne ha: scegli Nessun relè e lo schermo non avrà interruttori dei relè."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Nera, in custodia",
           "yellow": "Gialla, senza custodia"
+        },
+        "RELAY_BOARD": {
+          "relays": "Due relè (pannello 86)",
+          "none": "Nessun relè (4B)"
         }
       },
       "choice_usual": "la maggior parte",

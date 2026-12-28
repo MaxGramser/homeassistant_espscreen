@@ -3893,18 +3893,24 @@
         "DISPLAY_MODEL": "Displaycontroller",
         "FLASH_SIZE": "Flashgeheugen",
         "BOARD_VARIANT": "Bord",
-        "PANEL": "Beeldscherm"
+        "PANEL": "Beeldscherm",
+        "RELAY_BOARD": "Relais"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Begin met de eerste. Kies een andere als het scherm zwart blijft of ruis of een verminkt beeld laat zien.",
         "FLASH_SIZE": "De meeste van deze borden hebben 16 MB. Kies 8 MB als het scherm na de installatie zwart blijft en steeds opnieuw start.",
         "BOARD_VARIANT": "Kies het bord dat je hebt. Op het gele bord zonder behuizing komt een tik linksboven anders rechtsonder terecht.",
-        "PANEL": "GX is bijna altijd goed: Seeed bouwt er sinds juli 2025 mee. Kies DX alleen als het scherm met GX niet op je aanraking reageert."
+        "PANEL": "GX is bijna altijd goed: Seeed bouwt er sinds juli 2025 mee. Kies DX alleen als het scherm met GX niet op je aanraking reageert.",
+        "RELAY_BOARD": "Het 86-paneel heeft twee relais op zijn achterprint. Het ESP32-P4-WIFI6-Touch-LCD-4B heeft er geen: kies Geen relais, dan krijgt het scherm geen relaisschakelaars."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Zwart, in een behuizing",
           "yellow": "Geel, zonder behuizing"
+        },
+        "RELAY_BOARD": {
+          "relays": "Twee relais (86-paneel)",
+          "none": "Geen relais (4B)"
         }
       },
       "choice_usual": "de meeste",

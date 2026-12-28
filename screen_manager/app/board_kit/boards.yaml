@@ -178,12 +178,16 @@ jc8048w550ci:
 wavesharep4:
   file: wavesharep4.yaml
   name: Waveshare
-  model: ESP32-P4-86-Panel-ETH-2RO
+  model: ESP32-P4-86-Panel-ETH-2RO, ESP32-P4-WIFI6-Touch-LCD-4B
   status: new
+  # The 86 panel is the ESP32-P4-WIFI6-Touch-LCD-4B's main board on a relay board: the 4B is the same board file, so
+  # New screen finds it by either name.
   choices:
     # Newer units carry a JD9365DA LCD instead of the ST7703 and stay black with its sequence (GitHub #437); the
     # JD9365's table is the one four people with such a unit run (docs/WAVESHAREP4.md, "Which LCD").
     DISPLAY_MODEL: [ST7703, JD9365]
+    # The 86 panel's relay board, or none on a 4B, which then has no Relay 1 and 2 (docs/WAVESHAREP4.md, "Relays").
+    RELAY_BOARD: [relays, none]
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
 

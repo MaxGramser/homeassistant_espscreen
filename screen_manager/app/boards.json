@@ -5226,10 +5226,14 @@
     "DISPLAY_MODEL": [
      "ST7703",
      "JD9365"
+    ],
+    "RELAY_BOARD": [
+     "relays",
+     "none"
     ]
    },
    "inch": 4.0,
-   "model": "ESP32-P4-86-Panel-ETH-2RO",
+   "model": "ESP32-P4-86-Panel-ETH-2RO, ESP32-P4-WIFI6-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 19,
    "recommended": false,
@@ -13955,10 +13959,14 @@
     "DISPLAY_MODEL": [
      "ST7703",
      "JD9365"
+    ],
+    "RELAY_BOARD": [
+     "relays",
+     "none"
     ]
    },
    "inch": 4.0,
-   "model": "ESP32-P4-86-Panel-ETH-2RO",
+   "model": "ESP32-P4-86-Panel-ETH-2RO, ESP32-P4-WIFI6-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 19,
    "recommended": false,
@@ -17846,10 +17854,14 @@
     "DISPLAY_MODEL": [
      "ST7703",
      "JD9365"
+    ],
+    "RELAY_BOARD": [
+     "relays",
+     "none"
     ]
    },
    "inch": 4.0,
-   "model": "ESP32-P4-86-Panel-ETH-2RO",
+   "model": "ESP32-P4-86-Panel-ETH-2RO, ESP32-P4-WIFI6-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 19,
    "recommended": false,

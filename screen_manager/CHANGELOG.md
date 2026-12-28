@@ -1,3 +1,6 @@
+## Unreleased
+- **The Waveshare ESP32-P4-WIFI6-Touch-LCD-4B is found by its own name.** It is the main board of the Waveshare 86 panel without the relay board, and New screen only listed it as the ESP32-P4-86-Panel-ETH-2RO, so a search for the 4B found nothing. The board now carries both names, and New screen asks whether it has the relay board. With **No relays** a 4B no longer gets a Relay 1 and Relay 2 switch that drive pins with nothing on them. A 4B you already have loses them with the line `RELAY_BOARD: "none"` under `substitutions:` in its Override YAML, then an update. An 86 panel keeps its relays as before.
+
 ## 0.4.135 (firmware 0.83.0)
 - **Use a screen Tessera doesn't know yet.** In New screen, under **I have another screen**, you can now add a board someone else made ready: with a link, from a folder on your Home Assistant, or from a zip they sent you. Tessera shows who made it and what works, what doesn't and what nobody has tried, before you build anything. These boards are not tested by us, so only add one from someone you trust.
 - **The board helper: make your own board work with an AI.** Download it in the same place and open it in an AI such as Claude Code. It finds out how your board is wired and tests the display and the touch with you over USB. You use the result in Tessera, or send it to someone to try.

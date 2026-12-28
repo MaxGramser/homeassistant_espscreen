@@ -4387,18 +4387,24 @@
         "DISPLAY_MODEL": "Controlador de pantalla",
         "FLASH_SIZE": "Memoria flash",
         "BOARD_VARIANT": "Placa",
-        "PANEL": "Panel de pantalla"
+        "PANEL": "Panel de pantalla",
+        "RELAY_BOARD": "Relés"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Empieza por el primero. Elige otro si la pantalla se queda negra o muestra ruido o una imagen distorsionada.",
         "FLASH_SIZE": "La mayoría de estas placas tienen 16 MB. Elige 8 MB si la pantalla se queda negra tras la instalación y se reinicia una y otra vez.",
         "BOARD_VARIANT": "Elige la que tienes. En la placa amarilla sin carcasa, un toque arriba a la izquierda acabaría si no abajo a la derecha.",
-        "PANEL": "GX es casi siempre la correcta: Seeed la monta desde julio de 2025. Elige DX solo si la pantalla no responde al tacto con GX."
+        "PANEL": "GX es casi siempre la correcta: Seeed la monta desde julio de 2025. Elige DX solo si la pantalla no responde al tacto con GX.",
+        "RELAY_BOARD": "El panel 86 tiene dos relés en su placa trasera. El ESP32-P4-WIFI6-Touch-LCD-4B no tiene ninguno: elige Sin relés y la pantalla no tendrá interruptores de relé."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Negra, con carcasa",
           "yellow": "Amarilla, sin carcasa"
+        },
+        "RELAY_BOARD": {
+          "relays": "Dos relés (panel 86)",
+          "none": "Sin relés (4B)"
         }
       },
       "choice_usual": "la mayoría",

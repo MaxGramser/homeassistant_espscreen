@@ -4387,18 +4387,24 @@
         "DISPLAY_MODEL": "Display-Controller",
         "FLASH_SIZE": "Flash-Speicher",
         "BOARD_VARIANT": "Board",
-        "PANEL": "Display-Panel"
+        "PANEL": "Display-Panel",
+        "RELAY_BOARD": "Relais"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm einen anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
         "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
-        "PANEL": "GX ist fast immer richtig: Seeed baut es seit Juli 2025 ein. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
+        "PANEL": "GX ist fast immer richtig: Seeed baut es seit Juli 2025 ein. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert.",
+        "RELAY_BOARD": "Das 86-Panel hat zwei Relais auf seiner Rückplatine. Das ESP32-P4-WIFI6-Touch-LCD-4B hat keine: Nimm Keine Relais, dann bekommt der Bildschirm keine Relais-Schalter."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Schwarz, im Gehäuse",
           "yellow": "Gelb, ohne Gehäuse"
+        },
+        "RELAY_BOARD": {
+          "relays": "Zwei Relais (86-Panel)",
+          "none": "Keine Relais (4B)"
         }
       },
       "choice_usual": "die meisten",
