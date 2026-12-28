@@ -838,8 +838,13 @@ api:
             condition:
               lambda: 'return call_id != 0;'
             then:
-              - api.respond:
-                  data: !lambda |-
+              # The answer takes PSRAM first (app_answer.h); api.respond, which writes inside the chip, only says that
+              # there was no room for it.
+              - if:
+                 condition:
+                  lambda: |-
+                    esphome::json::JsonBuilder answer;
+                    JsonObject root = answer.root();
                     root["status"] = id(dashboard_inbox).state;
                     root["rev"] = runtime_tiles::layout_rev;
                     root["protocol"] = page_protocol::VERSION;
@@ -1112,6 +1117,12 @@ api:
                     root["page"] = runtime_tiles::shown_page ? *runtime_tiles::shown_page + 1 : 0;
                     root["home"] = runtime_tiles::model.page_data.home + 1;
                     root["pagination_count"] = runtime_tiles::model.page_data.count();
+                    return !app_answer::send(call_id, return_response, answer);
+                 then:
+                  - api.respond:
+                      success: false
+                      error_message: "No memory left on the screen"
+                      data: 'root["status"] = "error:memory";'
 
 interval:
   - interval: 250ms
