@@ -838,8 +838,11 @@ api:
             condition:
               lambda: 'return call_id != 0;'
             then:
-              - api.respond:
-                  data: !lambda |-
+              # The answer takes PSRAM first (app_answer.h). api.respond would write it inside the chip.
+              - lambda: |-
+                    if (!return_response) return;
+                    esphome::json::JsonBuilder answer;
+                    JsonObject root = answer.root();
                     root["status"] = id(dashboard_inbox).state;
                     root["rev"] = runtime_tiles::layout_rev;
                     root["protocol"] = page_protocol::VERSION;
@@ -1112,6 +1115,15 @@ api:
                     root["page"] = runtime_tiles::shown_page ? *runtime_tiles::shown_page + 1 : 0;
                     root["home"] = runtime_tiles::model.page_data.home + 1;
                     root["pagination_count"] = runtime_tiles::model.page_data.count();
+                    app_answer::send(call_id, root);
+              # A caller that asks for no data gets ESPHome's plain yes. Its `data` is never written then, and it is what
+              # makes ESPHome build the sending of data in.
+              - if:
+                  condition:
+                    lambda: 'return !return_response;'
+                  then:
+                    - api.respond:
+                        data: 'root["status"] = id(dashboard_inbox).state;'
 
 interval:
   - interval: 250ms
