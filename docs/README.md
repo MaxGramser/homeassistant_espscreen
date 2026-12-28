@@ -64,6 +64,7 @@
 - [P4_AUDIO.md](P4_AUDIO.md): that panel's audio: gain and echo cancellation.
 - [WAVESHAREP47B.md](WAVESHAREP47B.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, 7 inch, rev3 ESP32-P4.
 - [WAVESHAREP47.md](WAVESHAREP47.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-7, 7 inch, 1280 × 720.
+- [WAVESHAREP443.md](WAVESHAREP443.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, 4.3 inch, 800 × 480.
 - [WAVESHARE101.md](WAVESHARE101.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1, 10.1 inch, 1280 × 800, with pre-v3 or rev3
   silicon.
 - [WAVESHARE7.md](WAVESHARE7.md): the Waveshare ESP32-S3-Touch-LCD-7, and the backlight mod that makes it dim.

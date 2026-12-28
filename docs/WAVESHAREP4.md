@@ -129,8 +129,8 @@ The setting survives reboot. `Echo cancellation status` reports Enabled, Bypass,
 
 The codecs and the amplifier are declared in `packages/hardware/wavesharep4-audio.yaml`: the parts
 (`packages/hardware/parts/es7210.yaml`, `es8311.yaml`, `amplifier.yaml`) and their pins. Waveshare wires the
-audio of the [ESP32-P4-WIFI6-Touch-LCD-7B](WAVESHAREP47B.md), the [ESP32-P4-WIFI6-Touch-LCD-7](WAVESHAREP47.md)
-and the [ESP32-P4-WIFI6-Touch-LCD-10.1](WAVESHARE101.md) the same way, so those boards take the same codecs,
+audio of the [ESP32-P4-WIFI6-Touch-LCD-7B](WAVESHAREP47B.md), the [ESP32-P4-WIFI6-Touch-LCD-7](WAVESHAREP47.md),
+the [ESP32-P4-WIFI6-Touch-LCD-10.1](WAVESHARE101.md) and the [ESP32-P4-WIFI6-Touch-LCD-4.3](WAVESHAREP443.md) the same way, so those boards take the same codecs,
 transports and settings. The Tab5 brings its own wiring for the same transport. Other boards do not select the
 extended ES7210 driver, audio stack or AEC dependency.
 
