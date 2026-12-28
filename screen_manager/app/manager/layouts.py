@@ -164,7 +164,7 @@ class Layouts:
     def check_drawable(self, inbox, layout, screen):
         """ValueError for a tile this screen cannot draw. A board without memory for pictures (a CYD) never will, whatever
         its firmware, so that is said before an update is asked for."""
-        if board_of(screen) not in picture_question.BOXES:
+        if not picture_question.board_boxes(board_of(screen)):
             if any(tile['entity'].split('.')[0] in CAMERA_DOMAINS for tile in layout['tiles']):
                 raise ValueError(t('addon.errors.layout.camera_unsupported'))
             # A map is a picture too (app 0.4.33).

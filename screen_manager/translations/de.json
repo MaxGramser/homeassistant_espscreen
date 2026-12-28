@@ -1230,6 +1230,18 @@
         "enough": "Zwei Dateien sind schon unterwegs. Versuche es gleich noch einmal.",
         "lost": "Diese Datei ging verloren, weil die App neu gestartet ist. Füge sie noch einmal hinzu.",
         "unknown": "Die Firmware dieses Bildschirms kann das noch nicht."
+      },
+      "boards": {
+        "is_plugin": "Das ist ein Plugin, kein Board. Füge es auf der Seite Plugins hinzu.",
+        "not_found": "Dort wurde kein Board gefunden: Es gibt dort keine tessera-board.yaml.",
+        "invalid": "Dieses Board lässt sich noch nicht verwenden. Für den Ersteller: {why}",
+        "taken": "Du hast schon ein anderes Board mit dieser ID: {name}. Vergiss zuerst dieses.",
+        "other_id": "Der Ersteller hat diesem Board eine andere ID gegeben. Füge es als neues Board hinzu.",
+        "no_folder": "In {folder} gibt es kein Board.",
+        "zip": "Das ist keine Zip-Datei mit genau einem Board.",
+        "slow": "Das Lesen des Boards hat zu lange gedauert. Versuche es erneut.",
+        "in_use": "Diese Bildschirme verwenden dieses Board noch: {screens}.",
+        "unknown": "Tessera hat dieses Board nicht (mehr)."
       }
     },
     "status": {
@@ -4652,6 +4664,27 @@
         "note": "Affiliate-Links: Du zahlst gleich viel oder weniger.",
         "code": "Für den Rabatt bei {shop}: Melde dich dort in deinem Konto an und nutze beim Bezahlen den Code {code}.",
         "off": "{n} % Rabatt"
+      },
+      "own": {
+        "tag": "Von dir hinzugefügt",
+        "add": "Ein Board per Link oder Ordner hinzufügen",
+        "title": "Board hinzufügen",
+        "lead": "Für einen Bildschirm, den Tessera noch nicht kennt, vorbereitet von jemand anderem oder von dir.",
+        "file": "Datei",
+        "file_hint": "Die Zip-Datei, die dir jemand geschickt hat",
+        "folder_hint": "Lege den Ordner des Boards in {folder} auf deinem Home Assistant ab, dann erscheint er hier.",
+        "read": "Board lesen",
+        "warning": "Füge nur ein Board von jemandem hinzu, dem du vertraust: Seine Software läuft auf einem Gerät in deinem Netzwerk.",
+        "made_by": "Von {maker}, Version {version}. Tessera hat dieses Board nicht getestet.",
+        "page": "Über dieses Board",
+        "works": "Funktioniert",
+        "does_not_work": "Funktioniert nicht",
+        "not_tested": "Noch nicht getestet",
+        "forget": "Dieses Board vergessen",
+        "update": "Board auf Version {version} aktualisieren",
+        "helper_title": "Dein Bildschirm ist nicht dabei?",
+        "helper_text": "Mit dem Board-Helfer bringst du ihn zusammen mit einer KI wie Claude Code zum Laufen. Sie findet heraus, wie dein Board verdrahtet ist, und testet es mit dir über USB. Das Ergebnis nutzt du hier oder schickst es jemandem.",
+        "helper_button": "Board-Helfer herunterladen"
       }
     },
     "alerts": {

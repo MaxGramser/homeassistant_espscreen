@@ -1230,6 +1230,18 @@
         "enough": "Er zijn al twee bestanden onderweg. Probeer het zo opnieuw.",
         "lost": "Dit bestand is losgelaten omdat de app opnieuw startte. Voeg het opnieuw toe.",
         "unknown": "De firmware van dit scherm kan dat nog niet."
+      },
+      "boards": {
+        "is_plugin": "Dit is een plugin, geen bord. Voeg hem toe op de pagina Plugins.",
+        "not_found": "Daar is geen bord gevonden: er staat geen tessera-board.yaml.",
+        "invalid": "Dit bord is nog niet te gebruiken. Voor de maker: {why}",
+        "taken": "Je hebt al een ander bord met deze id: {name}. Vergeet dat eerst.",
+        "other_id": "De maker gaf dit bord een andere id. Voeg het opnieuw toe als nieuw bord.",
+        "no_folder": "Er staat geen bord in {folder}.",
+        "zip": "Dit is geen zip met één bord erin.",
+        "slow": "Het lezen van het bord duurde te lang. Probeer het opnieuw.",
+        "in_use": "Deze schermen gebruiken dit bord nog: {screens}.",
+        "unknown": "Tessera heeft dit bord niet (meer)."
       }
     },
     "status": {
@@ -4158,6 +4170,27 @@
         "note": "Affiliatelinks: je betaalt hetzelfde of minder.",
         "code": "Voor de korting bij {shop}: log in op je account daar en gebruik code {code} bij het afrekenen.",
         "off": "{n}% korting"
+      },
+      "own": {
+        "tag": "Door jou toegevoegd",
+        "add": "Voeg een bord toe met een link of map",
+        "title": "Bord toevoegen",
+        "lead": "Voor een scherm dat Tessera nog niet kent, klaargemaakt door iemand anders of door jou.",
+        "file": "Bestand",
+        "file_hint": "De zip die iemand je stuurde",
+        "folder_hint": "Zet de map van het bord in {folder} op je Home Assistant, dan verschijnt hij hier.",
+        "read": "Bord lezen",
+        "warning": "Voeg alleen een bord toe van iemand die je vertrouwt: de software draait op een apparaat in je netwerk.",
+        "made_by": "Gemaakt door {maker}, versie {version}. Tessera heeft dit bord niet getest.",
+        "page": "Over dit bord",
+        "works": "Werkt",
+        "does_not_work": "Werkt niet",
+        "not_tested": "Nog niet getest",
+        "forget": "Vergeet dit bord",
+        "update": "Werk het bord bij naar versie {version}",
+        "helper_title": "Staat je scherm er niet bij?",
+        "helper_text": "Met de bordhulp maak je het zelf werkend, samen met een AI zoals Claude Code. Die zoekt uit hoe je bord in elkaar zit en test het met je via USB. Het resultaat gebruik je hier of stuur je naar iemand.",
+        "helper_button": "Download de bordhulp"
       }
     },
     "alerts": {

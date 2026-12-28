@@ -248,10 +248,11 @@ class Updater:
         self.auto, self.hour = choices.get('auto', self.auto), hour
         self.save()
 
-    def start(self, inbox, host=None, reinstall=False):
+    def start(self, inbox, host=None, reinstall=False, again=None):
         """Update one screen. `reinstall` builds and installs it again although it runs this firmware already: on the
         dev channel only, where the firmware number stays the same from one commit to the next (docs/RELEASING.md,
-        "Testing dev"), so the newest dev is never an update by its number."""
+        "Testing dev"), so the newest dev is never an update by its number. `again`: the same for a screen whose YAML changes with it
+        (its board file, docs/OWN_BOARDS.md): what writes that, called once the update can start."""
         if reinstall and channel() != 'dev':
             raise ValueError(t('addon.errors.updates.reinstall_dev'))
         screen = self.screen(inbox)
@@ -267,7 +268,7 @@ class Updater:
             return self.state_for(screen)
         if not screen['online']:
             raise ValueError(t('addon.errors.updates.offline'))
-        if not reinstall and not self.state_for(screen)['available']:
+        if not reinstall and again is None and not self.state_for(screen)['available']:
             raise ValueError(t('addon.errors.updates.latest'))
         if host is not None:
             if not isinstance(host, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}', host.strip()):
@@ -280,6 +281,8 @@ class Updater:
         if not host:
             raise ValueError(t('addon.errors.updates.ip_unknown'))
         self.manager.preflight_update(inbox)
+        if again is not None:
+            again()
         self.launch([inbox])
         return self.state_for(screen)
 

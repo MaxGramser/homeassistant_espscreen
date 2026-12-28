@@ -71,6 +71,8 @@ export function useInstaller() {
   const query = ref("");
   // Every board, searchable, behind "I have another screen" on the first step.
   const browse = ref(false);
+  // And behind that, adding a board Tessera does not know (AddBoardStep, docs/OWN_BOARDS.md).
+  const adding = ref(false);
   // Where the USB cable is (model/installer.ts firstCable): the question before the way itself.
   const cable = ref<Cable>(firstCable(support));
   // The device name and the grid, for whoever wants them, behind More options on the name step.
@@ -434,7 +436,7 @@ export function useInstaller() {
       build: null, asked: null, paused: false });
     Object.assign(form, { board: firstBoard(boardRows.value), orientation: "landscape" as Orientation, choices: {}, friendly_name: "", name: "", room: null, wifi_ssid: "", wifi_password: "", target: "" });
     bestGrid();
-    step.value = 1; query.value = ""; size.value = ""; wifiOther.value = false; browse.value = false; more.value = false; restart();
+    step.value = 1; query.value = ""; size.value = ""; wifiOther.value = false; browse.value = false; adding.value = false; more.value = false; restart();
     cable.value = firstCable(support); form.target = wayOf(cable.value);
     for (const id of Object.keys(picks)) delete picks[id];
     for (const plugin of suggested.value) picks[plugin.id] = true;
@@ -455,7 +457,20 @@ export function useInstaller() {
     return true;
   });
   function next() { if (canGoOn.value && stage.value !== "connect") { step.value += 1; browse.value = false; } }
-  function back() { if (stage.value === "board" && browse.value) browse.value = false; else if (step.value > 1) step.value -= 1; }
+  function back() { if (stage.value === "board" && adding.value) adding.value = false; else if (stage.value === "board" && browse.value) browse.value = false; else if (step.value > 1) step.value -= 1; }
+  /** A board was added: back in the list, with that one chosen. An answer already on its way may be from before it. */
+  async function boardAdded(key: string) {
+    await refresh();
+    if (!boards.value[key]) await refresh();
+    query.value = ""; size.value = "";
+    form.board = key;
+    adding.value = false;
+  }
+  async function forgetBoard(key: string) {
+    try { await send(`boards/own/${encodeURIComponent(key)}`, "DELETE"); } catch (err: any) { ui.toast(err.message); return; }
+    await refresh();
+    if (boards.value[key]) await refresh();
+  }
   function tryVirtual() { mode.value = "virtual"; }
   function realScreen() { mode.value = "physical"; step.value = 1; }
   function pickWay(value: string) { form.target = value; installer.picked = true; refresh(); }
@@ -481,7 +496,7 @@ export function useInstaller() {
 
   return proxyRefs({
     form, mode, installer, flash, support, logs, note, status, logOpen, step, stages, stage, suggested, picks, query, size, wifiOther, submitting, fixing,
-    browse, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
+    browse, adding, boardAdded, forgetBoard, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
     boardRows, previews, previewForm, chosen, abilities, choices, orientations, siblings, clash, wifi, askWifi, wifiMissing,
     wifiNote, goDisabled, art, running, ok, download, memory, progressDetail, image, progress, elapsed, artState, arrival, tied,
     prebuilt, quickState, quickReady, way, buildInstead, submit, installEvery, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,

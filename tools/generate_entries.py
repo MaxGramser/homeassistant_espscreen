@@ -73,6 +73,31 @@ external_components:
 '''
 
 
+def own_board_entry():
+    """The entry a board of someone's own builds from (docs/OWN_BOARDS.md): the core, and every component of this
+    repository a board file may name, as nobody here knows which one it is. The board file stands beside the screen's
+    YAML and wins over the core there, as boards/ does in an entry of ours."""
+    names = sorted(path.parent.name for path in (ROOT / 'components').glob('*/__init__.py'))
+    return f'''# ESP Screens - what a screen on a board of someone's own builds from over GitHub, beside its board file
+# (docs/OWN_BOARDS.md). Written by tools/generate_entries.py; do not edit.
+substitutions:
+  GITHUB_REF: "main"
+  FONT_DIR: "https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/${{GITHUB_REF}}/fonts"
+
+packages:
+  core: !include core.yaml
+
+external_components:
+  - source:
+      type: git
+      url: {REPO}.git
+      ref: ${{GITHUB_REF}}
+      path: components
+    refresh: 0s
+    components: [{", ".join(names)}]
+'''
+
+
 def checkout_entry(board):
     file = profiles.CATALOG[board]['file']
     return f'''# ESP Screens - a {describe(board)} built from a clone of this repository. Written by tools/generate_entries.py
@@ -139,7 +164,7 @@ captive_portal:
 
 def entries():
     """{path: text} for every board of the catalog."""
-    found = {}
+    found = {ROOT / 'packages/own_board.yaml': own_board_entry()}
     for board in profiles.CATALOG:
         found[ROOT / 'packages' / f'{board}.yaml'] = package_entry(board)
         found[ROOT / 'checkout' / f'{board}.yaml'] = checkout_entry(board)

@@ -25,7 +25,8 @@ export function boardsMatching(rows: readonly BoardRow[], query: string, size: S
 }
 // Variants stay together only when brand, glass size, chip and resolution match. A board with a different chip or
 // resolution gets its own card and specifications; display-controller variants and board revisions stay in Model.
-const familyKey = (board: BoardChoice) => JSON.stringify([board.name, board.inch, board.chip || "", board.width, board.height]);
+// One someone added themselves is never a version of a board of Tessera's, also where its maker calls it the same.
+const familyKey = (board: BoardChoice) => JSON.stringify([board.own?.key || "", board.name, board.inch, board.chip || "", board.width, board.height]);
 /** The boards grouped into families, in the order the first of each comes. */
 export function boardFamilies(rows: readonly BoardRow[]) {
   const found = new Map<string, BoardRow[]>();

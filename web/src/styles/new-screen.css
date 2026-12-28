@@ -88,6 +88,7 @@
 .ob-code { font-family: var(--mono); letter-spacing: -0.01em; }
 .ob-tag { flex: none; font-style: normal; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); }
 .ob-tag.new { background: var(--accent-soft); color: var(--accent); }
+.ob-tag.own { background: var(--seg); color: var(--ink-2); }
 .pick-none { margin: 0; padding: 32px 0; text-align: center; color: var(--muted); }
 
 /* Search and sizes over every board. */

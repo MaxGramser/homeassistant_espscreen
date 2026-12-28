@@ -9,7 +9,7 @@ import core
 import plugin_manifest as pm
 import yaml
 from i18n import t
-from plugins.github import GITHUB_API, GitHubLink, TESSERA_OWNER
+from plugins.github import GITHUB_API, GitHubLink, NotThere, TESSERA_OWNER
 from plugins.known import (Entry, FOLDER, GITHUB_LINK, INDEX_TTL, origin_of, read_folder, read_whole)
 from plugins.likes import LIKES_MAX
 
@@ -366,7 +366,7 @@ class Shelf:
                                               headers={'User-Agent': self.fetcher.user_agent})
         async with self.http.get(url, headers={'Accept': 'application/vnd.github+json'}) as response:
             if response.status == 404:
-                raise ValueError(t('addon.errors.plugins.link_not_found'))
+                raise NotThere(t('addon.errors.plugins.link_not_found'))
             if response.status in (403, 429):
                 raise ValueError(t('addon.errors.plugins.link_rate'))
             response.raise_for_status()

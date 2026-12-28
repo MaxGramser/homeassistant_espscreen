@@ -5,6 +5,7 @@ import { ref } from "vue";
 import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, familyLead, familyOf, familyStatus, familyTiers,
   firstCable, installStages, nameClash, portLabel, portName, profileRequest, prebuiltPath, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
 import { elapsedText, followDetail, journey, type Follow, type Progress } from "../src/model/install-progress";
+import { previewProfiles, validPreviewShape } from "../src/model/preview";
 import { useArrival } from "../src/composables/useArrival";
 import { useInventoryStore } from "../src/stores/inventory";
 import { inScope } from "./helpers/with-setup";
@@ -199,5 +200,20 @@ describe("the bar while the software is made", () => {
       { key: "restart", state: "waiting", percent: null }, { key: "done", state: "waiting", percent: null }] }) as Progress;
     expect(journey(steps(null), null, false).percent).toBe(0);
     expect(journey(steps(75), null, false).percent).toBe(7);
+  });
+});
+
+describe("a board someone added", () => {
+  const own = { key: "own-x", maker: "Someone", version: "0.1", link: null, source: "file" as const, works: [], does_not_work: [], not_tested: ["Everything"] };
+  it("stands after Tessera's, also one of the same name and size", () => {
+    const rows = boardsMatching([...ROWS, board("own-x", { status: "experimental", own })], "", "");
+    const tiers = familyTiers(boardFamilies(rows));
+    expect(tiers.more.map((family) => family.map((b) => b.key))).toEqual([["a", "a2"], ["b"], ["c"], ["own-x"]]);
+    expect(familyOf(rows, rows[4]).map((b) => b.key)).toEqual(["own-x"]);
+  });
+  it("is drawn with the letters nearest to its own density", () => {
+    const profiles = previewProfiles({ "own-x": { ...board("own-x", { dpi: 173, look: "standard" }), own } });
+    expect(profiles[0].shape.dpi).not.toBe(173);
+    expect(validPreviewShape(profiles[0].shape)).toBe(true);
   });
 });

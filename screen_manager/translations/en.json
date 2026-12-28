@@ -1230,6 +1230,18 @@
         "enough": "Two files are already on their way. Try again in a moment.",
         "lost": "This file was let go because the app restarted. Add it again.",
         "unknown": "This screen's firmware can't do that yet."
+      },
+      "boards": {
+        "is_plugin": "This is a plugin, not a board. Add it on the Plugins page.",
+        "not_found": "No board was found there: no tessera-board.yaml in that place.",
+        "invalid": "This board can't be used yet. For its maker: {why}",
+        "taken": "You already have another board with this id: {name}. Forget that one first.",
+        "other_id": "The maker gave this board another id. Add it again as a new board.",
+        "no_folder": "There is no board in {folder}.",
+        "zip": "This is not a zip with one board in it.",
+        "slow": "Reading the board took too long. Try again.",
+        "in_use": "These screens still use this board: {screens}.",
+        "unknown": "Tessera does not have this board (any more)."
       }
     },
     "status": {
@@ -4158,6 +4170,27 @@
         "note": "Affiliate links: you pay the same or less.",
         "code": "For the discount at {shop}, log in to your account there and use code {code} at checkout.",
         "off": "{n}% off"
+      },
+      "own": {
+        "tag": "Added by you",
+        "add": "Add a board with a link or a folder",
+        "title": "Add a board",
+        "lead": "For a screen that Tessera doesn't know yet, made ready by someone else or by you.",
+        "file": "File",
+        "file_hint": "The zip someone sent you",
+        "folder_hint": "Put the board's folder in {folder} on your Home Assistant, and it shows up here.",
+        "read": "Read the board",
+        "warning": "Only add a board from someone you trust: its software runs on a device in your network.",
+        "made_by": "Made by {maker}, version {version}. Tessera has not tested this board.",
+        "page": "About this board",
+        "works": "Works",
+        "does_not_work": "Doesn't work",
+        "not_tested": "Not tested yet",
+        "forget": "Forget this board",
+        "update": "Update the board to version {version}",
+        "helper_title": "Your screen isn't in the list?",
+        "helper_text": "The board helper lets you make it work together with an AI such as Claude Code. It finds out how your board is wired and tests it with you over USB. You can use the result here or send it to someone.",
+        "helper_button": "Download the board helper"
       }
     },
     "alerts": {

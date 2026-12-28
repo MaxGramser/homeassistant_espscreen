@@ -169,7 +169,7 @@ class Saving:
 
     def check_pictures(self):
         """A camera and a map (app 0.4.33) are pictures: not on a board without room for them."""
-        if board_of(self.screen) in picture_question.BOXES:
+        if picture_question.board_boxes(board_of(self.screen)):
             return
         if any(tile['entity'].split('.')[0] in CAMERA_DOMAINS for tile in self.flat['tiles']):
             raise LayoutError(t('addon.errors.layout.camera_unsupported'))

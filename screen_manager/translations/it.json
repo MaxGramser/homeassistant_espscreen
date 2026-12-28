@@ -1230,6 +1230,18 @@
         "enough": "Due file sono già in viaggio. Riprova tra un momento.",
         "lost": "Questo file è andato perso perché l'app si è riavviata. Aggiungilo di nuovo.",
         "unknown": "Il firmware di questo schermo non sa ancora farlo."
+      },
+      "boards": {
+        "is_plugin": "Questo è un plugin, non una scheda. Aggiungilo nella pagina Plugin.",
+        "not_found": "Nessuna scheda trovata: non c'è un tessera-board.yaml in quel posto.",
+        "invalid": "Questa scheda non è ancora utilizzabile. Per chi l'ha creata: {why}",
+        "taken": "Hai già un'altra scheda con questo id: {name}. Dimentica prima quella.",
+        "other_id": "Chi ha creato questa scheda le ha dato un altro id. Aggiungila di nuovo come scheda nuova.",
+        "no_folder": "Non c'è nessuna scheda in {folder}.",
+        "zip": "Questo non è uno zip con una sola scheda.",
+        "slow": "La lettura della scheda ha richiesto troppo tempo. Riprova.",
+        "in_use": "Questi schermi usano ancora questa scheda: {screens}.",
+        "unknown": "Tessera non ha (più) questa scheda."
       }
     },
     "status": {
@@ -4652,6 +4664,27 @@
         "note": "Link di affiliazione: paghi lo stesso o meno.",
         "code": "Per lo sconto su {shop}, accedi al tuo account e usa il codice {code} al pagamento.",
         "off": "{n}% di sconto"
+      },
+      "own": {
+        "tag": "Aggiunta da te",
+        "add": "Aggiungi una scheda con un link o una cartella",
+        "title": "Aggiungi una scheda",
+        "lead": "Per uno schermo che Tessera non conosce ancora, preparato da qualcun altro o da te.",
+        "file": "File",
+        "file_hint": "Lo zip che ti hanno inviato",
+        "folder_hint": "Metti la cartella della scheda in {folder} sul tuo Home Assistant e apparirà qui.",
+        "read": "Leggi la scheda",
+        "warning": "Aggiungi solo una scheda di qualcuno di cui ti fidi: il suo software gira su un dispositivo della tua rete.",
+        "made_by": "Creata da {maker}, versione {version}. Tessera non ha testato questa scheda.",
+        "page": "Informazioni sulla scheda",
+        "works": "Funziona",
+        "does_not_work": "Non funziona",
+        "not_tested": "Non ancora testato",
+        "forget": "Dimentica questa scheda",
+        "update": "Aggiorna la scheda alla versione {version}",
+        "helper_title": "Il tuo schermo non è nell'elenco?",
+        "helper_text": "Con l'assistente per schede lo fai funzionare insieme a un'IA come Claude Code. Scopre come è collegata la tua scheda e la prova con te via USB. Il risultato lo usi qui o lo invii a qualcuno.",
+        "helper_button": "Scarica l'assistente per schede"
       }
     },
     "alerts": {

@@ -284,6 +284,12 @@ export type BoardCatalog = {
   settings?: string[];
   // Its own steps beyond its firmware (boards.yaml `steps`, docs/BOARD_STEPS.md), as the catalog lists them.
   steps?: { id: string; kind: string }[];
+  // A board someone added themselves (docs/OWN_BOARDS.md): what its maker says of it.
+  own?: OwnBoard;
+};
+export type OwnBoard = {
+  key: string; maker: string; version: string; link: string | null; source: "link" | "branch" | "folder" | "file";
+  works: string[]; does_not_work: string[]; not_tested: string[];
 };
 // A step of a screen's board (docs/BOARD_STEPS.md, the add-on's board_steps.view): what it is, how far it is for this
 // screen (open, put off, done, or done with something older than the app has), what the screen found of it, and what

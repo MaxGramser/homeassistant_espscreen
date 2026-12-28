@@ -5,6 +5,7 @@ import build_files
 import build_logs
 import build_memory
 import build_server
+import own_boards
 import plugins
 import update_notice
 from build_queue import BuildQueue
@@ -26,6 +27,8 @@ class Builds:
                                                   self.firmware.unfetched_folders)
         # Plugins (docs/PLUGINS.md): which exist, which each screen runs, their files and their tiles' data.
         self.plugins = plugins.Plugins(self, self.path.parent, self.firmware.root)
+        # The boards someone added themselves (docs/OWN_BOARDS.md).
+        self.own_boards = own_boards.OwnBoards(self.path.parent, self.firmware.root, self.firmware, self.plugins._github)
         # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).
         self.update_notice = update_notice.UpdateNotice(self)
         self.updates = Updater(self, self.path.parent / 'updates.json')

@@ -1,5 +1,6 @@
-"""The two files this app keeps beside a screen's YAML and attaches under its `packages:`: the owner's Override YAML and the
-screen's plugins (docs/PLUGINS.md). tests/test_overrides.py, tests/test_plugins.py."""
+"""The files this app keeps beside a screen's YAML and attaches under its `packages:`: the owner's Override YAML and the
+screen's plugins (docs/PLUGINS.md), and the board of a screen whose board someone added (docs/OWN_BOARDS.md).
+tests/test_overrides.py, tests/test_plugins.py, tests/test_own_boards.py."""
 import logging
 import re
 
@@ -143,3 +144,15 @@ class Sidecars:
         atomic.write_text(path, content)
         self._attach(profile, 'tessera_plugins', path.name)
         return self.plugins_file(profile.name)
+
+    # ----- Its board, when someone added that themselves
+
+    def board_line(self, name):
+        """The first line of a screen's board file, which says which one it is (own_boards.OwnBoards.screen_file)."""
+        _, path = self.sidecar(name, self.BOARD_SUFFIX)
+        return path.read_text().split('\n', 1)[0] if path.is_file() else ''
+
+    def save_board(self, name, key):
+        """The board file as it is kept now, for the screen's next build; its YAML includes it since it was made."""
+        _, path = self.sidecar(name, self.BOARD_SUFFIX)
+        atomic.write_text(path, self.own_board(key))

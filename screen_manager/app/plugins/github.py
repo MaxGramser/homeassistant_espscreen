@@ -21,6 +21,10 @@ TEXT_BYTES = 64 * 1024
 LANGUAGES_MAX = 16
 
 
+class NotThere(ValueError):
+    """GitHub has nothing at that address: no such repository, release or file."""
+
+
 class GitHubLink:
     """`ask(url, text=False)`: a question to GitHub, its JSON or its text (Shelf._github). `path`: the plugin's folder in
     the repository, for a link without one."""

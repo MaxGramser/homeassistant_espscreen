@@ -1230,6 +1230,18 @@
         "enough": "Már két fájl úton van. Próbáld újra egy pillanat múlva.",
         "lost": "Ez a fájl elveszett, mert az alkalmazás újraindult. Add hozzá újra.",
         "unknown": "Ennek a kijelzőnek a firmware-e ezt még nem tudja."
+      },
+      "boards": {
+        "is_plugin": "Ez bővítmény, nem panel. A Bővítmények oldalon add hozzá.",
+        "not_found": "Ott nem található panel: nincs ott tessera-board.yaml.",
+        "invalid": "Ez a panel még nem használható. A készítőjének: {why}",
+        "taken": "Már van egy másik paneled ezzel az azonosítóval: {name}. Előbb azt felejtsd el.",
+        "other_id": "A készítő más azonosítót adott ennek a panelnek. Add hozzá újra, új panelként.",
+        "no_folder": "Nincs panel itt: {folder}.",
+        "zip": "Ez nem olyan zip, amelyben egyetlen panel van.",
+        "slow": "A panel beolvasása túl sokáig tartott. Próbáld újra.",
+        "in_use": "Ezek a képernyők még használják ezt a panelt: {screens}.",
+        "unknown": "A Tesserában nincs (már) meg ez a panel."
       }
     },
     "status": {
@@ -4652,6 +4664,27 @@
         "note": "Partnerlinkek: ugyanannyit vagy kevesebbet fizetsz.",
         "code": "A(z) {shop} kedvezményéhez jelentkezz be ott a fiókodba, és fizetéskor használd a(z) {code} kódot.",
         "off": "{n}% kedvezmény"
+      },
+      "own": {
+        "tag": "Te adtad hozzá",
+        "add": "Panel hozzáadása linkkel vagy mappából",
+        "title": "Panel hozzáadása",
+        "lead": "Olyan képernyőhöz, amelyet a Tessera még nem ismer, és amelyet valaki más vagy te készítettél elő.",
+        "file": "Fájl",
+        "file_hint": "A zip, amelyet valaki küldött neked",
+        "folder_hint": "Tedd a panel mappáját ide a Home Assistantodon: {folder}, és megjelenik itt.",
+        "read": "Panel beolvasása",
+        "warning": "Csak olyantól adj hozzá panelt, akiben megbízol: a szoftvere a hálózatod egyik eszközén fut.",
+        "made_by": "Készítette: {maker}, verzió: {version}. A Tessera nem tesztelte ezt a panelt.",
+        "page": "A panelről",
+        "works": "Működik",
+        "does_not_work": "Nem működik",
+        "not_tested": "Még nincs tesztelve",
+        "forget": "Panel elfelejtése",
+        "update": "Panel frissítése erre a verzióra: {version}",
+        "helper_title": "Nincs a listában a képernyőd?",
+        "helper_text": "A panelsegéddel egy MI-vel, például a Claude Code-dal együtt működésre bírhatod. Kideríti, hogyan van bekötve a paneled, és USB-n keresztül veled együtt teszteli. Az eredményt itt használhatod, vagy elküldheted valakinek.",
+        "helper_button": "Panelsegéd letöltése"
       }
     },
     "alerts": {

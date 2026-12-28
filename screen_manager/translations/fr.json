@@ -1230,6 +1230,18 @@
         "enough": "Deux fichiers sont déjà en route. Réessayez dans un instant.",
         "lost": "Ce fichier a été perdu parce que l'application a redémarré. Ajoutez-le à nouveau.",
         "unknown": "Le firmware de cet écran ne sait pas encore le faire."
+      },
+      "boards": {
+        "is_plugin": "C'est un plugin, pas une carte. Ajoutez-le sur la page Plugins.",
+        "not_found": "Aucune carte trouvée ici : pas de tessera-board.yaml à cet endroit.",
+        "invalid": "Cette carte n'est pas encore utilisable. Pour son auteur : {why}",
+        "taken": "Vous avez déjà une autre carte avec cet identifiant : {name}. Oubliez-la d'abord.",
+        "other_id": "L'auteur a donné un autre identifiant à cette carte. Ajoutez-la comme une nouvelle carte.",
+        "no_folder": "Il n'y a pas de carte dans {folder}.",
+        "zip": "Ce n'est pas un zip contenant une seule carte.",
+        "slow": "La lecture de la carte a pris trop de temps. Réessayez.",
+        "in_use": "Ces écrans utilisent encore cette carte : {screens}.",
+        "unknown": "Tessera n'a pas (ou plus) cette carte."
       }
     },
     "status": {
@@ -4652,6 +4664,27 @@
         "note": "Liens affiliés : vous payez autant ou moins.",
         "code": "Pour la remise chez {shop}, connectez-vous à votre compte et utilisez le code {code} au paiement.",
         "off": "{n} % de remise"
+      },
+      "own": {
+        "tag": "Ajoutée par vous",
+        "add": "Ajouter une carte avec un lien ou un dossier",
+        "title": "Ajouter une carte",
+        "lead": "Pour un écran que Tessera ne connaît pas encore, préparé par quelqu'un d'autre ou par vous.",
+        "file": "Fichier",
+        "file_hint": "Le zip que quelqu'un vous a envoyé",
+        "folder_hint": "Placez le dossier de la carte dans {folder} sur votre Home Assistant et il apparaîtra ici.",
+        "read": "Lire la carte",
+        "warning": "N'ajoutez une carte que si vous faites confiance à son auteur : son logiciel tourne sur un appareil de votre réseau.",
+        "made_by": "Par {maker}, version {version}. Tessera n'a pas testé cette carte.",
+        "page": "À propos de cette carte",
+        "works": "Fonctionne",
+        "does_not_work": "Ne fonctionne pas",
+        "not_tested": "Pas encore testé",
+        "forget": "Oublier cette carte",
+        "update": "Mettre la carte à jour vers la version {version}",
+        "helper_title": "Votre écran n'est pas dans la liste ?",
+        "helper_text": "L'assistant de carte vous permet de le faire fonctionner avec une IA comme Claude Code. Elle découvre comment votre carte est câblée et la teste avec vous par USB. Utilisez le résultat ici ou envoyez-le à quelqu'un.",
+        "helper_button": "Télécharger l'assistant de carte"
       }
     },
     "alerts": {

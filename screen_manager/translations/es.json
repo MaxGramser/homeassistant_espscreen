@@ -1230,6 +1230,18 @@
         "enough": "Ya hay dos archivos en camino. Vuelve a intentarlo en un momento.",
         "lost": "Este archivo se ha perdido porque la aplicación se reinició. Añádelo de nuevo.",
         "unknown": "El firmware de esta pantalla todavía no puede hacer eso."
+      },
+      "boards": {
+        "is_plugin": "Esto es un plugin, no una placa. Añádelo en la página Plugins.",
+        "not_found": "No se encontró ninguna placa: no hay tessera-board.yaml en ese lugar.",
+        "invalid": "Esta placa aún no se puede usar. Para quien la hizo: {why}",
+        "taken": "Ya tienes otra placa con este id: {name}. Olvida esa primero.",
+        "other_id": "Quien hizo esta placa le dio otro id. Añádela de nuevo como placa nueva.",
+        "no_folder": "No hay ninguna placa en {folder}.",
+        "zip": "Esto no es un zip con una sola placa.",
+        "slow": "Leer la placa tardó demasiado. Inténtalo de nuevo.",
+        "in_use": "Estas pantallas todavía usan esta placa: {screens}.",
+        "unknown": "Tessera no tiene esta placa (o ya no la tiene)."
       }
     },
     "status": {
@@ -4652,6 +4664,27 @@
         "note": "Enlaces de afiliado: pagas lo mismo o menos.",
         "code": "Para el descuento en {shop}, inicia sesión en tu cuenta allí y usa el código {code} al pagar.",
         "off": "{n} % de descuento"
+      },
+      "own": {
+        "tag": "Añadida por ti",
+        "add": "Añadir una placa con un enlace o una carpeta",
+        "title": "Añadir una placa",
+        "lead": "Para una pantalla que Tessera aún no conoce, preparada por otra persona o por ti.",
+        "file": "Archivo",
+        "file_hint": "El zip que te enviaron",
+        "folder_hint": "Pon la carpeta de la placa en {folder} en tu Home Assistant y aparecerá aquí.",
+        "read": "Leer la placa",
+        "warning": "Añade solo una placa de alguien en quien confíes: su software se ejecuta en un dispositivo de tu red.",
+        "made_by": "Hecha por {maker}, versión {version}. Tessera no ha probado esta placa.",
+        "page": "Sobre esta placa",
+        "works": "Funciona",
+        "does_not_work": "No funciona",
+        "not_tested": "Sin probar todavía",
+        "forget": "Olvidar esta placa",
+        "update": "Actualizar la placa a la versión {version}",
+        "helper_title": "¿Tu pantalla no está en la lista?",
+        "helper_text": "Con el asistente de placas la haces funcionar junto con una IA como Claude Code. Averigua cómo está conectada tu placa y la prueba contigo por USB. El resultado lo usas aquí o se lo envías a alguien.",
+        "helper_button": "Descargar el asistente de placas"
       }
     },
     "alerts": {

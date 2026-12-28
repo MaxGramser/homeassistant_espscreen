@@ -11,7 +11,7 @@ def family(shape):
 
 def boards(shapes):
     """The boards with prebuilt firmware: every model of a recommended screen, if its flash has room for a passport."""
-    own = {key: shape for key, shape in shapes.items() if shape.get('board') == key}
+    own = {key: shape for key, shape in shapes.items() if shape.get('board') == key and 'own' not in shape}
     wanted = {family(shape) for shape in own.values() if shape['catalog'].get('recommended')}
     return [key for key, shape in own.items() if family(shape) in wanted and not shape.get('wide_slots')]
 

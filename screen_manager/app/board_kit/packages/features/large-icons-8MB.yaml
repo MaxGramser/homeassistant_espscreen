@@ -1,0 +1,4 @@
+# ESP Screens - the large icons for a board that is sold with two sizes of flash (FLASH_SIZE, a choice of New screen): with
+# 8 MB, two update slots of 3.75 MB, the firmware does not fit with the whole set at the large size (GitHub #618). It keeps
+# the domains' own icons large (packages/core.yaml); any other is drawn at its usual size (docs/ICONS.md, "The large size").
+{}

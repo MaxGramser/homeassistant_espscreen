@@ -1230,6 +1230,18 @@
         "enough": "Dwa pliki są już w drodze. Spróbuj ponownie za chwilę.",
         "lost": "Ten plik przepadł, bo aplikacja uruchomiła się ponownie. Dodaj go jeszcze raz.",
         "unknown": "Firmware tego ekranu jeszcze tego nie potrafi."
+      },
+      "boards": {
+        "is_plugin": "To jest wtyczka, a nie płytka. Dodaj ją na stronie Wtyczki.",
+        "not_found": "Nie znaleziono tam płytki: brak pliku tessera-board.yaml w tym miejscu.",
+        "invalid": "Tej płytki nie można jeszcze użyć. Dla autora: {why}",
+        "taken": "Masz już inną płytkę z tym id: {name}. Najpierw ją zapomnij.",
+        "other_id": "Autor nadał tej płytce inne id. Dodaj ją ponownie jako nową płytkę.",
+        "no_folder": "W {folder} nie ma płytki.",
+        "zip": "To nie jest plik zip z jedną płytką.",
+        "slow": "Wczytywanie płytki trwało zbyt długo. Spróbuj ponownie.",
+        "in_use": "Te ekrany nadal używają tej płytki: {screens}.",
+        "unknown": "Tessera nie ma (już) tej płytki."
       }
     },
     "status": {
@@ -4652,6 +4664,27 @@
         "note": "Linki partnerskie: płacisz tyle samo lub mniej.",
         "code": "Aby dostać zniżkę w {shop}, zaloguj się tam na swoje konto i użyj kodu {code} przy płatności.",
         "off": "{n}% zniżki"
+      },
+      "own": {
+        "tag": "Dodana przez ciebie",
+        "add": "Dodaj płytkę przez link lub folder",
+        "title": "Dodaj płytkę",
+        "lead": "Dla ekranu, którego Tessera jeszcze nie zna, przygotowanego przez kogoś innego lub przez ciebie.",
+        "file": "Plik",
+        "file_hint": "Plik zip, który ktoś ci przysłał",
+        "folder_hint": "Umieść folder płytki w {folder} w swoim Home Assistant, a pojawi się tutaj.",
+        "read": "Wczytaj płytkę",
+        "warning": "Dodawaj tylko płytki od osób, którym ufasz: ich oprogramowanie działa na urządzeniu w twojej sieci.",
+        "made_by": "Autor: {maker}, wersja {version}. Tessera nie testowała tej płytki.",
+        "page": "O tej płytce",
+        "works": "Działa",
+        "does_not_work": "Nie działa",
+        "not_tested": "Jeszcze nie sprawdzono",
+        "forget": "Zapomnij tę płytkę",
+        "update": "Zaktualizuj płytkę do wersji {version}",
+        "helper_title": "Nie ma twojego ekranu na liście?",
+        "helper_text": "Z pomocnikiem płytek uruchomisz go razem z AI, taką jak Claude Code. Ustali, jak połączona jest twoja płytka, i sprawdzi ją z tobą przez USB. Wynik użyjesz tutaj lub wyślesz komuś.",
+        "helper_button": "Pobierz pomocnika płytek"
       }
     },
     "alerts": {

@@ -11,7 +11,8 @@ import zipfile
 
 import yaml
 
-from core import installation_yaml
+import atomic
+from core import SHAPES, installation_yaml
 from firmware.profile_yaml import esphome_ota, profile_meta, read_yaml
 from firmware.secrets_yaml import read_secrets
 from i18n import t
@@ -33,7 +34,7 @@ class Profiles:
             return []
         if self._listed is None or self._listed[0] != stamp:
             self._listed = (stamp, [p.name for p in sorted(self.root.glob('*.yaml'))
-                                    if p.name != 'secrets.yaml' and not p.name.endswith((self.OVERRIDE_SUFFIX, self.BRIDGE_SUFFIX, self.PLUGINS_SUFFIX))
+                                    if p.name != 'secrets.yaml' and not p.name.endswith((self.OVERRIDE_SUFFIX, self.BRIDGE_SUFFIX, self.PLUGINS_SUFFIX, self.BOARD_SUFFIX))
                                     and p.is_file() and not p.is_symlink()])
         return [{'file': name} for name in self._listed[1]]
 
@@ -99,7 +100,11 @@ class Profiles:
             raise ValueError(t('addon.errors.firmware.name_exists'))
         if override.exists() or override.is_symlink():
             raise ValueError(t('addon.errors.firmware.override_exists'))
+        # Its board file first, for a board someone added: its text is known before anything is written.
+        board = self.own_board(data['board']) if self.own_board and 'own' in SHAPES.get(data['board'], {}) else None
         self.store_wifi(data)
+        if board is not None:
+            atomic.write_text(self.root / (data['name'] + self.BOARD_SUFFIX), board)
         for path, text, taken in ((profile, content, 'name_exists'), (override, '{}\n', 'override_exists')):
             try:
                 with path.open('x') as file:
@@ -123,7 +128,7 @@ class Profiles:
         profile = self.profile(name)
         removed = [profile.name]
         profile.unlink()
-        for suffix in (self.OVERRIDE_SUFFIX, self.PLUGINS_SUFFIX):
+        for suffix in (self.OVERRIDE_SUFFIX, self.PLUGINS_SUFFIX, self.BOARD_SUFFIX):
             sidecar = self.root / (profile.stem + suffix)
             if sidecar.is_file() and not sidecar.is_symlink():
                 sidecar.unlink()
@@ -160,11 +165,11 @@ class Profiles:
         of Home Assistant's shared secrets file. Like the YAML itself, it holds the screen's keys and the Wi-Fi
         password, so it is handed out over ingress only, as the factory image is."""
         profile, override = self.sidecar(name, self.OVERRIDE_SUFFIX)
-        plugins = self.root / (profile.stem + self.PLUGINS_SUFFIX)
         files = {profile.name: profile.read_text(), override.name: override.read_text() if override.exists() else '{}\n'}
         secrets = self.named_secrets('\n'.join(files.values()))
-        if plugins.is_file() and not plugins.is_symlink():
-            files[plugins.name] = plugins.read_text()
+        for beside in (self.root / (profile.stem + suffix) for suffix in (self.PLUGINS_SUFFIX, self.BOARD_SUFFIX)):
+            if beside.is_file() and not beside.is_symlink():
+                files[beside.name] = beside.read_text()
         files['secrets.yaml'] = yaml.safe_dump(secrets, width=4096, allow_unicode=True) if secrets else '{}\n'
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as bundle:
