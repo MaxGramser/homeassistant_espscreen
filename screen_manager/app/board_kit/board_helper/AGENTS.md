@@ -33,7 +33,7 @@ what they see on the glass.
 | `probe/probe.yaml` | firmware that finds the chips on the I2C bus and reports the PSRAM |
 | `probe/panel.yaml` | firmware for the display and the touch alone, before Tessera is on it |
 | `tools/own_board.py` | `check`, `try` and `pack` |
-| `tools/propose_grid.py` | how many tiles fit on the glass |
+| `tools/propose_grid.py` | how many tiles fit on the glass (step 5) |
 
 You need ESPHome {{ESPHOME}}, the version this Tessera builds with, in a virtual environment outside this folder:
 `uv tool install --python 3.13 esphome=={{ESPHOME}}`, or `python3 -m venv` and pip. It brings esptool. Run the tools here with
@@ -88,7 +88,17 @@ Fill in `my-board/board.yaml`. Start from the shipped board that resembles it mo
 
 - `PANEL_W` and `PANEL_H` are the panel's own pixels, `DISPLAY_DPI` the diagonal in pixels divided by the inches.
 - `ROTATION_LANDSCAPE` is the angle that lays a tall panel down (often `"90"` or `"270"`).
-- `python3 tools/propose_grid.py --help` says how to get the grid; the person may choose another.
+- The grid: how many tiles fit across and down. Ask for it lying down, the longest side first, with the board's own
+  pixels and inches (here 800 x 480, 4.3 inch), from the root of this folder:
+
+  ```sh
+  python3 -c "import sys; sys.path.insert(0, 'tools'); from propose_grid import propose; print(propose(800, 480, 4.3))"
+  ```
+
+  `cols` and `rows` are `GRID_COLS` and `GRID_ROWS`, `dpi` is `DISPLAY_DPI`, and `look` is the file under `../looks/` to
+  include. When the glass is not square, ask again standing up (`propose(480, 800, 4.3)`) for `GRID_COLS_PORTRAIT` and
+  `GRID_ROWS_PORTRAIT`. It is a proposal: the person may choose another. `python3 tools/propose_grid.py` takes no
+  options; it prints the same for boards Tessera knows, to compare with.
 - Include what the hardware has and nothing else: `features/camera.yaml`, `self-test.yaml` and `snapshot.yaml` need PSRAM,
   a board with 4 MB of flash includes `hardware/flash-4mb.yaml` and no large icons.
 - Not allowed, because others will build it: components from elsewhere, `!secret`, other includes, files, addresses, and
