@@ -750,7 +750,8 @@ class Run:
                 await asyncio.sleep(0.1)
                 await self.call('render_finger', x=x, y=height - 12, down=False)
                 await asyncio.sleep(0.2)
-            await self.page_done(min(2, pages - 1))
+            # Two steps on from page 1. The pages loop as a screen starts (Loop pages), so of two pages that is page 1 again.
+            await self.page_done(2 % pages)
             if any('page dots: dock' in l for l in self.lines[start:]):
                 self.failures.append('dock: a tap on the page dots right after a chevron opened it')
             await self.call('render_page', page=0)
