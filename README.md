@@ -428,6 +428,7 @@ while it keeps your country's clock and numbers.
 | --- | --- | --- |
 | [CYD ESP32-2432S028](https://tessera-maxgramser.on-forge.com/screens/cyd) | 320 × 240, 2 × 3 tiles | ILI9341 / resistive XPT2046 |
 | CYD ESP32-2432S028 with ILI9342 (experimental) | 320 × 240, 2 × 3 tiles | ILI9342 / resistive XPT2046; hardware acceptance pending |
+| NiceMCU-32S-DEV_2.8IPS, 2.8 inch (experimental) | 320 × 240, 2 × 3 tiles | ST7789 SPI / capacitive CST816D; dimmable backlight, no camera pictures, hardware acceptance pending ([details](docs/NICEMCU32S.md)) |
 | [Guition ESP32-S3-4848S040](https://tessera-maxgramser.on-forge.com/screens/guition), 4 inch | 480 × 480, 2 × 3 tiles | ST7701S RGB / capacitive GT911 |
 | [Waveshare ESP32-S3-Touch-LCD-4.3](https://tessera-maxgramser.on-forge.com/screens/waveshare43) | 800 × 480, 3 × 3 tiles | ST7262 RGB / capacitive GT911 (backlight always on: no standby, no night) |
 | Waveshare ESP32-S3-Touch-LCD-4.3C (experimental) | 800 × 480, 3 × 3 tiles | ST7262 RGB / capacitive GT911, CH32V003 expander (not the 4.3's CH422G); dimmable backlight, hardware acceptance pending ([details](docs/WAVESHARE43C.md)) |

@@ -1,0 +1,47 @@
+# ESP Screens - nicemcu32s: NiceMCU-32S-DEV_2.8IPS, 2.8-inch 320 x 240 IPS panel (ST7789 family), CST816D capacitive
+# touch on I2C. A Sparkle IoT XH-32S module (ESP32-D0WD-V3, 4 MB flash, no PSRAM) on a CYD-like board, but with its own
+# pins: DC on GPIO12, backlight on GPIO25 and a capacitive panel rather than the CYD's XPT2046.
+# Pins from the vendor's repository, github.com/NiceMCU-01/NiceMCU-32S-DEV_2.8IPS (BoardConfig.h).
+# docs/PROFILES.md says how the files of a board fit together.
+packages:
+  # This board's hardware: the ESP32, the SPI bus and the pins of the panel and the backlight, the CST816D touch.
+  hardware: !include ../hardware/nicemcu-32s.yaml
+  # How every board's firmware is built (ESP-IDF, as ESPHome recommends it).
+  build: !include ../hardware/esp-idf.yaml
+  # Wide update slots for 4 MB of flash, and the way a screen that is out there gets them.
+  flash: !include ../hardware/flash-4mb.yaml
+  # Every size of the compact look, scaled to DISPLAY_DPI below. 2.8 inch, like the CYD.
+  look: !include ../looks/compact.yaml
+  # Its panel reports pixels and needs no calibration: the capacitive feature, not the CYD's resistive one.
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+  # The BOOT key, GPIO0, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "nicemcu32s"
+  DEVICE_NAME: "nicemcu32s-new"
+  DEVICE_FRIENDLY_NAME: "My NiceMCU 32S"
+  STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
+  BEDSIDE_OWN_DIGITS: "0"
+
+  # The glass: the panel's own pixels and its density, 400 diagonal pixels over 2.8 inches.
+  PANEL_W: "240"
+  PANEL_H: "320"
+  DISPLAY_DPI: "142.857"
+  # The LVGL angle that lays this panel out lying down (320 x 240). Standing up is a quarter further.
+  ROTATION_LANDSCAPE: "90"
+  # The tile grid: columns and rows of cells lying down, and standing up.
+  GRID_COLS: "2"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  LVGL_BUFFER_SIZE: "12%"                       # LVGL's draw buffer as a share of the screen
+
+  # The panel: a 240 x 320 ST7789 (the vendor names it ST7789P3; ESPHome's mipi_spi model ST7789V drives it).
+  DISPLAY_MODEL: "ST7789V"
+  DISPLAY_DATA_RATE: "40MHz"
+  DISPLAY_INVERT_COLORS: "false"
+  BACKLIGHT_FREQUENCY: "1000Hz"
