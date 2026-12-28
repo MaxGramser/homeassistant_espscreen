@@ -32,7 +32,7 @@ STILL_HELD = {
         'crowpanel101', 'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8048w550c-i',
         'hosyond40', 'reterminald1001', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'waveshare-esp32s3-35',
         'waveshare-esp32s3-43', 'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'waveshare-esp32s3-7',
-        'waveshare-esp32s3-7b', 'waveshare43c', 'wt32sc01plus', 'wt32sc01',
+        'waveshare-esp32s3-7b', 'waveshare43c', 'waveshare-esp32s3-164', 'wt32sc01plus', 'wt32sc01',
     ),
     'esp_ldo': ('crowpanel101',),
     'esphome': (
@@ -42,7 +42,7 @@ STILL_HELD = {
     'i2c': (
         'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8048w550c-i', 'reterminald1001',
         'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'waveshare-esp32s3-35',
-        'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wt32sc01plus', 'wt32sc01',
+        'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wt32sc01plus', 'waveshare-esp32s3-164', 'wt32sc01',
     ),
     'i2s_audio': ('crowpanel101',),
     'light': ('guition-jc8048w550c-i', 'waveshare-esp32s3-4b',),
@@ -53,7 +53,7 @@ STILL_HELD = {
         'wavesharep47b',
     ),
     'microphone': ('crowpanel101',),
-    'motion': ('reterminald1001', 'seeed-reterminal-sticky',),
+    'motion': ('reterminald1001', 'seeed-reterminal-sticky', 'waveshare-esp32s3-164',),
     'output': (
         'crowpanel101', 'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8048w550c-i',
         'hosyond40', 'reterminald1001', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'waveshare-esp32s3-35',
@@ -66,7 +66,7 @@ STILL_HELD = {
     'speaker': ('crowpanel101',),
     'spi': (
         'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'hosyond40', 'seeed-reterminal-sticky',
-        'waveshare-esp32s3-35', 'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wt32sc01plus', 'wt32sc01',
+        'waveshare-esp32s3-35', 'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'waveshare-esp32s3-164', 'wt32sc01plus', 'wt32sc01',
     ),
     'switch': (
         'crowpanel101', 'reterminald1001', 'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'tab5',
@@ -86,6 +86,7 @@ STILL_HELD = {
         'crowpanel101', 'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'guition-jc8012p4a1',
         'guition-jc8048w550c-i', 'hosyond40', 'reterminald1001', 'seeed-reterminal-sticky', 'sunton-8048s070', 'tab5',
         'waveshare-esp32s3-4v4', 'wavesharep4', 'wavesharep47', 'wavesharep47b', 'wt32sc01plus', 'wt32sc01',
+        'waveshare-esp32s3-164',
     ),
 }
 
