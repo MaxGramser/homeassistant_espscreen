@@ -299,6 +299,7 @@ inline Metrics screen_metrics() {
   }
   return metrics(overlay_card::content_width(), overlay_card::screen_height());
 }
+
 inline bool visible() { return root != nullptr; }
 inline bool steady() { return !drift || tap_limit <= 0 || drift() <= tap_limit; }
 inline const Tile *tile() { return tile_of ? tile_of(entity) : nullptr; }

@@ -123,8 +123,7 @@ inline void fit_name(Row &row) {
   const lv_font_t *font = lv_obj_get_style_text_font(row.box, LV_PART_MAIN);
   lv_point_t val_sz{0, 0};
   const char *val_txt = lv_label_get_text(row.value);
-  if (font && val_txt && *val_txt)
-    lv_text_get_size(&val_sz, val_txt, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  if (font && val_txt && *val_txt) lv_text_get_size(&val_sz, val_txt, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
   const int gap = val_sz.x > 0 ? ui::px(ui::large() ? 10 : 6) : 0;
   const int max_w = std::max(20, row_w - row.text_x - row_inset - static_cast<int>(val_sz.x) - gap);
   lv_obj_set_width(row.name, max_w);

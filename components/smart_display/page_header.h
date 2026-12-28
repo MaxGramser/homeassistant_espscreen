@@ -341,8 +341,7 @@ class Renderer {
     int round_edge = 0, heading_middle2 = 0, baseline = 0, middle2 = 0, item_baseline = 0;
     if (ui::round()) {
       const int page_h = lv_obj_get_height(page);
-      round_edge =
-          std::max(8, header_name_left > 0 && header_name_left < page_w / 8 ? header_name_left : page_w / 50);
+      round_edge = std::max(8, header_name_left > 0 && header_name_left < page_w / 8 ? header_name_left : page_w / 50);
       const int grid_y = tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : 0;
       const int status_h = std::max(16, static_cast<int>(lv_font_get_line_height(header_text_font)));
       const int heading_h = std::max(static_cast<int>(lv_font_get_line_height(name_font)), slot_h);
@@ -364,7 +363,8 @@ class Renderer {
       lv_obj_set_y(room_label, text_top(name_font, heading_baseline));
       baseline = lv_obj_get_y(room_label) + (name_font->line_height - name_font->base_line);
       lv_obj_set_pos(header_root, 0, 0);
-      lv_obj_set_size(header_root, page_w, grid_y > 0 ? grid_y : round_frame.heading.y + round_frame.heading.h + round_edge);
+      lv_obj_set_size(header_root, page_w,
+                      grid_y > 0 ? grid_y : round_frame.heading.y + round_frame.heading.h + round_edge);
     } else {
       if (slot_h && has_cap)
         lv_obj_set_y(room_label, header_name_left + (slot_h + cap.box_h) / 2 + cap.ofs_y -
@@ -432,8 +432,9 @@ class Renderer {
     const uint32_t leading_glyph = back ? 0xF0141 : HOME_GLYPH;
     const lv_font_t *leading_font = back && surface.back_font ? surface.back_font : header_icon_font;
     lv_font_glyph_dsc_t leading{};
-    const bool can_lead = view.leading != Leading::none && slot_w && slot_h &&
-                          (draw_mark || (lv_font_get_glyph_dsc(leading_font, &leading, leading_glyph, 0) && leading.box_w));
+    const bool can_lead =
+        view.leading != Leading::none && slot_w && slot_h &&
+        (draw_mark || (lv_font_get_glyph_dsc(leading_font, &leading, leading_glyph, 0) && leading.box_w));
     lv_point_t name_size;
     lv_text_get_size(&name_size, header_name.c_str(), name_font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_EXPAND);
     const auto name_ink = text_ink(name_font, header_name.c_str());
@@ -486,7 +487,8 @@ class Renderer {
       // The home key at the left, before the name (firmware 0.2.100+). It stands where the name starts, the name moves
       // behind it, and the items on the right keep their space: only the name gives room.
       left = header_name_left;
-      // The name may already stand behind the key from the last draw: the room is measured from the profile's own margin.
+      // The name may already stand behind the key from the last draw: the room is measured from the profile's own
+      // margin.
       width = std::max(0, page_w + static_cast<int>(lv_obj_get_style_x(time_label, LV_PART_MAIN)) - left);
       if (can_lead) {
         // The key fills its slot from the bar's top margin down; the name's capitals are centred on it.
@@ -534,8 +536,7 @@ class Renderer {
       loop_end = count;
       for (size_t k = placement.first; k < count; ++k) item_x[k] = left + placement.x[k];
       tap_y = 0;
-      tap_band =
-          tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
+      tap_band = tile_grid && lv_obj_get_y(tile_grid) > 0 ? lv_obj_get_y(tile_grid) : baseline + name_font->line_height;
       tap_min_x = 0;
     }
 

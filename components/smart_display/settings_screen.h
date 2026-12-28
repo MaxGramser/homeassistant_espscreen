@@ -1018,7 +1018,8 @@ inline Metrics metrics() {
     m.gap = ui::px(m.large ? 8 : 4);
     m.top = detail_bar::bottom() + m.gap;
     const auto round_foot = display_shape::footer(m.width, m.height, overlay_card::round_edge(), page_bar::height());
-    const auto round_band = display_shape::band(m.width, m.height, overlay_card::round_edge(), m.top, round_foot.y - m.gap);
+    const auto round_band =
+        display_shape::band(m.width, m.height, overlay_card::round_edge(), m.top, round_foot.y - m.gap);
     m.side = std::max(ui::px(8), round_band.x);
   } else {
     m.side = detail_bar::metrics().bar_x;
