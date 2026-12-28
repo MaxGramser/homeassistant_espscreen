@@ -52,8 +52,16 @@ schematic, the hardware reference and the BSP all name the CST9217.
 
 ## Tried
 
-Configuration and compilation only. Display, touch, rotation, brightness,
-standby and Home Assistant still need a person with the board.
+Configuration and compilation only, with ESPHome 2026.11.1 and with
+ESPHome 2026.12.2. Display, touch, rotation, brightness, standby and
+Home Assistant still need a person with the board.
+
+ESPHome 2026.12 builds this screen with ESP-IDF 6.1. The panel's clock
+and data lines are GPIO38 and GPIO4 to GPIO7, which are not the
+ESP32-S3 SPI2 pins GPIO9 to GPIO14, so the quad-SPI fault reported for
+boards wired to those pins is not expected here. A cold start still has
+to show the page. Going back from a 2026.12 build to 2026.11 resets the
+small settings the screen keeps.
 
 ## The upstream Home Assistant app
 
