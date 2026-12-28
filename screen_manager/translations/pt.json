@@ -6096,16 +6096,28 @@
         "again": "Volta a encontrar estas ideias em Ideias, na barra lateral."
       },
       "ideas": {
+        "home": {
+          "label": "Consola",
+          "title": "Toda a sua casa num relance",
+          "text": "Anéis grandes para o aquecimento, um candeeiro, a sua música e o robô, que roda com um dedo. Ao lado, uma coluna calma com a hora, o tempo e os planos do dia.",
+          "needs": "A consola cabe em qualquer ecrã. A barra lateral é para ecrãs de 7 polegadas ou mais."
+        },
+        "door": {
+          "label": "Campainha e chamadas",
+          "title": "Abra a porta a partir de qualquer divisão",
+          "text": "Alguém toca e o ecrã mostra quem é, com teclas para falar e abrir a porta. Os ecrãs também ligam uns aos outros, com vídeo onde há uma câmara.",
+          "needs": "Configure a campainha em Eventos. A imagem em direto, o som e as chamadas precisam de um ecrã com um ESP32-P4."
+        },
         "energy": {
           "label": "Energia",
           "title": "Veja para onde vai a sua eletricidade",
-          "text": "O solar, a rede, a bateria e os seus maiores consumos numa imagem em direto, tirada do painel de Energia do Home Assistant. Toque num círculo para ver o seu dia.",
+          "text": "O solar, a rede, a bateria e os seus maiores consumos numa imagem em direto, tirada do painel de Energia do Home Assistant. Anéis, réguas e barras mostram qualquer outro sensor no seu intervalo.",
           "needs": "Precisa do painel de Energia configurado no Home Assistant."
         },
         "music": {
           "label": "Música",
           "title": "A capa do álbum, em grande",
-          "text": "Aumente o mosaico de um leitor e a capa enche-o de ponta a ponta, com a faixa e as teclas nos cantos.",
+          "text": "Aumente o mosaico de um leitor e a capa enche-o de ponta a ponta. Percorra as suas listas e álbuns no ecrã e toque-os em qualquer coluna da casa.",
           "needs": "A capa grande é para ecrãs de 7 polegadas ou mais."
         },
         "calendar": {
@@ -6144,18 +6156,6 @@
           "text": "Um mosaico do tempo mostra os próximos dias ou as próximas horas, com a chuva e a sua probabilidade.",
           "needs": "Funciona com qualquer entidade de tempo do Home Assistant."
         },
-        "meters": {
-          "label": "Indicadores",
-          "title": "Os sensores num relance",
-          "text": "Anéis, réguas e barras mostram onde um valor está no seu intervalo, com o seu dia por trás.",
-          "needs": "Para qualquer sensor com um número."
-        },
-        "albums": {
-          "label": "Biblioteca de música",
-          "title": "A sua música, pelas capas",
-          "text": "Percorra listas e álbuns no ecrã e toque-os em qualquer coluna da casa.",
-          "needs": "Precisa de um leitor cuja biblioteca o Home Assistant consiga percorrer, como o Spotify ou o Sonos."
-        },
         "clocks": {
           "label": "Proteção de ecrã",
           "title": "Um relógio enquanto o ecrã descansa",
@@ -6165,8 +6165,8 @@
         "events": {
           "label": "Eventos",
           "title": "Quando algo acontece, o ecrã diz",
-          "text": "Uma automação mostra um alerta com teclas para responder, uma campainha abre a sua câmara com uma tecla para falar, e os ecrãs ligam uns aos outros.",
-          "needs": "Configure-os em Eventos. As chamadas e a imagem em direto com som de uma campainha precisam de um ecrã com um ESP32-P4."
+          "text": "Uma automação mostra um alerta sobre a página, com teclas para responder: a garagem ainda está aberta, a máquina de lavar acabou.",
+          "needs": "Configure-os em Eventos."
         },
         "plugins": {
           "label": "Plugins",

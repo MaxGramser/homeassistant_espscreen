@@ -6096,16 +6096,28 @@
         "again": "Ritrovi queste idee sotto Idee nella barra laterale."
       },
       "ideas": {
+        "home": {
+          "label": "Console",
+          "title": "Tutta la casa a colpo d’occhio",
+          "text": "Grandi anelli per il riscaldamento, una lampada, la tua musica e il robot, da girare con un dito. Accanto, una colonna tranquilla con l’ora, il meteo e i programmi del giorno.",
+          "needs": "La console sta su ogni schermo. La barra laterale è per schermi da 7 pollici in su."
+        },
+        "door": {
+          "label": "Campanello e chiamate",
+          "title": "Apri la porta da qualsiasi stanza",
+          "text": "Qualcuno suona e lo schermo mostra chi è, con tasti per parlare e aprire la porta. Gli schermi si chiamano anche tra loro, con il video dove c’è una telecamera.",
+          "needs": "Configura il campanello sotto Eventi. Immagine dal vivo, audio e chiamate richiedono uno schermo con un ESP32-P4."
+        },
         "energy": {
           "label": "Energia",
           "title": "Guarda dove va la tua corrente",
-          "text": "Il fotovoltaico, la rete, la batteria e i tuoi consumi maggiori in un’immagine dal vivo, presa dalla dashboard Energia di Home Assistant. Tocca un cerchio per la sua giornata.",
+          "text": "Il fotovoltaico, la rete, la batteria e i tuoi consumi maggiori in un’immagine dal vivo, presa dalla dashboard Energia di Home Assistant. Anelli, scale e barre mostrano ogni altro sensore nel suo intervallo.",
           "needs": "Richiede la dashboard Energia configurata in Home Assistant."
         },
         "music": {
           "label": "Musica",
           "title": "La copertina, in grande",
-          "text": "Ingrandisci il riquadro di un lettore e la copertina lo riempie da bordo a bordo, con il brano e i tasti negli angoli.",
+          "text": "Ingrandisci il riquadro di un lettore e la copertina lo riempie da bordo a bordo. Sfoglia le tue playlist e i tuoi album sullo schermo e riproducili su qualsiasi altoparlante della casa.",
           "needs": "La copertina grande è per schermi da 7 pollici in su."
         },
         "calendar": {
@@ -6144,18 +6156,6 @@
           "text": "Un riquadro meteo mostra i prossimi giorni o le prossime ore, con la pioggia e la sua probabilità.",
           "needs": "Funziona con qualsiasi entità meteo di Home Assistant."
         },
-        "meters": {
-          "label": "Indicatori",
-          "title": "I sensori a colpo d’occhio",
-          "text": "Anelli, scale e barre mostrano dove sta un valore nel suo intervallo, con la sua giornata dietro.",
-          "needs": "Per qualsiasi sensore con un numero."
-        },
-        "albums": {
-          "label": "Libreria musicale",
-          "title": "La tua musica, dalle copertine",
-          "text": "Sfoglia playlist e album sullo schermo e riproducili su qualsiasi altoparlante della casa.",
-          "needs": "Richiede un lettore di cui Home Assistant possa sfogliare la libreria, come Spotify o Sonos."
-        },
         "clocks": {
           "label": "Salvaschermo",
           "title": "Un orologio mentre lo schermo riposa",
@@ -6165,8 +6165,8 @@
         "events": {
           "label": "Eventi",
           "title": "Quando succede qualcosa, lo schermo lo dice",
-          "text": "Un’automazione mostra un avviso con tasti per rispondere, un campanello apre la sua telecamera con un tasto per parlare, e gli schermi si chiamano tra loro.",
-          "needs": "Configurali sotto Eventi. Le chiamate e l’immagine dal vivo con audio di un campanello richiedono uno schermo con un ESP32-P4."
+          "text": "Un’automazione mostra un avviso sopra la pagina, con tasti per rispondere: il garage è ancora aperto, la lavatrice ha finito.",
+          "needs": "Configurali sotto Eventi."
         },
         "plugins": {
           "label": "Plugin",

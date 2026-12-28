@@ -374,14 +374,16 @@ dots, the arrow keys and the welcome's chips walk through it; on a phone it is a
 - It opens by itself once per browser, as soon as the add-on has answered (`App.vue`), for a new house and for one that
   updated alike. It counts as seen when it opens (`esp-screens.welcome-seen`), so a reload in the middle of it does not
   start it again. **Ideas** in the sidebar and the palette open it again (`ui.openWelcome`).
-- The pictures are the firmware's own: `tools/render/welcome.py` names the renders of the 10.1 each idea shows and writes
-  them to `web/src/assets/welcome/` as WebP (its docstring has the recipe). The entities are made up with every feature
+- The pictures are the firmware's own: `tools/render/welcome.py` (`SHOTS`) and `tools/render/showcase_frames.py --tour` (`TOUR`,
+  the README's own pages) name the renders of the 10.1 each idea shows and write them to `web/src/assets/welcome/` as
+  WebP (their docstrings have the recipe). The entities are made up with every feature
   Home Assistant gives their kind, and covers and camera pictures are photographs free under the Unsplash License
-  (`tools/render/covers.json`, with each photographer), never a record's own artwork. Only the cinema plugin shows real
+  (`tools/render/covers.json` and `showcase.json`, with each photographer), or covers of THNDR, used with permission;
+  no other record's artwork is shown. Only the cinema plugin shows real
   films with their TMDB posters, as it does on a screen. When the firmware draws a card
   of the tour another way, its picture is rendered and exported again.
 - An idea's words are `editor.welcome.ideas.<id>` (a label, a title, a line, and what it needs). A new idea is an entry
-  in `IDEAS`, its picture in `SHOTS`, and its words in every language.
+  in `IDEAS`, its picture in `SHOTS` or `TOUR`, and its words in every language.
 
 ## Home and detail pages
 

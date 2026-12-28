@@ -6096,16 +6096,28 @@
         "again": "You find these ideas again under Ideas in the sidebar."
       },
       "ideas": {
+        "home": {
+          "label": "Console",
+          "title": "Your whole home at a glance",
+          "text": "Large rings for the heating, a lamp, your music and the robot, turned with a finger. Beside them a calm column with the time, the weather and the day's plans.",
+          "needs": "The console fits every screen. The sidebar is for screens of 7 inches and more."
+        },
+        "door": {
+          "label": "Doorbell and calls",
+          "title": "Answer the door from any room",
+          "text": "Someone rings and the screen shows who it is, with keys to talk and to open the door. Screens call each other too, with video where there is a camera.",
+          "needs": "Set the doorbell up under Events. Live picture, sound and calls need a screen with an ESP32-P4."
+        },
         "energy": {
           "label": "Energy",
           "title": "See where your power goes",
-          "text": "Solar, the grid, the battery and your biggest users in one live picture, straight from Home Assistant's Energy dashboard. Tap a circle for its day.",
+          "text": "Solar, the grid, the battery and your biggest users in one live picture, straight from Home Assistant's Energy dashboard. Rings, tapes and bars show any other sensor in its range.",
           "needs": "Needs the Energy dashboard set up in Home Assistant."
         },
         "music": {
           "label": "Music",
           "title": "The album cover, big",
-          "text": "Grow a player's tile and its cover fills it edge to edge, with the track and the keys at its corners.",
+          "text": "Grow a player's tile and its cover fills it edge to edge. Browse your playlists and albums on the screen and play them on any speaker in the house.",
           "needs": "The large cover is for screens of 7 inches and more."
         },
         "calendar": {
@@ -6144,18 +6156,6 @@
           "text": "A weather tile shows the coming days or the coming hours, with the rain and its chance.",
           "needs": "Works with any weather entity in Home Assistant."
         },
-        "meters": {
-          "label": "Meters",
-          "title": "Sensors at a glance",
-          "text": "Rings, tapes and bars show where a value stands in its range, with its day behind it.",
-          "needs": "For any sensor with a number."
-        },
-        "albums": {
-          "label": "Music library",
-          "title": "Your music, by its covers",
-          "text": "Browse playlists and albums on the screen and play them on any speaker in the house.",
-          "needs": "Needs a player whose library Home Assistant can browse, such as Spotify or Sonos."
-        },
         "clocks": {
           "label": "Screensaver",
           "title": "A clock while the screen rests",
@@ -6165,8 +6165,8 @@
         "events": {
           "label": "Events",
           "title": "When something happens, the screen says so",
-          "text": "An automation shows an alert with keys to answer it, a doorbell opens its camera with a key to talk, and screens call each other.",
-          "needs": "Set them up under Events. Calls and a doorbell's live picture with sound need a screen with an ESP32-P4."
+          "text": "An automation shows an alert over the page, with keys to answer it: the garage door is still open, the washing machine is done.",
+          "needs": "Set them up under Events."
         },
         "plugins": {
           "label": "Plugins",

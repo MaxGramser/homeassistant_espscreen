@@ -6096,16 +6096,28 @@
         "again": "Vous retrouvez ces idées sous Idées dans la barre latérale."
       },
       "ideas": {
+        "home": {
+          "label": "Console",
+          "title": "Toute la maison en un coup d’œil",
+          "text": "De grands anneaux pour le chauffage, une lampe, votre musique et le robot, à tourner du doigt. À côté, une colonne calme avec l’heure, la météo et le programme du jour.",
+          "needs": "La console va sur tous les écrans. La barre latérale est pour les écrans de 7 pouces et plus."
+        },
+        "door": {
+          "label": "Sonnette et appels",
+          "title": "Ouvrez la porte depuis n’importe quelle pièce",
+          "text": "On sonne et l’écran montre qui est là, avec des touches pour parler et ouvrir la porte. Les écrans s’appellent aussi entre eux, en vidéo là où il y a une caméra.",
+          "needs": "Configurez la sonnette sous Événements. L’image en direct, le son et les appels demandent un écran avec un ESP32-P4."
+        },
         "energy": {
           "label": "Énergie",
           "title": "Voyez où va votre électricité",
-          "text": "Le solaire, le réseau, la batterie et vos plus gros consommateurs en une image en direct, tirée du tableau Énergie de Home Assistant. Touchez un cercle pour sa journée.",
+          "text": "Le solaire, le réseau, la batterie et vos plus gros consommateurs en une image en direct, tirée du tableau Énergie de Home Assistant. Anneaux, règles et barres montrent tout autre capteur dans sa plage.",
           "needs": "Nécessite le tableau Énergie configuré dans Home Assistant."
         },
         "music": {
           "label": "Musique",
           "title": "La pochette, en grand",
-          "text": "Agrandissez la tuile d’un lecteur et sa pochette la remplit d’un bord à l’autre, avec le morceau et les touches dans les coins.",
+          "text": "Agrandissez la tuile d’un lecteur et sa pochette la remplit d’un bord à l’autre. Parcourez vos playlists et albums sur l’écran et lancez-les sur n’importe quelle enceinte de la maison.",
           "needs": "La grande pochette est pour les écrans de 7 pouces et plus."
         },
         "calendar": {
@@ -6144,18 +6156,6 @@
           "text": "Une tuile météo montre les jours à venir ou les heures à venir, avec la pluie et sa probabilité.",
           "needs": "Fonctionne avec toute entité météo de Home Assistant."
         },
-        "meters": {
-          "label": "Jauges",
-          "title": "Les capteurs en un coup d’œil",
-          "text": "Anneaux, règles et barres montrent où une valeur se situe dans sa plage, avec sa journée derrière.",
-          "needs": "Pour tout capteur avec un nombre."
-        },
-        "albums": {
-          "label": "Bibliothèque musicale",
-          "title": "Votre musique, par ses pochettes",
-          "text": "Parcourez playlists et albums sur l’écran et lancez-les sur n’importe quelle enceinte de la maison.",
-          "needs": "Nécessite un lecteur dont Home Assistant peut parcourir la bibliothèque, comme Spotify ou Sonos."
-        },
         "clocks": {
           "label": "Économiseur d’écran",
           "title": "Une horloge quand l’écran se repose",
@@ -6165,8 +6165,8 @@
         "events": {
           "label": "Événements",
           "title": "Quand il se passe quelque chose, l’écran le dit",
-          "text": "Une automatisation affiche une alerte avec des touches pour y répondre, une sonnette ouvre sa caméra avec une touche pour parler, et les écrans s’appellent entre eux.",
-          "needs": "Configurez-les sous Événements. Les appels et l’image en direct avec le son d’une sonnette demandent un écran avec un ESP32-P4."
+          "text": "Une automatisation affiche une alerte sur la page, avec des touches pour y répondre : le garage est resté ouvert, la lessive est finie.",
+          "needs": "Configurez-les sous Événements."
         },
         "plugins": {
           "label": "Plugins",

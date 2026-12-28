@@ -6096,16 +6096,28 @@
         "again": "Vuelves a encontrar estas ideas en Ideas, en la barra lateral."
       },
       "ideas": {
+        "home": {
+          "label": "Consola",
+          "title": "Toda tu casa de un vistazo",
+          "text": "Anillos grandes para la calefacción, una lámpara, tu música y el robot, que giras con un dedo. Al lado, una columna tranquila con la hora, el tiempo y los planes del día.",
+          "needs": "La consola cabe en cualquier pantalla. La barra lateral es para pantallas de 7 pulgadas o más."
+        },
+        "door": {
+          "label": "Timbre y llamadas",
+          "title": "Abre la puerta desde cualquier habitación",
+          "text": "Alguien llama y la pantalla muestra quién es, con teclas para hablar y abrir la puerta. Las pantallas también se llaman entre sí, con vídeo donde hay una cámara.",
+          "needs": "Configura el timbre en Eventos. La imagen en directo, el sonido y las llamadas necesitan una pantalla con un ESP32-P4."
+        },
         "energy": {
           "label": "Energía",
           "title": "Mira adónde va tu electricidad",
-          "text": "La solar, la red, la batería y tus mayores consumos en una imagen en directo, directamente del panel de Energía de Home Assistant. Toca un círculo para ver su día.",
+          "text": "La solar, la red, la batería y tus mayores consumos en una imagen en directo, directamente del panel de Energía de Home Assistant. Anillos, reglas y barras muestran cualquier otro sensor en su rango.",
           "needs": "Necesita el panel de Energía configurado en Home Assistant."
         },
         "music": {
           "label": "Música",
           "title": "La portada del álbum, en grande",
-          "text": "Agranda el mosaico de un reproductor y su portada lo llena de borde a borde, con la canción y las teclas en las esquinas.",
+          "text": "Agranda el mosaico de un reproductor y su portada lo llena de borde a borde. Explora tus listas y álbumes en la pantalla y ponlos en cualquier altavoz de la casa.",
           "needs": "La portada grande es para pantallas de 7 pulgadas o más."
         },
         "calendar": {
@@ -6144,18 +6156,6 @@
           "text": "Un mosaico del tiempo muestra los próximos días o las próximas horas, con la lluvia y su probabilidad.",
           "needs": "Funciona con cualquier entidad de tiempo de Home Assistant."
         },
-        "meters": {
-          "label": "Indicadores",
-          "title": "Los sensores de un vistazo",
-          "text": "Anillos, reglas y barras muestran dónde está un valor dentro de su rango, con su día detrás.",
-          "needs": "Para cualquier sensor con un número."
-        },
-        "albums": {
-          "label": "Biblioteca de música",
-          "title": "Tu música, por sus portadas",
-          "text": "Explora listas y álbumes en la pantalla y ponlos en cualquier altavoz de la casa.",
-          "needs": "Necesita un reproductor cuya biblioteca pueda explorar Home Assistant, como Spotify o Sonos."
-        },
         "clocks": {
           "label": "Salvapantallas",
           "title": "Un reloj mientras la pantalla descansa",
@@ -6165,8 +6165,8 @@
         "events": {
           "label": "Eventos",
           "title": "Cuando pasa algo, la pantalla lo dice",
-          "text": "Una automatización muestra un aviso con teclas para responder, un timbre abre su cámara con una tecla para hablar, y las pantallas se llaman entre sí.",
-          "needs": "Configúralos en Eventos. Las llamadas y la imagen en directo con sonido de un timbre necesitan una pantalla con un ESP32-P4."
+          "text": "Una automatización muestra un aviso sobre la página, con teclas para responder: el garaje sigue abierto, la lavadora ha terminado.",
+          "needs": "Configúralos en Eventos."
         },
         "plugins": {
           "label": "Plugins",

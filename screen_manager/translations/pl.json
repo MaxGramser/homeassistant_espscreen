@@ -6096,16 +6096,28 @@
         "again": "Te pomysły znajdziesz ponownie w Pomysłach na pasku bocznym."
       },
       "ideas": {
+        "home": {
+          "label": "Konsola",
+          "title": "Cały dom w mgnieniu oka",
+          "text": "Duże pierścienie do ogrzewania, lampy, muzyki i robota, obracane palcem. Obok spokojna kolumna z godziną, pogodą i planem dnia.",
+          "needs": "Konsola mieści się na każdym ekranie. Pasek boczny jest dla ekranów od 7 cali."
+        },
+        "door": {
+          "label": "Dzwonek i połączenia",
+          "title": "Otwórz drzwi z każdego pokoju",
+          "text": "Ktoś dzwoni, a ekran pokazuje kto, z przyciskami do rozmowy i otwarcia drzwi. Ekrany dzwonią też do siebie, z obrazem tam, gdzie jest kamera.",
+          "needs": "Skonfiguruj dzwonek w Zdarzeniach. Obraz na żywo, dźwięk i połączenia wymagają ekranu z ESP32-P4."
+        },
         "energy": {
           "label": "Energia",
           "title": "Zobacz, dokąd płynie prąd",
-          "text": "Fotowoltaika, sieć, magazyn energii i największe odbiorniki na jednym obrazie na żywo, prosto z panelu Energia w Home Assistant. Dotknij koła, by zobaczyć jego dzień.",
+          "text": "Fotowoltaika, sieć, magazyn energii i największe odbiorniki na jednym obrazie na żywo, prosto z panelu Energia w Home Assistant. Pierścienie, skale i paski pokazują każdy inny czujnik w jego zakresie.",
           "needs": "Wymaga skonfigurowanego panelu Energia w Home Assistant."
         },
         "music": {
           "label": "Muzyka",
           "title": "Okładka albumu, w dużym formacie",
-          "text": "Powiększ kafelek odtwarzacza, a okładka wypełni go od krawędzi do krawędzi, z utworem i przyciskami w rogach.",
+          "text": "Powiększ kafelek odtwarzacza, a okładka wypełni go od krawędzi do krawędzi. Przeglądaj playlisty i albumy na ekranie i odtwarzaj je na dowolnym głośniku w domu.",
           "needs": "Duża okładka jest dla ekranów od 7 cali."
         },
         "calendar": {
@@ -6144,18 +6156,6 @@
           "text": "Kafelek pogody pokazuje nadchodzące dni lub godziny, z deszczem i jego prawdopodobieństwem.",
           "needs": "Działa z każdą encją pogody w Home Assistant."
         },
-        "meters": {
-          "label": "Wskaźniki",
-          "title": "Czujniki w mgnieniu oka",
-          "text": "Pierścienie, skale i paski pokazują, gdzie wartość leży w swoim zakresie, z jej dniem w tle.",
-          "needs": "Dla każdego czujnika z liczbą."
-        },
-        "albums": {
-          "label": "Biblioteka muzyki",
-          "title": "Twoja muzyka, po okładkach",
-          "text": "Przeglądaj playlisty i albumy na ekranie i odtwarzaj je na dowolnym głośniku w domu.",
-          "needs": "Wymaga odtwarzacza, którego bibliotekę Home Assistant może przeglądać, jak Spotify czy Sonos."
-        },
         "clocks": {
           "label": "Wygaszacz",
           "title": "Zegar, gdy ekran odpoczywa",
@@ -6165,8 +6165,8 @@
         "events": {
           "label": "Zdarzenia",
           "title": "Gdy coś się dzieje, ekran to mówi",
-          "text": "Automatyzacja pokazuje alert z przyciskami do odpowiedzi, dzwonek otwiera swoją kamerę z przyciskiem do rozmowy, a ekrany dzwonią do siebie.",
-          "needs": "Skonfiguruj je w Zdarzeniach. Połączenia i obraz na żywo z dźwiękiem z dzwonka wymagają ekranu z ESP32-P4."
+          "text": "Automatyzacja pokazuje alert nad stroną, z przyciskami do odpowiedzi: brama garażowa jest nadal otwarta, pranie gotowe.",
+          "needs": "Skonfiguruj je w Zdarzeniach."
         },
         "plugins": {
           "label": "Wtyczki",

@@ -6096,16 +6096,28 @@
         "again": "Je vindt deze ideeën terug onder Ideeën in de zijbalk."
       },
       "ideas": {
+        "home": {
+          "label": "Console",
+          "title": "Je hele huis in één oogopslag",
+          "text": "Grote ringen voor de verwarming, een lamp, je muziek en de robot, die je met een vinger draait. Ernaast een rustige kolom met de tijd, het weer en de plannen van vandaag.",
+          "needs": "De console past op elk scherm. De zijbalk is voor schermen van 7 inch en groter."
+        },
+        "door": {
+          "label": "Deurbel en bellen",
+          "title": "Doe open vanuit elke kamer",
+          "text": "Er belt iemand aan en het scherm laat zien wie, met knoppen om te praten en de deur te openen. Schermen bellen ook elkaar, met beeld waar een camera is.",
+          "needs": "Stel de deurbel in onder Events. Live beeld, geluid en bellen vragen een scherm met een ESP32-P4."
+        },
         "energy": {
           "label": "Energie",
           "title": "Zie waar je stroom heen gaat",
-          "text": "Zon, net, accu en je grootste verbruikers in één live beeld, rechtstreeks uit het Energie-dashboard van Home Assistant. Tik op een cirkel voor zijn dag.",
+          "text": "Zon, net, accu en je grootste verbruikers in één live beeld, rechtstreeks uit het Energie-dashboard van Home Assistant. Ringen, linialen en balken tonen elke andere sensor in zijn bereik.",
           "needs": "Werkt met het Energie-dashboard van Home Assistant."
         },
         "music": {
           "label": "Muziek",
           "title": "De albumhoes, groot",
-          "text": "Maak de tegel van een speler groter en de hoes vult hem van rand tot rand, met het nummer en de knoppen in de hoeken.",
+          "text": "Maak de tegel van een speler groter en de hoes vult hem van rand tot rand. Blader op het scherm door je afspeellijsten en albums en speel ze af op elke speaker in huis.",
           "needs": "De grote hoes is voor schermen van 7 inch en groter."
         },
         "calendar": {
@@ -6144,18 +6156,6 @@
           "text": "Een weertegel laat de komende dagen of de komende uren zien, met de regen en de kans erop.",
           "needs": "Werkt met elke weer-entiteit in Home Assistant."
         },
-        "meters": {
-          "label": "Meters",
-          "title": "Sensoren in één oogopslag",
-          "text": "Ringen, linialen en balken laten zien waar een waarde in zijn bereik staat, met zijn dag erachter.",
-          "needs": "Voor elke sensor met een getal."
-        },
-        "albums": {
-          "label": "Muziekbibliotheek",
-          "title": "Je muziek, aan de hoezen",
-          "text": "Blader op het scherm door afspeellijsten en albums en speel ze af op elke speaker in huis.",
-          "needs": "Werkt met een speler waarvan Home Assistant de bibliotheek kan doorbladeren, zoals Spotify of Sonos."
-        },
         "clocks": {
           "label": "Screensaver",
           "title": "Een klok als het scherm rust",
@@ -6165,8 +6165,8 @@
         "events": {
           "label": "Events",
           "title": "Als er iets gebeurt, zegt het scherm het",
-          "text": "Een automatisering laat een melding zien met knoppen om te antwoorden, een deurbel opent zijn camera met een knop om te praten, en schermen bellen elkaar.",
-          "needs": "Stel ze in onder Events. Bellen en het live beeld met geluid van een deurbel vragen een scherm met een ESP32-P4."
+          "text": "Een automatisering laat een melding over de pagina zien, met knoppen om te antwoorden: de garagedeur staat nog open, de was is klaar.",
+          "needs": "Stel ze in onder Events."
         },
         "plugins": {
           "label": "Plugins",

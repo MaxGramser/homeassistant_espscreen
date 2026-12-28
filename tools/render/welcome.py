@@ -463,20 +463,13 @@ def floorplan():
 # The welcome tour's pictures (web/src/model/welcome.ts), each a picture of the 10.1 lying down: its path under the
 # renders' root (--export ROOT), as the module docstring's recipe lays them out. A list is a page put together from tiles
 # the plugin bench drew in one look, each at its column and row of the 10.1's grid of 5 x 5, under page 1's top bar.
+# The tour's other pictures are the README's own pages: tools/render/showcase_frames.py --tour (TOUR there) writes them.
 SHOTS = {
-    'energy': 'welcome/jc8012p4a1/energy-light.png',
-    'calendar': 'calendar/jc8012p4a1/calendar-full.png',
     'climate': 'welcome/jc8012p4a1/climate-card-light.png',
     'vacuum': 'vacuum/jc8012p4a1/vacuum-card-cleaning.png',
-    'music': 'welcome/jc8012p4a1/music-light.png',
     'albums': 'media/jc8012p4a1/media-albums.png',
     'map': 'map/jc8012p4a1/full-light.png',
-    'controls': 'welcome/jc8012p4a1/controls-light.png',
-    'meters': 'welcome/jc8012p4a1/meters-light.png',
-    'weather': 'weather/jc8012p4a1/weather-full.png',
     'clocks': 'saver/jc8012p4a1/saver-face-bauhaus.png',
-    'events': 'welcome/jc8012p4a1/doorbell-light.png',
-    'events-alert': 'welcome/jc8012p4a1/alert-light.png',
     'plugins': ('dark', [('plugins/radar-showcase/jc8012p4a1/tile-1-radar-3x2-dark.png', 0, 0),
                          ('plugins/tessera-alarm-clock/jc8012p4a1/tile-1-alarm-2x2-dark.png', 3, 0),
                          ('plugins/cinema-showcase/jc8012p4a1/tile-1-tonight-3x2-dark.png', 0, 2),

@@ -220,7 +220,13 @@ PAGES = {'guition': SMALL, 'jc8012p4a1': LARGE, 'waveshare7': MIDDLE, 'waveshare
 SHOPPING = ['Havermelk', 'Bananen', 'Koffiebonen', 'Tomaten', 'Olijfolie', 'Brood', 'Eieren']
 
 
-def record_of(spec):
+# A page's title and how its numbers are written; showcase.py sets both for its English home.
+TITLE, NUMBERS = 'Thuis', 'comma'
+# The title of one page, by its name, where it is not TITLE.
+TITLES = {}
+
+
+def record_of(spec, title=None):
     (columns, rows), places, tiles = spec
     listed = []
     for what, c, r, *more in tiles:
@@ -228,7 +234,7 @@ def record_of(spec):
         entity, name, options = what if isinstance(what, tuple) else (what, HOUSE[what][0], HOUSE[what][3])
         listed.append(dict(entity=entity, name=name, slot=r * columns + c,
                            options={**options, **(more[2] if len(more) > 2 else {}), 'size': NAMES.get((w, h), f'{w}x{h}')}))
-    record = send_layout.migrate_legacy(dict(title='Thuis', tiles=listed), send_layout.Grid(columns, rows))
+    record = send_layout.migrate_legacy(dict(title=title or TITLE, tiles=listed), send_layout.Grid(columns, rows))
     record['sourceGrid'] = {'columns': columns, 'rows': rows}
     if places:
         record['layout']['pages'][0]['sections'] = [
@@ -366,7 +372,7 @@ class Places(run.Run):
         self.screen = run.screen_of(self.item)
         self.client.subscribe_service_calls(self.answer)
         states = {entity: {'state': state, 'attributes': attributes} for entity, (_, state, attributes, _) in HOUSE.items()}
-        region = dict(keepalive=120, clock_24h=True, numbers='comma', group_min=1, percent_space=False)
+        region = dict(keepalive=120, clock_24h=True, numbers=NUMBERS, group_min=1, percent_space=False)
         from core import extras
         import calendar_feed
         import todo_feed
@@ -374,7 +380,7 @@ class Places(run.Run):
         for name, spec in (({'waveshare7': PLUGGED7, 'jc8012p4a1-portrait': PLUGGED_TALL}.get(self.item.key, PLUGGED)) if self.feed else PAGES[self.item.key]).items():
             if self.chosen and name not in self.chosen:
                 continue
-            record = record_of(spec)
+            record = record_of(spec, TITLES.get(name))
             grid = send_layout.Grid(*spec[0])
             tiles = send_layout.compile_tiles(record['layout'], grid)
             values = []
