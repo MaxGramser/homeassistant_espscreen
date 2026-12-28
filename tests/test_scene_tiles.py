@@ -46,6 +46,11 @@ class TheScreens(unittest.TestCase):
         for name in ('light_glow.h', 'weather_sky.h', 'weather_mood.h', 'module_scene_tiles.h', 'module_scene_tiles.cpp'):
             self.assertFalse(re.findall(r'0x[0-9A-Fa-f]{6}\b(?!u?\s*\))', (ROOT / 'components/smart_display' / name).read_text()), name)
 
+    def test_a_sky_is_made_in_psram(self):
+        """Its pixels are tests/test_scene_memory.cpp's; the object is this module's own (GitHub #631)."""
+        text = (ROOT / 'components/smart_display/module_scene_tiles.cpp').read_text()
+        self.assertIn('struct Weather : roomy::InPsram {', text)
+
     def test_every_condition_of_home_assistant_is_drawn(self):
         """The fifteen of homeassistant/components/weather/const.py, by name in weather_mood.h."""
         text = (ROOT / 'components/smart_display/weather_mood.h').read_text()

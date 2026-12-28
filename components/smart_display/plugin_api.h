@@ -93,14 +93,7 @@ struct TileContext {
 using Text = roomy::Text;
 template <class T> using List = roomy::List<T>;
 // The operator new of a plugin's objects: PSRAM first; aborts only when no memory has room, as `new` does.
-struct InPsram {
-  static void *operator new(size_t size) {
-    void *p = roomy::allocate(size);
-    if (!p) std::abort();
-    return p;
-  }
-  static void operator delete(void *p) { roomy::release(p); }
-};
+using InPsram = roomy::InPsram;
 
 // A tile type's card. One object per card on the glass; a page switch on a board without PSRAM makes a new one.
 class Tile : public InPsram {
