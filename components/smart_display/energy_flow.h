@@ -36,8 +36,10 @@ struct View : rt::FaceState {
   // few dozen strings some 8000 times; through LVGL's glyph tables that held the whole screen for about a second at
   // every new value. The words and most numbers stay from one value to the next, so the widths stay too.
   ec::ChoiceCache choice;  // the form, fonts and places the card chose, kept while its shape stays (energy_card.h)
-  std::shared_ptr<std::unordered_map<std::string, int>> widths =
-      std::make_shared<std::unordered_map<std::string, int>>();
+  // PSRAM first: 256 of them are 10 KB, for each energy card on a kept page.
+  using Widths = std::unordered_map<std::string, int, std::hash<std::string>, std::equal_to<std::string>,
+                                    roomy::Allocator<std::pair<const std::string, int>>>;
+  std::shared_ptr<Widths> widths = std::make_shared<Widths>();
 };
 
 static lv_timer_t *timer = nullptr;

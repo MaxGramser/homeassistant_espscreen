@@ -177,6 +177,15 @@ class Devices(unittest.TestCase):
         self.assertFalse(energy_flow.has_power({'energy_sources': [{'type': 'grid', 'stat_energy_from': 'x'}]}))
 
 
+class WhatTheCardKeeps(unittest.TestCase):
+    def test_the_widths_it_measured_are_in_psram(self):
+        """Every new number adds one, up to 256 for each card on a kept page: 10 KB that an ESP32-S3 has not to spare
+        inside the chip (measured on a SenseCAP Indicator, 2026-12-28)."""
+        text = (ROOT / 'components/smart_display/energy_flow.h').read_text()
+        self.assertIn('roomy::Allocator<std::pair<const std::string, int>>', text)
+        self.assertNotIn('unordered_map<std::string, int>>', text)
+        self.assertIn('view.widths->size() > 256', text)
+
 if __name__ == '__main__':
     unittest.main()
 
