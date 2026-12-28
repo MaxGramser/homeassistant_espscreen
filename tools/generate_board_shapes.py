@@ -129,7 +129,9 @@ def catalog_of(board, values, lying):
         raise SystemExit(f'boards.yaml: {board}: {error}') from None
     return {'order': list(profiles.CATALOG).index(board), 'name': entry['name'].strip(), 'model': entry['model'].strip(),
             'status': entry['status'], 'recommended': recommended,
-            'inch': round(math.hypot(lying['width'], lying['height']) / float(values['DISPLAY_DPI']), 1),
+            'inch': (round(max(lying['width'], lying['height']) / float(values['DISPLAY_DPI']), 2)
+                     if values.get('DISPLAY_SHAPE', 'rect').strip('"') == 'round' else
+                     round(math.hypot(lying['width'], lying['height']) / float(values['DISPLAY_DPI']), 1)),
             # A controller can use a driver's protocol under another platform name (ST7121 on st7123).
             'touch': values.get('TOUCH_CONTROLLER', touch[1].split('_')[0].upper() if touch else '').strip('"'),
             'calibrate': any(path.name == 'resistive-touch.yaml' for path in chain),

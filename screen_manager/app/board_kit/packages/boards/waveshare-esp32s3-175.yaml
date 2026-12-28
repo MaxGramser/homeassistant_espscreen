@@ -1,0 +1,131 @@
+# ESP Screens - Waveshare ESP32-S3-Touch-AMOLED-1.75: a round 1.75-inch
+# 466 x 466 AMOLED (CO5300 over QSPI, ESPHome's mipi_spi model
+# WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.75) with CST9217 capacitive touch over
+# I2C, on an ESP32-S3R8 with 16 MB flash and 8 MB octal PSRAM.
+#
+# Pins follow Waveshare's schematic, pin_config.h, hardware reference and
+# BSP (docs/WAVESHARE175.md). The round layout follows the circular frame of
+# kegelmeier's pull request 435 for the same CO5300 panel.
+#
+# A board file is the board's hardware, the facts the shared tree takes from
+# it (its glass and its grid), and the features it has; docs/PROFILES.md
+# says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a
+# board is added. Two entry files include this one:
+# checkout/waveshare175.yaml and packages/waveshare175.yaml.
+packages:
+  chip: !include ../hardware/esp32s3.yaml
+  look: !include ../looks/compact.yaml
+  large_icons: !include ../features/large-icons.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+  snapshot: !include ../features/snapshot.yaml
+  # The BOOT key, GPIO0, as the standby key.
+  standby_key: !include ../features/standby-key.yaml
+  # The QMI8658 wakes the screen when the board is picked up.
+  wake_when_moved: !include ../features/wake-when-moved.yaml
+
+substitutions:
+  BOARD_ID: "waveshare175"
+  DEVICE_NAME: "waveshare175-new"
+  DEVICE_FRIENDLY_NAME: "My Waveshare 1.75"
+  STANDBY_KEY_PIN: GPIO0
+  WAKE_WHEN_MOVED_AT_FIRST: RESTORE_DEFAULT_ON
+
+  # An AMOLED wears where it stays lit: standby after a minute, and dark.
+  AUTO_DIM_TIMEOUT: "60"
+  DIM_BRIGHTNESS: "0"
+  NIGHT_DIM_BRIGHTNESS: "0"
+
+  # The glass: 466 x 466. The 1.75 inches are the diameter of the circle,
+  # so the density is 466 / 1.75, not the square canvas diagonal.
+  PANEL_W: "466"
+  PANEL_H: "466"
+  DISPLAY_DPI: "266.286"
+  DISPLAY_SHAPE: "round"
+  TOUCH_CONTROLLER: "CST9217"
+  # The CST9217 is mounted a half turn against the glass, as Waveshare's
+  # BSP sets mirror_x and mirror_y.
+  TOUCH_MIRROR_X: "true"
+  TOUCH_MIRROR_Y: "true"
+  GRID_COLS: "2"
+  GRID_ROWS: "2"
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+  LVGL_BUFFER_SIZE: "12%"
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esp32:
+  flash_size: 16MB
+
+logger:
+  # The USB-C port is the chip's own USB, used for power, flashing and the
+  # log.
+  hardware_uart: USB_SERIAL_JTAG
+
+# The panel's bus: four data lines. Chip select and reset come with
+# ESPHome's model (GPIO12 and GPIO39).
+spi:
+  id: lcd
+  type: quad
+  clk_pin: GPIO38
+  data_pins: [GPIO4, GPIO5, GPIO6, GPIO7]
+
+# Touch, the IMU and the other onboard chips share this bus.
+i2c:
+  id: touch_bus
+  sda: GPIO15
+  scl: GPIO14
+  frequency: 400kHz
+
+# The QMI8658, read ten times a second for Wake when moved.
+motion:
+  - platform: qmi8658
+    id: board_motion
+    i2c_id: touch_bus
+    address: 0x6B
+    update_interval: 100ms
+    accelerometer_odr: 125HZ
+    gyroscope_odr: 125HZ
+    gyroscope_range: 256DPS
+
+# An AMOLED has no backlight: the brightness is a command to the panel.
+# The light's default gamma is for a PWM LED and would leave standby too
+# dim, so the level maps straight to the CO5300.
+light:
+  - id: !extend back_light
+    gamma_correct: 1.0
+
+output:
+  - platform: template
+    id: gpio_backlight_pwm
+    type: float
+    write_action:
+      - lambda: 'id(my_display).set_brightness((uint8_t) (state * 255.0f));'
+
+touchscreen:
+  - platform: cst9220
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    interrupt_pin: GPIO11
+    reset_pin: GPIO40
+    update_interval: 20ms
+
+# ESPHome's model carries the init sequence, the size, the six-column gap,
+# chip select and reset.
+display:
+  - platform: mipi_spi
+    id: my_display
+    model: WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.75
+    spi_id: lcd
+    # The model leaves the rate at ESPHome's 10 MHz default. 40 MHz is the
+    # QSPI clock Waveshare's board notes and the community configs use.
+    data_rate: 40MHz
+    update_interval: never
+    auto_clear_enabled: false

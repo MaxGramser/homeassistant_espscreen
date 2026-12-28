@@ -22,7 +22,8 @@ In its board file under `packages/boards/`, next to its hardware:
 | `PANEL_W`, `PANEL_H` | the panel's own pixels; the display block always drives it at this size |
 | `ROTATION_LANDSCAPE` | the LVGL angle that lays that panel out lying down (a CYD 90, a Waveshare 0) |
 | `LVGL_ROTATION` | which way this screen hangs when it starts; Tessera writes it when the screen is set up, and since firmware 0.53.0 the editor stands it up or lays it down later ("The grid a screen is given") |
-| `DISPLAY_DPI` | diagonal pixels / diagonal inches (the CYD 2.8″: 143, the Guition 4.0″: 170) |
+| `DISPLAY_DPI` | diagonal pixels / diagonal inches (the CYD 2.8″: 143, the Guition 4.0″: 170). On round glass the inches are the diameter, so the density is the side in pixels over that diameter |
+| `DISPLAY_SHAPE` | `rect` unless the glass is round; `round` keeps the tiles, the top bar and the page bar inside the circle (`display_shape.h`) |
 | the look (`packages/looks/`) | `standard` (the Guition's sizes) or `compact` (the CYD's, for glass too small for the standard); the board file includes one |
 | `GRID_COLS`, `GRID_ROWS` | the cells of a page lying down a screen starts with: the best for this glass, the one New screen suggests |
 | `GRID_COLS_PORTRAIT`, `GRID_ROWS_PORTRAIT` | the same standing up (a square board repeats the first pair) |

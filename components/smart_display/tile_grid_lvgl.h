@@ -6,6 +6,7 @@
 // What it knows nothing of: which tile takes which cell (place_page_lvgl.h).
 // What proves it: tests/test_layout_audit.py, tests/test_grid_orientation.cpp.
 #ifdef RUNTIME_TILES_PARTS
+#include "display_shape.h"
 namespace runtime_tiles {
 // The tile area. Its cells are an LVGL grid of grid.columns by grid.rows free units: LVGL divides the room
 // over the cells and keeps the gaps (the container's pad_row and pad_column) and the side margin (its padding),
@@ -31,14 +32,48 @@ inline void grid_bind(lv_obj_t *container, int margin, int page_bar_height) {
   const int canvas_w = lv_display_get_horizontal_resolution(display);
   const int canvas_h = lv_display_get_vertical_resolution(display);
   grid_select(canvas_w, canvas_h);
-  lv_obj_set_width(container, canvas_w);
   // Where the area starts is the height of the top bar, which the board states as the object's y. It has to be
   // laid out before that coordinate means anything: read straight after boot it is still zero, and the tile
   // area then runs a top bar too far down, over the page bar.
   lv_obj_update_layout(container);
+#if SCREEN_ROUND
+  // Circular glass: the tile area is the safe chord of the circle, centered,
+  // and the page bar sits on the chord above the bottom edge (display_shape.h).
+  const int touch = std::max(page_bar_height, margin * 4);
+  const int line = std::max(16, page_bar_height / 2);
+  const auto frame = display_shape::home(canvas_w, canvas_h, margin, touch, line, line, margin, margin);
+  lv_obj_set_pos(container, frame.grid.x, frame.grid.y);
+  lv_obj_set_size(container, frame.grid.w, frame.grid.h);
+  grid_base_height = frame.grid.h;
+  grid_margin = std::max(margin, frame.footer.x);
+  page_bar::band = frame.footer.h;
+  page_bar::margin = grid_margin;
+#else
+  lv_obj_set_width(container, canvas_w);
   grid_base_height = canvas_h - lv_obj_get_y(container) - page_bar_height;
   lv_obj_set_height(container, grid_base_height);
+#endif
   grid_cells();
+}
+
+// Place the top bar on the safe chord of circular glass. Rectangular glass
+// leaves the YAML positions alone.
+inline void round_header(lv_obj_t *room, lv_obj_t *time) {
+#if SCREEN_ROUND
+  if (!room || !time) return;
+  auto *display = lv_display_get_default();
+  const int canvas_w = lv_display_get_horizontal_resolution(display);
+  const int canvas_h = lv_display_get_vertical_resolution(display);
+  const int edge = grid_margin > 0 ? grid_margin : 8;
+  const int touch = std::max(page_bar::band, edge * 4);
+  const int line = std::max(16, page_bar::band / 2);
+  const auto frame = display_shape::home(canvas_w, canvas_h, edge, touch, line, line, edge, edge);
+  lv_obj_set_pos(room, frame.heading.x, frame.heading.y);
+  lv_obj_align(time, LV_ALIGN_TOP_RIGHT, -frame.heading.x, frame.heading.y);
+#else
+  (void) room;
+  (void) time;
+#endif
 }
 
 // The tile area's columns and rows as free units, for the grid in use (grid_bind, regrid).

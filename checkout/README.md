@@ -18,6 +18,7 @@ holds one file per board, named after the board's key in `boards.yaml`:
 | `tab5.yaml` | M5Stack Tab5 (ST7121 or ST7123 display), 5 inch (new) |
 | `waveshare7.yaml` | Waveshare ESP32-S3-Touch-LCD-7 (experimental) |
 | `waveshare4b.yaml` | Waveshare ESP32-S3-Touch-LCD-4B (experimental) |
+| `waveshare175.yaml` | Waveshare ESP32-S3-Touch-AMOLED-1.75 (experimental) |
 | `wavesharep4.yaml` | Waveshare ESP32-P4-86-Panel-ETH-2RO, 720 × 720, Wi-Fi (experimental) |
 
 Each file builds the same two packages a screen from ESP Screens builds (`packages/core.yaml` and the board's file

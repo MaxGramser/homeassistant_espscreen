@@ -1,3 +1,6 @@
+## Unreleased
+- **A new board, experimental: the Waveshare ESP32-S3-Touch-AMOLED-1.75.** The round 1.75-inch 466 × 466 AMOLED with CO5300 and CST9217. Choose it in **New screen**. The circular layout follows the round-display work of kegelmeier for the same panel. Display, touch and Home Assistant still need a try on the board; [the board's page](docs/WAVESHARE175.md) says what is not tried yet.
+
 ## 0.4.135 (firmware 0.83.0)
 - **Use a screen Tessera doesn't know yet.** In New screen, under **I have another screen**, you can now add a board someone else made ready: with a link, from a folder on your Home Assistant, or from a zip they sent you. Tessera shows who made it and what works, what doesn't and what nobody has tried, before you build anything. These boards are not tested by us, so only add one from someone you trust.
 - **The board helper: make your own board work with an AI.** Download it in the same place and open it in an AI such as Claude Code. It finds out how your board is wired and tests the display and the touch with you over USB. You use the result in Tessera, or send it to someone to try.
