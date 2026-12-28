@@ -1,3 +1,6 @@
+## Unreleased
+- **The Lanbon L8 wall switch as a screen (new).** Choose Lanbon in New screen and stand it up: the 2.8-inch touch screen of this light switch becomes a Tessera screen, with its capacitive touch, a dimmable backlight, pictures, and its mood light as a light in Home Assistant. Its relays differ by model, so for now a screen names them in its Override YAML (docs/LANBONL8.md). Tried on two three-relay L8-HS switches.
+
 ## 0.4.135 (firmware 0.83.0)
 - **Use a screen Tessera doesn't know yet.** In New screen, under **I have another screen**, you can now add a board someone else made ready: with a link, from a folder on your Home Assistant, or from a zip they sent you. Tessera shows who made it and what works, what doesn't and what nobody has tried, before you build anything. These boards are not tested by us, so only add one from someone you trust.
 - **The board helper: make your own board work with an AI.** Download it in the same place and open it in an AI such as Claude Code. It finds out how your board is wired and tests the display and the touch with you over USB. You use the result in Tessera, or send it to someone to try.
