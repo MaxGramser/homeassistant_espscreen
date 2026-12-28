@@ -11,7 +11,7 @@ is the first suspect, and nothing here proves it.
 - TR-2X5P26, a Waveshare 7 inch, 45 tiles on six pages, no plugins: "keeps rebooting after a couple of minutes".
 - TR-W153F2, a Waveshare 4 inch (480 x 480) on firmware 0.82.0, five tiles on one page, the plugins voice_assist and
   waveshare4b_audio: one such restart on 2026-12-26. Its owner wrote for something else: it does not wake from its
-  night standby. It was off the network when the report was made; whether memory has a part in that is not known.
+  night standby ([waveshare4b-gone-after-the-night.md](waveshare4b-gone-after-the-night.md)).
 
 ## What we know
 
@@ -32,7 +32,7 @@ What the Waveshare kept of its three crashes (`heap_watch`; times are seconds af
 - **TR-W153F2 is decoded.** 1280 bytes for the JSON of an answer to the app, asked by ESPHome's `api.respond`
   (`SerializationBuffer::reallocate_heap_`), 1492 s after its boot, with 4,188 B free, 1,984 B at the lowest and 250
   failed requests. Every message and every ping asked for it, 1280 bytes and then 2560 where the answer is longer.
-  `app_answer.h` (commit db037addb, 2026-12-28) writes it to PSRAM first. By its hello (room 16,052, tiles 3,592, the
+  `app_answer.h` (2026-12-28) writes it to PSRAM first. By its hello (room 16,052, tiles 3,592, the
   reserve of 10 KB) this screen rests at about 22.7 KB. So a large layout is not needed to run out.
 - 631's decoded chains end in the sky, the glow object and the list of picture questions. The issue holds no reading of
   the memory.
@@ -42,6 +42,14 @@ counted with its call stack: 176 page turns, 293 track changes, 209 pictures ask
 use was 49.9 KB in the first ten minutes and 49.1 KB in the last ten; the peaks stayed at 59.6 to 60.0 KB. So no leak in
 what was counted. Not counted: lwIP, Wi-Fi and any `malloc` in C. Not the same: a 3 x 3 grid for a 4 x 2, no plugin, the
 sizes of a 64-bit computer.
+
+**What the voice plugins hold on the Waveshare 4 inch** (read in ESPHome 2026.11.1 and in the plugins, not measured). The
+wake word is on by default and listens in standby too. Inside the chip, all the time: the microphone's task (4096 bytes)
+and its I2S buffers (four of 256 samples, 2 KB at one channel of 16 bits), the wake word's task (3072 bytes, because
+`task_stack_in_psram` is not set), and the plain requests of its frontend and four models, which were not counted. So
+some 9 KB at least. The models' arenas and the ring buffers take PSRAM first. While it speaks, the speaker's task (4096
+bytes) and its I2S buffers come on top; waveshare4b_audio stops the microphone for that long. Waking the glass asks
+nothing of the audio.
 
 **The settings.** The S3 boards keep ESP-IDF's defaults for Wi-Fi and lwIP, inside the chip
 (`packages/hardware/esp32s3-rgb.yaml`). An S3 build of 2026-12 reads: 32 dynamic send buffers, 10 static and 32 dynamic
