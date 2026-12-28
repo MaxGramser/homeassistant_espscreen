@@ -1,0 +1,162 @@
+############################################################
+# ESP Screens - Lanbon L8: a wall switch (EU 86 x 86 mm, US 120 x 74 mm) with a 240 x 320 ST7789V panel over SPI and
+# FT6336U capacitive touch over I2C, on an ESP32-WROVER-B (a classic ESP32) with 8 MB of flash and 8 MB of PSRAM.
+#
+# The CYD's glass and resolution, with a capacitive panel and PSRAM, and mains power, relays and a mood light. It hangs
+# standing up in the wall: pick standing up in New screen (it writes LVGL_ROTATION 180).
+# The pins come from ESPHome's own panel preset for it (mipi_spi model LANBON-L8), devices.esphome.io (Lanbon L8) and
+# openHASP's Lanbon L8 page; docs/LANBONL8.md says what has been tried on glass. docs/PROFILES.md says how the files of a
+# screen fit together.
+#
+# No standby key: GPIO0, the BOOT pin, is the touch panel's I2C clock here.
+# No relays in this file: the L8 is sold with three relays (L8-HS), a dimmer (L8-HD) or a 16 A boiler relay (L8-HB),
+# on the same pins for different things (GPIO12 is a relay on one and the dimmer's line on another): hardware a board
+# only sometimes has is a plugin made for it, and until there is one a screen's Override YAML names the ones its model
+# has (docs/LANBONL8.md, "Relays").
+############################################################
+packages:
+  # How every board's firmware is built (ESP-IDF, as ESPHome recommends it).
+  build: !include ../hardware/esp-idf.yaml
+  # Every size of the compact look, scaled to DISPLAY_DPI below: about the CYD's glass, where that look was drawn.
+  look: !include ../looks/compact.yaml
+  # Every icon at the large size too: 8 MB of flash has room for it (features/large-icons.yaml).
+  large_icons: !include ../features/large-icons.yaml
+  # The FT6336U (a part); its range is below.
+  touch_panel: !include ../hardware/parts/ft63x6.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  # Camera pictures, covers and the tiles' own pictures, in the PSRAM (features/camera.yaml).
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+  # The mood light along the bottom of the switch (the outputs are below).
+  led: !include ../features/rgb-led.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "lanbonl8"
+  DEVICE_NAME: "lanbonl8-new"
+  DEVICE_FRIENDLY_NAME: "My Lanbon L8"
+
+  # The glass: the panel's own pixels and its density, 400 diagonal pixels over the 70 mm (2.76 inch) visible diagonal
+  # measured on an L8.
+  PANEL_W: "240"
+  PANEL_H: "320"
+  DISPLAY_DPI: "145.1"
+  # The LVGL angle that lays this panel out lying down (320 x 240). Standing up is a quarter further, 180: the panel
+  # sits upside down in the switch (ESPHome's preset mirrors both axes for it), so standing the right way up is half a
+  # turn from the panel's own pixels, and LVGL turns it there, never a display transform.
+  ROTATION_LANDSCAPE: "90"
+  # The tile grid: columns and rows of cells lying down, and standing up. Standing up is the CYD's one column of four
+  # (39 x 10 mm cards). Two columns of four (19 x 10 mm, wider than tall) is within what the glass holds and the
+  # editor's Grid gives it without a build, but the layout audit finds a two-cell card there too narrow for its
+  # controls (a climate card's arrows, a number's slider, at 38 mm wide): docs/LANBONL8.md, "Two columns".
+  GRID_COLS: "2"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  LVGL_BUFFER_SIZE: "12%"                       # LVGL's draw buffer as a share of the screen
+  # More tiles and pages than the 64 and eight of a board without PSRAM (firmware 0.34.0+), as every board with PSRAM
+  # states (docs/TILE_MEMORY.md); the memory budget (tile_memory.h) says how many a layout really takes. The top bar
+  # shows as many of its twelve items as its width holds.
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+
+  # The FT6336U reads the glass as it sits in the switch, half a turn from the panel's own pixels (ESPHome's L8
+  # example mirrors the panel and leaves the touch as it is), so the touch is mirrored both ways here to meet the
+  # unmirrored panel. LVGL then turns picture and touch together.
+  TOUCH_MIRROR_X: "true"
+  TOUCH_MIRROR_Y: "true"
+
+  # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides").
+  DISPLAY_MODEL: "ST7789V"                      # ESPHome's mipi_spi model of the display controller
+  # The display's SPI clock: ESPHome's LANBON-L8 preset runs it at 80MHz; 40MHz until that is tried on glass.
+  DISPLAY_DATA_RATE: "40MHz"
+  DISPLAY_INVERT_COLORS: "false"                # as ESPHome's L8 example
+  BACKLIGHT_FREQUENCY: "1000Hz"                 # the backlight's PWM; 1 kHz as on the CYD (GitHub #42)
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esp32:
+  board: esp32dev
+  variant: esp32
+  flash_size: 8MB
+  framework:
+    advanced:
+      # ESPHome recommends this itself in the boot log: about 40 KB more IRAM, as on the CYD.
+      sram1_as_iram: true
+
+# The WROVER-B's 8 MB of PSRAM. A classic ESP32 knows only quad mode, so no `mode:` (ESPHome refuses octal on it, which
+# devices.esphome.io's example still writes), and it maps 4 MB of it.
+psram:
+  speed: 80MHz
+
+# The display's SPI bus. MISO is wired; the write-only panel never reads it.
+spi:
+  - id: lcd
+    clk_pin: GPIO19
+    mosi_pin: GPIO23
+    miso_pin: GPIO25
+
+# The touch panel's I2C bus. SCL is GPIO0, the BOOT pin, which is why this board has no standby key; held low at
+# power-up it is also how the board is flashed (docs/LANBONL8.md, "Install"), so ESPHome's strapping warning is expected.
+i2c:
+  - id: touch_bus
+    sda: GPIO4
+    scl:
+      number: GPIO0
+      ignore_strapping_warning: true
+    frequency: 400kHz
+    scan: true
+
+output:
+  # The backlight on GPIO5 (features/backlight.yaml makes it the light); zero_means_zero keeps a dark standby dark.
+  - platform: ledc
+    pin: GPIO5
+    id: gpio_backlight_pwm
+    frequency: ${BACKLIGHT_FREQUENCY}
+    min_power: 0.01
+    zero_means_zero: true
+
+  # The mood light: three PWM lines, lit at a high level (openHASP's L8 GPIO table starts them low). Lanbon's own
+  # notes say the colour is not even along the strip; that is the hardware. Newer units have a WS2811 strip on GPIO26
+  # instead: docs/LANBONL8.md, "Mood light".
+  - platform: ledc
+    id: output_red
+    pin: GPIO26
+  - platform: ledc
+    id: output_green
+    pin: GPIO32
+  - platform: ledc
+    id: output_blue
+    pin: GPIO33
+
+# The FT6336U (parts/ft63x6.yaml), no interrupt or reset line wired (openHASP: TOUCH_IRQ and TOUCH_RST -1), so it is
+# polled. It reports 0-230 x 0-312 over the 240 x 320 pixels (devices.esphome.io), so the calibration stretches it to
+# the whole glass, before the mirroring above.
+touchscreen:
+  - id: !extend ts_touch
+    calibration:
+      x_min: 0
+      x_max: 230
+      y_min: 0
+      y_max: 312
+
+display:
+  - platform: mipi_spi
+    id: my_display
+    spi_id: lcd
+    model: ${DISPLAY_MODEL}
+    data_rate: ${DISPLAY_DATA_RATE}
+    cs_pin: GPIO22
+    dc_pin: GPIO21
+    reset_pin: GPIO18
+    invert_colors: ${DISPLAY_INVERT_COLORS}
+    update_interval: never
+    auto_clear_enabled: false
+    # Native panel dimensions (portrait); LVGL turns the picture (ROTATION_LANDSCAPE), never a display transform.
+    dimensions:
+      width: 240
+      height: 320

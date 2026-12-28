@@ -94,7 +94,9 @@ int main() {{
                 card = alert_layout.layout(side['width'], side['height'], title, sub, True,
                                            round(float(values['DISPLAY_DPI'])), values['LOOK'])
                 self.assertEqual(side['camera']['full'], [side['width'], side['height']], f'{board} {way}')
-                self.assertEqual(side['camera'].get('thumb'), [card.image_w, card.image_h], f'{board} {way}')
+                # Glass too low for a picture in the alert has no frame (the Lanbon L8 lying down, 240 px high).
+                frame = [card.image_w, card.image_h] if card.image_w > 0 and card.image_h > 0 else None
+                self.assertEqual(side['camera'].get('thumb'), frame, f'{board} {way}')
                 # The picture fits the card it lands on, and the card the glass.
                 self.assertLessEqual(card.image_x + card.image_w, card.card_w, f'{board} {way}')
                 self.assertLessEqual(card.card_h, side['height'], f'{board} {way}')
@@ -139,6 +141,11 @@ int main() {{
                     card = alert_layout.layout(side['width'], side['height'], shape['alert']['title_line'],
                                                shape['alert']['line'], True, shape['dpi'], shape['look'], aw, ah)
                     self.assertEqual(card.button_x + card.button_w + card.button_inset, card.card_w, (board, way, aw, ah))
+                    if card.image_w == 0:
+                        # No room for a picture this way up: only glass too low for one, and the alert shows none
+                        # (test_glass_too_low_for_a_picture_shows_the_alert_without_one).
+                        self.assertLessEqual(side['height'], 240, (board, way, aw, ah))
+                        continue
                     self.assertGreater(card.image_w, 0, (board, way, aw, ah))
                     # The frame has the picture's own proportions, to within the rounding of a pixel.
                     self.assertAlmostEqual(card.image_w / card.image_h, aw / ah, delta=0.02 * aw / ah + 1 / card.image_h,

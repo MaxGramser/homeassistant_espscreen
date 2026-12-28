@@ -348,3 +348,11 @@ wavesharep443:
   # microphones are the Waveshare P4 86 panel's audio (docs/WAVESHAREP443.md).
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
+
+lanbonl8:
+  file: lanbonl8.yaml
+  name: Lanbon
+  model: L8
+  status: new
+  # Lanbon's L8 wall switch (any model: L8-HS, -HD, -HB, -HT), screen and touch only; its relays differ by model, so a
+  # screen's Override YAML names them (docs/LANBONL8.md, "Relays").

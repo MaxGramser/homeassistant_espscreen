@@ -105,8 +105,11 @@ class CameraBoxes(unittest.TestCase):
                     self.assertNotIn('camera', entry['orientations'][way], f'{board} {way}')
                 self.assertIsNone(picture_question.board_boxes(board), board)
                 continue
-            stated = {'full': [int(values['CAMERA_FULL_W']), int(values['CAMERA_FULL_H'])],
-                      'thumb': entry['orientations']['landscape']['camera']['thumb']}
+            stated = {'full': [int(values['CAMERA_FULL_W']), int(values['CAMERA_FULL_H'])]}
+            # Glass too low for a picture in the alert has no still that way up (the Lanbon L8 lying down, 240 px):
+            # its alerts come without one there (generate_board_shapes.camera_of, picture_question.box).
+            if 'thumb' in entry['orientations']['landscape']['camera']:
+                stated['thumb'] = entry['orientations']['landscape']['camera']['thumb']
             self.assertEqual(entry['camera'], stated, board)
             self.assertEqual(entry['orientations']['landscape']['camera'], stated, board)
             self.assertEqual(picture_question.board_boxes(board), {view: tuple(box) for view, box in stated.items()}, board)
@@ -130,6 +133,10 @@ class CameraBoxes(unittest.TestCase):
                 continue
             for way in core.ORIENTATIONS:
                 side = entry['orientations'][way]
+                if 'thumb' not in side['camera']:
+                    # No room for a still that way up: the alert comes without one (camera_of). Only small glass.
+                    self.assertLessEqual(side['height'], 240, f'{board} {way}')
+                    continue
                 thumb_w, thumb_h = side['camera']['thumb']
                 self.assertGreater(thumb_w, 0, f'{board} {way}')
                 self.assertLessEqual(thumb_w, side['width'] - 2 * 14, f'{board} {way}: the still is wider than its card')

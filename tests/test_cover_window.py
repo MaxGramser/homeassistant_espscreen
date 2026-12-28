@@ -101,7 +101,13 @@ class TheBoards(unittest.TestCase):
             if not isinstance(shape, dict) or 'modules' not in shape or shape.get('inks'):
                 continue
             with self.subTest(board=key):
-                self.assertEqual(shape['look'] == 'compact', shape['tier'] == 'lite')
+                # A lite board has no cover window and draws a flat cover, so it must be compact for the preview to
+                # draw it flat too. A full board on compact glass (the Lanbon L8) has the module, and cover_view.cpp
+                # goes by the look for its pictures (ui::large()) on the screen as in the preview, so the two match.
+                if shape['tier'] == 'lite':
+                    self.assertEqual(shape['look'], 'compact')
+                if shape['look'] == 'standard':
+                    self.assertEqual(shape['tier'], 'full')
 
     def test_no_colour_is_written_outside_the_theme(self):
         for name in ('cover_scene.h', 'cover_view_lvgl.h', 'cover_view.cpp', 'module_cover_window.cpp', 'module_cover_window.h', 'cover_look.h', 'cover_motion.h'):
