@@ -2180,6 +2180,25 @@
       "no_layout": "Noch kein Layout",
       "in_tessera": "Zuerst in Tessera aktualisieren"
     },
+    "link": {
+      "label": "WLAN",
+      "quality": {
+        "excellent": "Ausgezeichnet",
+        "good": "Gut",
+        "fair": "Mäßig",
+        "weak": "Schwach"
+      },
+      "falls": "Heute ausgefallen",
+      "times": "einmal | {n}-mal",
+      "trouble": {
+        "weak": "WLAN oft zu schwach",
+        "falls": "Bricht oft ab"
+      },
+      "why": {
+        "weak": "Das WLAN ist hier den größten Teil des Tages schwach. Stelle den Bildschirm näher an den Router oder ergänze einen Access Point.",
+        "falls": "Die Verbindung ist an einem Tag {n}-mal abgebrochen, ohne dass der Bildschirm neu gestartet ist. Haben andere Bildschirme das auch, sieh zuerst nach dem Router; stelle den Bildschirm sonst näher heran."
+      }
+    },
     "broken": {
       "screens": "1 Bildschirm | {n} Bildschirmen",
       "summary": {

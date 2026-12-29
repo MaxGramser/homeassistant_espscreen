@@ -2180,6 +2180,25 @@
       "no_layout": "Pas encore de disposition",
       "in_tessera": "Mettez d'abord à jour dans Tessera"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excellent",
+        "good": "Bon",
+        "fair": "Moyen",
+        "weak": "Faible"
+      },
+      "falls": "Coupures aujourd’hui",
+      "times": "une fois | {n} fois",
+      "trouble": {
+        "weak": "Wi-Fi souvent faible",
+        "falls": "Coupures fréquentes"
+      },
+      "why": {
+        "weak": "Le Wi-Fi est faible ici la plus grande partie de la journée. Rapprochez l’écran du routeur ou ajoutez un point d’accès.",
+        "falls": "La connexion a été coupée {n} fois en une journée, sans que l’écran redémarre. Si d’autres écrans ont le même problème, vérifiez d’abord le routeur ; sinon, rapprochez l’écran."
+      }
+    },
     "broken": {
       "screens": "1 écran | {n} écrans",
       "summary": {

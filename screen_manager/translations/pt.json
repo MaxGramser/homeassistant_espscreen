@@ -2180,6 +2180,25 @@
       "no_layout": "Ainda sem disposição",
       "in_tessera": "Atualize primeiro no Tessera"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excelente",
+        "good": "Bom",
+        "fair": "Razoável",
+        "weak": "Fraco"
+      },
+      "falls": "Falhas hoje",
+      "times": "uma vez | {n} vezes",
+      "trouble": {
+        "weak": "Sinal Wi-Fi fraco",
+        "falls": "Cai muitas vezes"
+      },
+      "why": {
+        "weak": "O Wi-Fi está fraco aqui na maior parte do dia. Aproxima o ecrã do router ou acrescenta um ponto de acesso.",
+        "falls": "A ligação caiu {n} vezes num dia, sem que o ecrã reiniciasse. Se acontecer com outros ecrãs, vê primeiro o router; caso contrário, aproxima o ecrã."
+      }
+    },
     "broken": {
       "screens": "1 ecrã | {n} ecrãs",
       "summary": {

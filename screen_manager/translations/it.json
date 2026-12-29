@@ -2180,6 +2180,25 @@
       "no_layout": "Nessun layout ancora",
       "in_tessera": "Aggiorna prima in Tessera"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Ottimo",
+        "good": "Buono",
+        "fair": "Discreto",
+        "weak": "Debole"
+      },
+      "falls": "Interruzioni oggi",
+      "times": "una volta | {n} volte",
+      "trouble": {
+        "weak": "Wi-Fi spesso debole",
+        "falls": "Si interrompe spesso"
+      },
+      "why": {
+        "weak": "Qui il Wi-Fi è debole per gran parte della giornata. Avvicina lo schermo al router o aggiungi un access point.",
+        "falls": "La connessione è caduta {n} volte in un giorno senza che lo schermo si riavviasse. Se succede anche ad altri schermi, controlla prima il router; altrimenti avvicina lo schermo."
+      }
+    },
     "broken": {
       "screens": "1 schermo | {n} schermi",
       "summary": {

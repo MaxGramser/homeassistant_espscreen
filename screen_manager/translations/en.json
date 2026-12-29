@@ -2180,6 +2180,25 @@
       "no_layout": "No layout yet",
       "in_tessera": "Update in Tessera first"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "fair": "Fair",
+        "weak": "Weak"
+      },
+      "falls": "Dropped out today",
+      "times": "once | {n} times",
+      "trouble": {
+        "weak": "Wi-Fi often weak",
+        "falls": "Often disconnects"
+      },
+      "why": {
+        "weak": "The Wi-Fi has been weak here for most of the day. Move the screen closer to your router, or add an access point.",
+        "falls": "The connection dropped out {n} times in a day, without the screen restarting. If other screens have this too, look at your router first; otherwise move the screen closer to it."
+      }
+    },
     "broken": {
       "screens": "1 screen | {n} screens",
       "summary": {

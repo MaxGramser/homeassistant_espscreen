@@ -4,13 +4,15 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { vTooltip } from "floating-vue";
 import "floating-vue/dist/style.css";
 import { t } from "../i18n";
-import { explainsItself, languageOnly, pendingBuilds, pendingText, type Pending, rowStatus, screenBoardName, updateNotes } from "../model/screen-status";
+import { explainsItself, languageOnly, pendingBuilds, pendingText, type Pending, rowStatus, screenBoardName, screenPlace, updateNotes } from "../model/screen-status";
+import { linkMark, linkTrouble } from "../model/screen-link";
 import { glyph } from "../model/topbar";
 import { flashSupport } from "../flasher/logic";
 import { summaryText } from "../model/broken-tiles";
 import type { Screen } from "../types";
 import Icon from "./ui/Icon.vue";
 import TesseraMark from "./TesseraMark.vue";
+import LinkMark from "./LinkMark.vue";
 import ScreenMini from "./ScreenMini.vue";
 import BuildIndicator from "./BuildIndicator.vue";
 import BrokenList from "./BrokenList.vue";
@@ -140,7 +142,7 @@ onMounted(remeasure);
 useResizeObserver(aside, remeasure);
 const tip = (key: string, text: string | undefined, always = false) =>
   text && (sidebar.folded || always || cut.value[key]) ? { content: text, placement: "right", distance: 10, delay: { show: 200, hide: 0 } } : null;
-const screenTip = (screen: Screen) => [screen.name, subline(screen)?.text].filter(Boolean).join(" · ");
+const screenTip = (screen: Screen) => [screen.name, subline(screen)?.text || linkTrouble(screen)?.text].filter(Boolean).join(" · ");
 // The edge: dragged, by the arrow keys (Shift for bigger steps) or reset with a double click (stores/sidebar.ts).
 let left = 0;
 const edge = useResizeHandle({
@@ -219,7 +221,7 @@ const lastLog = () => {
         :title="sidebar.folded ? undefined : t('editor.nav.new_screen')" v-tooltip="tip('new', t('editor.nav.new_screen'))" @click="ui.go('#new-screen')"><Icon name="plus" /></button>
     </div>
     <div id="screens">
-      <div v-for="screen in inv.inventory.screens" :key="screen.id" class="screen-item" :class="[{ selected: isSelected(screen), open: isOpen(screen), 'plugin-news-row': status(screen) !== 'update' && typeof pluginNews(screen) === 'number' }, status(screen)]">
+      <div v-for="screen in inv.inventory.screens" :key="screen.id" class="screen-item" :class="[{ selected: isSelected(screen), open: isOpen(screen), linked: linkMark(screen), 'plugin-news-row': status(screen) !== 'update' && typeof pluginNews(screen) === 'number' }, status(screen)]">
         <button type="button" class="nav-item" :data-tip="`screen:${screen.id}`" :aria-current="isSelected(screen) ? 'true' : 'false'"
           :aria-label="screenTip(screen)" :title="tip(`screen:${screen.id}`, screenTip(screen)) ? undefined : subline(screen)?.text"
           v-tooltip="tip(`screen:${screen.id}`, screenTip(screen))" @click="choose(screen)">
@@ -227,7 +229,8 @@ const lastLog = () => {
           <span class="screen-pic"><ScreenMini :screen="screen" /></span>
           <!-- Folded, the row keeps its news as a dot on the icon: an update ready, or one that waits. -->
           <span v-if="sidebar.folded && ['update', 'waiting'].includes(status(screen))" class="fold-badge" :class="status(screen)" aria-hidden="true"></span>
-          <span class="name">{{ screen.name }}</span>
+          <span class="name"><span>{{ screen.name }}</span>
+            <small v-if="linkTrouble(screen)" class="link-trouble">{{ linkTrouble(screen)!.text }}</small><small v-else-if="screenPlace(screen)" class="place"><span v-for="(part, at) in screenPlace(screen).split(' · ')" :key="at">{{ at ? ` · ${part}` : part }}</span></small></span>
           <span v-if="screen.id === scr.selected && doc.dirty" class="unsaved" role="img" :aria-label="t('editor.common.unsaved')" :title="t('editor.common.unsaved')"></span>
           <ProgressRing v-if="status(screen) === 'running'" class="row-ring" :percent="builds.buildProgress(screen)?.percent ?? 0" :label="subline(screen)?.text || ''" />
           <Icon v-else-if="status(screen) === 'failed'" name="alert-circle-outline" class="sub-icon failed" />
@@ -240,6 +243,7 @@ const lastLog = () => {
           <button v-if="status(screen) === 'update'" type="button" class="update-pill" :title="`${t('editor.sidebar.update.button')} · ${subline(screen)?.text}`" :aria-label="`${t('editor.sidebar.update.button')}: ${screen.name}`" @click="update(screen)"><Icon name="update" /></button>
           <button v-if="status(screen) !== 'update' && typeof pluginNews(screen) === 'number'" type="button" class="update-pill plugin-pill" :title="t('editor.sidebar.plugins.updates', { n: pluginNews(screen) }, Number(pluginNews(screen)))"
             :aria-label="`${t('editor.sidebar.plugins.updates', { n: pluginNews(screen) }, Number(pluginNews(screen)))}: ${screen.name}`" @click="openPlugins(screen)"><Icon name="puzzle-outline" /><small>{{ pluginNews(screen) }}</small></button>
+          <LinkMark :screen="screen" @click="choose(screen)" />
           <button type="button" class="details-toggle" :aria-expanded="isOpen(screen) ? 'true' : 'false'"
             :aria-label="t(isOpen(screen) ? 'editor.sidebar.details.hide' : 'editor.sidebar.details.show', { name: screen.name })"
             :title="t(isOpen(screen) ? 'editor.sidebar.details.hide' : 'editor.sidebar.details.show', { name: screen.name })" @click="toggleDetails(screen)">

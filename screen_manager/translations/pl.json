@@ -2180,6 +2180,25 @@
       "no_layout": "Jeszcze bez układu",
       "in_tessera": "Najpierw zaktualizuj w Tessera"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Doskonałe",
+        "good": "Dobre",
+        "fair": "Średnie",
+        "weak": "Słabe"
+      },
+      "falls": "Zerwane dzisiaj",
+      "times": "raz | {n} razy | {n} razy",
+      "trouble": {
+        "weak": "Wi-Fi często słabe",
+        "falls": "Często się rozłącza"
+      },
+      "why": {
+        "weak": "Wi-Fi jest tu słabe przez większość dnia. Przenieś ekran bliżej routera albo dodaj punkt dostępowy.",
+        "falls": "Liczba zerwanych połączeń w ciągu dnia: {n}, bez ponownego uruchomienia ekranu. Jeśli dotyczy to też innych ekranów, sprawdź najpierw router; w przeciwnym razie przenieś ekran bliżej."
+      }
+    },
     "broken": {
       "screens": "1 ekranie | {n} ekranach | {n} ekranach",
       "summary": {

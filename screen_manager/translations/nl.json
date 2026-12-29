@@ -2180,6 +2180,25 @@
       "no_layout": "Nog geen indeling",
       "in_tessera": "Update eerst via Tessera"
     },
+    "link": {
+      "label": "Wifi",
+      "quality": {
+        "excellent": "Uitstekend",
+        "good": "Goed",
+        "fair": "Matig",
+        "weak": "Zwak"
+      },
+      "falls": "Weggevallen vandaag",
+      "times": "één keer | {n} keer",
+      "trouble": {
+        "weak": "Wifi vaak te zwak",
+        "falls": "Valt vaak weg"
+      },
+      "why": {
+        "weak": "De wifi is hier het grootste deel van de dag zwak. Zet het scherm dichter bij je router, of zet er een accesspoint bij.",
+        "falls": "De verbinding viel in een dag {n} keer weg, zonder dat het scherm herstartte. Hebben andere schermen dit ook, kijk dan eerst naar je router; zet het scherm er anders dichter bij."
+      }
+    },
     "broken": {
       "screens": "1 scherm | {n} schermen",
       "summary": {

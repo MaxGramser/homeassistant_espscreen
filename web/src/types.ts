@@ -390,6 +390,8 @@ export type Screen = {
   hang?: "landscape" | "portrait" | null;
   tile_sizes?: string[];
   page_capability?: "ready" | "update_screen" | "offline";
+  // Its Wi-Fi (screen_link.py): the signal in dBm and bars, how often it fell away in a day, and what of it lasts.
+  link?: { signal: number | null; bars: number; falls: number; trouble: "weak" | "falls" | null } | null;
   // Home Assistant ignores its taps: it may not perform actions (app 0.4.63, the ESPHome integration's own repair issue).
   actions_blocked?: boolean;
   page_last_capability?: "ready" | "update_screen" | null;

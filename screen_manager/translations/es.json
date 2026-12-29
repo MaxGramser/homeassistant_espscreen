@@ -2180,6 +2180,25 @@
       "no_layout": "Aún sin diseño",
       "in_tessera": "Actualiza primero en Tessera"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excelente",
+        "good": "Buena",
+        "fair": "Regular",
+        "weak": "Débil"
+      },
+      "falls": "Cortes hoy",
+      "times": "una vez | {n} veces",
+      "trouble": {
+        "weak": "Wi-Fi a menudo débil",
+        "falls": "Se corta a menudo"
+      },
+      "why": {
+        "weak": "El Wi-Fi ha sido débil aquí la mayor parte del día. Acerca la pantalla al router o añade un punto de acceso.",
+        "falls": "La conexión se cortó {n} veces en un día sin que la pantalla se reiniciara. Si les pasa a otras pantallas, mira primero el router; si no, acerca la pantalla."
+      }
+    },
     "broken": {
       "screens": "1 pantalla | {n} pantallas",
       "summary": {
