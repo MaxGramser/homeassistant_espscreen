@@ -1054,6 +1054,9 @@ api:
                       features.add("call_room");  // who is in a Zoom meeting (module_zoom_room.h)
                     }
                     #endif
+                    // vacuum_notices (docs/VACUUM.md, "What it asks of you"): a robot's tile and card show what it and its
+                    // dock need, so ESP Screens sends those (`nt`).
+                    features.add("vacuum_notices");
                     #ifdef SD_MOD_VACUUM_CARD
                     features.add("vacuum_card");
                     // vacuum_tile: a larger vacuum tile draws its map, its rooms or its routines beside its keys

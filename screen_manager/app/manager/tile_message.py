@@ -19,6 +19,7 @@ import speakers
 import tile_icons
 import vacuum_card
 import vacuum_live
+import vacuum_notices
 from core import (alarm_extras, drawn_controls, ENERGY_TILE, extras, FAVORITE_KINDS, forecast_kinds, lock_extras, state_message,
     WEATHER_WEEK)
 from i18n import screen_t
@@ -123,6 +124,8 @@ class TileMessage:
         if self.domain == 'vacuum':
             ha_catalogue.chip_words(extra, self.entity, self.ha.states, self.device, self.words)
             more = {'vc': self.vacuum()}
+            if self.takes(vacuum_notices.FEATURE):
+                more['nt'] = vacuum_notices.fitted(self.manager.robot_notices(self.entity, (extra or {}).get('room')), [extra, more])
         elif self.domain == 'camera':
             # A camera's keys and its panel (camera_card.py).
             more = {'cc': self.manager.camera_block(self.tile) if self.takes(camera_card.FEATURE) else None}

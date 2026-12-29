@@ -98,7 +98,7 @@ one ends in dots. One header does it for every part, `rolling_line.h`:
 | `rolling_line::roll(label, Roll().ends(my_edges))` | Its own rule for what it stands on: `my_edges` calls `rolling_line::edges(e, find)` |
 
 Who uses it: a tile's name and second line and a player's title (the cards' `marquee()`, whose ends know the card's
-own picture), a plugin's line (`ui::marquee`), and the name and the state in the top bar of every page a tap opens
+own picture), the line under a ring of the console (`spot_view.cpp`), a plugin's line (`ui::marquee`), and the name and the state in the top bar of every page a tap opens
 (`detail_bar.h`). A new part with a line that may be too long calls `roll()` once after it sets the label's size.
 
 ## An icon that moves

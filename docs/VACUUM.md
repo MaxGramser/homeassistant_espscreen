@@ -34,6 +34,29 @@ routines gets a card without them; nothing is greyed out that it can never do.
   its app, an Ecovacs station's actions), as a list on a larger screen or behind the **Routines** key. Buttons that
   reset a consumable or change a setting are left out.
 
+## What it asks of you
+
+A robot that needs a hand says so on its tile: an exclamation mark on its icon and the reason in words, such as
+**Water tank empty** or **Stuck**, with how many more things there are (`+2`). Red means that it stopped, orange that it
+needs something. While the robot cleans, the mark stays and the line keeps showing how far it is. In a page's console
+the mark is on the robot's icon in the ring and the reason under it; a reason too long for its place rolls by.
+
+The card has the exclamation mark in its top bar. It opens the list of everything the robot and its dock ask, on every
+screen, the CYD too:
+
+- **Needs you now.** An empty water tank, a full dirty water tank or dustbin, a brush that is stuck, a robot that is
+  stuck or can't find its dock, with what to do about it and the room it was in.
+- **Maintenance.** Parts whose life ran out, such as the filter, with how many hours of use they are over. These are
+  only in the list: they never put a mark on the tile. When only maintenance is due, the key in the bar is grey.
+
+Where Home Assistant can do something about it, the row has a key: **Empty** has the dock empty the dustbin, **Find** has
+a stuck robot make a sound, **Resume** goes on with the run, and **Done** starts a part's count again once you cleaned or
+replaced it (it asks for a second tap). Roborock's integration keeps the entities of those counts turned off; turn on
+the robot's "Reset ... consumable" buttons in Home Assistant to get **Done**.
+
+Tessera shows what your robot's integration reports. A robot that can't measure a full dustbin can't show one. A dock that
+is a device of its own in Home Assistant, as Roborock's is, counts with its robot.
+
 ## Linking the rooms
 
 Cleaning per room needs the robot's segments linked to your areas, once, in Home Assistant: open the vacuum's entity
@@ -194,6 +217,13 @@ screen with older firmware gets the keys too until it is updated.
 - `components/smart_display/module_vacuum_card.cpp`: the card of the module `vacuum_card` (docs/MODULES.md), a
   compilation unit of its own (as media_library.cpp: the S3's literal range): its plan per glass, its views (rooms,
   routines, suction and water) and the map's picture. `module_vacuum_card.h` is what the tile renderer reaches of it.
+- `screen_manager/app/vacuum_notices.py`: the `nt` block, what the robot and its dock ask (`Manager.robot_entries` finds
+  the dock's device), sent to a screen whose hello says `vacuum_notices`, which every board does: the words of the list
+  (`t`, `n`, `c`) and its rows (`l`: `[level, icon, title, what to do, what its key does, the key's word]`), all in the
+  screen's language, so another make of robot needs no new firmware. `fitted()` leaves the last rows out when the
+  message would not fit. On the screen: `vacuum_notices` in `vacuum_card_lvgl.h` and `vacuum_view.cpp`.
+  `tests/test_vacuum_notices.py` holds the rules; `tools/render/run.py --only notices` renders made-up robots
+  (`fake_robot.py`).
 - `tests/test_vacuum_module.py` checks the block and the map; `tools/render/run.py --only vacuum` renders the card in
   every state, with a drawn map or your own (`VACUUM_MAP=<a PNG>`).
 - The larger tile: `catalogue/vacuum.yaml` has its four controls (`map`, `rooms`, `routines`, `map_rooms`), each with

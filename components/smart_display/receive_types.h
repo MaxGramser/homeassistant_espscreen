@@ -227,6 +227,19 @@ inline void read_vacuum(Tile &tile, Extra &next, JsonVariant extra) {
   read_choice(next, extra["water"], 'w');
   read_choice(next, extra["fan"], 's');
   tile_controls::settle_suction(next);
+  next.notices = nullptr;
+  if (JsonVariant nt = extra["nt"]; nt.is<JsonObject>()) {
+    auto all = std::make_shared<Extra::Notices>();
+    all->title = string(nt["t"], 32);
+    all->now = string(nt["n"], 32);
+    all->care = string(nt["c"], 32);
+    for (JsonVariant n : items(nt["l"])) {
+      if (all->rows.size() == Extra::MOST_NOTICES) break;
+      all->rows.push_back({static_cast<uint8_t>(n[0] | 1), tile_icon::codepoint(string(n[1], 8)), string(n[2], 64),
+                           string(n[3], 96), string(n[4], 120), string(n[5], 32)});
+    }
+    if (!all->rows.empty()) next.notices = std::move(all);
+  }
 #ifdef SD_MOD_VACUUM_CARD
   if (extra["vc"].is<JsonObject>()) read_vacuum_card(tile, next, extra["vc"]);
 #endif

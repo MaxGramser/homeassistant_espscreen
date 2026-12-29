@@ -34,7 +34,7 @@ using vacuum_model::Data;
 using vacuum_model::Key;
 
 // ---- The card's own state: which view, what is picked, and the map it asks for ----
-enum View : uint8_t { MAIN, ROOMS, ROUTINES, HOW };
+enum View : uint8_t { MAIN, ROOMS, ROUTINES, HOW, NOTICES };
 inline View view = MAIN;
 inline std::string entity;          // the robot the state belongs to
 inline std::vector<uint8_t> picks;  // rooms in the order of the taps (indexes into Data::rooms)
@@ -196,6 +196,7 @@ inline std::string headline(const Tile &t) {
 inline void headline_paint(lv_obj_t *o, const Tile &t, const CardPart &) { label(o, headline(t)); }
 inline std::string detail_line(const Tile &t, int room, const lv_font_t *font) {
   const Data *d = data_of(t);
+  if (t.available() && t.extra().notice_said(t.state)) return vacuum_notices::words(t);
   if (has_reason(t)) return d->error;
   if (!cleaning(t)) return "";
   std::string parts[3] = {
@@ -265,8 +266,15 @@ inline void header(lv_obj_t *parent, const Tile &t, int x, int y, int w, const M
   }
   if (has_line(t)) {
     ly += ui::px(4);
-    card_bind(kit::words(parent, "", {.x = tx, .y = ly, .w = tw, .font = m.text, .ink = theme::MUTED}), t, line_paint,
-              "", tw);
+    card_bind(
+        kit::words(parent, "",
+                   {.x = tx,
+                    .y = ly,
+                    .w = tw,
+                    .font = m.text,
+                    .ink = t.extra().notice_said(t.state) ? kit::Colour(vacuum_notices::ink(t.extra().notice()->level))
+                                                          : kit::Colour(theme::MUTED)}),
+        t, line_paint, "", tw);
     ly += line_of(m.text);
   }
   if (has_bar(t)) {
@@ -1224,6 +1232,7 @@ inline uint32_t card_shape(const Tile &t) {
   f.write(t.extra().charging ? 'c' : '-');
   f.write(has_line(t) ? 'l' : '-');
   f.write(has_bar(t) ? 'b' : '-');
+  vacuum_notices::shape(t, f);
   if (const Data *d = data_of(t)) {
     add(d->map_entity);
     f.write(d->unmapped ? 'u' : '-');
@@ -1269,13 +1278,16 @@ void render(const CardPage &page) {
   const Metrics m = metrics();
   const int x = m.pad, y = content_top(m), w = width - 2 * m.pad, h = height - y - m.pad;
   // A view of the card: its own name in the bar, the back key returns to the card.
+  if (view == NOTICES && !t.extra().notices) view = MAIN;  // the last one was solved while the list was open
   if (view != MAIN) {
     if (heading_obj)
-      label(heading_obj, tr(view == ROOMS      ? txt::vacuum_by_room
-                            : view == ROUTINES ? txt::vacuum_routines
-                                               : txt::vacuum_suction_water));
+      label(heading_obj, view == NOTICES    ? t.extra().notices->title
+                         : view == ROOMS    ? std::string(tr(txt::vacuum_by_room))
+                         : view == ROUTINES ? std::string(tr(txt::vacuum_routines))
+                                            : std::string(tr(txt::vacuum_suction_water)));
     if (view == ROOMS) rooms_view(t, m, x, y, w, h);
     else if (view == ROUTINES) routines_view(t, m, x, y, w, h);
+    else if (view == NOTICES) vacuum_notices::list(t, x, y, w, h);
     else how_view(t, m, x, y, w, h);
     opened.placed = true;
     card_shaped(t, card_shape);
@@ -1294,7 +1306,16 @@ void render(const CardPage &page) {
     auto *k = kit::key(detail_root, {.at = detail_bar::right_slot(detail_root, count), .icon = g});
     keys_bar.right[count++] = named(name, answers(k, does));
   };
-  if (bar.how) add_key("how", ICON_HOW, shows_part(view_tap, HOW));
+  // What it asks for comes first: the room for a second key at the right goes to how it cleans.
+  if (const auto &asks = t.extra().notices) {
+    auto *k = kit::key(detail_root, {.at = detail_bar::right_slot(detail_root, count),
+                                     .icon = vacuum_notices::ALERT,
+                                     .tone = vacuum_notices::tone(asks->rows[0].level)});
+    Does does = shows_part(view_tap, NOTICES);
+    does.waits = false;
+    keys_bar.right[count++] = named("notices", answers(k, does));
+  }
+  if (bar.how && count < 2) add_key("how", ICON_HOW, shows_part(view_tap, HOW));
   if (bar.locate && count < 2) add_key("locate", ICON_LOCATE, {vacuum_tap, VACUUM_LOCATE});
   if (count) detail_bar::place_title(heading_obj, detail_root, count);
   // An unavailable robot: everything under the robot faded, as Home Assistant's dialog disables its keys.

@@ -2,6 +2,7 @@
 import tile_icons
 import vacuum_card
 import vacuum_live
+import vacuum_notices
 import vacuum_picture
 
 
@@ -28,6 +29,11 @@ class Vacuums:
         return vacuum_card.payload(entity, self.ha.states, device if device is not None else self.device_entries(entity), self.registry_index(),
                                    getattr(self.ha, 'areas', None), getattr(self.ha, 'floors', None), getattr(self.ha, 'state_words', None),
                                    self.device_name_of(entity), lambda icon: tile_icons.GLYPHS.get(icon[4:]) if icon.startswith('mdi:') else None)
+
+    def robot_notices(self, entity, room=None):
+        """The `nt` block of a vacuum (vacuum_notices.py): what it and its dock ask of the people in the house."""
+        return vacuum_notices.payload(entity, self.robot_entries(entity), self.ha.states, getattr(self.ha, 'state_words', None),
+                                      self.device_name_of(entity), room)
 
     async def robot_asked(self, domain, service, entity):
         result = await self.ha.request('call_service', domain=domain, service=service, service_data={}, target={'entity_id': entity}, return_response=True)

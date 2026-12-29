@@ -289,6 +289,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(tile, press_shown, code, &widgets[index]);
   lv_obj_add_event_cb(tile, ring_draw, LV_EVENT_DRAW_POST, nullptr);
+  lv_obj_add_event_cb(tile, vacuum_notices::draw_tile, LV_EVENT_DRAW_POST, (void *) (uintptr_t) index);
   lv_obj_add_event_cb(tile, button_view::draw, LV_EVENT_DRAW_MAIN_END, (void *) (uintptr_t) index);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(tile, button_view::press, code, (void *) (uintptr_t) index);

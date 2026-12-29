@@ -37,7 +37,9 @@ inline PaintedFrom painted_from(const Widgets &w, const Tile &t, const TileTone 
                                 bool bold_key, bool tight) {
   const bool lock = t.domain() == Domain::LOCK;
   const bool picture = card_art(t) && w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
-  const int state = (tone.available ? 2 : 0) | (tone.on ? 1 : 0) | (tone.slider_on ? 4 : 0) | (picture ? 8 : 0) |
+  const auto *notice = vacuum_notices::shown(t);  // a robot's badge, and its line in the badge's colour
+  const int state = (notice ? (notice->level + 1) << 5 | (t.extra().notice_said(t.state) ? 128 : 0) : 0) |
+                    (tone.available ? 2 : 0) | (tone.on ? 1 : 0) | (tone.slider_on ? 4 : 0) | (picture ? 8 : 0) |
                     (lock && lock_asking(t, false) ? 16 : 0) |
                     (lock ? (int) (lock_panel::color(t.state) & 0xFF) << 8 : 0);
   uint64_t look = uint64_t(face.key()) | (bare ? 1ull << 27 : 0) | (t.is_button() ? 1ull << 60 : 0) |
@@ -126,6 +128,7 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
     ring_favorite(w, t);
     return;
   }
+  if ((w.painted.palette ^ from.palette) & 0x60) lv_obj_invalidate(w.tile);  // drawn on the card itself (draw_tile)
   w.painted = from;
   w.panel_dirty = false;
 
@@ -166,6 +169,9 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   set_color(w.unit, LV_STYLE_TEXT_COLOR, theme::color(t.is_page() ? theme::CHEVRON : theme::SLATE));
   set_color(w.title, LV_STYLE_TEXT_COLOR, ink);
   set_color(w.value, LV_STYLE_TEXT_COLOR, muted);
+  // What a robot asks for, in the colour of its badge (vacuum_notices::draw_tile).
+  if (const auto *n = vacuum_notices::said(t); n && !w.key)
+    set_color(w.value, LV_STYLE_TEXT_COLOR, lv_color_hex(vacuum_notices::ink(n->level)));
   // A button is its key (button_view::paint): no card around it, its words in its key's ink.
   if (t.is_button() && !w.spot) button_view::paint(w, t, bold_key);
   // A tile that takes the page over has no card for a press to show on: one would flash over its drawing.

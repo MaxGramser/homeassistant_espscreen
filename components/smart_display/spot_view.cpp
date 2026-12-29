@@ -57,8 +57,10 @@ struct View : rt::FaceState {
   // The instrument: a ring of 270 degrees that turns, a whole one that says a state, or none.
   bool dial = false, turns = false, whole = false, face = false;
   int cx = 0, cy = 0, d = 0, thick = 0, disc = 0;
-  int foot = 0;        // the round key in the opening of a thermostat's ring, as wide as this; 0 for none
-  bool cover = false;  // the player's cover lies in its disc
+  int foot = 0;         // the round key in the opening of a thermostat's ring, as wide as this; 0 for none
+  bool cover = false;   // the player's cover lies in its disc
+  int notice = -1;      // what a robot asks for: how grave (Extra::Notice::level), -1 for nothing
+  uint32_t ground = 0;  // what the console stands on, the rim of its badge
   uint32_t ring = 0, rail = 0, disc_ink = 0;
   float level = NAN, now = NAN;  // 0 to 1: what it is set to, and where the room is
   // A finger on it.
@@ -263,6 +265,8 @@ static void paint(lv_event_t *e) {
     if (v->whole) paint_whole(layer, *v, cx, cy, level);
     else paint_open(layer, *v, cx, cy, level);
     paint_keys(layer, *v, cx, cy, oy);
+    // On the icon's disc, at its top right, as on a tile.
+    if (v->notice >= 0) rt::vacuum_notices::disc_badge(layer, cx, cy, v->disc, v->notice, v->ground);
   }
   if (v->plays) paint_playing(layer, *v, ox, oy);
   paint_bars(layer, *v, ox, oy);
@@ -320,6 +324,9 @@ static const lv_font_t *glyph_alone(const std::string &icon) {
   const lv_font_t *big = rt::large_icon_face(icon);
   return big ? big : rt::tile_icon_font();
 }
+
+// The disc in a ring, with air between the two for a badge on its edge.
+static int disc_in(const View &v) { return v.d * 52 / 100; }
 
 // The icon on a disc: the large one where it leaves a rim of the disc's own size round it.
 static const lv_font_t *glyph_on(int disc, const std::string &icon) {
@@ -441,7 +448,7 @@ static std::string player(Widgets &w, const Tile &t, View &v) {
   const std::string icon = media_card::playing(t.state) ? "\U000F03E4" : "\U000F040A";
   v.level = level_of(t);
   v.plays = media_card::playing(t.state);
-  v.disc = v.d * 52 / 100;
+  v.disc = disc_in(v);
   v.disc_ink = theme::hex(theme::INK);
   v.cover = !t.extra().media_picture.empty() && theme::shades();
   centre(v, icon, glyph_on(v.disc, icon), theme::hex(theme::CARD));
@@ -457,7 +464,7 @@ static std::string lock(Widgets &w, const Tile &t, View &v) {
   v.light = theme::foreground(lock_panel::color(t.state));
   v.level = 1;
   v.ring = v.works ? v.rail : v.light;
-  v.disc = v.d - 4 * v.thick;
+  v.disc = disc_in(v);
   v.disc_ink = shut ? theme::hex(theme::KEY) : v.ring;
   centre(v, icon, glyph_on(v.disc, icon), shut ? v.ring : theme::hex(theme::ON_ACCENT));
   return rt::tile_line(t, w.index, false).text;
@@ -469,7 +476,7 @@ static std::string round_key(Widgets &w, const Tile &t, View &v, bool on, uint32
   const float battery = t.domain() == Domain::VACUUM ? t.battery : NAN;
   v.level = std::isfinite(battery) ? battery / 100 : on ? 1 : 0;
   if (std::isfinite(battery)) v.ring = theme::foreground(battery < 20 ? theme::ha::RED : theme::ha::GREEN);
-  v.disc = v.d - 4 * v.thick;
+  v.disc = disc_in(v);
   const bool runs = rt::says_last_run(t) || t.is_button();
   v.disc_ink = on || runs || std::isfinite(battery) ? ink : theme::hex(theme::KEY);
   const uint32_t glyph = on || runs || std::isfinite(battery) ? theme::hex(theme::CARD) : theme::hex(theme::MUTED);
@@ -487,27 +494,45 @@ static std::string round_key(Widgets &w, const Tile &t, View &v, bool on, uint32
   return rt::tile_line(t, w.index, false).text;
 }
 
-// Under the ring its name, and its state in the quieter ink: always words, never the drawing alone.
-static void caption(const Tile &t, View &v, const std::string &state, const lv_font_t *f, int y, bool live) {
-  const std::string name = t.name.empty() ? t.entity : t.name;
-  const int gap = ui::px(6), space = ui::px(6);
-  const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
-  const int name_w = rt::text_width(name, f);
-  // Something is wrong with it: that is what to read, before its name (its icon says what it is).
-  const bool wrong = !live || t.state == "error" || t.state == "jammed" || t.state == "problem";
-  int state_w = state.empty() ? 0 : rt::text_width(state, f);
-  // Side by side where both fit, else the name alone: a ring already says how much.
-  const bool both = state_w && name_w + space + state_w <= v.w - 2 * gap;
-  if (wrong && state_w && !both) {
-    v.words.push_back(
-        {state, f, gap, y, v.w - 2 * gap, live ? theme::foreground(theme::ha::RED) : muted, LV_TEXT_ALIGN_CENTER});
+// The line under a ring. Air at both sides, so the lines of rings beside each other never run together; one that is
+// wider rolls by (rolling_line.h), in a label of its own over the canvas, and ends in dots where `rolls` is off or the
+// glass is still.
+static void line_under(Widgets &w, View &v, const std::string &s, const lv_font_t *f, int y, uint32_t ink, bool rolls) {
+  const int air = ui::px(14), room = v.w - 2 * air;
+  if (rt::text_width(s, f) <= room || !rolls) {
+    v.words.push_back({s, f, air, y, room, ink, LV_TEXT_ALIGN_CENTER});
     return;
   }
-  const int x = std::max(gap, (v.w - name_w - (both ? space + state_w : 0)) / 2);
-  v.words.push_back({name, f, x, y, both ? name_w + 1 : v.w - 2 * gap, ink});
-  if (both)
-    v.words.push_back(
-        {state, f, x + name_w + space, y, state_w + 1, wrong && live ? theme::foreground(theme::ha::RED) : muted});
+  auto *&label = w.parts[2];
+  if (!label) label = kit::words(w.extra, "", {.font = f});
+  lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_style_text_font(label, f, 0);
+  lv_obj_set_style_text_color(label, lv_color_hex(ink), 0);
+  lv_obj_t *canvas = w.parts[0];
+  kit::place(label, {int(lv_obj_get_style_x(canvas, LV_PART_MAIN)) + air,
+                     int(lv_obj_get_style_y(canvas, LV_PART_MAIN)) + y, room, line_of(f)});
+  rolling_line::roll(label);
+  rt::label(label, s);
+}
+
+// Under the ring its name, and its state in the quieter ink: always words, never the drawing alone.
+// `asks`: the colour of what a robot asks for, where that is the state it says; 0 for any other.
+static void caption(Widgets &w, const Tile &t, View &v, const std::string &state, const lv_font_t *f, int y, bool live,
+                    uint32_t asks) {
+  const std::string name = t.name.empty() ? t.entity : t.name;
+  const int space = ui::px(6), room = v.w - 2 * ui::px(14);
+  const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
+  // Something is wrong with it: that is what to read, before its name (its icon says what it is).
+  const bool wrong = !live || t.state == "error" || t.state == "jammed" || t.state == "problem" || asks;
+  const uint32_t state_ink = !live || !wrong ? muted : asks ? asks : theme::foreground(theme::ha::RED);
+  const int name_w = rt::text_width(name, f), state_w = state.empty() ? 0 : rt::text_width(state, f);
+  // Side by side where both fit, else the name alone: a ring already says how much.
+  if (state_w && name_w + space + state_w <= room) {
+    const int x = (v.w - name_w - space - state_w) / 2;
+    v.words.push_back({name, f, x, y, name_w + 1, ink});
+    v.words.push_back({state, f, x + name_w + space, y, state_w + 1, state_ink});
+  } else if (wrong && state_w) line_under(w, v, state, f, y, state_ink, true);
+  else line_under(w, v, name, f, y, ink, t.name_scroll);
 }
 
 static void instrument(Widgets &w, const Tile &t, View &v) {
@@ -552,7 +577,16 @@ static void instrument(Widgets &w, const Tile &t, View &v) {
     using namespace rt;
     state = tr(txt::ha_vacuum_error);  // one word under a ring; the card a hold opens says the rest
   }
-  caption(t, v, state, f, v.cy + across / 2 + gap, live);
+  // What a robot asks for: its badge, and the words of it under the ring.
+  uint32_t asks = 0;
+  if (const auto *n = live ? rt::vacuum_notices::shown(t) : nullptr) {
+    v.notice = n->level;
+    if (rt::vacuum_notices::said(t)) {
+      state = rt::vacuum_notices::words(t);
+      asks = rt::vacuum_notices::ink(n->level);
+    }
+  }
+  caption(w, t, v, state, f, v.cy + across / 2 + gap, live, asks);
 }
 
 // ---- A finger on the ring
@@ -899,7 +933,9 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   v.w = wide;
   v.h = tall;
   v.entity = t.entity;
-  if (w.parts[1]) lv_obj_add_flag(w.parts[1], LV_OBJ_FLAG_HIDDEN);
+  v.ground = rt::card_ground(w);
+  for (auto *part : {w.parts[1], w.parts[2]})
+    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
   if (widget) {
     v.inset = room.x;
     v.w = room.w;

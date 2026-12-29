@@ -560,7 +560,9 @@ manifest where it may stand (`places`, docs/PLUGINS.md); one that names the colu
 add-on refuses only a block that cannot stand there (`page_layout.py`), never a kind, so a page made by hand still opens.
 
 **How they are drawn** (`spot_view.cpp`). The instruments share the console evenly in reading order, whatever their
-cells. The top bar lies on the console. Widgets have no cards: words, lines and pictures on the page itself, a hairline
+cells. The line under a ring keeps air at both sides; a longer one rolls by (`rolling_line.h`), with dots on a still
+glass. A robot that needs something has the badge of its tile on its icon and says it under the ring (docs/VACUUM.md). The top
+bar lies on the console. Widgets have no cards: words, lines and pictures on the page itself, a hairline
 between them. A clock and the weather have the looks a card gives them as well (`display`), drawn in the column's own room
 without a card (`tile_faces_lvgl.h`, `in_column`); not those that are a ground themselves (the LCD, the flag, the sky)
 or the small ring beside a name.
