@@ -710,7 +710,7 @@ int put(lv_obj_t *o, int x, int y, int width) {
     const Cap cap = cap_of(face);
     if (cap.height) {
       above = cap.above;
-      seen = std::max(0, h - lv_font_get_line_height(face)) + cap.height;
+      seen = std::max(0, h - int(lv_font_get_line_height(face))) + cap.height;
     }
   }
   // A place counted from the far side: -1 is the last pixel's own edge, so 0 stays the near one.
