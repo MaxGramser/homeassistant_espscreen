@@ -33,6 +33,12 @@ digital clock beside the library's dots, and its Glass, Classic and Bauhaus.
 A face that fills its room ends on the card's rounded corners (`web/wasm/test_clock_corners.mjs` looks at every face, lit
 and in ink). A new clock tile starts with the fan. A screen without the library draws it as the round dial.
 
+The round dial reserves the weekday, month and gaps before choosing the day number's digit step. A flip clock's date
+uses the whole text line, including descenders. The bedside clock first tries the board's bedside step, then the existing
+display, setpoint and clock steps until its actual card fits, including its keys. On the round 466 x 466 compact glass
+the full card's content is 334 x 212 px; its 377 px bedside time needs a smaller step. `tests/test_bedside_layout.py`
+compiles that layout and checks the time and keys across card sizes; `tests/test_layout_audit.py` checks the drawn cards.
+
 ## How a face is drawn
 
 - `clock_faces::draw_face(stage, face, room, tones, now, sun)` draws one face whole into `stage`, an object the size of

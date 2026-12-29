@@ -11,8 +11,8 @@ const KIND = { panel: 0, curtain: 1, shade: 2, blind: 3, shutter: 4, awning: 5, 
 const WAY = { top: 0, bottom: 1, sides: 2, left: 3, right: 4 }, STYLE = { flat: 1, window: 2, real: 3 };
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, wanted ${b}`);
 
-async function screen(width, height, dpi, columns, rows, inks = 0) {
-  const m = await createFirmware();
+async function screen(width, height, dpi, columns, rows, inks = 0, board) {
+  const m = await createFirmware({ board });
   if (inks) m._preview_inks(inks);
   assert.equal(m._preview_init(width, height, dpi, columns, rows), 1);
   let ms = 0;
@@ -41,10 +41,11 @@ for (const [device, options, kind, way] of [
   assert.deepEqual([view.cover.kind, view.cover.way, view.cover.style], [KIND[kind], WAY[way], STYLE.window], `${device} ${JSON.stringify(options)}`);
   near(view.cover.drawn, 40, 0.1, `${device}: it stands where Home Assistant has it`);
 }
-// The style: by itself a window, flat on a small board, and the tile's own choice on every glass that has them.
-for (const [shape, style] of [[[480, 480, 170, 2, 3], 'window'], [[1280, 800, 149, 5, 4], 'window'], [[320, 240, 143, 2, 2], 'flat']]) {
+// The CYD's lite binary has no cover_window module; a compact full board has it, independently of its look.
+for (const [shape, style, board] of [[[480, 480, 170, 2, 3], 'window', 'guition'], [[1280, 800, 149, 5, 4], 'window', 'waveshare101'],
+  [[320, 240, 143, 2, 2], 'flat', 'cyd'], [[466, 466, 266, 2, 2], 'window', 'waveshare175']]) {
   for (const chosen of [undefined, 'flat', 'window', 'real']) {
-    const s = await screen(...shape);
+    const s = await screen(...shape, 0, board);
     configure(s.receive, 'One', 1, [tile('curtain', chosen ? { cover_look: chosen } : {})]);
     s.tick(20);
     const [view] = s.covers();
@@ -164,9 +165,9 @@ for (const [shape, style] of [[[480, 480, 170, 2, 3], 'window'], [[1280, 800, 14
 }
 // A blind that only turns its slats: their window alone, in the tile's style, whatever the blind is called; flat keeps its
 // bar with the slats on it, and so does a small board.
-for (const [shape, chosen, windows] of [[[480, 480, 170, 2, 3], undefined, 1], [[480, 480, 170, 2, 3], 'real', 1], [[1280, 800, 149, 5, 4], 'window', 1],
-  [[480, 480, 170, 2, 3], 'flat', 0], [[320, 240, 143, 2, 2], undefined, 0]]) {
-  const s = await screen(...shape), it = tile('curtain', { controls: 'tilt', ...(chosen ? { cover_look: chosen } : {}) }, { supported_features: 240, current_tilt_position: 70 });
+for (const [shape, chosen, windows, board] of [[[480, 480, 170, 2, 3], undefined, 1], [[480, 480, 170, 2, 3], 'real', 1], [[1280, 800, 149, 5, 4], 'window', 1],
+  [[480, 480, 170, 2, 3], 'flat', 0], [[320, 240, 143, 2, 2], undefined, 0, 'cyd'], [[466, 466, 266, 2, 2], undefined, 1, 'waveshare175']]) {
+  const s = await screen(...shape, 0, board), it = tile('curtain', { controls: 'tilt', ...(chosen ? { cover_look: chosen } : {}) }, { supported_features: 240, current_tilt_position: 70 });
   delete it.a.current_position;
   configure(s.receive, 'One', 1, [it]);
   s.tick(20);

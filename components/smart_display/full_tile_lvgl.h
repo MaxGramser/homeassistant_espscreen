@@ -18,7 +18,9 @@ inline void full_plain(Widgets &w, const Tile &t, const std::string &value, int 
   hide_panel(w);
   lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
   const lv_font_t *name_font = room_label ? lv_obj_get_style_text_font(room_label, LV_PART_MAIN) : w.title_font;
-  const int name_h = lv_font_get_line_height(name_font), circle = ui::px(big ? 128 : 64), gap = ui::px(big ? 12 : 6);
+  const int name_h = lv_font_get_line_height(name_font), gap = ui::px(big ? 12 : 6);
+  const int circle =
+      std::max(1, std::min({ui::px(big ? 128 : 64), content_w, content_h - gap - name_h - head_gap() - value_h}));
   const int block = circle + gap + name_h + head_gap() + value_h;
   const int top = std::max(0, (content_h - block) / 2), left = std::max(0, (content_w - circle) / 2);
   kit::place(w.circle, {left, top, circle, circle});

@@ -3960,7 +3960,13 @@
    "order": 36,
    "recommended": false,
    "settings": [
-    "wake_when_moved"
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "wake_when_moved",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "CST9217"
@@ -12898,7 +12904,13 @@
    "order": 36,
    "recommended": false,
    "settings": [
-    "wake_when_moved"
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "wake_when_moved",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "CST9217"
@@ -16998,7 +17010,13 @@
    "order": 36,
    "recommended": false,
    "settings": [
-    "wake_when_moved"
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "wake_when_moved",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "CST9217"

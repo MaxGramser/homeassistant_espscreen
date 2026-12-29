@@ -167,7 +167,8 @@ def camera_of(values, side):
     """
     lines = alert_lines(values)
     card = alert_layout.layout(side['width'], side['height'], lines['title_line'], lines['line'], True,
-                               round(float(values['DISPLAY_DPI'])), values['LOOK'].strip('"'))
+                               round(float(values['DISPLAY_DPI'])), values['LOOK'].strip('"'),
+                               form=values.get('DISPLAY_SHAPE', 'rect').strip('"'))
     boxes = {'full': [side['width'], side['height']]}
     # Glass too low for a picture in the alert leaves it out there, and ESP Screens then sends none (picture_question.box).
     if card.image_w > 0 and card.image_h > 0:

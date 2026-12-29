@@ -353,6 +353,12 @@ fills the glass also takes the strip between it and the glass's bottom edge (`re
 that low lands on the strip as often as on the key, and a touch panel reads a press near its edge a few pixels
 further out. The history card's range keys do this.
 
+The layout audit also records the existing tile controls' drawn floors separately from their touch areas.
+On the round 466 x 466 compact glass at 266 dpi, the compact switch's 26 reference pixels scale to 48 pixels
+(4.583 mm, against 4.618 mm on the CYD). Its square thermostat can show the big form, with a range selector
+on the number's 48-pixel font row; the CYD's square uses the fallback instead. `tests/test_layout_audit.py`
+keeps these exact 48-pixel floors for those layouts alone, without changing the other controls or boards.
+
 ## Designing a card or a page here
 
 Every card is drawn on glass we have never seen: 2.8 to 10 inches, 143 to 294 dpi, landscape, portrait
@@ -498,8 +504,15 @@ including the grid container's side padding. The spacing records the bottom inse
 as `place_page` sizes them. On the 466 x 466 compact glass, the tiles occupy x=50, y=119, width=366 and height=228
 with pagination, or height=218 without it. `web/tests/firmware-geometry.spec.ts` selects the round firmware path
 before comparing these bounds; both browser and app drawing receive the glass's form.
+`tests/test_editor_parity.py` compares the round bar's available width with the compiled circular grid's inset
+and side padding, as recorded in `spacing.margin`, instead of the rectangular look's `HEADER_INSET`.
 Saved preview screens read their board's current form and spacing from the full inventory, keeping their own grid
 and page document.
+
+A plain full-page card bounds its icon disc by the room left after its name, state and gaps. On the round 466 x 466
+compact glass a watch face's 119 px disc and text needed 222 px in a 212 px content area; the disc now gives the text
+its room. A player's album placeholder takes the largest existing icon step that fits its square, including the small
+steps when the full-page player has only a 32 px square. `tests/test_layout_audit.py` checks both at the board's grid.
 
 ## What is still open, and the way it becomes durable
 

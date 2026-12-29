@@ -354,4 +354,4 @@ waveshare175:
   name: Waveshare
   model: ESP32-S3-Touch-AMOLED-1.75
   status: experimental
-  settings: [wake_when_moved]
+  settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, wake_when_moved, echo_cancellation]

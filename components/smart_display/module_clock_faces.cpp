@@ -980,7 +980,8 @@ inline void face_round(lv_obj_t *s, const Room &room, const Tones &k, const esph
   if (now.is_valid() && side && label_font && control_font) {
     const std::string number = std::to_string(now.day_of_month), weekday = weekday_text(now),
                       month = std::string(tr(txt::date_months + now.month - 1));
-    const lv_font_t *big = fit(number, W - D - ui::px(12), H * 45 / 100);
+    const int number_h = std::min(H * 45 / 100, H - line_h(label_font) - ui::px(12) - line_h(control_font));
+    const lv_font_t *big = fit(number, W - D - ui::px(12), number_h);
     if (big && W - D - ui::px(12) >= text_width(weekday, label_font)) {
       const int col =
           std::max({text_width(weekday, label_font), text_width(number, big), text_width(month, control_font)});

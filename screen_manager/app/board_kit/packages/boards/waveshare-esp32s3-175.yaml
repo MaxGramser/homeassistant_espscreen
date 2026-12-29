@@ -51,8 +51,7 @@ substitutions:
   # Waveshare ES8311 + ES7210 boards use for an attenuated reference; not measured here.
   AUDIO_REFERENCE_GAIN: "24dB"
 
-  # An AMOLED wears where it stays lit: standby after a minute, and dark.
-  AUTO_DIM_TIMEOUT: "60"
+  # An AMOLED wears where it stays lit: keep standby and night dark.
   DIM_BRIGHTNESS: "0"
   NIGHT_DIM_BRIGHTNESS: "0"
 
