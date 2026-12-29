@@ -3102,6 +3102,7 @@ namespace plugin_host {
 bool known(const runtime_tiles::Tile &) { return false; }
 void render(runtime_tiles::Widgets &, const runtime_tiles::Tile &, int, int) {}
 theme::Face face(const runtime_tiles::Widgets &) { return {}; }
+lv_obj_t *backdrop(const runtime_tiles::Widgets &) { return nullptr; }
 void tap(runtime_tiles::Widgets &, int, int) {}
 bool tap_repeats(runtime_tiles::Widgets &, int, int) { return false; }
 void tick_cards(uint32_t) {}

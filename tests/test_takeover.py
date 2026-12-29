@@ -1,6 +1,7 @@
 """A plugin's tile that takes the page over (docs/PLUGINS.md "Takeover"): who may say so, what of it is kept, and that it
 reaches the screen. How the bars choose their ink on a drawing is tests/test_bar_ink.cpp, which this file runs."""
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,19 @@ from test_plugins import ENGLISH, manifest  # noqa: E402
 
 def sizes(api='0.38', **given):
     return pm.check(manifest(api=api, fetch=[], tiles=[{'id': 'next', 'name': 'tile', 'sizes': given, 'memory': 900}]), ENGLISH)['tiles'][0]
+
+
+class WithoutPlugins(unittest.TestCase):
+    def test_a_screen_without_a_plugin_has_all_the_core_calls(self):
+        """A build without a plugin links the short half of plugin_host.cpp: what the core calls must stand there too."""
+        core = ROOT / 'components/smart_display'
+        files = [f for f in [*core.glob('*.h'), *core.glob('*.cpp'), ROOT / 'packages/core.yaml'] if f.stem != 'plugin_host']
+        called = {name for f in files for line in f.read_text().splitlines()
+                  for name in re.findall(r'plugin_host::(\w+)\(', line.split('//')[0])}
+        short = (core / 'plugin_host.cpp').read_text().rpartition('\n#else\n')[2]
+        self.assertIn('backdrop', called)
+        called -= set(re.findall(r'^inline .*\(\*(\w+)\)\(', (core / 'plugin_host.h').read_text(), re.M))  # a pointer the YAML sets
+        self.assertEqual(sorted(name for name in called if not re.search(rf'^\S.*\b{name}\(', short, re.M)), [])
 
 
 class Manifest(unittest.TestCase):
