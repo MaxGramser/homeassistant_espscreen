@@ -350,8 +350,10 @@ What the API does not give a plugin yet (docs/PAPER.md, "What is not built yet")
 ### Takeover (0.38)
 
 A tile over the whole page can take the page over: what it draws runs on behind the top bar and the page buttons, to
-every edge of the glass. Its manifest says it can (`sizes: { full: true, takeover: true }`), the person switches it on
-in the tile's panel, under Whole page, and `TileContext::backdrop` is then the room to draw the scenery in.
+every edge of the glass. Its manifest says it can (`sizes: { full: true, takeover: true }`), and then it
+does, wherever it is the whole page: it is how a plugin looks best there. The person can switch it off in the tile's
+panel, under Whole page; only that is stored (`takeover: false`), and `plugins/data.py` says it to the screen.
+`TileContext::backdrop` is the room to draw the scenery in.
 
 The page has two zones. `parent` is the **safe area**: all that means something or takes a finger. The **backdrop** is
 scenery that may be missed, behind everything of the page. How a plugin uses them is in the plugins repository's

@@ -104,7 +104,7 @@ class Tiles:
         # A plugin's tile (docs/PLUGINS.md): no entity behind it; its options and the data of its fetch, from the plugin of
         # that id this screen runs.
         if plugin_tile(tile['entity']):
-            return await self.plugins.tile_message(index, tile, inbox=inbox)
+            return await self.plugins.tile_message(index, tile, inbox=inbox, features=features)
         if tile['entity'] == text_tile.TEXT_TILE:
             return self.text_message(index, tile, inbox)
         return await TileMessage(self, index, tile, lamps, features, inbox).build()

@@ -35,7 +35,7 @@ import { useTopbarStore } from "../stores/topbar";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 import { useWhoDrawsStore } from "../stores/who-draws";
-import type { PageLayout } from "../types";
+import type { PageLayout, PageTile } from "../types";
 import { profileOf } from "../model/preview";
 import { warmFirmware } from "../wasm/load";
 import AppPreview from "./AppPreview.vue";
@@ -146,11 +146,12 @@ const urgent = () => wanted().some((ask) => ask.tile.id && !isAhead(ask));
 // the library stand beside the draft in it.
 const room = (): FaceRoom | null => (doc.documentGrid && made.value
   ? { columns: grid.columns, rows: grid.rows, ...renderer.most } : null);
-// The draft as it is, and what of it makes a page look as it does around its cards. A tile that takes the page over draws
-// there too, by all its options.
+// The draft as it is, and what of it makes a page look as it does around its cards. A plugin's tile that may take the page
+// over draws there too, by all its options.
 const draft = computed(() => (made.value && doc.document ? JSON.stringify(doc.document) : ""));
+const mayTakeOver = ({ content, appearance }: PageTile) => content.kind === "plugin" && appearance.presentation === "full" && appearance.takeover !== false;
 const around = computed(() => (draft.value ? JSON.stringify([glass.value, doc.document!.homePageId, doc.document!.title,
-  doc.document!.pages.map((page) => [page.id, page.topbar, page.icon, page.navigation, page.sections, page.tiles.filter((tile) => tile.appearance.takeover)])]) : ""));
+  doc.document!.pages.map((page) => [page.id, page.topbar, page.icon, page.navigation, page.sections, page.tiles.filter(mayTakeOver)])]) : ""));
 const asking = computed(() => [...faces.asks.values()].filter((ask) => !isAhead(ask)).map((ask) => ask.key).join("\n"));
 let drawnAround = "";
 function say(reasons: Map<string, string>) {

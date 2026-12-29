@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 for folder in ('tests', 'screen_manager/app'):
     sys.path.insert(0, str(ROOT / folder))
 import plugin_manifest as pm  # noqa: E402
+from core import PreviewFeatures  # noqa: E402
 from core.option_rules import plugin_tile_options  # noqa: E402
+from plugin_examples import ExampleApp  # noqa: E402
 from test_plugins import ENGLISH, manifest  # noqa: E402
 
 
@@ -48,11 +50,31 @@ class Manifest(unittest.TestCase):
 
 class Options(unittest.TestCase):
     def test_it_is_kept_on_the_whole_page_alone(self):
-        self.assertEqual(plugin_tile_options({'size': 'full', 'takeover': True}), {'size': 'full', 'takeover': True})
-        for options in ({'size': 'full', 'takeover': False}, {'size': '2x2', 'takeover': True}, {'takeover': True}):
+        self.assertEqual(plugin_tile_options({'size': 'full', 'takeover': False}), {'size': 'full', 'takeover': False})
+        for options in ({'size': 'full', 'takeover': True}, {'size': '2x2', 'takeover': False}, {'takeover': False}):
             self.assertNotIn('takeover', plugin_tile_options(options))
         with self.assertRaises(ValueError):
             plugin_tile_options({'size': 'full', 'takeover': 'yes'})
+
+
+class Message(unittest.IsolatedAsyncioTestCase):
+    async def said(self, options, features=('takeover',), **given):
+        """Whether the message a screen of these features gets tells the tile to take the page over."""
+        kind = sizes(**{'min': '1x1', 'max': '2x2', 'full': True, 'takeover': True, **given})
+        entry = type('Entry', (), {'id': 'bus', 'tile': lambda self, tile_id: kind, 'text': lambda self, key: 'Bus'})()
+        tile = {'entity': 'plugin:bus.next', 'name': '', 'options': options}
+        return (await ExampleApp(entry, {}, {}, None).tile_message(0, tile, features=features))['o'].get('takeover', False)
+
+    async def test_the_whole_page_takes_the_page_over_by_itself(self):
+        self.assertTrue(await self.said({'size': 'full'}))
+        self.assertTrue(await self.said({'size': 'full'}, PreviewFeatures('sensecapd1')))
+
+    async def test_not_switched_off_smaller_or_where_the_plugin_or_the_screen_cannot(self):
+        self.assertFalse(await self.said({'size': 'full', 'takeover': False}))
+        self.assertFalse(await self.said({'size': '2x2'}))
+        self.assertFalse(await self.said({'size': 'full'}, takeover=False))
+        self.assertFalse(await self.said({'size': 'full'}, features=None))
+        self.assertFalse(await self.said({'size': 'full'}, PreviewFeatures('cyd')))
 
 
 class Boards(unittest.TestCase):

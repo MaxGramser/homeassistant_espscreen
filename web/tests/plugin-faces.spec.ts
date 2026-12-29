@@ -1018,8 +1018,8 @@ describe("the firmware behind the editor", () => {
 
   it("draws the page anew at once when a tile on it takes the page over, before it goes back to the draft by itself", async () => {
     // Its drawing is around its card too: behind the bars, to the edge of the glass.
-    const over = (takeover: boolean) => { doc.document = { ...doc.document!, pages: [{ ...doc.document!.pages[0]!, tiles: [{ id: "t", interaction: {}, placement: { row: 0, column: 0, columns: 1, rows: 1 },
-      content: { kind: "plugin", plugin: "bus", tile: "departures" }, appearance: { label: "", ...(takeover ? { takeover: true } : {}) } }] }] } as any; };
+    const over = (takeover: boolean) => { doc.document = { ...doc.document!, pages: [{ ...doc.document!.pages[0]!, tiles: [{ id: "t", interaction: {}, placement: { row: 0, column: 0, columns: 3, rows: 3 },
+      content: { kind: "plugin", plugin: "bus", tile: "departures" }, appearance: { label: "", presentation: "full", ...(takeover ? {} : { takeover: false }) } }] }] } as any; };
     over(false);
     wrapper = open();
     await settle(3000);

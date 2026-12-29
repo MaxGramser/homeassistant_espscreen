@@ -77,7 +77,8 @@ const sizesHint = computed(() => {
 // The edges go one direction at a time, and a tile of at most 2 x 2 has no way to the whole page along them.
 const sizes = computed(() => tileSizeChoices(props.tile));
 const isPage = computed(() => props.tile.options?.size === "full");
-// Over the whole page it may take the page over: when its manifest says so and the screen's board draws it.
+// Over the whole page it takes the page over, unless switched off here: when its manifest says it can and the screen's
+// board draws it.
 const canTakeOver = computed(() => kind.value.tile.takeover === true && scr.currentScreen?.takeover !== false);
 const takeoverHint = computed(() => t(scr.currentScreen?.online && scr.currentScreen.takeover_drawn === false
   ? "editor.plugin_tile.takeover_update" : "editor.plugin_tile.takeover_hint"));
@@ -128,7 +129,7 @@ const openPlugin = () => void (scr.selected && session.openTab(scr.selected, "pl
       <SwitchRow v-if="sizes.includes('full') && sizes.length > 1" :label="t('editor.plugin_tile.whole_page')"
         :model-value="isPage" @update:model-value="setPage" />
       <template v-if="isPage && canTakeOver">
-        <SwitchRow :label="t('editor.plugin_tile.takeover')" :model-value="tile.options?.takeover === true"
+        <SwitchRow :label="t('editor.plugin_tile.takeover')" :model-value="tile.options?.takeover !== false"
           @update:model-value="(on: boolean) => setTileOption(tile, 'takeover', on)" />
         <p class="hint">{{ takeoverHint }}</p>
       </template>

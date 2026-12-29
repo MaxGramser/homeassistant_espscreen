@@ -64,8 +64,8 @@ enum class PictureState : uint8_t { SHOWN, NONE, FAILED };
 // and pictures on the page itself, read as a newspaper's, each under a hairline the core draws.
 enum class Place : uint8_t { GRID, CONSOLE, COLUMN };
 
-// The backdrop of a tile that takes the page over (0.38, the manifest's `sizes: { takeover: true }`, switched on per
-// tile): a room as large as the glass, behind the tile, the top bar and the page buttons, in ui::set_card_color's colour.
+// The backdrop of a tile that takes the page over (0.38, the manifest's `sizes: { takeover: true }`, unless a
+// person switched it off): a room as large as the glass, behind the tile, the top bar and the page buttons, in ui::set_card_color's colour.
 //
 //   parent    the safe area: everything that means something or takes a finger. Words, numbers, keys, markers.
 //   backdrop  scenery: what may be missed. Lines that run on, a sky, a photo, a colour. The bars lie over it.

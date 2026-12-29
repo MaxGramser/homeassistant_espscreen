@@ -30,7 +30,8 @@ export type TileOptions = {
   plugin?: Record<string, PluginValue>;
   // The entity a plugin tile belongs to, when its manifest names a domain (`entity`).
   plugin_entity?: string;
-  // It takes the page over: the plugin draws on behind the bars, the card has no ground (docs/PLUGINS.md "Takeover").
+  // `false`: over the whole page it does not take the page over, which it does by itself where its plugin can
+  // (docs/PLUGINS.md "Takeover").
   takeover?: boolean;
   display?: string;
   size?: string;
@@ -168,7 +169,7 @@ export type PageTile = {
     meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[];
     // How a cover is drawn: TileOptions' cover_kind, closes, cover_look and fabric.
     coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string;
-    // A plugin's tile over the whole page that takes the page over: TileOptions' takeover.
+    // A plugin's tile over the whole page that does not take the page over: TileOptions' takeover.
     takeover?: boolean };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
     presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions; camera?: CameraControls };

@@ -136,7 +136,7 @@ class Preview(Controller):
         features = core.PreviewFeatures(board if isinstance(board, str) else '')
         with drawn_text.drawing({}, True):
             values = [await self.manager.tile_message(index, tile, lamps=True, features=features) for index, tile in enumerate(tiles)]
-        shown = await self.show_examples(data.get('examples'), tiles, values, grid_of_record(record))
+        shown = await self.show_examples(data.get('examples'), tiles, values, grid_of_record(record), features)
         bars = self.bars(layout, features, data.get('bar_examples'))
         sections = core.sections_drawn(features)
         begin, initial_tiles, initial_bars, states = page_delivery.prepare(
@@ -179,7 +179,7 @@ class Preview(Controller):
         except (KeyError, TypeError, AttributeError):
             return {}
 
-    async def show_examples(self, slots, tiles, values, grid):
+    async def show_examples(self, slots, tiles, values, grid, features):
         """`examples`: the slots whose tile is shown with its plugin's own example, where it has one, instead of what it
         reads now; returns the plugins that do. A tile that is on no page yet (the library's tiles of a plugin at each
         size) would only say that it waits to be set up (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards")."""
@@ -191,7 +191,7 @@ class Preview(Controller):
             plugin = core.plugin_tile(tile.get('entity'))
             if plugin and tile.get('slot') in wanted:
                 span = 'x'.join(str(n) for n in grid.dimensions(core.tile_size(tile)))
-                values[index] = await self.manager.plugins.example_message(index, tile, span) or values[index]
+                values[index] = await self.manager.plugins.example_message(index, tile, span, features=features) or values[index]
                 shown.add(plugin[0])
         return shown
 
