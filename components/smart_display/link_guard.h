@@ -16,15 +16,15 @@
 
 namespace link_guard {
 
-constexpr uint32_t EVERY_MS = 1000;          // how often the main loop looks
-constexpr uint32_t SETTLE_MS = 20000;        // after joining, before the first check
-constexpr uint32_t AGAIN_MS = 10000;         // from a bad check to the next
-constexpr uint32_t REST_MS = 20000;          // from a good check to the next one
-constexpr uint32_t UNKNOWN_MS = 2 * 60000;   // from one check to the next, for a router that never answered
-constexpr uint8_t PINGS = 5, FEW = 1;        // FEW of PINGS answered, or none, is a bad check
-constexpr uint8_t BAD_CHECKS = 2;            // in a row, before anything is done
-constexpr uint8_t REJOINS = 3;               // in vain, before the restart
-constexpr uint8_t RESENDS = 3;               // a connection that sent its words this often again gives a reason
+constexpr uint32_t EVERY_MS = 1000;         // how often the main loop looks
+constexpr uint32_t SETTLE_MS = 20000;       // after joining, before the first check
+constexpr uint32_t AGAIN_MS = 10000;        // from a bad check to the next
+constexpr uint32_t REST_MS = 20000;         // from a good check to the next one
+constexpr uint32_t UNKNOWN_MS = 2 * 60000;  // from one check to the next, for a router that never answered
+constexpr uint8_t PINGS = 5, FEW = 1;       // FEW of PINGS answered, or none, is a bad check
+constexpr uint8_t BAD_CHECKS = 2;           // in a row, before anything is done
+constexpr uint8_t REJOINS = 3;              // in vain, before the restart
+constexpr uint8_t RESENDS = 3;              // a connection that sent its words this often again gives a reason
 
 enum class Do : uint8_t { nothing, check, rejoin, restart };
 

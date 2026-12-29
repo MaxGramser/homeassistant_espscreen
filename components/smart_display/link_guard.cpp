@@ -1,4 +1,5 @@
-// What link_guard.h says, on lwIP's connections, ESP-IDF's ping and ESPHome's Wi-Fi. Its test: tests/test_link_guard.cpp.
+// What link_guard.h says, on lwIP's connections, ESP-IDF's ping and ESPHome's Wi-Fi. Its test:
+// tests/test_link_guard.cpp.
 #include "link_guard.h"
 #include "esphome/core/defines.h"
 #if defined(USE_ESP32) && defined(USE_WIFI)

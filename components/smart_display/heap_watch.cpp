@@ -53,7 +53,8 @@ void copy(char *to, size_t room, const char *from) {
 
 // ESP-IDF calls this in the task whose allocation failed: no logging and no allocation here.
 void failed(size_t size, uint32_t caps, const char *function) {
-  // A board without PSRAM, such as the CYD, is asked for it first by whoever prefers it (roomy.h), then for its own RAM.
+  // A board without PSRAM, such as the CYD, is asked for it first by whoever prefers it (roomy.h), then for its own
+  // RAM.
   if (!has_psram && (caps & MALLOC_CAP_SPIRAM) != 0) return;
   if (falls_back(static_cast<uint32_t>(size), caps, internal_total)) {
     record.fell_back++;
