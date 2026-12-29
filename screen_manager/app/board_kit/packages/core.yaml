@@ -947,6 +947,11 @@ api:
                     // Its console and widget column (docs/PAGES.md "The console and the widget column").
                     features.add("places");
                     #endif
+                    #ifdef SD_MOD_TAKEOVER
+                    // takeover (module takeover, docs/PLUGINS.md "Takeover"): a plugin's tile over the whole page may
+                    // draw to the edges of the glass.
+                    features.add("takeover");
+                    #endif
                     // caps (hw.h, docs/PLATFORM_PLAN.md 3.3): what this screen's hardware can do, in one record: live
                     // video, speaker, microphone, echo cancellation, a camera of its own, the live tiles it runs at
                     // once, its memory. ESP Screens reads it where it reads a screen's features; the features "live"

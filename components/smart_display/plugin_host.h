@@ -43,6 +43,8 @@ void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, 
 // instrument's face, or the card (none given). The palette of the card takes it over the tile's own background
 // (runtime_tiles::card_face).
 theme::Face face(const runtime_tiles::Widgets &w);
+// The backdrop of a tile that takes the page over (module takeover), nullptr for any other card.
+lv_obj_t *backdrop(const runtime_tiles::Widgets &w);
 // A tap on a plugin tile's card, with the finger's place on the glass (-1,-1 unknown): the tile reads it in its own
 // pixels through tessera::tap_point().
 void tap(runtime_tiles::Widgets &w, int x, int y);

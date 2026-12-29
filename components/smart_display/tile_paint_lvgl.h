@@ -41,7 +41,7 @@ inline PaintedFrom painted_from(const Widgets &w, const Tile &t, const TileTone 
                     (lock && lock_asking(t, false) ? 16 : 0) |
                     (lock ? (int) (lock_panel::color(t.state) & 0xFF) << 8 : 0);
   uint64_t look = uint64_t(face.key()) | (bare ? 1ull << 27 : 0) | (t.is_button() ? 1ull << 60 : 0) |
-                  (bold_key ? 1ull << 61 : 0) | (tight ? 1ull << 62 : 0);
+                  (bold_key ? 1ull << 61 : 0) | (tight ? 1ull << 62 : 0) | (t.takeover ? 1ull << 59 : 0);
 #ifdef SD_MOD_SECTIONS
   // The card's look and what lies behind it are part of what it was painted for: a card that moves into or out of a
   // section whose tiles follow its contrast is painted again (sections::place traded its shared styles already).
@@ -108,9 +108,9 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
     alarm_tile_look(slot, &t);
   // A template tile Home Assistant rendered empty hides its card as "Background: none" does (module text_card).
 #ifdef SD_MOD_TEXT_CARD
-  const bool bare = t.transparent || w.spot || (t.is_text() && text_card_view::empty(t));
+  const bool bare = t.transparent || w.spot || t.takeover || (t.is_text() && text_card_view::empty(t));
 #else
-  const bool bare = t.transparent || w.spot;
+  const bool bare = t.transparent || w.spot || t.takeover;
 #endif
   // A plugin tile may give its card a colour of its own (plugin API 0.26, ui::set_card_color): it goes over the tile's.
   const theme::Face face = card_face(w);
@@ -168,7 +168,8 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   set_color(w.value, LV_STYLE_TEXT_COLOR, muted);
   // A button is its key (button_view::paint): no card around it, its words in its key's ink.
   if (t.is_button() && !w.spot) button_view::paint(w, t, bold_key);
-  else set_number(w.tile, LV_STYLE_BG_OPA, LV_OPA_COVER, LV_STATE_PRESSED);
+  // A tile that takes the page over has no card for a press to show on: one would flash over its drawing.
+  else set_number(w.tile, LV_STYLE_BG_OPA, t.takeover ? LV_OPA_TRANSP : LV_OPA_COVER, LV_STATE_PRESSED);
   // The controls take the state's colour even while the card is grey: a closed blind's position slider stays coloured
   // (Tile::slider_active), while the slider of something off turns grey and the Off mode key has a grey of its own.
   style_panel(w, t, lv_color_hex(theme::state(tone.accent)), ink);

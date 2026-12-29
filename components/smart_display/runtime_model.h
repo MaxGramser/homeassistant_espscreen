@@ -845,6 +845,7 @@ struct Tile {
   bool running = false;
   float battery = NAN, volume = NAN;
   uint32_t supported = 0, background = 0;
+  bool takeover = false;     // a plugin's tile over the whole page that draws to the glass's edges (module takeover)
   bool transparent = false;  // "Background: none": card fill and border hidden, contents unchanged.
   std::string icon;          // UTF-8 glyph of a chosen icon the icon fonts contain; empty keeps the domain icon.
   uint32_t revision = 0, pending_revision = 0;  // state_revision() fingerprints

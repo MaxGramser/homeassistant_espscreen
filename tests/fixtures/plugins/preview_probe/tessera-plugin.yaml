@@ -5,7 +5,7 @@
 # the index.
 id: preview_probe
 version: 1.0.0
-api: "0.28"
+api: "0.38"
 icon: puzzle-outline
 topics: [tech]
 maintainer: tessera
@@ -21,6 +21,12 @@ tiles:
     name: wired
     sizes: { min: 1x1, max: 4x2 }
     memory: 300
+  - id: over
+    name: over
+    sizes: { min: 2x2, max: 4x4, full: true, takeover: true }
+    memory: 300
+    options:
+      - { id: ground, kind: text, label: ground, default: "000000" }
 permissions:
   ha_commands: ["call_service:calendar.get_events"]
 cards:

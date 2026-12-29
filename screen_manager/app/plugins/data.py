@@ -201,7 +201,7 @@ class Data:
         entry = self.known(plugin, inbox)
         kind = entry.tile(tile_id) if entry else None
         options = tile.get('options') or {}
-        wire = {key: deepcopy(options[key]) for key in ('size', 'background', 'tap') if key in options}
+        wire = {key: deepcopy(options[key]) for key in ('size', 'background', 'tap', 'takeover') if key in options}
         icon = options.get('icon')
         if tile_icons.carried(icon):
             wire['icon'] = tile_icons.carried(icon)

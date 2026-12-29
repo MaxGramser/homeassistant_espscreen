@@ -126,6 +126,68 @@ async function screen(withCode, language) {
   assert.ok(labels().some((text) => opened.includes(text)), 'and the card stays open');
 }
 
+// A tile that takes the page over (plugin API 0.38, module takeover): it draws to every edge of the glass, the bars take
+// the ink that reads on what it drew, and nothing it draws there ever has the finger of the page.
+{
+  const [W, H] = [480, 480], LIGHT = 170, DARK = 90;
+  const m = await createFirmware();
+  m.FS.writeFile('/plugin-preview_probe.wasm', code);
+  await m.loadDynamicLibrary('/plugin-preview_probe.wasm', { loadAsync: true, global: true, nodelete: true });
+  assert.equal(m._preview_init(W, H, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
+  assert.equal(m.ccall('preview_plugin', 'number', ['string', 'string', 'string'], ['/plugin-preview_probe.wasm', 'preview_probe', 'en']), 1);
+  let ms = 0, sent = 0;
+  const tick = (span = 512) => { for (let t = 0; t < span; t += 64) { ms += 64; m._preview_time(ms, 1789401840 + Math.floor(ms / 1000), 7200); m._preview_render(); } };
+  const LAMP = { entity: 'switch.garden', name: 'Garden', state: 'off', a: {}, slot: SHAPE.columns * SHAPE.rows, o: {} };
+  const show = (ground, takeover = true) => {
+    const id = (++sent).toString(16).padStart(16, '0');
+    configure(connection(m, id, id), 'Radar', 2, [{ entity: 'plugin:preview_probe.over', name: 'Over', state: 'ok', a: {}, slot: 0,
+      o: { size: 'full', ...(takeover ? { takeover: true } : {}), plugin: { ground } }, x: {} }, LAMP]);
+    tick(2560);
+  };
+  // The frame is RGBA, and brightness is all that is asked of it here.
+  const at = (x, y) => { const p = m._preview_frame() + (y * W + x) * 4; return Math.round((m.HEAPU8[p] * 3 + m.HEAPU8[p + 1] * 6 + m.HEAPU8[p + 2]) / 10); };
+  const objects = () => JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects;
+  const labels = () => objects().filter((o) => o.type === 'label').map((o) => o.text);
+  const title = () => objects().find((o) => o.type === 'label' && o.text === 'Radar');
+  // The lightest and the darkest of a word's box: its ink is the end the ground is not.
+  const ends = (o) => { let low = 255, high = 0; for (let y = o.y1; y <= o.y2; ++y) for (let x = o.x1; x <= o.x2; ++x) { const v = at(x, y); low = Math.min(low, v); high = Math.max(high, v); } return { low, high }; };
+
+  // Switched on for the page that is on the glass: the edges are the plugin's at once, and the page's own when off again.
+  show('000000', false);
+  const plain = at(2, H / 2);
+  show('000000');
+  assert.ok(at(2, H / 2) < 8 && plain > LIGHT, 'the drawing reaches the edge without a turn of the page');
+  assert.ok(ends(title()).high > LIGHT, 'light words on black');
+  show('000000', false);
+  assert.equal(at(2, H / 2), plain, 'and is gone when it is switched off');
+
+  // One ink reads: the drawing is left as it is, to the edge of the glass.
+  show('FFE000');
+  assert.ok(ends(title()).low < DARK, 'dark words on yellow');
+  assert.equal(at(W / 2, 1), at(W / 2, H / 2), 'and nothing is laid over the drawing');
+  // Neither reads: the drawing goes away into the dark towards both edges, under light words, and stays itself between.
+  show('FFFFFF 101010');
+  assert.ok(at(20, 2) < DARK && at(20, H - 3) < DARK, 'white goes dark at the top and at the foot');
+  assert.ok(at(20, H / 2) > 250, 'the middle is as it was drawn');
+  assert.ok(ends(title()).high > LIGHT, 'the words are light');
+
+  // A finger: the page key, a swipe and a tap on the card do what they do on any page, over parts that ask for taps.
+  const tap = (x, y) => { tick(640); m._preview_touch(x, y, 1); tick(120); m._preview_touch(x, y, 0); tick(768); };
+  tap(W / 2, H / 2);
+  assert.ok(labels().includes('1 taps'), 'a tap on the card is the plugin\'s');
+  tap(W / 2, 14); tap(3, H / 2);
+  assert.ok(labels().includes('1 taps'), 'one beside it is not');
+  const chevron = objects().filter((o) => o.type === 'label' && o.icon && o.y1 > H * 0.8).sort((a, b) => b.x1 - a.x1)[0];
+  tap((chevron.x1 + chevron.x2) / 2, (chevron.y1 + chevron.y2) / 2);
+  assert.ok(labels().includes('Garden'), `the page key turns the page: ${labels().join(' | ')}`);
+  assert.ok(at(2, H / 2) === plain && ends(title()).low < DARK, 'the next page has its own ground and ink');
+  const drag = (from, step) => { tick(640); m._preview_touch(from, H / 2, 1); for (let i = 1; i <= 6; ++i) { tick(64); m._preview_touch(from + i * step, H / 2, 1); } m._preview_touch(from + 6 * step, H / 2, 0); tick(768); };
+  drag(2, 25);
+  assert.ok(!labels().includes('Garden') && ends(title()).high > LIGHT, 'a swipe goes back to it, its words light again');
+  drag(W - 2, -25);
+  assert.ok(labels().includes('Garden'), 'and a swipe over it goes on');
+}
+
 // The frame says which cards look different (preview_cards' `n`), so the editor copies a card only when it changed:
 // a card the plugin ticks counts on, a card whose state came in counts once, and the cards beside them stay as they were.
 {

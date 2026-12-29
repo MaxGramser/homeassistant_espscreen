@@ -85,8 +85,13 @@ def plugin_tile_options(options, pages=FIRMWARE_MAX_PAGES):
         refuse('size')
     if 'tap' in options and options['tap'] not in ('auto', 'none'):
         refuse('tap')
+    if 'takeover' in options and not isinstance(options['takeover'], bool):
+        refuse('takeover')
     check_look(options)
     kept = deepcopy(options)
+    # Only the whole page can take the page over (docs/PLUGINS.md "Takeover"); a smaller tile keeps no word of it.
+    if not kept.get('takeover') or kept.get('size') != 'full':
+        kept.pop('takeover', None)
     # A tap and a hold of someone's choice (docs/BUTTON.md), as on any tile; the plugin has no say in them.
     if 'button' in kept:
         kept['button'] = button_tile.validate_tile(kept['button'], pages, False)

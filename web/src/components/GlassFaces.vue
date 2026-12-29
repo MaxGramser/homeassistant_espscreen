@@ -146,10 +146,11 @@ const urgent = () => wanted().some((ask) => ask.tile.id && !isAhead(ask));
 // the library stand beside the draft in it.
 const room = (): FaceRoom | null => (doc.documentGrid && made.value
   ? { columns: grid.columns, rows: grid.rows, ...renderer.most } : null);
-// The draft as it is, and what of it makes a page look as it does around its cards.
+// The draft as it is, and what of it makes a page look as it does around its cards. A tile that takes the page over draws
+// there too, by all its options.
 const draft = computed(() => (made.value && doc.document ? JSON.stringify(doc.document) : ""));
 const around = computed(() => (draft.value ? JSON.stringify([glass.value, doc.document!.homePageId, doc.document!.title,
-  doc.document!.pages.map((page) => [page.id, page.topbar, page.icon, page.navigation, page.sections])]) : ""));
+  doc.document!.pages.map((page) => [page.id, page.topbar, page.icon, page.navigation, page.sections, page.tiles.filter((tile) => tile.appearance.takeover)])]) : ""));
 const asking = computed(() => [...faces.asks.values()].filter((ask) => !isAhead(ask)).map((ask) => ask.key).join("\n"));
 let drawnAround = "";
 function say(reasons: Map<string, string>) {
@@ -212,9 +213,12 @@ function behind() {
   return Boolean(now) && (now!.kind !== "live" || now!.draft !== draft.value
     || (now!.asking !== asking.value && asksNow().some((ask) => ask.tile.id && !isAhead(ask) && !on.has(ask.key))));
 }
+// Whether the firmware drew every page of the draft from the layout that runs: the picture a page still shows may be of
+// the draft before.
+const paged = () => here.value!.pages.every((_, at) => glasses.has(at));
 // Whether everything in the layout that runs has its picture, or only waits for one of its own: the next cards are not
 // asked for while these are on their way, so a library scrolled fast never has the firmware start over and over.
-const complete = () => unsettled().every((item) => waiting(item.key)) && here.value!.pages.every((id) => faces.pages.has(id));
+const complete = () => unsettled().every((item) => waiting(item.key)) && paged();
 watch([() => [...faces.asks.keys()].join("\n"), made, around, draft, () => Boolean(doc.documentGrid)], () => {
   if (!made.value || !around.value) return;
   if (!here.value || drawnAround !== around.value) compose("own");
@@ -339,6 +343,8 @@ function look(at: number, whole: boolean, enough = false): { waiting: boolean } 
     faces.take(item.key, shot.frame(), card, shot.cards);
     copied.set(item.key, count); held.delete(item.key); pending.delete(item.key); changed = true;
     if (card.wait) spun.add(item.key); else spun.delete(item.key);
+    // What it draws runs on over the page: the two are one picture, taken from one frame.
+    if (card.over) glassDue.add(at);
   }
   const id = here.value?.pages[at];
   if (id && glassDue.delete(at)) {
@@ -369,7 +375,7 @@ function step() {
   const open = unsettled();
   if (open.some((item) => !waiting(item.key)) || here.value!.pages.some((id, at) => glassDue.has(at) && !faces.pages.has(id))) { pace.value = QUICK; return; }
   // The draft's own pages come before anything else: until the firmware has drawn them it keeps the draft.
-  if (here.value!.kind !== "quick" && !here.value!.pages.every((id) => faces.pages.has(id))) { pace.value = QUICK; return; }
+  if (!paged()) { pace.value = QUICK; return; }
   // Cards that were not in this layout: the next one, until each has had its turn.
   if (wanted().length) { composeNext(); return; }
   if (open.length) { pace.value = QUICK; return; }

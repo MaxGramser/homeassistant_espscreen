@@ -30,6 +30,8 @@ export type TileOptions = {
   plugin?: Record<string, PluginValue>;
   // The entity a plugin tile belongs to, when its manifest names a domain (`entity`).
   plugin_entity?: string;
+  // It takes the page over: the plugin draws on behind the bars, the card has no ground (docs/PLUGINS.md "Takeover").
+  takeover?: boolean;
   display?: string;
   size?: string;
   controls?: string;
@@ -165,7 +167,9 @@ export type PageTile = {
     // A sensor's meter (firmware 0.56.0): TileOptions' meter, min, max, segments, colors and thresholds.
     meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[];
     // How a cover is drawn: TileOptions' cover_kind, closes, cover_look and fabric.
-    coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string };
+    coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string;
+    // A plugin's tile over the whole page that takes the page over: TileOptions' takeover.
+    takeover?: boolean };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
     presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions; camera?: CameraControls };
   children?: ChildTile[];
@@ -441,6 +445,8 @@ export type Screen = {
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).
   sections?: boolean; sections_drawn?: boolean; places_drawn?: boolean;
+  // A plugin's tile over the whole page may take the page over (module takeover): its board can, and it does so now.
+  takeover?: boolean; takeover_drawn?: boolean;
   // Which way it was built to hang (app 0.2.107): a screen standing up has another canvas and another grid, and
   // while it is offline only the YAML of its own profile says so.
   orientation?: Orientation;
