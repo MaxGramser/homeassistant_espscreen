@@ -135,8 +135,8 @@ class Pairing:
     async def pair_screens(self):
         """One look of pairing_loop: the screens this app made (their profiles with the key New screen wrote), against
         what Home Assistant has and has found."""
-        # `installed`: its firmware went on in this run of the app (by the app or from the browser), which is when a
-        # look for it is worth the most.
+        # `installed`: its firmware went on (by the app or from the browser). The moment it does, and once as the app
+        # starts, is when a look for it is worth the most.
         installed = getattr(self.firmware, 'installed', set())
         ours = {meta['node']: {'api_key': meta['api_key'], 'friendly': meta.get('friendly') or meta['node'], 'installed': file in installed}
                 for file, meta in self.firmware.profile_names().items()

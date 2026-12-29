@@ -7,6 +7,7 @@ YAML and secrets stay local; no shell and no arbitrary commands. Every subject i
 - wifi.py and secrets_yaml.py: the Wi-Fi and ESPHome's secrets.yaml;
 - boards.py: the boards New screen offers;
 - jobs.py: one job, from its check to its end; environment.py: what a build gets of this container;
+- reached.py: how far a profile's firmware came towards its screen;
 - images.py: what a build leaves; bridge.py: the step to a wide partition table.
 
 What they share is set up here.
@@ -26,6 +27,7 @@ from firmware.images import Images
 from firmware.jobs import Jobs
 from firmware.profile_yaml import LenientLoader, profile_meta
 from firmware.profiles import Profiles
+from firmware.reached import Reached
 from firmware.secrets_yaml import read_secrets
 from firmware.sidecars import Sidecars
 from firmware.wifi import Wifi
@@ -56,11 +58,11 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         self.task = None
         self.logs = build_logs.Tee(300)  # also written to disk while a build runs (build_logs.py)
         self.process = None
-        self.installed = set()  # profiles this process flashed successfully; the page nudges pairing for them
+        # How far each profile's firmware came towards its screen, also over a restart: `installed` and `downloaded` below.
+        self.reached = Reached(self.data / 'firmware-reached.json', lambda file: (self.root / file).is_file())
         # Factory image per profile from its last successful build in this process; only these are downloaded,
-        # so a download is never older than the profile's latest build. Downloaded ones get their own pairing nudge.
+        # so a download is never older than the profile's latest build.
         self.images = {}
-        self.downloaded = set()
         # Images built to be fetched from the page (Download, the browser flasher) that it has not fetched yet: the
         # automatic clean-up keeps their build folders (build_files.py, GitHub #591).
         self.unfetched = set()
@@ -83,6 +85,16 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         self.quick = set()
         # The board file of a board someone added, by its key (own_boards.OwnBoards.screen_file).
         self.own_board = None
+
+    @property
+    def installed(self):
+        """The profiles whose firmware was seen going on; the page nudges pairing for them."""
+        return self.reached.at('installed')
+
+    @property
+    def downloaded(self):
+        """The profiles whose image was fetched and not seen going on; they get their own pairing nudge."""
+        return self.reached.at('downloaded')
 
     def ports(self):
         return sorted(set(glob.glob('/dev/serial/by-id/*') or glob.glob('/dev/ttyUSB*') + glob.glob('/dev/ttyACM*')))

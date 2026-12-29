@@ -565,6 +565,25 @@ describe("New screen from this browser", () => {
     view.unmount();
   });
 
+  it("goes on from New screen's own card as from the sidebar, or asks where else the cable is", async () => {
+    fakeFlasher("ESP32", 301);
+    const { posted } = addonWithBuild(factoryImage(0, 0x1000));
+    const inv = useInventoryStore();
+    inv.inventory.pending = [{ file: "hall.yaml", friendly: "Hall", node: "hall", downloaded: true, reached: "downloaded" }];
+    inv.applyLive({ line: [build("success") as any] });
+    const view = installer();
+    await flush();
+    await view.find(".unfinished .go-on").trigger("click");
+    await flush();
+    expect(view.find("#progress-title").text()).toBe(t("editor.installer.flow.resume_title", { name: "Hall" }));
+    expect(view.find('#follow-steps [data-step="build"]').classes()).toContain("done");
+    await view.find("#install-elsewhere").trigger("click");
+    await flush();
+    expect(view.find("[data-step]").attributes("data-step")).toBe("cable");
+    expect(posted).toEqual([]);
+    view.unmount();
+  });
+
   it("installs a board Home Assistant already has again inside the wizard, on the port it holds, without wiping", async () => {
     // The board on the cable is a screen of this app's already (its MAC, app 0.4.96): "Install it again" finishes here,
     // with that screen's own profile, built for the chip on the cable, instead of sending the person to Firmware & USB.

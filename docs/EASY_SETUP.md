@@ -144,6 +144,15 @@ Keep that profile and reuse it for updates. Going through **New screen**
 again for an existing screen generates new keys and is not the
 update route.
 
+**A screen you began and did not finish** (the build failed, the cable came loose, the page was closed) keeps its
+profile and its name. New screen opens with a card for each, above the boards, and shows the same card when you type
+the name of one. **Go on installing** uses the profile it has: the same board, name and keys. **Start over** removes the
+profile and what it built, so the name is free again; what you had filled in stays. Tessera never does that by itself.
+While the firmware never left the app, starting over costs nothing. Once it is on the screen, or may be, the card
+asks first: the profile holds the keys of that firmware, and without them Home Assistant can only add the screen after
+you install it again over USB. The app keeps on its disk how far each firmware came (`screen_manager/app/firmware/reached.py`);
+of a profile from before it kept that, nobody knows, so the card asks there too.
+
 No screen found? A cable plugged into your laptop isn't visible to the machine running Home Assistant, and a
 server or virtual machine may have no USB port within reach at all. Then choose **In this computer** and put the
 firmware on the screen from the computer you're using.

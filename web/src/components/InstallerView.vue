@@ -29,7 +29,7 @@ provide(INSTALLER, install);
 if (router.currentRoute.value.query.try === "preview") install.tryVirtual();
 const setup = computed(() => install.installer.view === "setup");
 const physical = computed(() => install.mode === "physical");
-const showBack = computed(() => setup.value && (!physical.value || install.step > 1 || install.browse));
+const showBack = computed(() => setup.value && (!physical.value || install.step > 1 || install.browse || install.installer.goingOn));
 function back() { if (physical.value) install.back(); else install.realScreen(); }
 // The key at the bottom: Continue, or on the last step what it does with this way.
 const goLabel = computed(() => t(install.form.target === "download" ? "editor.installer.flow.go_download" : "editor.installer.flow.go_install"));

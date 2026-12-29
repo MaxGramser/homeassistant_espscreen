@@ -224,7 +224,7 @@ class Jobs:
             self.job['state'] = 'success'
             self.logs.append('Succeeded: ' + action)
             if action in ('install', 'upload'):
-                self.installed.add(profile.name)
+                self.reached.came(profile.name, 'installed')
             if image and self.job.get('prebuilt') and action == 'install':
                 self.drop_prebuilt(profile.name)
             elif image:
@@ -259,6 +259,8 @@ class Jobs:
             if not await self.compile_on_server(profile, env):
                 await self.compile_here(profile)
         if action == 'install' or action in SENDS:
+            if on_usb(target):
+                self.reached.came(profile.name, 'tried')   # a write that breaks off may still have left it on the screen
             table = ['--partition-table'] if action == 'widen' else []
             await self.command(profile, 'upload', [], ['--device', target, *self.served_file(profile, action, target)], env, table)
         return None
