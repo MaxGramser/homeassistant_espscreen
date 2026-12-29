@@ -44,6 +44,10 @@ inline void watch_busy() {
 // Only a refusal shows: the tile says Refused for a moment instead of waiting.
 struct WatchedCall {
   uint32_t id = 0, since = 0;
+  // Signed, as in allowed_check.h: an action the tick itself sends goes out after the tick took its time.
+  bool over(uint32_t now) const {
+    return id && static_cast<int32_t>(now - since) >= static_cast<int32_t>(optimistic::NO_RESPONSE);
+  }
 };
 
 // The screen's own alert card (firmware 0.38.0): the first tap Home Assistant leaves without an answer explains itself
@@ -148,7 +152,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
 
 inline void expire_calls(uint32_t now) {
   for (auto &c : watched_calls) {
-    if (!c.id || now - c.since < optimistic::NO_RESPONSE) continue;
+    if (!c.over(now)) continue;
     const uint32_t id = c.id;
     c = {};
     esphome::api::global_api_server->handle_action_response(id, false, esphome::StringRef(NO_ANSWER, 9));

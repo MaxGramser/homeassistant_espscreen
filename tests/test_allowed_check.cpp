@@ -36,6 +36,13 @@ int main() {
     assert(c.unanswered(2, WAIT * 2));
     assert(c.tell(2, true, WAIT * 3));
   }
+  {  // the question goes out within a tick, so its time lies past that tick's own: still ten seconds of patience
+    AllowedCheck c;
+    assert(c.unanswered(1, 5003));
+    assert(!c.tell(1, true, 5000));
+    c.answered();
+    assert(!c.tell(1, true, 5000 + WAIT * 2));
+  }
   {  // over the end of the clock
     AllowedCheck c;
     assert(c.unanswered(1, 0xFFFFFF00u));

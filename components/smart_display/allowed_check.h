@@ -35,7 +35,9 @@ class AllowedCheck {
       asking_ = false;
       return false;
     }
-    if (now - since_ < PATIENCE_MS) return false;
+    // Signed: `now` is the clock of the tick, taken before the question of that same tick went out. Unsigned, those few
+    // milliseconds counted as an age, and the card came in the moment of the question.
+    if (static_cast<int32_t>(now - since_) < static_cast<int32_t>(PATIENCE_MS)) return false;
     asking_ = false;
     told_ = true;
     return true;
