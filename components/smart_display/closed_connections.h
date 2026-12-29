@@ -34,8 +34,8 @@ class Waiting {
   void begin() {
     for (auto &w : list_) w.seen = false;
   }
-  // True once this one has waited GRACE_MS since the last answer; `answered` is how far the other side has got. One that
-  // finds no room here is looked at again when another has gone.
+  // True once this one has waited GRACE_MS since the last answer; `answered` is how far the other side has got. One
+  // that finds no room here is looked at again when another has gone.
   bool waited(const Name &name, uint32_t answered, uint32_t now) {
     Entry *room = nullptr;
     for (auto &w : list_) {

@@ -34,9 +34,10 @@
 #include "ui_scale.h"
 
 namespace energy_card {
-// Every list of the card, its data and its drawing, takes PSRAM first (roomy.h): the drawing is made anew at every value
-// from Home Assistant, and its words alone ask 1.5 KB at once.
-template <class T> using List = roomy::List<T>;
+// Every list of the card, its data and its drawing, takes PSRAM first (roomy.h): the drawing is made anew at every
+// value from Home Assistant, and its words alone ask 1.5 KB at once.
+template <class T>
+using List = roomy::List<T>;
 
 constexpr float PI = 3.14159265358979f;
 
@@ -61,10 +62,10 @@ struct Data {
   int soc = -1;  // the batteries' charge, -1 without one
   // The sensor behind each source's circle, for a tap (empty where Home Assistant has several or none).
   std::string solar_entity, grid_entity, battery_entity;
-  List<Reading> readings;         // those sensors' and the devices' own state and unit
-  List<Device> devices;           // drawing power now, in the order of Home Assistant's Energy settings
-  std::string home_name;          // the home's name in Home Assistant, for the house's circle
-  float rest = 0;                 // devices drawing power beyond the ones sent
+  List<Reading> readings;  // those sensors' and the devices' own state and unit
+  List<Device> devices;    // drawing power now, in the order of Home Assistant's Energy settings
+  std::string home_name;   // the home's name in Home Assistant, for the house's circle
+  float rest = 0;          // devices drawing power beyond the ones sent
   bool any() const { return solar || grid || battery; }
 };
 
@@ -238,8 +239,8 @@ struct Scene {
   bool cut = false;  // device names cut to their width (no device fit whole)
   float dot_r = 0;
   List<Circle> circles;
-  List<Arc> arcs;      // the turns of the lines, under the circles
-  List<Arc> ring;      // the house's ring, over its circle
+  List<Arc> arcs;  // the turns of the lines, under the circles
+  List<Arc> ring;  // the house's ring, over its circle
   List<Line> lines;
   List<Flow> flows;    // the lines a dot runs along (none where the card draws lines instead)
   List<Arrow> arrows;  // the arrows of a card drawn with lines
@@ -1053,8 +1054,8 @@ struct SceneMaker {
     }
   }
   // What stands in a circle and at it: `top`, its name over it instead of under it.
-  void fill(P c, const std::string &icon, Paint paint, const List<Value> &rows, const std::string &label,
-            bool top, const std::string &charge = "") {
+  void fill(P c, const std::string &icon, Paint paint, const List<Value> &rows, const std::string &label, bool top,
+            const std::string &charge = "") {
     if (ft.mode.compact) {
       inside(c, icon, paint, {}, "");
       if (!rows.empty()) value_label(c, top, rows.front(), charge);

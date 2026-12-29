@@ -64,7 +64,7 @@ inline const char *const NO_ANSWER = "no answer";
 inline void tell_unanswered(const std::string &entity) {
   ESP_LOGW("runtime_action", "Home Assistant neither answered nor acted on %s", entity.c_str());
   if (!hint_alert || !allowed_check.unanswered(transfer.lease, esphome::millis())) return;  // no card, no question
-  static uint32_t last_id = 0x5D000000u;  // apart from watch_call's
+  static uint32_t last_id = 0x5D000000u;                                                    // apart from watch_call's
   const uint32_t id = ++last_id;
   esphome::api::HomeassistantActionRequest request;
   request.service = api_text::of("persistent_notification.dismiss");
