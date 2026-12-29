@@ -292,13 +292,14 @@ class Layouts:
     async def publish_layouts(self):
         """Each screen's layout as a sensor in Home Assistant, so an assistant can read what is where.
         Published again after every change and after a reconnect; a state made this way is gone once
-        Home Assistant restarts."""
+        Home Assistant restarts. A screen that is offline keeps its layout, so it has its sensor too (node_of)."""
         for screen in self.screens():
             inbox = self.aliases.get(screen['id'], screen['id'])
-            layout, node = self.layouts.get(inbox), screen.get('node')
-            if not layout or not node:
+            layout = self.layouts.get(inbox)
+            node = self.node_of(screen) if layout else None
+            if not node:
                 continue
-            snapshot = layout_snapshot(screen, layout, self.layout_grid(inbox, screen).for_firmware(self.firmware_version(inbox, screen)),
+            snapshot = layout_snapshot({**screen, 'node': node}, layout, self.layout_grid(inbox, screen).for_firmware(self.firmware_version(inbox, screen)),
                                        page_list(self.store.get(inbox)))
             if self.published.get(inbox) == snapshot:
                 continue
