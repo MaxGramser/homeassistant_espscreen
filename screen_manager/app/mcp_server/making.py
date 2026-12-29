@@ -11,10 +11,13 @@ import unicodedata
 import automations
 import core
 import ha_catalogue
+from aiohttp import ClientError
 from mcp_server.alerts import SEND
-from mcp_server.presses import OPENING, careful, check_action
+from button import TARGET_KEYS
+from mcp_server.presses import OPENING, check_action, sharp
 from mcp_server.tool import Answer, Refused, Tool, checked_object, flag, line, number, several, text, thing, unknown
 import tile_icons
+from mcp_server.within import scripts_in
 
 MARK = 'Made with Tessera for a button on a screen. Take this line away and Tessera leaves the script alone.'
 MOST_STEPS = 30
@@ -41,13 +44,13 @@ class Making:
                  'then put a screen.button in front of it (add_tiles). First look for a group, a scene or a script that does it already (find_entities). Without `confirm` nothing is made and '
                  'you get what it would do: tell that to the person in plain words, and call again with confirm: true after a yes. "Everything off" is lights, televisions and music; a socket only when the person named it.',
                  self.script, {'name': text('What it is called, such as "All off".'), 'steps': several('What it does, in order.', STEP), 'icon': text('An icon (find_icons).'),
-                               'script': text('To change one Tessera made: its entity id. What you leave out stays.'), 'confirm': CONFIRM}, again=True),
+                               'script': text('To change one Tessera made: its entity id. What you leave out stays.'), 'confirm': CONFIRM}),
             Tool('make_alert', 'Make an alert that comes by itself', 'An automation in Home Assistant that shows an alert on the screens when something happens: the laundry is done, the garage is open for ten minutes. '
                  'Without `confirm` nothing is made and you get what it would do: tell the person, and call again with confirm: true after a yes. Any other automation belongs to Home Assistant itself.',
                  self.alert, {'name': text('What it is called, such as "Laundry done".'), 'when': several('What sets it off; any one of them does.', WHEN),
                               'only_if': several('Only when these are so.', thing('', ('entity', 'state'), entity=text('It.'), state=text('Its state.'))),
                               'alert': thing('The alert, with the arguments of send_alert.', ('title',), title=text('The title.')), 'automation': text('To change one Tessera made: its id (list_made). What you leave out stays.'),
-                              'confirm': CONFIRM}, again=True),
+                              'confirm': CONFIRM}),
             Tool('remove_made', 'Remove what Tessera made', 'Remove a script or an alert automation Tessera made from Home Assistant. This cannot be undone, and something else in Home Assistant may use it too: ask the person first.',
                  self.remove, {'made': text('The entity id of the script, or the id of the automation (list_made).'), 'confirm': CONFIRM}, ('made',), destroys=True),
         ]
@@ -55,12 +58,11 @@ class Making:
     # ----- What there is
 
     async def listed(self):
-        self.ha.scripts = {}
         mine = [entity for entity, state in self.ha.states.items() if entity.startswith('script.')
                 and str(((state or {}).get('attributes') or {}).get('friendly_name') or '').startswith(automations.TITLE)]
-        await self.ha.learn_scripts(mine)
+        configs = await self.ha.script_configs(mine)
         scripts = [{'script': entity, 'name': bare(config.get('alias')), **shown(config), 'on': self.home.places_of(entity)}
-                   for entity in mine if is_ours(config := self.ha.scripts.get(entity))]
+                   for entity in mine if is_ours(config := configs[entity])]
         found = automations.listed(self.ha.states, 'alert', {})
         configs = await asyncio.gather(*(self.ha.automation_config(one['id']) for one in found))
         alerts = [{'automation': one['id'], 'entity': one['entity'], 'name': bare(one['name']), 'enabled': one['on'],
@@ -71,7 +73,10 @@ class Making:
     # ----- A script
 
     async def script(self, name=None, steps=None, icon=None, script=None, confirm=False):
-        self.ha.scripts = {}
+        async with self.home.turn:   # one at a time, or two new ones could take the same id
+            return await self.scripted(name, steps, icon, script, confirm)
+
+    async def scripted(self, name, steps, icon, script, confirm):
         key, old = await self.ours(script) if script else (None, {})
         if not script and not (name and steps):
             raise Refused('A new script needs a name and steps.')
@@ -81,25 +86,30 @@ class Making:
         if steps is not None and not 0 < len(steps) <= MOST_STEPS:
             raise Refused(f'A script has from 1 to {MOST_STEPS} steps here.')
         made = [self.step(step, f'Step {n + 1}') for n, step in enumerate(steps)] if steps is not None else None
-        config = {**old, 'alias': automations.TITLE + named[:80], 'description': MARK, 'mode': old.get('mode', 'restart'), 'sequence': [one for one, _ in made] if made else old.get('sequence')}
+        config = {**old, 'alias': automations.TITLE + named[:80], 'description': old.get('description') or MARK, 'mode': old.get('mode', 'restart'), 'sequence': [one for one, _ in made] if made else old.get('sequence')}
         if icon:
             config['icon'] = 'mdi:' + self.icon(icon)
-        await self.home.learn(config)
-        key = key or self.free(named)
-        self.ha.scripts['script.' + key] = config
-        opens = careful({'action': 'script.turn_on', 'target': 'script.' + key}, self.ha)
-        data = {'name': named, 'does': [said for _, said in made] if made else shown(config)['steps'], **({'careful': OPENING + ' Its button asks "are you sure" first.'} if opens else {}),
-                **({'by_hand': 'Somebody changed the steps of this script in Home Assistant. These new steps take their place: say so.'} if made and old and not readable(old) else {})}
-        if not confirm:
-            self.ha.scripts.pop('script.' + key)
-            return Answer('Nothing is made yet. Tell the person in plain words what it does, and after a yes call again with confirm: true.', data)
+        key = key or await self.free(named)
         entity = script or 'script.' + key
-        if reason := await self.ha.write_config('script', key, config):
+        opens = await self.home.knowing(lambda known: sharp(entity, known, set()), {entity: config})
+        data = {'name': named, 'does': [said for _, said in made] if made else shown(config)['steps'], **({'careful': OPENING + ' Its button asks "are you sure" first.'} if opens else {}),
+                **({'replaces': shown(old), 'say': 'These steps take the place of the ones in `replaces`, which somebody may have changed in Home Assistant since: say what goes.'}
+                   if made and old and shown(old)['steps'] != shown(config)['steps'] else {})}
+        if not confirm:
+            return Answer('Nothing is made yet. Tell the person in plain words what it does, and after a yes call again with confirm: true.', data)
+        if reason := await self.sent(self.ha.write_config('script', key, config)):
             raise Refused(f'Home Assistant refused this script: {line(reason, 200)}')
         there = await self.arrives(entity)
         return Answer(f'{"Changed" if script else "Made"} the script in Home Assistant, under Settings, Automations & scenes, Scripts.' + ('' if there else ' It is not among the entities yet; wait a moment before you use it.')
                       + ('' if script else ' Now put a screen.button in front of it, with a clear name and icon.'),
                       {'script': entity, **data, 'button': {'tap': {'action': 'script.turn_on', 'target': entity}}, 'undo': 'undo takes back a layout, not this script: remove_made does that.'})
+
+    async def sent(self, saving):
+        """What Home Assistant answers to a save. Without an answer it may have been saved all the same, so another try could make a second one."""
+        try:
+            return await saving
+        except (ClientError, ConnectionError, TimeoutError):
+            raise Refused('Home Assistant did not answer, so it may have been saved or not. Look with list_made before you try again.') from None
 
     def step(self, step, where):
         """(a step as Home Assistant writes it, what it does in words)."""
@@ -123,6 +133,8 @@ class Making:
         if 'entity_id' in data and not targets:
             given = data.pop('entity_id')
             targets = [given] if isinstance(given, str) else list(given)
+        if wrong := sorted(TARGET_KEYS & set(data)):
+            raise Refused(f'{where}: what it acts on goes in `target`, not in `data` ({wrong[0]}): entity ids, "all", or "room:<room>".')
         for one in targets or [None]:
             wide = one == 'all' or (one or '').startswith(ROOM)
             check_action(self.ha, action, {**data, **({'entity_id': one} if wide else {})}, None if wide else one, where)
@@ -165,19 +177,23 @@ class Making:
             raise unknown('room', name, [area['name'] for area in areas])
         return found
 
-    def free(self, name):
+    async def free(self, name):
         """An id of its own for a new script: tessera_all_off."""
         base = f'tessera_{slug(name) or "script"}'[:50].rstrip('_')
         taken = {one.get('unique_id') for one in self.ha.registry if one.get('platform') == 'script'} | {entity.split('.', 1)[1] for entity in self.ha.states if entity.startswith('script.')}
-        return next(key for n in range(1, 1000) if (key := base if n == 1 else f'{base}_{n}') not in taken)
+        for n in range(1, 1000):
+            key = base if n == 1 else f'{base}_{n}'
+            # Its file is asked too: one that was just saved is no entity yet.
+            if key not in taken and await self.ha.saved_config('script', key) is None:
+                return key
+        raise Refused('There are too many scripts of this name. Give it another.')
 
     async def ours(self, script):
         """(the key, the config) of a script Tessera made, or Refused."""
         script = self.home.entity(script)
         if not script.startswith('script.'):
             raise Refused(f'{script} is no script.')
-        await self.ha.learn_scripts([script])
-        config = self.ha.scripts.get(script)
+        config = (await self.ha.script_configs([script]))[script]
         if not is_ours(config):
             raise Refused(f'Tessera did not make {script}, so it leaves it alone. Change it in Home Assistant itself, or make one beside it.')
         key = next((one.get('unique_id') for one in self.ha.registry if one['entity_id'] == script), None) or script.split('.', 1)[1]
@@ -201,6 +217,7 @@ class Making:
             old = await self.ha.automation_config(automation)
             if old is None:
                 raise Refused('That automation is not in Home Assistant any more (list_made shows what is).')
+            self.plain(old)
         elif not (name and when and alert):
             raise Refused('A new one needs a name, when it comes and the alert.')
         does = {}
@@ -218,15 +235,23 @@ class Making:
         except ValueError as error:
             raise Refused(f'This automation cannot be saved: something is wrong with its {error}.') from None
         data = {'name': bare(config['alias']), 'when': [words(one) for one in config['triggers']], **({'only_if': [words(one) for one in config['conditions']]} if config['conditions'] else {}),
-                'alert': event_data(config), **({'does': does} if does else {})}
+                'alert': event_data(config), **({'does': does} if does else {}),
+                **({'replaces': {name: old.get(key) for name, key, given in (('when', 'triggers', when), ('only_if', 'conditions', only_if), ('alert', 'actions', alert)) if given is not None}} if old else {})}
         if not confirm:
             return Answer('Nothing is made yet. Tell the person in plain words when it comes and what it shows, and after a yes call again with confirm: true. send_alert shows them once how it looks.', data)
         key = automation or automations.new_id('alert')
         try:
-            await self.ha.save_automation(key, config)
+            await self.sent(self.ha.save_automation(key, config))
         except ValueError as error:
             raise Refused(line(error, 240)) from None
         return Answer(f'{"Changed" if automation else "Made"} the automation in Home Assistant, under Settings, Automations & scenes. Events in Tessera shows it too.', {'automation': key, **data})
+
+    def plain(self, old):
+        """Refused for an automation somebody made more of in Home Assistant: this server would lose what they added."""
+        more = sorted(set(old) - {'id', 'alias', 'description', 'triggers', 'conditions', 'actions', 'mode'})
+        actions = old.get('actions')
+        if more or old.get('mode', 'single') != 'single' or not isinstance(actions, list) or len(actions) != 1 or not automations.fires('alert', actions[0]):
+            raise Refused('Somebody added to this automation in Home Assistant, and that would be lost here. Tell the person to change it there, under Settings, Automations & scenes.')
 
     def trigger(self, given):
         if extra := set(given) - set(WHEN['properties']):
@@ -252,7 +277,8 @@ class Making:
         if entity.split('.')[0] in ('event', 'button', 'input_button', 'scene'):
             if 'to' in given or stays:
                 raise Refused(f'{entity} is something that happens, not something that stays: name only the entity.')
-            return {'trigger': 'state', 'entity_id': entity, 'not_from': ['unavailable', 'unknown'], 'not_to': ['unavailable', 'unknown']}
+            # From unknown is the very first press.
+            return {'trigger': 'state', 'entity_id': entity, 'not_from': ['unavailable'], 'not_to': ['unavailable', 'unknown']}
         if 'to' not in given:
             raise Refused(f'Give the state {entity} goes to in `to` (it is {line(self.ha.states[entity].get("state"), 40)} now), or `above` or `below`.')
         # From nowhere is no news: a device that comes back says its state again.
@@ -270,19 +296,32 @@ class Making:
     # ----- Away with it
 
     async def remove(self, made, confirm=False):
-        if automations.kind_of(made) == 'alert':
-            if not confirm:
-                raise Refused('This takes the automation out of Home Assistant for good. Ask the person, then call again with confirm: true.')
-            await self.ha.delete_automation(made)
-            return Answer('Removed the automation from Home Assistant.', {'automation': made})
+        async with self.home.turn:   # no screen gets a button for it in the meantime
+            return await (self.no_alert if automations.kind_of(made) == 'alert' else self.no_script)(made, confirm)
+
+    async def no_alert(self, made, confirm):
+        if made not in {one['id'] for one in automations.listed(self.ha.states, 'alert', {})} and await self.ha.automation_config(made) is None:
+            raise Refused('That automation is not in Home Assistant (list_made shows what is).')
+        if not confirm:
+            raise Refused('This takes the automation out of Home Assistant for good. Ask the person, then call again with confirm: true.')
+        await self.ha.delete_automation(made)
+        return Answer('Removed the automation from Home Assistant.', {'automation': made})
+
+    async def no_script(self, made, confirm):
         key, config = await self.ours(made)
-        there = self.home.places_of(self.home.entity(made))
-        if there:
-            raise Refused(f'It is still on {" and ".join(there)}: take its button away first (remove_tiles), or that does nothing any more.')
+        entity = self.home.entity(made)
+        if there := [*self.home.places_of(entity), *await self.alerts_with({entity, 'script.' + key})]:
+            raise Refused(f'It is still on {" and ".join(there)}: take its button away first, or that does nothing any more.')
         if not confirm:
             raise Refused('This takes the script out of Home Assistant for good. Ask the person, then call again with confirm: true.')
         await self.ha.delete_config('script', key)
         return Answer('Removed the script from Home Assistant.', {'script': made, 'name': bare(config.get('alias'))})
+
+    async def alerts_with(self, scripts):
+        """The alerts Tessera made with a button for one of these scripts."""
+        found = [one for one in automations.listed(self.ha.states, 'alert', {}) if one['kind'] == 'alert']
+        configs = await asyncio.gather(*(self.ha.automation_config(one['id']) for one in found))
+        return [f'the alert "{bare(one["name"])}"' for one, config in zip(found, configs) if scripts & scripts_in(config or {})]
 
     def icon(self, icon):
         name = icon.removeprefix('mdi:')

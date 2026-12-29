@@ -77,10 +77,9 @@ class Alerts(Writer):
             if not words:
                 raise Refused(f'Give the words on the {name} too.')
             press = self.press(press, name)
-            await self.home.learn(press)
             data |= {f'{prefix}action': press['action'], f'{prefix}data': {**press.get('data', {}), **({'entity_id': press['target']} if 'target' in press else {})}}
             does[name] = press_words(press, {})
-            if careful(press, self.ha):
+            if await self.home.knowing(lambda known, press=press: careful(press, known)):
                 if not one_touch:
                     raise Refused(f'The {name} would run {press["action"]} at one touch, by whoever stands at a screen; an alert has no "are you sure". Ask the person, then give '
                                   'one_touch: true, or leave the action out and put a button on a page (add_tiles), which asks first.')

@@ -1,8 +1,11 @@
 """What an assistant makes in Home Assistant over MCP (screen_manager/app/mcp_server/making.py): told first, made after a yes, only its own;
 and a door that hides in a script is still a door (within.py)."""
+import asyncio
 from pathlib import Path
 import sys
 import unittest
+
+from aiohttp import ServerDisconnectedError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_mcp_tools import Case
@@ -57,7 +60,7 @@ class Scripts(Case):
         self.assertEqual(self.call('list_made').data['scripts'][0]['steps'], shown['steps'])
 
     def test_what_a_script_does_not_take(self):
-        for words, step in (('fridge or a router', {'action': 'homeassistant.toggle', 'target': ['all']}), ('nothing', {'action': 'light.turn_off'}),
+        for words, step in (('in `target`', {'action': 'homeassistant.toggle', 'data': {'area_id': 'kitchen'}}), ('fridge or a router', {'action': 'homeassistant.toggle', 'target': ['all']}), ('nothing', {'action': 'light.turn_off'}),
                             ('acts on light', {'action': 'light.turn_off', 'target': ['media_player.living']}), ('no action', {'action': 'light.explode', 'target': ['light.hall']}),
                             ('no entity', {'action': 'light.turn_off', 'target': ['light.nowhere']}), ('one of the two', {}), ('no room', {'action': 'light.turn_off', 'target': ['room:Cellar']}),
                             ('no state', {**OFF[0], 'only_if': {'entity': 'light.hall', 'state': 'open'}})):
@@ -89,6 +92,85 @@ class Scripts(Case):
             shown = self.call('add_page', screen='kitchen', title=name, tiles=[{'entity': f'script.{name}'}]).data['tiles'][0]
             self.assertEqual('careful' in shown.get('does', {}), name not in ('loop', 'calm'), name)
 
+    def script(self, key, *steps, entity=None, **config):
+        """A script somebody wrote in Home Assistant."""
+        entity = entity or f'script.{key}'
+        self.t.ha.files['script'][key] = {'alias': key, **({'sequence': list(steps)} if steps else {}), **config}
+        self.t.ha.states[entity] = {'state': 'off', 'attributes': {'friendly_name': key}}
+        self.t.ha.registry.append({'entity_id': entity, 'platform': 'script', 'unique_id': key})
+        return entity
+
+    def asks(self, **tap):
+        tile = self.call('add_page', screen='kitchen', title='P', tiles=[{'entity': 'screen.button', 'name': 'B', 'button': {'tap': tap}}]).data['tiles'][0]
+        self.assertEqual('careful' in tile['does'], bool(tile['button'].get('ask')))
+        self.call('undo', screen='kitchen')
+        return 'careful' in tile['does']
+
+    def test_what_cannot_be_read_asks_too(self):
+        """One question too many is a tap, one too few an open door."""
+        cover = lambda target: {'action': 'cover.open_cover', 'target': target}
+        for name, step, sharp in (('device', {'device_id': 'a1', 'domain': 'lock', 'entity_id': 'lock.front_door', 'type': 'unlock'}, True), ('garage', {'device_id': 'a1', 'domain': 'cover', 'entity_id': '0c4f', 'type': 'open'}, True),
+                                  ('lamp', {'device_id': 'a1', 'domain': 'light', 'entity_id': 'light.hall', 'type': 'turn_on'}, False), ('question', {'condition': 'device', 'device_id': 'a1', 'domain': 'lock', 'type': 'unlock'}, False),
+                                  ('template', {'action': "{{ 'lock.unlock' }}"}, True), ('capitals', {'action': 'Lock.Unlock', 'target': {'entity_id': 'lock.front_door'}}, True), ('target', cover({'entity_id': "{{ 'cover.garage' }}"}), True),
+                                  ('whole', cover('{{ where }}'), True), ('lost', cover({'entity_id': 'cover.gone'}), True), ('any', {'action': 'script.turn_on', 'target': {'entity_id': '{{ which }}'}}, True),
+                                  ('notice', {'action': 'notify.phone', 'data': {'actions': [{'action': 'lock.unlock'}]}}, False)):
+            with self.subTest(name):
+                self.assertEqual(self.asks(action='script.turn_on', target=self.script(name, step)), sharp)
+        self.assertTrue(self.asks(action='script.turn_on', target=self.script('blueprint', use_blueprint={'path': 'x.yaml'})))
+        unread = self.script('packaged', OFF[0])
+        del self.files()['packaged']
+        self.assertTrue(self.asks(action='script.turn_on', target=unread))
+
+    def test_however_deep(self):
+        self.script('s9', {'action': 'lock.unlock', 'target': {'entity_id': 'lock.front_door'}})
+        for n in range(8, -1, -1):
+            self.script(f's{n}', {'action': f'script.s{n + 1}'}, {'action': 'script.s0'})
+        self.assertTrue(self.asks(action='script.turn_on', target='script.s0'))
+
+    def test_a_group_with_a_door(self):
+        self.t.ha.states['group.shut'] = {'state': 'open', 'attributes': {'friendly_name': 'All', 'entity_id': ['light.hall', 'cover.garage', 'group.shut']}}
+        self.assertTrue(self.asks(action='homeassistant.toggle', target='group.shut'))
+
+    def test_a_script_by_its_other_name(self):
+        """Home Assistant names the action after the script's key; its entity may have another name since."""
+        self.script('welcome', {'action': 'lock.unlock', 'target': {'entity_id': 'lock.front_door'}}, entity='script.inside')
+        self.assertTrue(self.asks(action='script.welcome'))
+        self.assertTrue(self.asks(action='script.turn_on', target='script.inside'))
+        self.refused('no action', 'add_tiles', screen='kitchen', tiles=[{'entity': 'screen.button', 'name': 'B', 'button': {'tap': {'action': 'script.inside'}}}])
+
+    def test_read_anew_each_time(self):
+        script = self.script('s', OFF[0])
+        self.assertFalse(self.asks(action='script.turn_on', target=script))
+        self.files()['s']['sequence'] = [{'action': 'lock.unlock', 'target': {'entity_id': 'lock.front_door'}}]
+        press = {'title': 'T', 'button': 'Go', 'on_press': {'action': 'script.turn_on', 'target': script}}
+        self.refused('one touch', 'make_alert', name='X', when=[{'time': '07:30'}], alert=press, confirm=True)
+        outer = self.make('Outer', [{'action': 'script.turn_on', 'target': [script]}])
+        self.assertIn('careful', outer)
+        self.call('list_made')
+        self.refused('one touch', 'send_alert', **{**press, 'on_press': {'action': 'script.turn_on', 'target': outer['script']}})
+
+    def test_a_script_tile_that_gets_its_tap_back(self):
+        """With no tap it was harmless; its own tap runs the script."""
+        script = self.script('s', {'action': 'lock.unlock', 'target': {'entity_id': 'lock.front_door'}})
+        self.call('add_page', screen='kitchen', title='P', tiles=[{'entity': script, 'tap': 'none'}])
+        self.assertTrue(self.call('update_tiles', screen='kitchen', tiles=[{'tile': script, 'reset': ['tap']}]).data['tiles'][0]['button']['ask'])
+
+    def test_two_at_once(self):
+        """Two names without a letter of an id between them, asked at the same moment."""
+        async def both():
+            tool = self.t.tools['make_script']
+            return await asyncio.gather(*(tool.run(**tool.checked({'name': name, 'steps': OFF, 'confirm': True})) for name in ('客厅', '卧室')))
+        made = asyncio.run(both())
+        self.assertEqual({one.data['script'] for one in made}, {'script.tessera_script', 'script.tessera_script_2'})
+        self.assertEqual({one['alias'] for one in self.files().values()}, {'Tessera: 客厅', 'Tessera: 卧室'})
+
+    def test_no_answer(self):
+        """It may have been saved, so another try is not the first thing to do."""
+        async def gone(kind, key, config):
+            raise ServerDisconnectedError()
+        self.t.ha.write_config = gone
+        self.refused('list_made before', 'make_script', name='X', steps=OFF, confirm=True)
+
     def test_only_its_own(self):
         self.t.ha.files['script']['mine'] = {'alias': 'Tessera: mine', 'sequence': []}
         self.t.ha.states['script.mine'] = {'state': 'off', 'attributes': {'friendly_name': 'Tessera: mine'}}
@@ -100,9 +182,13 @@ class Scripts(Case):
         made = self.make()
         self.files()['tessera_all_off']['sequence'].append({'choose': []})
         self.assertTrue(self.call('list_made').data['scripts'][0]['by_hand'])
-        self.assertIn('by_hand', self.call('make_script', script=made['script'], steps=OFF).data)
+        self.assertEqual(self.call('make_script', script=made['script'], steps=OFF).data['replaces']['steps'][2], {'home_assistant': {'choose': []}})
+        self.files()['tessera_all_off']['sequence'][2] = {'action': 'light.turn_on', 'target': {'entity_id': ['light.hall']}}
+        self.files()['tessera_all_off']['description'] += ' For the babysitter.'
+        self.assertEqual(self.call('make_script', script=made['script'], steps=OFF).data['replaces']['steps'][2], {'action': 'light.turn_on', 'target': ['light.hall']})
         self.call('make_script', script=made['script'], name='Night', confirm=True)   # the rest stays
         self.assertEqual((self.files()['tessera_all_off']['alias'], len(self.files()['tessera_all_off']['sequence'])), ('Tessera: Night', 3))
+        self.assertIn('babysitter', self.files()['tessera_all_off']['description'])
 
     def test_what_stays_behind(self):
         """undo and a page that goes take the button away, not the script: said, and it goes with a yes."""
@@ -137,8 +223,25 @@ class Alerts(Case):
         self.assertEqual([one['automation'] for one in self.call('list_made').data['alerts']], [key])
         self.call('make_alert', automation=key, only_if=[{'entity': 'person.alex', 'state': 'home'}], confirm=True)
         self.assertEqual((len(self.files()[key]['conditions']), self.files()[key]['triggers']), (1, made['triggers']))
+        self.assertEqual(self.call('make_alert', automation=key, when=[{'time': '08:00'}]).data['replaces'], {'when': made['triggers']})
         self.call('remove_made', made=key, confirm=True)
         self.assertEqual(self.files(), {})
+        self.refused('not in Home Assistant', 'remove_made', made=key, confirm=True)
+
+    def test_what_somebody_added_stays(self):
+        key = self.call('make_alert', **LAUNDRY, confirm=True).data['automation']
+        for more in ({'mode': 'queued'}, {'variables': {'x': 1}}, {'actions': [*self.files()[key]['actions'], {'action': 'notify.phone'}]}):
+            before = dict(self.files()[key])
+            self.files()[key].update(more)
+            self.refused('would be lost', 'make_alert', automation=key, name='Y', confirm=True)
+            self.files()[key] = before
+
+    def test_a_script_behind_an_alert_stays(self):
+        script = self.call('make_script', name='Off', steps=OFF, confirm=True).data['script']
+        alert = self.call('make_alert', **{**LAUNDRY, 'alert': {'title': 'X', 'button': 'Off', 'on_press': {'action': 'script.turn_on', 'target': script}}}, confirm=True).data['automation']
+        self.refused('the alert "Laundry done"', 'remove_made', made=script, confirm=True)
+        self.call('remove_made', made=alert, confirm=True)
+        self.call('remove_made', made=script, confirm=True)
 
     def test_when(self):
         when = lambda **one: self.call('make_alert', **{**LAUNDRY, 'when': [one]}).data['when'][0]
@@ -182,8 +285,9 @@ class HomeAssistantsFiles(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await ha.write_config('script', 'tessera_x', {}), 'no sequence')
             ha.states['script.renamed'] = {}
             ha.registry = [{'entity_id': 'script.renamed', 'platform': 'script', 'unique_id': 'tessera_x'}]
-            await ha.learn_scripts(['script.renamed', 'script.gone'])
-            self.assertEqual(ha.scripts, {'script.renamed': {'alias': 'X', 'sequence': []}})
+            files['script', 'gone'] = 'not a script'
+            self.assertEqual(await ha.script_configs(['script.renamed', 'script.gone']), {'script.renamed': {'alias': 'X', 'sequence': []}, 'script.gone': None})
+            files.pop(('script', 'gone'))
             await ha.delete_config('script', 'tessera_x')
             self.assertEqual(files, {})
 

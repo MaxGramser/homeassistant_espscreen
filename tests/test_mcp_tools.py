@@ -934,11 +934,12 @@ class TheScreenItself(Case):
 
     def test_what_counts_as_opening(self):
         from mcp_server.presses import careful
+        from mcp_server.within import Inside
         states = {'cover.garage': {'attributes': {'device_class': 'garage'}}, 'cover.blind': {'attributes': {'device_class': 'blind'}}, 'light.hall': {}, 'valve.water': {}, 'lock.front': {}}
         for action, target, opens in (('valve.toggle', 'valve.water', True), ('valve.set_valve_position', 'valve.water', True), ('valve.close_valve', 'valve.water', False),
                                       ('homeassistant.turn_on', 'cover.garage', True), ('homeassistant.turn_off', 'lock.front', True), ('homeassistant.toggle', 'valve.water', True),
                                       ('homeassistant.turn_on', 'light.hall', False), ('cover.toggle', 'cover.blind', False), ('cover.close_cover', 'cover.garage', False)):
-            self.assertEqual(careful({'action': action, 'target': target}, SimpleNamespace(states=states)), opens, (action, target))
+            self.assertEqual(careful({'action': action, 'target': target}, Inside(SimpleNamespace(states=states, registry=[]))), opens, (action, target))
 
     def test_alerts_come_a_few_a_minute(self):
         for _ in range(6):

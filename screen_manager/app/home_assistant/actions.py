@@ -25,8 +25,6 @@ class Actions:
         # 0.2.67); `services_rev` counts the refreshes. `targets` keeps Home Assistant's answer per entity, and
         # `target_lookup` stays None until it is known whether Home Assistant answers get_services_for_target (2025.12+).
         self.services, self.services_rev, self.targets, self.target_lookup = {}, 0, {}, None
-        # What is inside the scripts somebody asked about (learn_scripts).
-        self.scripts = {}
         # The widest features a media player reported (media_library.FeatureMemory), set by the manager: what the
         # editor offers for a player at rest (GitHub #88).
         self.widen = None
@@ -204,16 +202,12 @@ class Actions:
     async def delete_automation(self, automation_id):
         await self.delete_config('automation', automation_id)
 
-    async def learn_scripts(self, scripts):
-        """What is inside these scripts, read anew into `scripts`: an entity's id to its config. One that cannot be read is left
-        out. Home Assistant keeps a script under its unique id; its entity may have another name since."""
+    async def script_configs(self, scripts):
+        """What is inside these scripts now: {entity: its config, or None for one that cannot be read}. Home Assistant keeps a script
+        under its unique id; its entity may have another name since."""
         keys = {one['entity_id']: one.get('unique_id') for one in self.registry if one.get('platform') == 'script'}
-        named = sorted(script for script in scripts if script in self.states)
-        found = await asyncio.gather(*(self.saved_config('script', keys.get(script) or script.split('.', 1)[1]) for script in named))
-        for script, config in zip(named, found):
-            self.scripts.pop(script, None)
-            if config is not None:
-                self.scripts[script] = config
+        scripts = sorted(scripts)
+        return dict(zip(scripts, await asyncio.gather(*(self.saved_config('script', keys.get(script) or script.split('.', 1)[1]) for script in scripts))))
 
     async def remove_state(self, entity_id):
         """A state this app published itself (a screen's layout sensor), gone with the screen it described."""

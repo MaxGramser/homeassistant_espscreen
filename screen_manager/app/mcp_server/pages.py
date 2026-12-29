@@ -187,9 +187,9 @@ class Pages(Writer):
 
     async def copy(self, page, screen=None, to_screen=None, title=None):
         source = self.home.screen(screen)
-        origin = self.home.draft(source)
+        origin, tiles = await self.home.knowing(lambda known: ((origin := self.home.draft(source, None, known)), dict(origin.tiles())))
         found = origin.page(page)
-        shown = form.page_out(origin.layout, found, dict(form.tiles_out(origin.layout, origin.grid, self.ha))[found['id']])
+        shown = form.page_out(origin.layout, found, tiles[found['id']])
         same = to_screen is None or self.home.screen(to_screen)['id'] == source['id']
         target = source if same else self.home.screen(to_screen)
         look = {key: value for key, value in shown.items() if key in PAGE_FIELDS} | ({'title': title} if title is not None else {})

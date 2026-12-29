@@ -25,7 +25,7 @@ PAGE_SAID = ('id', 'number', 'home', 'tiles', 'sections', 'free_cells', 'map', '
 
 
 class Draft(Seated):
-    """`layout`: the document. `ha`: for the names of entities. `glass`: what the screen has room for (seats.py)."""
+    """`layout`: the document. `ha`: the home as this change sees it (within.Inside). `glass`: what the screen has room for (seats.py)."""
 
     def __init__(self, layout, grid, ha, glass=None):
         self.layout, self.grid, self.ha = deepcopy(layout), grid, ha
@@ -39,6 +39,10 @@ class Draft(Seated):
         self.seated = {tile['id']: section['place'] for page in self.pages for section in sections_of(page) if 'place' in section for tile in tiles_in(page, section)}
         self.starter = self.pages[0] if len(self.pages) == 1 and self.blank(self.pages[0]) else None
         self.stood = {self.acts(tile) for page in self.pages for tile in page['tiles']}   # what presses on this screen did before
+
+    def tiles(self):
+        """Every page with its tiles as the tools show them: [(page id, tiles)]."""
+        return form.tiles_out(self.layout, self.grid, self.ha)
 
     def copy(self):
         """The same layout to try something on."""
@@ -269,7 +273,7 @@ class Draft(Seated):
 
     def acts(self, tile):
         """What a tile does when it is pressed, to compare: its entity, its presses and those of its keys."""
-        return json.dumps([self.entity_of(tile), presses_of(tile, self.entity_of(tile)), (tile['interaction'].get('button') or {}).get('ask', False),
+        return json.dumps([self.entity_of(tile), with_default(tile, self.entity_of(tile), self.ha), (tile['interaction'].get('button') or {}).get('ask', False),
                            [[key['content'], presses_of(key, key['content'].get('entityId', ''))] for key in tile.get('children') or ()]], sort_keys=True)
 
     def put(self, page, data, section=None):

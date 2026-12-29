@@ -15,7 +15,7 @@ from mcp_server.history import History
 from mcp_server.presses import check_action
 from mcp_server.seats import Glass
 from mcp_server.tool import Refused, line, unknown
-from mcp_server.within import DEEP, run_by, scripts_in, steps_of
+from mcp_server.within import Inside, scripts_in
 from page_layout import FORMAT, fingerprint, grid_of_record, sections_of
 
 LOG = logging.getLogger('screen_manager')
@@ -72,11 +72,12 @@ class Home:
             raise Refused(t('addon.errors.pages.migration_pending'))
         return record
 
-    def draft(self, screen, record=None):
+    def draft(self, screen, record=None, known=None):
+        """A layout to read or change. `known`: from `knowing`, for whoever says or judges what its presses do."""
         record, grid = record or self.record(screen), self.grid(screen)
         if grid != grid_of_record(record):
             raise Refused(t('addon.errors.pages.adaptation'))
-        return Draft(record['layout'], grid, self.ha, self.glass(screen))
+        return Draft(record['layout'], grid, known or Inside(self.ha), self.glass(screen))
 
     def glass(self, screen):
         """What this screen's glass has room for: a console, a sidebar."""
@@ -98,16 +99,17 @@ class Home:
         (screen, draft, answer, the id to take it back with, or None when nothing changed). `trusted`: the layout was on
         this screen before (undo), so an action Home Assistant no longer has does not stand in its way."""
         what = line(what, 120)
-        self.ha.scripts = {}   # read anew: somebody may have changed one since
         async with self.turn:
             screen = self.screen(wanted)
             for _ in range(ROUNDS):
                 record = self.record(screen)
-                draft = self.draft(screen, record)
-                answer = edit(draft)
-                if await self.learn(draft.layout):
-                    draft = self.draft(screen, record)   # once more, now that is known what its scripts do
+
+                def work(known, record=record):
+                    draft = self.draft(screen, record, known)
                     answer = edit(draft)
+                    draft.tiles()   # what the answer tells of them later is known too
+                    return draft, answer
+                draft, answer = await self.knowing(work)
                 document = draft.document(self.sections(screen))
                 if in_order(document) == in_order(record['layout']):
                     return screen, draft, answer, None
@@ -169,18 +171,15 @@ class Home:
             if press not in known:
                 check_action(self.ha, press['action'], press.get('data'), press.get('target'), 'The action of a button')
 
-    async def learn(self, value):
-        """Read what is inside the scripts a layout or a press names, and those they start themselves. Whether there was one to read."""
-        asked, found = set(), scripts_in(value)
-        for _ in range(DEEP):
-            wanted = found - asked - set(self.ha.scripts)
-            if not wanted:
-                break
-            await self.ha.learn_scripts(wanted)
-            asked |= wanted
-            found = {inner for script in wanted for action, targets, _ in steps_of(self.ha.scripts.get(script))
-                     for target in targets or [None] if (inner := run_by(action, target))}
-        return bool(asked)
+    async def knowing(self, work, scripts=()):
+        """`work(known)` with every script it asks about read from Home Assistant now: done again until there is none left to read, for
+        one script may start the next. `scripts`: configs that are not in Home Assistant yet."""
+        known = Inside(self.ha, scripts)
+        while True:
+            done = work(known)
+            if not known.missing:
+                return done
+            await known.read()
 
     def left_behind(self, draft, before):
         """A script Tessera made whose last button just went: it is still in Home Assistant."""

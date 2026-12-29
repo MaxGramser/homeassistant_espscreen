@@ -5,7 +5,7 @@ import button as button_tile
 import ha_catalogue
 from core import short
 from mcp_server.tool import Refused, unknown
-from mcp_server.within import run_by, sharp
+from mcp_server.within import STARTS, steps_of
 
 # What lets somebody into the home, leaves it unguarded or stops Home Assistant: such a tap asks first unless the assistant was told
 # otherwise (Draft.ask_first).
@@ -23,20 +23,38 @@ WORDS = {'back': 'goes back to the page before', 'home': 'goes to the first page
          'none': 'does nothing'}
 
 
-def careful(press, ha, entity=None):
-    """Whether a press opens something, takes a guard away or stops something, by itself or in the script it runs. `entity`: the tile's
-    own, which an action without a target acts on."""
-    action = press.get('action')
+def careful(press, known, entity=None):
+    """Whether a press opens something, takes a guard away or stops something, by itself or in the script it runs. `known`: the home
+    (within.Inside). `entity`: the tile's own, which an action without a target acts on."""
+    action, target = press.get('action'), press.get('target') or entity
     if press.get('local') == 'toggle' and entity:   # the tile's own On / off
-        return careful({'action': f'{entity.split(".")[0]}.toggle'}, ha, entity)
-    if not isinstance(action, str):
-        return False
-    if script := run_by(action, press.get('target') or entity):
-        return sharp(script, ha, lambda action, target: careful({'action': action, 'target': target}, ha))
+        action, target = f'{entity.split(".")[0]}.toggle', entity
+    return isinstance(action, str) and opening(action, [target] if target else [], known, set())
+
+
+def opening(action, targets, known, seen):
+    """The same for an action and what it acts on, None for what nobody can say. `seen`: the scripts looked into already."""
+    if action is None or action in OPENS or action.split('.')[0] in RUNS:
+        return True
+    if script := known.started(action):
+        return sharp(script, known, seen)
+    reached = known.reached(targets)
+    if action in STARTS and any(one and one.startswith('script.') and sharp(one, known, seen) for one in reached):
+        return True
+    if action in ('script.turn_on', 'script.toggle'):
+        return not reached or None in reached
     if action in COVERS or action in GENERIC:
-        target = press.get('target') or entity
-        return target is None or target.startswith(GUARDS) or ((ha.states.get(target) or {}).get('attributes') or {}).get('device_class') in GATES
-    return action in OPENS or action.split('.')[0] in RUNS
+        return not reached or any(one is None or one.startswith(GUARDS) or ((known.states[one] or {}).get('attributes') or {}).get('device_class') in GATES for one in reached)
+    return False
+
+
+def sharp(script, known, seen):
+    """Whether a script, or one it starts, opens something, or may."""
+    if script in seen:
+        return False   # said already, or being looked into right now
+    seen.add(script)
+    steps = steps_of(known.script(script))
+    return steps is None or any(opening(action, targets, known, seen) for action, targets in steps)
 
 
 def check_action(ha, action, data=None, target=None, where='The action'):
@@ -50,8 +68,12 @@ def check_action(ha, action, data=None, target=None, where='The action'):
     if not services:
         return
     domain, name = action.split('.', 1)
-    if domain == 'script' and action in ha.states:
-        return   # every script is an action of its own name; a new one is an entity a moment earlier
+    if domain == 'script' and (keys := {one['entity_id']: one.get('unique_id') for one in ha.registry if one.get('platform') == 'script'}):
+        # A new script is an entity a moment before its action is known; one whose entity has another name is called by its key.
+        if name in keys.values() or action in ha.states and action not in keys:
+            return
+    elif domain == 'script' and action in ha.states:
+        return
     if name not in (services.get(domain) or {}):
         raise unknown('action', action, [f'{domain}.{one}' for one in services.get(domain) or {}] or [f'{one}.*' for one in services])
     described = services[domain][name]
@@ -134,24 +156,24 @@ def presses_of(tile, entity):
     return out
 
 
-def with_default(tile, entity, ha):
+def with_default(tile, entity, known):
     """presses_of, and the tap a script's tile has when nobody chose one, where that opens something: it runs the script."""
     out = presses_of(tile, entity)
     if entity.startswith('script.') and 'tap' not in out and not (tile.get('interaction') or {}).get('tap'):
         run = {'action': 'script.turn_on', 'target': entity}
-        return {'tap': run, **out} if careful(run, ha) else out
+        return {'tap': run, **out} if careful(run, known) else out
     return out
 
 
-def opens(tile, entity, ha):
+def opens(tile, entity, known):
     """The presses of a tile or key that open something at one touch: names of {tap, hold}."""
     asks = ((tile.get('interaction') or {}).get('button') or {}).get('ask')
-    return [name for name, press in with_default(tile, entity, ha).items() if careful(press, ha, entity) and not (asks and name == 'tap')]
+    return [name for name, press in with_default(tile, entity, known).items() if careful(press, known, entity) and not (asks and name == 'tap')]
 
 
-def tile_does(tile, entity, pages, ha):
+def tile_does(tile, entity, pages, known):
     """What a tap and a hold of a document's tile do, for the ones somebody chose: {tap, hold, asks_first, careful, keys}."""
-    chosen = with_default(tile, entity, ha)
+    chosen = with_default(tile, entity, known)
     out = {name: press_words(press, pages) for name, press in chosen.items()}
     if out and tile['interaction'].get('button', {}).get('ask'):
         out['asks_first'] = True
@@ -159,9 +181,9 @@ def tile_does(tile, entity, pages, ha):
     for key in tile.get('children') or ():
         mine = key['content'].get('entityId', '')
         if does := presses_of(key, mine):
-            keys[mine] = press_words(does['tap'], pages) + ('. ' + OPENING if opens(key, mine, ha) else '')
+            keys[mine] = press_words(does['tap'], pages) + ('. ' + OPENING if opens(key, mine, known) else '')
     if keys:
         out['keys'] = keys
-    if any(careful(press, ha, entity) for press in chosen.values()):
+    if any(careful(press, known, entity) for press in chosen.values()):
         out['careful'] = OPENING
     return out

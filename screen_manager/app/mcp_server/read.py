@@ -97,10 +97,8 @@ class Read:
     async def read_screen(self, screen=None, page=None):
         found = self.home.screen(screen)
         record = self.home.record(found)
-        await self.home.learn(record['layout'])
-        draft = self.home.draft(found, record)
+        draft, tiles = await self.home.knowing(lambda known: ((draft := self.home.draft(found, record, known)), dict(draft.tiles())))
         only = draft.page(page) if page else None
-        tiles = dict(form.tiles_out(draft.layout, draft.grid, self.ha))
         pages = [{**form.page_out(draft.layout, one, tiles[one['id']]), 'free_cells': Room(one, draft.grid).free(), 'map': form.drawing(one, draft.grid),
                   **({'ideas': offers} if (offers := ideas(draft, one)) else {})}
                  for one in draft.pages if only is None or one is only]

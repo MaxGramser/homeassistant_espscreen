@@ -41,7 +41,7 @@ class Writer:
 
     def told(self, found, draft, pages, change):
         """The screen, the change's id for undo, the tiles that changed with what they do, and a drawing of the pages."""
-        tiles = {tile['id']: tile for _, page in form.tiles_out(draft.layout, draft.grid, self.ha) for tile in page}
+        tiles = {tile['id']: tile for _, page in draft.tiles() for tile in page}
         touched = [tiles[tile['id']] for tile in draft.touched if tile['id'] in tiles]
         out = {'screen': self.home.name(found), 'change': change, **({'notes': draft.notes} if draft.notes else {}), **({'tiles': touched} if touched else {})}
         pages = [*pages, *draft.made_pages]

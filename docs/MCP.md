@@ -123,11 +123,13 @@ A press acts on one entity. For "everything off" the assistant first makes a scr
 - **Ordinary scripts and automations**, saved as Home Assistant's own editor does, under a name that starts with "Tessera: ". They are listed,
   changed and removed there like any other.
 - **Only its own.** A script Tessera made says so in its description, an automation in its id. Any other is refused. Take that line out of the
-  description, and Tessera leaves the script alone from then on. When somebody changed the steps by hand, the answer says so before they are replaced.
+  description, and Tessera leaves the script alone from then on. New steps for a script name the ones they replace, for somebody may have changed those. An
+  automation somebody added to in Home Assistant (another action, a mode) is refused, as that would be lost.
+- **No answer is not a no.** When Home Assistant does not answer a save, the assistant is told to look (`list_made`) before it tries again.
 - **No "all" for sockets.** A switch may feed a fridge or a router, so `switch` and `homeassistant` actions take entities by name only.
 - **A step that fails holds up nothing**: the steps after it are done as well.
 - **Undo leaves it.** `undo` and `remove_page` take a button away, not its script. When that was the last button, the notes say that the script is
-  still in Home Assistant; `remove_made` takes it away for good, and refuses while a screen still has a button for it.
+  still in Home Assistant; `remove_made` takes it away for good, and refuses while a screen or an alert Tessera made still has a button for it.
 
 `make_alert` makes the automation the editor's Events page makes, with the arguments of `send_alert`, and that page shows it too.
 
@@ -146,10 +148,11 @@ A press acts on one entity. For "everything off" the assistant first makes a scr
 - **A door asks first.** A new tap that unlocks, opens a door, a gate, a garage or a valve, disarms the alarm, restarts Home Assistant or runs a
   command of the machine asks "are you sure" on the glass, however it was written (`Draft.ask_first`), unless the assistant says `"ask": false`. A hold
   and a key under the bedside clock cannot ask, so these are refused. What a person made in the editor stays as it is. Only what Home Assistant says
-  counts: a scene or a switch that opens a door, or a garage door without that device class, is not recognised.
-- **A script is looked into.** A button that runs a script does what its steps do (`within.py`), also those in a choice, in a script it starts, or on a
-  room, so one that unlocks a door asks as the lock itself would. That goes for scripts a person wrote too. It is read when the button is made: a
-  step added to the script later does not bring the question.
+  counts: a scene, a switch or an automation that opens a door, or a garage door without that device class, is not recognised.
+- **A script is looked into.** A button that runs a script does what its steps do (`within.py`), also those in a choice, on a group, or in a script it
+  starts, however deep, so one that unlocks a door asks as the lock itself would. That goes for scripts a person wrote too. What cannot be read or
+  said beforehand counts as opening: a script from a blueprint or a package, a template, a whole room of covers. Scripts are read from Home Assistant
+  at every change and never kept. A step added to a script after its button was made does not bring the question.
 - **No key as text.** A second line or a template that names the access token of a camera is refused. That stops a mistake, not a template that puts
   the word together itself; what a template gives is only on the glass, and no tool reads it back.
 - **No password.** A text field in password mode shows no state, and the settings with a password are left out.
