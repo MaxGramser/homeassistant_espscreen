@@ -955,8 +955,8 @@ void set_tape(lv_obj_t *tape, float value, float low, float high);
 lv_obj_t *badge(lv_obj_t *parent, uint32_t icon, Hue hue, bool small = false);
 void set_badge(lv_obj_t *badge, uint32_t icon, Hue hue);
 // A number with its unit, small and quiet beside it: "21.4" "°C", or a currency before it. Its object is exactly as wide
-// as the two and as high as the digits, without the air a font has above and under them, so what stands under it stands
-// at the distance you gave it. Take the font with ui::fit; ui::set_color colours the number.
+// as the two and as high as the digits, without the air a font has around them, so it starts on the edge you put it on and
+// what stands under it stands at the distance you gave it. Take the font with ui::fit; ui::set_color colours the number.
 lv_obj_t *value(lv_obj_t *parent, Font font);
 void set_value(lv_obj_t *value, const std::string &number, const std::string &unit = "", bool before = false);
 void set_value_font(lv_obj_t *value, Font font);

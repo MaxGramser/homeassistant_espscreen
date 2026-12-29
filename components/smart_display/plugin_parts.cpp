@@ -520,14 +520,38 @@ Font unit_font(Font f) {
 // stops growing at VALUE, and beside the digits of a page a gap of their size reads as two things.
 int unit_gap(Font f) { return std::clamp(cap_height(unit_font(f)) / 3, 2, std::max(2, cap_height(f) / 9)); }
 
+// The air a font has at the left of a text's first character and at the right of its last. It grows with the digits: beside
+// a page's it is wider than the gap to the unit, and it sets the number in from the edge everything else stands on.
+struct Sides { int left, right; };
+Sides sides_of(const std::string &text, const lv_font_t *face) {
+  const auto air = [face](uint32_t letter) {
+    lv_font_glyph_dsc_t g;
+    if (!face || !letter || !lv_font_get_glyph_dsc(face, &g, letter, 0) || !g.box_w) return Sides{0, 0};
+    return Sides{std::max<int>(0, g.ofs_x), std::max<int>(0, int(g.adv_w) - g.ofs_x - g.box_w)};
+  };
+  uint32_t first = 0, last = 0;
+  size_t i = 0;
+  while (uint32_t letter = header_bar::next_codepoint(text, i)) {
+    if (!first) first = letter;
+    last = letter;
+  }
+  return {air(first).left, air(last).right};
+}
+// How wide a number is by what is seen of it.
+int number_width(const std::string &number, const lv_font_t *face) {
+  if (!face) return 0;
+  const Sides air = sides_of(number, face);
+  return std::max(0, rt::text_width(number, face) - air.left - air.right);
+}
+
 void lay_value(lv_obj_t *o, ValuePart &v) {
   const lv_font_t *big = font(v.face), *small = font(unit_font(v.face));
   const Cap cap = cap_of(big), low = cap_of(small);
   const std::string number = lv_label_get_text(v.number), unit = lv_label_get_text(v.unit);
-  const int wide = rt::text_width(number, big), more = unit.empty() ? 0 : rt::text_width(unit, small);
+  const int wide = number_width(number, big), more = unit.empty() ? 0 : rt::text_width(unit, small);
   const int gap = unit.empty() ? 0 : unit_gap(v.face);
   // A currency stands at the number's top, a unit behind it on its foot.
-  lv_obj_set_pos(v.number, v.before ? more + gap : 0, -cap.above);
+  lv_obj_set_pos(v.number, (v.before ? more + gap : 0) - sides_of(number, big).left, -cap.above);
   lv_obj_set_pos(v.unit, v.before ? 0 : wide + gap, v.before ? -low.above : cap.height - low.height - low.above);
   lv_obj_set_size(o, wide + gap + more, cap.height);
 }
@@ -688,7 +712,7 @@ void set_value_font(lv_obj_t *o, Font f) {
 
 int value_width(const std::string &number, const std::string &unit, Font f) {
   const int gap = unit.empty() ? 0 : unit_gap(f);
-  return text_width(number, f) + gap + (unit.empty() ? 0 : text_width(unit, unit_font(f)));
+  return number_width(number, font(f)) + gap + (unit.empty() ? 0 : text_width(unit, unit_font(f)));
 }
 
 int cap_height(Font f) { return cap_of(font(f)).height; }
