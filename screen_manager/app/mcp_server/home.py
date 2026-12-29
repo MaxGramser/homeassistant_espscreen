@@ -15,6 +15,7 @@ from mcp_server.history import History
 from mcp_server.presses import check_action
 from mcp_server.seats import Glass
 from mcp_server.tool import Refused, line, unknown
+from mcp_server.within import DEEP, run_by, scripts_in, steps_of
 from page_layout import FORMAT, fingerprint, grid_of_record, sections_of
 
 LOG = logging.getLogger('screen_manager')
@@ -97,12 +98,16 @@ class Home:
         (screen, draft, answer, the id to take it back with, or None when nothing changed). `trusted`: the layout was on
         this screen before (undo), so an action Home Assistant no longer has does not stand in its way."""
         what = line(what, 120)
+        self.ha.scripts = {}   # read anew: somebody may have changed one since
         async with self.turn:
             screen = self.screen(wanted)
             for _ in range(ROUNDS):
                 record = self.record(screen)
                 draft = self.draft(screen, record)
                 answer = edit(draft)
+                if await self.learn(draft.layout):
+                    draft = self.draft(screen, record)   # once more, now that is known what its scripts do
+                    answer = edit(draft)
                 document = draft.document(self.sections(screen))
                 if in_order(document) == in_order(record['layout']):
                     return screen, draft, answer, None
@@ -110,7 +115,9 @@ class Home:
                     self.check(record['layout'], document)
                 await self.manager.check_supported(self.inbox(screen), {'format': FORMAT, 'layout': document})
                 try:
-                    return screen, draft, answer, self.save(screen, record, document, what, undoes)
+                    change = self.save(screen, record, document, what, undoes)
+                    self.left_behind(draft, record['layout'])
+                    return screen, draft, answer, change
                 except Conflict:
                     continue   # saved by someone else while Home Assistant was asked: from what is there now
             raise Refused('The layout of this screen is being changed by someone else right now. Read the screen again and try once more.')
@@ -161,6 +168,35 @@ class Home:
         for press in presses(after):
             if press not in known:
                 check_action(self.ha, press['action'], press.get('data'), press.get('target'), 'The action of a button')
+
+    async def learn(self, value):
+        """Read what is inside the scripts a layout or a press names, and those they start themselves. Whether there was one to read."""
+        asked, found = set(), scripts_in(value)
+        for _ in range(DEEP):
+            wanted = found - asked - set(self.ha.scripts)
+            if not wanted:
+                break
+            await self.ha.learn_scripts(wanted)
+            asked |= wanted
+            found = {inner for script in wanted for action, targets, _ in steps_of(self.ha.scripts.get(script))
+                     for target in targets or [None] if (inner := run_by(action, target))}
+        return bool(asked)
+
+    def left_behind(self, draft, before):
+        """A script Tessera made whose last button just went: it is still in Home Assistant."""
+        for script in sorted(scripts_in(before) - scripts_in(draft.layout)):
+            if script.startswith('script.tessera_') and script in self.ha.states and not self.places_of(script):
+                draft.note(f'{script} is on no screen any more, and is still in Home Assistant. Ask the person whether it may go too (remove_made).')
+
+    def places_of(self, script):
+        """Where a script is on the screens now: ["page 2 of Hall"]."""
+        found = []
+        for screen in self.screens():
+            record = self.manager.store.get(self.inbox(screen)) or {}
+            for n, page in enumerate((record.get('layout') or {}).get('pages') or ()):
+                if script in scripts_in(page):
+                    found.append(f'page {n + 1} of {self.name(screen)}')
+        return found
 
     async def publish(self):
         """The layout sensors in Home Assistant follow, without holding up an answer for long."""

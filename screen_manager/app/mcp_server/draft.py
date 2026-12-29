@@ -12,7 +12,7 @@ import page_layout
 import tile_icons
 from mcp_server import form
 from mcp_server.place import Blocks, Room, blocks_for, cells_of as page_cells, packs, spot
-from mcp_server.presses import opens, presses_of, with_target
+from mcp_server.presses import opens, presses_of, with_default, with_target
 from mcp_server.seated import Seated
 from mcp_server.seats import CONSOLE, SIDEBAR, WORD, Glass, Seats, place_of
 from mcp_server.tool import Refused, unknown
@@ -251,15 +251,15 @@ class Draft(Seated):
         if self.acts(tile) in self.stood:
             return tile
         for key in tile.get('children') or ():
-            if opens(key, key['content'].get('entityId', ''), self.ha.states):
+            if opens(key, key['content'].get('entityId', ''), self.ha):
                 raise Refused(f'A key under the clock acts at one touch and cannot ask first, so {key["content"].get("entityId")} cannot open from there. Put a button or its own tile on a page.')
         asked = data['button'].get('ask') if isinstance(data.get('button'), dict) else None
-        sharp = opens(tile, entity, self.ha.states)
+        sharp = opens(tile, entity, self.ha)
         if not sharp or asked is False:
             return tile
         if 'hold' in sharp:
             raise Refused(f'Holding {name} would open or stop something at once: only a tap can ask "are you sure". Put it on the tap, or give "ask": false when the person wants exactly this.')
-        tap = presses_of(tile, entity)['tap']
+        tap = with_default(tile, entity, self.ha)['tap']
         if tile['interaction'].get('tap') == 'action' and tap['action'].split('.')[0] not in (entity.split('.')[0], 'homeassistant'):
             raise Refused(f'{tap["action"]} is no action of {entity}. A tap that acts on something else goes in `button`, with its `target`.')
         button = {**tile['interaction'].get('button', {}), 'tap': tap, 'ask': True}

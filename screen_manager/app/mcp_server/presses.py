@@ -5,6 +5,7 @@ import button as button_tile
 import ha_catalogue
 from core import short
 from mcp_server.tool import Refused, unknown
+from mcp_server.within import run_by, sharp
 
 # What lets somebody into the home, leaves it unguarded or stops Home Assistant: such a tap asks first unless the assistant was told
 # otherwise (Draft.ask_first).
@@ -22,17 +23,19 @@ WORDS = {'back': 'goes back to the page before', 'home': 'goes to the first page
          'none': 'does nothing'}
 
 
-def careful(press, states, entity=None):
-    """Whether a press opens something, takes a guard away or stops something. `entity`: the tile's own, which an action
-    without a target acts on."""
+def careful(press, ha, entity=None):
+    """Whether a press opens something, takes a guard away or stops something, by itself or in the script it runs. `entity`: the tile's
+    own, which an action without a target acts on."""
     action = press.get('action')
     if press.get('local') == 'toggle' and entity:   # the tile's own On / off
-        return careful({'action': f'{entity.split(".")[0]}.toggle'}, states, entity)
+        return careful({'action': f'{entity.split(".")[0]}.toggle'}, ha, entity)
     if not isinstance(action, str):
         return False
+    if script := run_by(action, press.get('target') or entity):
+        return sharp(script, ha, lambda action, target: careful({'action': action, 'target': target}, ha))
     if action in COVERS or action in GENERIC:
         target = press.get('target') or entity
-        return target is None or target.startswith(GUARDS) or ((states.get(target) or {}).get('attributes') or {}).get('device_class') in GATES
+        return target is None or target.startswith(GUARDS) or ((ha.states.get(target) or {}).get('attributes') or {}).get('device_class') in GATES
     return action in OPENS or action.split('.')[0] in RUNS
 
 
@@ -47,15 +50,30 @@ def check_action(ha, action, data=None, target=None, where='The action'):
     if not services:
         return
     domain, name = action.split('.', 1)
+    if domain == 'script' and action in ha.states:
+        return   # every script is an action of its own name; a new one is an entity a moment earlier
     if name not in (services.get(domain) or {}):
         raise unknown('action', action, [f'{domain}.{one}' for one in services.get(domain) or {}] or [f'{one}.*' for one in services])
     described = services[domain][name]
+    reaches(action, described, data or {}, target, where)
     if ha_catalogue.answers_only(described):
         raise Refused(f'{action} only answers a question; a key has nowhere to show the answer.')
     fields = fields_of(described)
     wrong = [key for key in data or {} if fields and key not in fields and key not in button_tile.TARGET_KEYS]
     if wrong:
         raise unknown('field', wrong[0], fields, f' in {action}')
+
+
+def reaches(action, described, data, target, where):
+    """Refused for an action that would find nothing to act on: a button that does nothing when it is pressed."""
+    if 'target' not in described:
+        return
+    if target is None and not button_tile.TARGET_KEYS & set(data) and 'entry_id' not in data:
+        raise Refused(f'{where} says {action} but not on what, so a press would do nothing. Give the entity in `target`. For more at once ("everything off"), use a group or a scene '
+                      'that is there, or make a script for it first (make_script) and let the button run that.')
+    takes = {domain for one in (described['target'] or {}).get('entity') or () for domain in one.get('domain') or ()}
+    if target is not None and takes and target.split('.')[0] not in (*takes, 'group'):
+        raise Refused(f'{action} does nothing with {target}: it acts on {" or ".join(sorted(takes))}. homeassistant.turn_on, turn_off and toggle take every kind.')
 
 
 def with_target(press):
@@ -72,7 +90,7 @@ def with_target(press):
     if isinstance(out.get('target'), list) and len(out['target']) == 1:
         out['target'] = out['target'][0]
     if isinstance(out.get('target'), list):
-        raise Refused('A press acts on one entity. For more at once, use a group, a scene or a script of Home Assistant.')
+        raise Refused('A press acts on one entity. For more at once, use a group or a scene that is there, or make a script for it (make_script) and let the press run that.')
     return out
 
 
@@ -116,15 +134,24 @@ def presses_of(tile, entity):
     return out
 
 
-def opens(tile, entity, states):
+def with_default(tile, entity, ha):
+    """presses_of, and the tap a script's tile has when nobody chose one, where that opens something: it runs the script."""
+    out = presses_of(tile, entity)
+    if entity.startswith('script.') and 'tap' not in out and not (tile.get('interaction') or {}).get('tap'):
+        run = {'action': 'script.turn_on', 'target': entity}
+        return {'tap': run, **out} if careful(run, ha) else out
+    return out
+
+
+def opens(tile, entity, ha):
     """The presses of a tile or key that open something at one touch: names of {tap, hold}."""
     asks = ((tile.get('interaction') or {}).get('button') or {}).get('ask')
-    return [name for name, press in presses_of(tile, entity).items() if careful(press, states, entity) and not (asks and name == 'tap')]
+    return [name for name, press in with_default(tile, entity, ha).items() if careful(press, ha, entity) and not (asks and name == 'tap')]
 
 
-def tile_does(tile, entity, pages, states):
+def tile_does(tile, entity, pages, ha):
     """What a tap and a hold of a document's tile do, for the ones somebody chose: {tap, hold, asks_first, careful, keys}."""
-    chosen = presses_of(tile, entity)
+    chosen = with_default(tile, entity, ha)
     out = {name: press_words(press, pages) for name, press in chosen.items()}
     if out and tile['interaction'].get('button', {}).get('ask'):
         out['asks_first'] = True
@@ -132,9 +159,9 @@ def tile_does(tile, entity, pages, states):
     for key in tile.get('children') or ():
         mine = key['content'].get('entityId', '')
         if does := presses_of(key, mine):
-            keys[mine] = press_words(does['tap'], pages) + ('. ' + OPENING if opens(key, mine, states) else '')
+            keys[mine] = press_words(does['tap'], pages) + ('. ' + OPENING if opens(key, mine, ha) else '')
     if keys:
         out['keys'] = keys
-    if any(careful(press, states, entity) for press in chosen.values()):
+    if any(careful(press, ha, entity) for press in chosen.values()):
         out['careful'] = OPENING
     return out

@@ -308,7 +308,7 @@ class Seats:
         if any(not self.settle(unit, page) for unit in units):
             raise Refused(f'Page {draft.number(self.page["id"])} is too full for this. Take tiles away first, or lay the page out anew with replace_page.')
         draft.made_pages.append(page)
-        draft.note(f'{count} tile{"" if count == 1 else "s"} no longer fitted beside it and moved to a page of their own, page {draft.number(page["id"])}. Tell the person.')
+        draft.note(f'{count} tile{"" if count == 1 else "s"} no longer fitted beside it and moved to a page of {"its" if count == 1 else "their"} own, page {draft.number(page["id"])}. Tell the person.')
 
     # ----- What a page has for them
 

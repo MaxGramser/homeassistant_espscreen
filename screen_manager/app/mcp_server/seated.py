@@ -127,7 +127,7 @@ class Seated:
         place, seats = section['place'], Seats(self, page)
         high = self.heights(seats)
         if new and not wanted:
-            wanted = seats.own_choice(place) + self.begins(page, place)
+            wanted = self.begins(page, place) + seats.own_choice(place)
         if not wanted:
             raise Refused(f'Nothing on page {self.number(page["id"])} belongs in the {WORD[place]}: it takes {TAKES[place]}. Put such a tile on the page first, or give '
                           'the page its console or sidebar with their tiles in replace_page.')

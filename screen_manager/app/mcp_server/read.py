@@ -97,6 +97,7 @@ class Read:
     async def read_screen(self, screen=None, page=None):
         found = self.home.screen(screen)
         record = self.home.record(found)
+        await self.home.learn(record['layout'])
         draft = self.home.draft(found, record)
         only = draft.page(page) if page else None
         tiles = dict(form.tiles_out(draft.layout, draft.grid, self.ha))

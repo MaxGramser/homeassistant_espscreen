@@ -65,7 +65,7 @@ def tile_out(page, tile, flat, pages, keys, ha):
         out['shown_as'] = friendly(ha, entity)
     if 'button' in tile['interaction']:
         options['button'] = deepcopy(tile['interaction']['button'])   # its pages by their ids, which stay with them
-        if 'ask' not in options['button'] and opens(tile, entity, ha.states):
+        if 'ask' not in options['button'] and opens(tile, entity, ha):
             options['button']['ask'] = False   # said, for a new one asks first (Draft.ask_first)
     if 'presets' in options:
         options['presets'] = words.preset_out(options['presets'])
@@ -77,7 +77,7 @@ def tile_out(page, tile, flat, pages, keys, ha):
     section = section_of(page, tile)
     if section:
         out['section'] = section_word(section)
-    if does := tile_does(tile, entity, pages, ha.states):
+    if does := tile_does(tile, entity, pages, ha):
         out['does'] = does
     return out
 

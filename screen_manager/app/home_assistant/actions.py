@@ -25,6 +25,8 @@ class Actions:
         # 0.2.67); `services_rev` counts the refreshes. `targets` keeps Home Assistant's answer per entity, and
         # `target_lookup` stays None until it is known whether Home Assistant answers get_services_for_target (2025.12+).
         self.services, self.services_rev, self.targets, self.target_lookup = {}, 0, {}, None
+        # What is inside the scripts somebody asked about (learn_scripts).
+        self.scripts = {}
         # The widest features a media player reported (media_library.FeatureMemory), set by the manager: what the
         # editor offers for a player at rest (GitHub #88).
         self.widen = None
@@ -152,26 +154,29 @@ class Actions:
                                      json={'state': state, 'attributes': attributes}) as response:
             response.raise_for_status()
 
-    async def save_automation(self, automation_id, config):
-        """Save one automation as Home Assistant's own editor does (automations.py): it writes automations.yaml and reloads
-        the automations. Over REST with the same token; only an administrator may."""
-        async with self.session.post(f'{self.base}/config/automation/config/{automation_id}',
-                                     headers={'Authorization': 'Bearer ' + self.token}, json=config,
-                                     timeout=ClientTimeout(total=60)) as response:
+    # ----- Automations and scripts, over REST as Home Assistant's own editor does (homeassistant/components/config/view.py):
+    # it writes their file and reloads them. Only an administrator may; the add-on's token is one.
+
+    def _config(self, kind, key):
+        return {'url': f'{self.base}/config/{kind}/config/{key}', 'headers': {'Authorization': 'Bearer ' + self.token}}
+
+    async def write_config(self, kind, key, config):
+        """Save one automation or script (`kind`): None when it is saved, else why Home Assistant refused it. Refused when this
+        app may not."""
+        async with self.session.post(**self._config(kind, key), json=config, timeout=ClientTimeout(total=60)) as response:
             if response.status in (401, 403):
                 raise Refused(t('addon.errors.automations.not_allowed'))
             if response.status == 400:
                 answer = await response.json(content_type=None)
-                raise ValueError(t('addon.errors.automations.refused', reason=str((answer or {}).get('message', ''))[:200]))
+                return str((answer or {}).get('message', ''))[:200] or '400'
             response.raise_for_status()
+        return None
 
-    async def automation_config(self, automation_id):
-        """One automation's config as Home Assistant's own editor reads it, or None when it cannot be read (one in a
-        package, or no administrator token)."""
+    async def read_config(self, kind, key):
+        """The config of one automation or script as Home Assistant's own editor reads it, or None when it cannot be read (one
+        in a package, or no administrator token)."""
         try:
-            async with self.session.get(f'{self.base}/config/automation/config/{automation_id}',
-                                        headers={'Authorization': 'Bearer ' + self.token},
-                                        timeout=ClientTimeout(total=15)) as response:
+            async with self.session.get(**self._config(kind, key), timeout=ClientTimeout(total=15)) as response:
                 if response.status != 200:
                     return None
                 answer = await response.json(content_type=None)
@@ -179,16 +184,36 @@ class Actions:
         except (ClientError, asyncio.TimeoutError):
             return None
 
-    async def delete_automation(self, automation_id):
-        """Remove one automation, as Home Assistant's own editor does."""
-        async with self.session.delete(f'{self.base}/config/automation/config/{automation_id}',
-                                       headers={'Authorization': 'Bearer ' + self.token},
-                                       timeout=ClientTimeout(total=60)) as response:
+    async def delete_config(self, kind, key):
+        """Remove one automation or script."""
+        async with self.session.delete(**self._config(kind, key), timeout=ClientTimeout(total=60)) as response:
             if response.status in (401, 403):
                 raise Refused(t('addon.errors.automations.not_allowed'))
             # One that is gone already answers 400, "Resource not found" (homeassistant/components/config/view.py).
             if response.status not in (400, 404):
                 response.raise_for_status()
+
+    async def save_automation(self, automation_id, config):
+        """Save one automation (automations.py)."""
+        if reason := await self.write_config('automation', automation_id, config):
+            raise ValueError(t('addon.errors.automations.refused', reason=reason))
+
+    async def automation_config(self, automation_id):
+        return await self.read_config('automation', automation_id)
+
+    async def delete_automation(self, automation_id):
+        await self.delete_config('automation', automation_id)
+
+    async def learn_scripts(self, scripts):
+        """What is inside these scripts, read anew into `scripts`: an entity's id to its config. One that cannot be read is left
+        out. Home Assistant keeps a script under its unique id; its entity may have another name since."""
+        keys = {one['entity_id']: one.get('unique_id') for one in self.registry if one.get('platform') == 'script'}
+        named = sorted(script for script in scripts if script in self.states)
+        found = await asyncio.gather(*(self.read_config('script', keys.get(script) or script.split('.', 1)[1]) for script in named))
+        for script, config in zip(named, found):
+            self.scripts.pop(script, None)
+            if config is not None:
+                self.scripts[script] = config
 
     async def remove_state(self, entity_id):
         """A state this app published itself (a screen's layout sensor), gone with the screen it described."""
