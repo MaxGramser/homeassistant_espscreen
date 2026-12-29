@@ -684,6 +684,7 @@ struct Card : rt::FaceState, tessera::InPsram {  // PSRAM first, as the plugin's
   size_t made = 0;            // what it was made from (made_from): a tile that differs in any of it makes a new card
   size_t index = SIZE_MAX;    // the tile of the layout, for marking it to be drawn again
   size_t state = 0;           // the data it was last given (a hash), 0 for none yet
+  uint32_t ground = 0;        // the card's colour its words and blocks were last coloured for (plugin_dress.h)
   bool dark = false;          // the look it last coloured itself for
   theme::Face face;           // the colour the tile gave its card (0.26): a swatch, an instrument's face, or none
   lv_obj_t *room = nullptr;   // the area the tile makes its parts in
@@ -868,16 +869,24 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     card->tile->on_state(doc.as<JsonObjectConst>());
     card->tile->on_tick(rt::now_epoch());
   }
+  // Another look, or another colour of the card: what the plugin's words and blocks wear is worked out anew on it.
+  const auto dress = [&] {
+    const uint32_t ground = theme::of(tessera::ui::card_color());
+    if (card->dark == theme::dark && card->ground == ground) return;
+    card->ground = ground;
+    plugin_dress::paint(card->room);
+    if (card->backdrop.room) plugin_dress::paint(card->backdrop.room);
+  };
+  dress();
   if (card->dark != theme::dark) {
     card->dark = theme::dark;
     if (card->line) rt::set_color(card->line, LV_STYLE_BG_COLOR, theme::color(theme::TICK));
-    plugin_dress::paint(card->room);
-    if (card->backdrop.room) plugin_dress::paint(card->backdrop.room);
     card->tile->on_theme();
     if (card->pager) tessera::ui::set_pages(card->pager, card->page, card->pages);
     // The blocks under the pictures follow the look as every block does; the pictures themselves are asked again in
     // it (the look is in their key), with the card's ground of that look behind their corners.
     for (auto &p : card->places) rt::set_color(p.place, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
+    dress();  // on_theme may have given the card another colour
   }
 #ifdef SD_MOD_TAKEOVER
   // Its backdrop on the glass, and the bars over it in the look that reads on what it drew.
@@ -2856,6 +2865,18 @@ lv_color_t card_color() {
 
 lv_color_t card_color(CardColor color) { return lv_color_hex(theme::surface(face_of(color))); }
 
+}  // namespace tessera::ui
+
+lv_color_t plugin_dress::ground(lv_obj_t *obj) {
+  const plugin_host::Card *card = plugin_host::making;
+  for (; obj; obj = lv_obj_get_parent(obj)) {
+    if (card && obj == card->room) return tessera::ui::card_color();
+    if (lv_obj_get_style_bg_opa(obj, LV_PART_MAIN) >= LV_OPA_MAX) return lv_obj_get_style_bg_color(obj, LV_PART_MAIN);
+  }
+  return theme::color(theme::CARD);
+}
+
+namespace tessera::ui {
 // A key of a plugin on a tile, a card or a popup (0.31): an object that takes the finger itself, as the keys of
 // Tessera's own tiles, so it lights and what it stands on does not; its tap goes on to the tile, the card or the popup
 // it is on.

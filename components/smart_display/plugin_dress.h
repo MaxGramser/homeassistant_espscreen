@@ -16,4 +16,7 @@ void note(lv_obj_t *obj, Kind kind, uint8_t value, uint8_t tone = 0);
 void paint(lv_obj_t *room);
 // The label a colour goes to: the number of a ui::value, any other object itself.
 lv_obj_t *words(lv_obj_t *obj);
+// The colour an object of a plugin stands on. Inside a call of a tile that is the colour its card is about to have: the
+// card is painted after the plugin's call, so what lies on the glass may still be the last look's.
+lv_color_t ground(lv_obj_t *obj);
 }  // namespace plugin_dress

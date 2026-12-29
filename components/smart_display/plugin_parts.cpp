@@ -120,7 +120,7 @@ void arc(lv_layer_t *layer, float cx, float cy, int radius, int width, float fro
   lv_draw_arc(layer, &d);
 }
 
-lv_color_t ground(lv_obj_t *o) { return rt::ground_under(o); }
+lv_color_t ground(lv_obj_t *o) { return plugin_dress::ground(o); }
 
 bool same(float a, float b) { return a == b || (std::isnan(a) && std::isnan(b)); }
 template <class T> bool same(const T *a, size_t n, const List<T> &b) {
