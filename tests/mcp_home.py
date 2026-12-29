@@ -1,10 +1,12 @@
 """A made-up home for the MCP server's tests: the endurance run's four screens and thousand entities, and a few entities with
 names of their own in rooms. Home Assistant's answers are stand-ins, the manager and its save are the real ones."""
 import asyncio
+from contextlib import contextmanager
 from copy import deepcopy
 import os
 from pathlib import Path
 import sys
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 for folder in (HERE, HERE / 'endurance', HERE.parent / 'screen_manager' / 'app'):
@@ -60,15 +62,23 @@ def house():
     return ha
 
 
+MADE = {}
+
+
+@contextmanager
 def quick_sounds():
-    """The app works out its own chimes when it starts, a second of sums. Here once for all the tests of a run."""
-    import functools
+    """The app works out its own chimes when it starts, a second of sums. Here once for all these tests; every other test
+    of the run finds the library as it is."""
     import sounds
-    if not getattr(sounds, 'quick', False):
-        sounds.BUILT_IN = {key: functools.cache(make) for key, make in sounds.BUILT_IN.items()}
-        made, to_wav = {}, sounds.to_wav
-        sounds.to_wav = lambda samples, levelled=True: made.setdefault(id(samples), None) or made.__setitem__(id(samples), to_wav(samples, levelled)) or made[id(samples)]
-        sounds.quick = True
+    makers, to_wav = sounds.BUILT_IN, sounds.to_wav
+
+    def once(key, levelled):
+        if key not in MADE:
+            MADE[key] = to_wav(makers[key](), levelled)
+        return MADE[key]
+    with mock.patch.object(sounds, 'BUILT_IN', {key: (lambda key=key: key) for key in makers}), \
+            mock.patch.object(sounds, 'to_wav', lambda key, levelled=True: once(key, levelled)):
+        yield
 
 
 class Tried:
@@ -78,10 +88,10 @@ class Tried:
         os.environ.setdefault('SCREEN_DEV', '1')
         from home import NoInternet
         from manager import Manager
-        quick_sounds()
         from mcp_server.everything import tools
         self.folder, self.ha = Path(folder), house()
-        self.manager = Manager(self.ha, self.folder / 'screens.json')
+        with quick_sounds():
+            self.manager = Manager(self.ha, self.folder / 'screens.json')
         self.manager.plugins.http = NoInternet()
 
         async def nothing():
