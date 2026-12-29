@@ -15,10 +15,6 @@
 # - Not tested: portrait orientation, MicroSD/TF slot, speaker header (P4),
 #   battery header (P5) and power switch (SW1).
 ############################################################
-esphome:
-  # 4 MB boards need ESPHome 2026.9.0+ to stay under the 97% OTA slot budget (same as cyd-2432s028.yaml).
-  min_version: 2026.9.0
-
 packages:
   hardware: !include ../hardware/cyd-2432s024c.yaml
   build: !include ../hardware/esp-idf.yaml
@@ -32,8 +28,8 @@ packages:
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
-  BOARD_ID: "cyd-2432s024c"
-  DEVICE_NAME: "cyd-2432s024c-new"
+  BOARD_ID: "cyd2432s024c"
+  DEVICE_NAME: "cyd2432s024c-new"
   DEVICE_FRIENDLY_NAME: "My CYD 2432S024C"
   STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
   # The bedside clock draws with the display step this board has anyway: its own digits cost ~40 KB on 4 MB flash.
@@ -47,8 +43,6 @@ substitutions:
   ROTATION_LANDSCAPE: "90"
   # CST820 uses ESPHome's cst816 driver; report the real chip name in Tessera.
   TOUCH_CONTROLLER: "CST820"
-  # Verified on glass: all four corners matched the native picture with no mirror/swap.
-  TOUCH_MIRROR_X: "false"
   # Proposed by tools/propose_grid.py for 2.4-inch 320x240 (167 dpi).
   GRID_COLS: "2"
   GRID_ROWS: "2"
