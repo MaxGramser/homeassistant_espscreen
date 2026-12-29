@@ -1,8 +1,8 @@
-# An ESP32-S3 screen runs out of the memory inside the chip, and what fills it is not known
+# An ESP32-S3 screen runs out of the memory inside the chip, and what fills it is not proven
 
 Open since 2026-12-28. Three ESP32-S3 screens restarted by themselves because a request for memory inside the chip
-found none. Requests that crashed them were moved to PSRAM in 0.4.135; why so little was left was not found. The network
-is the first suspect, and nothing here proves it.
+found none. Requests that crashed them were moved to PSRAM in 0.4.135; why so little was left there is not proven. One
+cause was measured on a bench screen on 2026-12-29: connections that are closed and still hold their memory.
 
 ## The symptom
 
@@ -60,6 +60,20 @@ receive buffers, a TCP send buffer and window of 5760 bytes each, a segment of 1
 roughly 12 KB for one connection whose receiver stands still. It takes about three of those at once to empty this
 screen, so one slow link alone does not explain it.
 
+**Measured on 2026-12-29: connections the screen closed itself keep their memory.** The first two steps of the
+experiment below, on a Guition 4 inch (S3), with API clients that stop reading, in two waves of three. ESPHome closes a
+client that has not answered for 150 s. lwIP then still holds everything that client never acknowledged, for minutes,
+and it keeps a block of 1536 bytes for each waiting message, however short (`TCP_OVERSIZE` is one segment).
+
+| Same script, same screen | Free inside, over the run | Lowest | Closed connections still held |
+|---|---|---|---|
+| Without the repair | 82, 69, then 49 KB, and it stays there | 33.1 KB | 8 |
+| With it (`closed_connections.cpp`, dropped 20 s after the last answer) | back to 85 KB | 43.5 KB | 0 |
+
+The repair was tried on a CYD and a P4 too: closed connections went after 20 s, slow and healthy ones were left alone.
+It is on dev since 2026-12-29, after 0.4.135. This shows one way the memory goes, in an imitated situation. That it
+is what happened on the three screens above is not shown: none of their reports counts connections.
+
 ## Ruled out
 
 - A leak in the firmware's own C++ on this path, as far as the replay above reaches.
@@ -71,7 +85,7 @@ screen, so one slow link alone does not explain it.
 
 ## Candidates
 
-1. The network: several connections whose receiver is slow or gone (Home Assistant, the app, a log reader, picture
+1. The network, shown to be possible on 2026-12-29 (above): several connections whose receiver is slow or gone (Home Assistant, the app, a log reader, picture
    downloads), each holding its send buffer and Wi-Fi's copies. Every API client costs a 480 glass kilobytes too
    ([little-memory-inside-on-480-glass.md](little-memory-inside-on-480-glass.md)).
 2. Receiving: up to 32 dynamic buffers when the loop is too busy to read.
