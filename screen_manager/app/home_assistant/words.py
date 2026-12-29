@@ -18,6 +18,8 @@ class Words:
         self.location_name = ''
         # Home Assistant's unit system; a climate entity's temperature carries no unit of its own.
         self.units = {}
+        # Home Assistant's version (get_config), such as 2026.12.1: the MCP server goes by it (mcp_server/door.py).
+        self.version = None
         # Home Assistant's own language (get_config), and the one the screens speak (Settings -> Language & region,
         # app 0.2.90), in which the words for states are fetched; the manager binds `language_of`.
         self.ha_language = None
@@ -101,6 +103,7 @@ class Words:
         try:
             config = await self.request('get_config')
             self.units = config.get('unit_system') or {}
+            self.version = config.get('version') if isinstance(config.get('version'), str) else None
             zone = ZoneInfo(config.get('time_zone') or 'UTC')
             moved = isinstance(self.time_zone, ZoneInfo) and self.time_zone.key != zone.key
             self.time_zone = zone
