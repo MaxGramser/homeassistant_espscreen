@@ -1751,6 +1751,9 @@ inline std::string robot_tap(const Tile &t) {
 inline Tap tap_route(const Tile &t, bool hold) {
   const auto d = t.domain();
   if (t.tap == "none") return {};
+  // A to-do list opens its full screen wherever it stands, on a card, on the console or in the widget column, and
+  // whatever the tile's tap says: a list has no other action. (Its card's rows and its Add key are parts of their own.)
+  if (d == Domain::TODO) return {TapRoute::CARD, "", false};
   // A tile whose action didn't arrive (an app before 0.2.67) taps automatically, as older firmware does.
   if (!hold && t.tap == "action" && !t.extra().action.empty()) return {TapRoute::CUSTOM, t.extra().action};
   if (!hold && t.tap == "toggle") return {TapRoute::ACTION, t.service("toggle")};
