@@ -89,7 +89,8 @@ class CardParts(unittest.TestCase):
                   ('energy_history_view', 'open'): 'rt::card_shaped(rt::detail_sensor, rt::entity_shape);',
                   ('vacuum_card', 'render'): 'card_shaped(t, card_shape);'}
         kinds = (ROOT / 'components/smart_display/card_kinds_lvgl.h').read_text()
-        handed = set(re.findall(r'\b(\w+)::(open|render)\b', kinds))
+        # A flag of the same name is read or set there, not handed over (vacuum_notices::open, whether the list is up).
+        handed = set(re.findall(r'(?<!!)\b(\w+)::(open|render)\b(?! = )', kinds))
         self.assertEqual(sorted(handed), sorted(shapes), 'the register has another card: name its shape here '
                                                          '(docs/CARD_PARTS.md, "Which cards paint themselves")')
         component = ROOT / 'components/smart_display'
