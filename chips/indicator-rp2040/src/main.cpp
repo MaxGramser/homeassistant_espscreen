@@ -8,10 +8,13 @@
 // Whoever began the sound that plays gets its STATUS, 50 times a second, on the line it came in on. Nothing is sent
 // unasked: Seeed's own firmware for the ESP32-S3 would not know what to do with it.
 //
+// It also reads the air sensors of the models that have them (air.h), and says what they read to whoever asks.
+//
 // Opening the USB port at 1200 baud restarts the chip as the drive RPI-RP2 (the Pico SDK's doing), which is how a
 // newer file gets on without the button inside the case.
 #include <cstdio>
 
+#include "air.h"
 #include "chip_protocol.h"
 #include "hardware/irq.h"
 #include "hardware/uart.h"
@@ -116,7 +119,7 @@ void handle(Line &from) {
   const uint8_t *p = r.payload();
   switch (r.type()) {
     case HELLO: {
-      uint8_t back[9] = {VERSION, CHIP_VERSION_MAJOR, CHIP_VERSION_MINOR, CHIP_VERSION_PATCH, WHAT_SOUND, 0, 0, 0, 0};
+      uint8_t back[9] = {VERSION, CHIP_VERSION_MAJOR, CHIP_VERSION_MINOR, CHIP_VERSION_PATCH, WHAT_SOUND | WHAT_SENSORS, 0, 0, 0, 0};
       put16(back + 5, static_cast<uint16_t>(sound_out::ROOM > 0xFFFF ? 0xFFFF : sound_out::ROOM));
       put16(back + 7, started);
       send(from, HELLO_BACK, back, sizeof back);
@@ -146,6 +149,12 @@ void handle(Line &from) {
       play_own_sound();
       send_status();
       break;
+    case SENSE: {
+      uint8_t now[READINGS_SIZE];
+      air::readings(now);
+      send(from, READINGS, now, sizeof now);
+      break;
+    }
     default:
       break;
   }
@@ -154,9 +163,10 @@ void handle(Line &from) {
 }  // namespace
 
 int main() {
-  bi_decl(bi_program_description("Tessera: the buzzer of a SenseCAP Indicator as a sound output"));
+  bi_decl(bi_program_description("Tessera: the buzzer and the air sensors of a SenseCAP Indicator"));
   bi_decl(bi_1pin_with_name(19, "Buzzer"));
   bi_decl(bi_2pins_with_func(LINE_TX, LINE_RX, GPIO_FUNC_UART));
+  bi_decl(bi_2pins_with_func(20, 21, GPIO_FUNC_I2C));
 
   stdio_usb_init();
   stdio_set_translate_crlf(&stdio_usb, false);
@@ -174,6 +184,7 @@ int main() {
 
   started = static_cast<uint16_t>(get_rand_32());
   sound_out::setup();
+  air::setup();
   // A program that hangs must not leave the buzzer's coil switched on.
   watchdog_enable(2000, true);
 
@@ -189,6 +200,7 @@ int main() {
     const int got = stdio_get_until(some, sizeof some, get_absolute_time());
     for (int i = 0; i < got; ++i)
       if (usb.reader.feed(static_cast<uint8_t>(some[i]))) handle(usb);
+    air::loop();
     if (time_reached(next_status)) {
       next_status = make_timeout_time_us(STATUS_EVERY_US);
       // While a sound is open, and once more when it is over.

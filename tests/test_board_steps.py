@@ -20,6 +20,7 @@ build_chips = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_chips)
 
 BUZZER = {'id': 'buzzer', 'kind': 'chip_firmware', 'chip': 'indicator-rp2040'}
+CLIMATE = {'id': 'climate', 'kind': 'plug_sensor'}
 
 
 def ts_table(path, name):
@@ -131,6 +132,17 @@ class TheState(unittest.TestCase):
         self.assertIsNone(board_steps.chip_file('no-such-chip'))
         self.assertIsNone(board_steps.chip('../boards'))
 
+    def test_a_loose_sensor_is_a_step_only_where_the_screen_speaks_of_one(self):
+        def climate(seen, answers=None):
+            return next(((s['state'], s['found']) for s in board_steps.view([BUZZER, CLIMATE], seen, answers or {}) if s['id'] == 'climate'), None)
+        # A D1 or D1L, or a screen whose chip has no firmware of ours yet: no such step.
+        self.assertIsNone(climate(None))
+        self.assertIsNone(climate({'buzzer': '1.1.0'}))
+        self.assertEqual(climate({'climate': 'missing'}), ('open', 'missing'))
+        self.assertEqual(climate({'climate': 'other_port'}), ('open', 'other_port'))
+        self.assertEqual(climate({'climate': 'missing'}, {'climate': 'later'}), ('later', 'missing'))
+        self.assertEqual(climate({'climate': 'found'}, {'climate': 'later'}), ('done', 'found'))
+
     def test_versions_compare_as_numbers(self):
         self.assertLess(board_steps.version_tuple('1.9.0'), board_steps.version_tuple('1.10.0'))
         self.assertEqual(board_steps.version_tuple('soon'), ())
@@ -172,7 +184,8 @@ class TheCatalog(unittest.TestCase):
             for step in steps:
                 found += 1
                 # Its words, and where its kind is seen by the screen, the board file's line that says so.
-                for key in ('menu', 'title', 'lead', 'note', 'done_title', 'done_lead', 'update_title', 'update_lead'):
+                newer = ('update_title', 'update_lead') if board_steps.KINDS[step['kind']]['stale'] else ()
+                for key in ('menu', 'title', 'lead', 'note', 'done_title', 'done_lead', *newer):
                     self.assertIn(key, english[step['id']], (board, step['id']))
                 self.assertIn(step['kind'], english['kinds'])
                 if board_steps.KINDS[step['kind']]['seen']:
@@ -215,7 +228,7 @@ class TheCatalog(unittest.TestCase):
         self.assertLessEqual({'HELLO', 'BEGIN', 'AUDIO', 'END', 'VOLUME', 'TRY', 'HELLO_BACK', 'STATUS'}, set(types))
         tool = tool_types((ROOT / 'tools/chip.py').read_text(), types)
         model = model_types((ROOT / 'web/src/model/board-steps.ts').read_text(), types)
-        self.assertGreaterEqual(set(tool), {'HELLO', 'BEGIN', 'AUDIO', 'END', 'VOLUME', 'TRY', 'HELLO_BACK', 'STATUS'},
+        self.assertGreaterEqual(set(tool), {'HELLO', 'BEGIN', 'AUDIO', 'END', 'VOLUME', 'TRY', 'SENSE', 'HELLO_BACK', 'STATUS', 'READINGS'},
                                 'tools/chip.py speaks every frame a chip and a screen send each other')
         self.assertGreaterEqual(set(model), {'HELLO', 'TRY', 'HELLO_BACK'}, 'the editor asks a chip who it is and plays its notes')
         for where, said in (('tools/chip.py', tool), ('web/src/model/board-steps.ts', model)):

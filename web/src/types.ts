@@ -306,6 +306,8 @@ export type ChipFirmwareStep = BoardStep & {
   kind: "chip_firmware"; chip: string; version: string; size: number; file: string; download: string;
   usb: { vendor: number; product: number }[]; drive: string;
 };
+// The kind plug_sensor: a loose sensor from the screen's box into its port. `found` is what the screen says of it.
+export type PlugSensorStep = BoardStep & { kind: "plug_sensor"; found: "" | "found" | "missing" | "other_port" };
 export type BoardChoice = BoardCatalog & {
   square: boolean; orientations: Partial<Record<Orientation, BoardOrientation>>;
   width: number; height: number; dpi: number; look?: string; camera: boolean; dimmable: boolean; can_standby: boolean;

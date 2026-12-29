@@ -458,6 +458,33 @@ describe("New screen, until the screen works", () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it("asks the screen on after its chip has its firmware, and shows the step that brings", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const before = globalThis.fetch;
+    try {
+      const { view } = await installed();
+      const buzzer = { id: "buzzer", kind: "chip_firmware", state: "open", found: "", chip: "indicator-rp2040", version: "1.1.0", size: 1, usb: [], drive: "" };
+      const chipDone = { ...buzzer, state: "done", found: "1.1.0" };
+      const hall = (list: any[]) => { useInventoryStore().inventory.screens = [{ id: "hall", name: "Hall", node: "hall", online: true, layout: { tiles: [] }, steps: list } as any]; };
+      hall([buzzer]);
+      await flush();
+      expect(view.find("[data-step=board-step]").attributes("data-id")).toBe("buzzer");
+      let answers: any[] = [chipDone];
+      const asked = vi.fn();
+      vi.stubGlobal("fetch", (url: string, init?: any) => String(url).endsWith("screens/hall/steps")
+        ? (asked(), Promise.resolve(new Response(JSON.stringify({ steps: answers }), { status: 200 }))) : before(url, init));
+      hall([chipDone]);
+      await flush();
+      await view.find("#board-step-next").trigger("click");
+      expect(view.find("#install-pages").exists()).toBe(true);
+      answers = [chipDone, { id: "climate", kind: "plug_sensor", state: "open", found: "missing" }];
+      await vi.advanceTimersByTimeAsync(3100);
+      await flush();
+      expect(asked).toHaveBeenCalled();
+      expect(view.find("[data-step=board-step]").attributes("data-id")).toBe("climate");
+    } finally { vi.stubGlobal("fetch", before); vi.useRealTimers(); }
+  });
+
   it("opens the way by hand when Home Assistant asks something, and after three minutes off the Wi-Fi offers the fix", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

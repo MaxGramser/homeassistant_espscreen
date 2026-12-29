@@ -6128,6 +6128,7 @@
       "update": "Atualizar",
       "not_now": "Agora não",
       "not_done": "por fazer",
+      "is_done": "feito",
       "kept": "Tudo bem. Fica à espera no menu de {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "Aparece uma unidade chamada {drive}. Arraste o ficheiro para ela. A unidade desaparece sozinha e o chip arranca.",
             "did": "Já fiz isso"
           }
+        },
+        "plug_sensor": {
+          "picture": "A parte de trás do ecrã, com o suporte. Atrás do suporte há duas portas brancas, com o cabo USB entre elas. O sensor liga-se à da direita.",
+          "here": "Aqui",
+          "waiting": "À espera do sensor.",
+          "other_port": "O sensor está na outra porta. Mude-o para a porta à direita do cabo USB.",
+          "found": "O ecrã encontrou o sensor.",
+          "silent": "O ecrã não responde. Verifique se está ligado."
         }
       },
       "buzzer": {
         "menu": "Firmware do buzzer",
         "title": "Dê ao buzzer o seu som",
-        "lead": "Um segundo chip neste ecrã controla o buzzer. Com o firmware do Tessera nesse chip, o buzzer toca o toque da campainha e os sons dos seus alertas. Demora meio minuto.",
-        "note": "Isto substitui o firmware da Seeed nesse chip, que pode recuperar junto da Seeed. O do Tessera não lê os sensores de um D1S ou D1Pro.",
+        "lead": "Um segundo chip neste ecrã controla o buzzer. Com o firmware do Tessera nesse chip, o buzzer toca o toque da campainha e os sons dos seus alertas. Num D1S ou D1Pro o chip também lê os sensores de CO2 e de qualidade do ar. Demora meio minuto.",
+        "note": "Isto substitui o firmware da Seeed nesse chip, que pode recuperar junto da Seeed.",
         "button": "Retire o cabo USB do ecrã. Mantenha premido com um clipe o botão dentro do pequeno orifício da caixa e volte a ligar o cabo, com a outra ponta neste computador.",
         "done_title": "O buzzer tem o seu som",
         "done_lead": "Escolha em Eventos o que ele toca nos alertas e na campainha.",
         "update_title": "Um firmware mais recente para o buzzer",
-        "update_lead": "O Tessera tem um firmware mais recente para o chip que controla o buzzer deste ecrã do que o que lá está. Demora meio minuto."
+        "update_lead": "O Tessera tem um firmware mais recente para o chip que controla o buzzer deste ecrã do que o que lá está. Num D1S ou D1Pro o chip também lê os sensores de CO2 e de qualidade do ar. Demora meio minuto."
+      },
+      "climate": {
+        "menu": "Sensor de temperatura",
+        "title": "Ligue o sensor de temperatura",
+        "lead": "A caixa deste ecrã traz um sensor solto para a temperatura e a humidade da divisão. Olhe para a parte de trás: liga-se à porta à direita do cabo USB.",
+        "note": "O ecrã pode ficar ligado. Não usa o sensor? Escolha Mais tarde.",
+        "done_title": "O sensor de temperatura funciona",
+        "done_lead": "A temperatura e a humidade estão no Home Assistant, ao lado do CO2 e da qualidade do ar. Ponha-as numa página como qualquer outro sensor."
       }
     },
     "welcome": {

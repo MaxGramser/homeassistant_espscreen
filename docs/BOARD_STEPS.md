@@ -5,7 +5,7 @@ firmware of its own, a part someone sets by hand. A **step** is that one more th
 its own after the screen works, and the screen's page offers it until it is done.
 
 The first step is the SenseCAP Indicator's: Tessera's firmware for the RP2040 that drives its buzzer
-(docs/SECOND_CHIP.md).
+(docs/SECOND_CHIP.md). Its second is the plug of the loose temperature sensor of a D1S and a D1Pro.
 
 ## What a person sees
 
@@ -58,6 +58,17 @@ It takes two clicks, because a browser hands a port and a folder only to a click
 
 Where the browser has no USB port or no folder access (another browser than Chrome or Edge, a phone, a page over plain
 http), the page gives the same file to download and the three steps by hand, and waits for the screen to find the chip.
+
+### `plug_sensor`
+
+A loose sensor from the screen's box, plugged into its port by the person. The page shows the back of the screen with the
+port marked and asks the screen every two seconds, so it says by itself that the sensor was found, or that it sits in the
+other port.
+
+The screen says how far it is under the step's id: `found`, `other_port` or `missing`. It says nothing where there is no
+such sensor in the box, and then there is no step: a SenseCAP Indicator speaks of it once its second chip found the CO2
+sensor that only a D1S and a D1Pro have. A sensor that was found once stays found, so taking it out again brings no
+card. The picture is `IndicatorBack.vue`; a second board with this kind needs its own.
 
 ## Adding a step
 

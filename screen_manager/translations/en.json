@@ -6128,6 +6128,7 @@
       "update": "Update it",
       "not_now": "Not now",
       "not_done": "not done",
+      "is_done": "done",
       "kept": "Fine. It waits in the menu of {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "A drive called {drive} appears. Drag the file onto it. The drive goes away by itself and the chip starts.",
             "did": "I did that"
           }
+        },
+        "plug_sensor": {
+          "picture": "The back of the screen, with its stand. Behind the stand are two white ports, with the USB cable between them. The sensor goes into the one on the right.",
+          "here": "Here",
+          "waiting": "Waiting for the sensor.",
+          "other_port": "The sensor is in the other port. Move it to the port on the right of the USB cable.",
+          "found": "The screen found the sensor.",
+          "silent": "The screen does not answer. Check that it is on."
         }
       },
       "buzzer": {
         "menu": "Buzzer firmware",
         "title": "Give the buzzer its sound",
-        "lead": "A second chip in this screen drives its buzzer. With Tessera's firmware on that chip the buzzer plays the doorbell's chime and the sounds of your alerts. It takes half a minute.",
-        "note": "This replaces Seeed's firmware on that chip, which you can get back from Seeed. Tessera's does not read the sensors of a D1S or D1Pro.",
+        "lead": "A second chip in this screen drives its buzzer. With Tessera's firmware on that chip the buzzer plays the doorbell's chime and the sounds of your alerts. On a D1S or D1Pro the chip also reads the CO2 and air quality sensors. It takes half a minute.",
+        "note": "This replaces Seeed's firmware on that chip, which you can get back from Seeed.",
         "button": "Take the USB cable out of the screen. Hold the button inside the small hole of its case with a paperclip, and put the cable back in with the other end in this computer.",
         "done_title": "The buzzer has its sound",
         "done_lead": "Choose what it plays for alerts and for the doorbell under Events.",
         "update_title": "A newer firmware for the buzzer",
-        "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. It takes half a minute."
+        "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. On a D1S or D1Pro the chip also reads the CO2 and air quality sensors. It takes half a minute."
+      },
+      "climate": {
+        "menu": "Temperature sensor",
+        "title": "Plug in the temperature sensor",
+        "lead": "The box of this screen has a loose sensor for the temperature and humidity of the room. Look at the back: it goes into the port on the right of the USB cable.",
+        "note": "The screen can stay on. Not using the sensor? Choose Later.",
+        "done_title": "The temperature sensor works",
+        "done_lead": "Temperature and humidity are in Home Assistant, beside CO2 and air quality. Put them on a page like any other sensor."
       }
     },
     "welcome": {

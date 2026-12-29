@@ -6128,6 +6128,7 @@
       "update": "Bijwerken",
       "not_now": "Niet nu",
       "not_done": "niet gedaan",
+      "is_done": "gedaan",
       "kept": "Prima. Het wacht in het menu van {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "Er verschijnt een schijf met de naam {drive}. Sleep het bestand erop. De schijf verdwijnt vanzelf en de chip start.",
             "did": "Dat heb ik gedaan"
           }
+        },
+        "plug_sensor": {
+          "picture": "De achterkant van het scherm, met de voet. Achter de voet zitten twee witte poorten, met de USB-kabel ertussen. De sensor gaat in de rechter.",
+          "here": "Hier",
+          "waiting": "Wachten op de sensor.",
+          "other_port": "De sensor zit in de andere poort. Zet hem in de poort rechts van de USB-kabel.",
+          "found": "Het scherm heeft de sensor gevonden.",
+          "silent": "Het scherm antwoordt niet. Kijk of het aan staat."
         }
       },
       "buzzer": {
         "menu": "Zoemerfirmware",
         "title": "Geef de zoemer zijn geluid",
-        "lead": "Een tweede chip in dit scherm stuurt de zoemer aan. Met de firmware van Tessera op die chip speelt de zoemer de chime van de deurbel en de geluiden van je alerts. Het duurt een halve minuut.",
-        "note": "Dit vervangt de firmware van Seeed op die chip, die je bij Seeed kunt terughalen. Die van Tessera leest de sensoren van een D1S of D1Pro niet.",
+        "lead": "Een tweede chip in dit scherm stuurt de zoemer aan. Met de firmware van Tessera op die chip speelt de zoemer de chime van de deurbel en de geluiden van je alerts. Op een D1S of D1Pro leest de chip ook de sensoren voor CO2 en luchtkwaliteit. Het duurt een halve minuut.",
+        "note": "Dit vervangt de firmware van Seeed op die chip, die je bij Seeed kunt terughalen.",
         "button": "Haal de USB-kabel uit het scherm. Houd met een paperclip de knop in het kleine gaatje van de behuizing ingedrukt en steek de kabel er weer in, met het andere eind in deze computer.",
         "done_title": "De zoemer heeft zijn geluid",
         "done_lead": "Kies onder Events wat hij speelt bij alerts en bij de deurbel.",
         "update_title": "Een nieuwere firmware voor de zoemer",
-        "update_lead": "Tessera heeft een nieuwere firmware voor de chip die de zoemer van dit scherm aanstuurt dan die erop staat. Het duurt een halve minuut."
+        "update_lead": "Tessera heeft een nieuwere firmware voor de chip die de zoemer van dit scherm aanstuurt dan die erop staat. Op een D1S of D1Pro leest de chip ook de sensoren voor CO2 en luchtkwaliteit. Het duurt een halve minuut."
+      },
+      "climate": {
+        "menu": "Temperatuursensor",
+        "title": "Sluit de temperatuursensor aan",
+        "lead": "In de doos van dit scherm zit een losse sensor voor de temperatuur en luchtvochtigheid van de kamer. Kijk op de achterkant: hij gaat in de poort rechts van de USB-kabel.",
+        "note": "Het scherm mag aan blijven. Gebruik je de sensor niet? Kies Later.",
+        "done_title": "De temperatuursensor werkt",
+        "done_lead": "Temperatuur en luchtvochtigheid staan in Home Assistant, naast CO2 en luchtkwaliteit. Zet ze op een pagina zoals elke andere sensor."
       }
     },
     "welcome": {

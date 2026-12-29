@@ -6128,6 +6128,7 @@
       "update": "Aggiornalo",
       "not_now": "Non ora",
       "not_done": "non fatto",
+      "is_done": "fatto",
       "kept": "Va bene. Aspetta nel menu di {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "Compare un'unità chiamata {drive}. Trascinaci sopra il file. L'unità sparisce da sola e il chip si avvia.",
             "did": "Fatto"
           }
+        },
+        "plug_sensor": {
+          "picture": "Il retro dello schermo, con il suo supporto. Dietro il supporto ci sono due porte bianche, con il cavo USB in mezzo. Il sensore va in quella a destra.",
+          "here": "Qui",
+          "waiting": "In attesa del sensore.",
+          "other_port": "Il sensore è nell'altra porta. Spostalo nella porta a destra del cavo USB.",
+          "found": "Lo schermo ha trovato il sensore.",
+          "silent": "Lo schermo non risponde. Controlla che sia acceso."
         }
       },
       "buzzer": {
         "menu": "Firmware del cicalino",
         "title": "Dai al cicalino il suo suono",
-        "lead": "Un secondo chip in questo schermo pilota il cicalino. Con il firmware di Tessera su quel chip, il cicalino suona il campanello della porta e i suoni dei tuoi avvisi. Ci vuole mezzo minuto.",
-        "note": "Questo sostituisce il firmware di Seeed su quel chip, che puoi riavere da Seeed. Quello di Tessera non legge i sensori di un D1S o D1Pro.",
+        "lead": "Un secondo chip in questo schermo pilota il cicalino. Con il firmware di Tessera su quel chip, il cicalino suona il campanello della porta e i suoni dei tuoi avvisi. Su un D1S o D1Pro il chip legge anche i sensori di CO2 e di qualità dell'aria. Ci vuole mezzo minuto.",
+        "note": "Questo sostituisce il firmware di Seeed su quel chip, che puoi riavere da Seeed.",
         "button": "Togli il cavo USB dallo schermo. Tieni premuto con una graffetta il pulsante dentro il piccolo foro della scocca e rimetti il cavo, con l'altro capo in questo computer.",
         "done_title": "Il cicalino ha il suo suono",
         "done_lead": "Scegli in Eventi che cosa suona per gli avvisi e per il campanello.",
         "update_title": "Un firmware più recente per il cicalino",
-        "update_lead": "Tessera ha un firmware più recente di quello installato per il chip che pilota il cicalino di questo schermo. Ci vuole mezzo minuto."
+        "update_lead": "Tessera ha un firmware più recente di quello installato per il chip che pilota il cicalino di questo schermo. Su un D1S o D1Pro il chip legge anche i sensori di CO2 e di qualità dell'aria. Ci vuole mezzo minuto."
+      },
+      "climate": {
+        "menu": "Sensore di temperatura",
+        "title": "Collega il sensore di temperatura",
+        "lead": "Nella scatola di questo schermo c'è un sensore separato per la temperatura e l'umidità della stanza. Guarda il retro: va nella porta a destra del cavo USB.",
+        "note": "Lo schermo può restare acceso. Non usi il sensore? Scegli Più tardi.",
+        "done_title": "Il sensore di temperatura funziona",
+        "done_lead": "Temperatura e umidità sono in Home Assistant, accanto a CO2 e qualità dell'aria. Mettile su una pagina come ogni altro sensore."
       }
     },
     "welcome": {

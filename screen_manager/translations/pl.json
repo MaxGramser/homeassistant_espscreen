@@ -6128,6 +6128,7 @@
       "update": "Zaktualizuj",
       "not_now": "Nie teraz",
       "not_done": "nie zrobiono",
+      "is_done": "zrobiono",
       "kept": "Dobrze. Czeka w menu ekranu {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "Pojawia się dysk o nazwie {drive}. Przeciągnij na niego plik. Dysk sam zniknie, a układ się uruchomi.",
             "did": "Zrobione"
           }
+        },
+        "plug_sensor": {
+          "picture": "Tył ekranu z podstawką. Za podstawką są dwa białe porty, a między nimi kabel USB. Czujnik podłącza się do prawego.",
+          "here": "Tutaj",
+          "waiting": "Oczekiwanie na czujnik.",
+          "other_port": "Czujnik jest w drugim porcie. Przełóż go do portu na prawo od kabla USB.",
+          "found": "Ekran znalazł czujnik.",
+          "silent": "Ekran nie odpowiada. Sprawdź, czy jest włączony."
         }
       },
       "buzzer": {
         "menu": "Firmware brzęczyka",
         "title": "Daj brzęczykowi jego dźwięk",
-        "lead": "Brzęczykiem tego ekranu steruje drugi układ. Z firmware'em Tessera na tym układzie brzęczyk gra gong dzwonka do drzwi i dźwięki Twoich alertów. Zajmuje to pół minuty.",
-        "note": "To zastępuje na tym układzie firmware Seeed, który możesz odzyskać od Seeed. Firmware Tessera nie odczytuje czujników D1S ani D1Pro.",
+        "lead": "Brzęczykiem tego ekranu steruje drugi układ. Z firmware'em Tessera na tym układzie brzęczyk gra gong dzwonka do drzwi i dźwięki Twoich alertów. W modelu D1S lub D1Pro układ odczytuje też czujniki CO2 i jakości powietrza. Zajmuje to pół minuty.",
+        "note": "To zastępuje na tym układzie firmware Seeed, który możesz odzyskać od Seeed.",
         "button": "Wyjmij kabel USB z ekranu. Przytrzymaj spinaczem przycisk w małym otworze obudowy i włóż kabel z powrotem, z drugim końcem w tym komputerze.",
         "done_title": "Brzęczyk ma swój dźwięk",
         "done_lead": "W Zdarzeniach wybierz, co gra przy alertach i przy dzwonku do drzwi.",
         "update_title": "Nowszy firmware dla brzęczyka",
-        "update_lead": "Tessera ma nowszy firmware dla układu sterującego brzęczykiem tego ekranu niż ten, który na nim jest. Zajmuje to pół minuty."
+        "update_lead": "Tessera ma nowszy firmware dla układu sterującego brzęczykiem tego ekranu niż ten, który na nim jest. W modelu D1S lub D1Pro układ odczytuje też czujniki CO2 i jakości powietrza. Zajmuje to pół minuty."
+      },
+      "climate": {
+        "menu": "Czujnik temperatury",
+        "title": "Podłącz czujnik temperatury",
+        "lead": "W pudełku tego ekranu jest osobny czujnik temperatury i wilgotności w pokoju. Spójrz na tył: podłącza się go do portu na prawo od kabla USB.",
+        "note": "Ekran może pozostać włączony. Nie używasz czujnika? Wybierz Później.",
+        "done_title": "Czujnik temperatury działa",
+        "done_lead": "Temperatura i wilgotność są w Home Assistant, obok CO2 i jakości powietrza. Umieść je na stronie jak każdy inny czujnik."
       }
     },
     "welcome": {

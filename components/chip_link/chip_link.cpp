@@ -94,6 +94,7 @@ void ChipLink::heard_() {
       this->version_[0] = p[1];
       this->version_[1] = p[2];
       this->version_[2] = p[3];
+      this->what_ = p[4];
       this->room_ = chip_protocol::u16(p + 5);
       {
         // A chip that started anew since the last answer is a chip that came: it knows nothing it was told before.
@@ -107,6 +108,10 @@ void ChipLink::heard_() {
       if (this->reader_.size() < 10) return;
       this->unanswered_ = 0;
       if (this->status_) this->status_(p[0], p[1], chip_protocol::u32(p + 2), chip_protocol::u32(p + 6));
+      return;
+    case chip_protocol::READINGS:
+      this->unanswered_ = 0;
+      if (this->readings_) this->readings_(p, this->reader_.size());
       return;
     default:
       return;

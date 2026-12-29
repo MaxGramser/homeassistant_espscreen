@@ -6128,6 +6128,7 @@
       "update": "Mettre à jour",
       "not_now": "Pas maintenant",
       "not_done": "pas fait",
+      "is_done": "fait",
       "kept": "Très bien. Cela attend dans le menu de {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "Un lecteur nommé {drive} apparaît. Faites glisser le fichier dessus. Le lecteur disparaît tout seul et la puce démarre.",
             "did": "C'est fait"
           }
+        },
+        "plug_sensor": {
+          "picture": "L'arrière de l'écran, avec son pied. Derrière le pied se trouvent deux ports blancs, avec le câble USB entre les deux. Le capteur se branche dans celui de droite.",
+          "here": "Ici",
+          "waiting": "En attente du capteur.",
+          "other_port": "Le capteur est dans l'autre port. Mettez-le dans le port à droite du câble USB.",
+          "found": "L'écran a trouvé le capteur.",
+          "silent": "L'écran ne répond pas. Vérifiez qu'il est allumé."
         }
       },
       "buzzer": {
         "menu": "Firmware du buzzer",
         "title": "Donnez sa voix au buzzer",
-        "lead": "Une deuxième puce de cet écran pilote son buzzer. Avec le firmware de Tessera sur cette puce, le buzzer joue le carillon de la sonnette et les sons de vos alertes. Cela prend une demi-minute.",
-        "note": "Cela remplace le firmware de Seeed sur cette puce, que vous pouvez récupérer auprès de Seeed. Celui de Tessera ne lit pas les capteurs d'un D1S ou d'un D1Pro.",
+        "lead": "Une deuxième puce de cet écran pilote son buzzer. Avec le firmware de Tessera sur cette puce, le buzzer joue le carillon de la sonnette et les sons de vos alertes. Sur un D1S ou un D1Pro, la puce lit aussi les capteurs de CO2 et de qualité de l'air. Cela prend une demi-minute.",
+        "note": "Cela remplace le firmware de Seeed sur cette puce, que vous pouvez récupérer auprès de Seeed.",
         "button": "Débranchez le câble USB de l'écran. Maintenez enfoncé avec un trombone le bouton situé dans le petit trou du boîtier, puis rebranchez le câble, l'autre extrémité sur cet ordinateur.",
         "done_title": "Le buzzer a sa voix",
         "done_lead": "Choisissez sous Événements ce qu'il joue pour les alertes et pour la sonnette.",
         "update_title": "Un firmware plus récent pour le buzzer",
-        "update_lead": "Tessera a un firmware plus récent que celui installé pour la puce qui pilote le buzzer de cet écran. Cela prend une demi-minute."
+        "update_lead": "Tessera a un firmware plus récent que celui installé pour la puce qui pilote le buzzer de cet écran. Sur un D1S ou un D1Pro, la puce lit aussi les capteurs de CO2 et de qualité de l'air. Cela prend une demi-minute."
+      },
+      "climate": {
+        "menu": "Capteur de température",
+        "title": "Branchez le capteur de température",
+        "lead": "La boîte de cet écran contient un capteur séparé pour la température et l'humidité de la pièce. Regardez l'arrière : il se branche dans le port à droite du câble USB.",
+        "note": "L'écran peut rester allumé. Vous n'utilisez pas le capteur ? Choisissez Plus tard.",
+        "done_title": "Le capteur de température fonctionne",
+        "done_lead": "La température et l'humidité sont dans Home Assistant, à côté du CO2 et de la qualité de l'air. Placez-les sur une page comme tout autre capteur."
       }
     },
     "welcome": {

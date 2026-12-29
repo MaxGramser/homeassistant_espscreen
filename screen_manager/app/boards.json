@@ -3019,6 +3019,10 @@
      "chip": "indicator-rp2040",
      "id": "buzzer",
      "kind": "chip_firmware"
+    },
+    {
+     "id": "climate",
+     "kind": "plug_sensor"
     }
    ],
    "touch": "FT6336U"
@@ -11798,6 +11802,10 @@
      "chip": "indicator-rp2040",
      "id": "buzzer",
      "kind": "chip_firmware"
+    },
+    {
+     "id": "climate",
+     "kind": "plug_sensor"
     }
    ],
    "touch": "FT6336U"
@@ -15711,6 +15719,10 @@
      "chip": "indicator-rp2040",
      "id": "buzzer",
      "kind": "chip_firmware"
+    },
+    {
+     "id": "climate",
+     "kind": "plug_sensor"
     }
    ],
    "touch": "FT6336U"

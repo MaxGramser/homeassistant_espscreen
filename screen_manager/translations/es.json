@@ -6128,6 +6128,7 @@
       "update": "Actualizarlo",
       "not_now": "Ahora no",
       "not_done": "sin hacer",
+      "is_done": "hecho",
       "kept": "De acuerdo. Espera en el menú de {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "Aparece una unidad llamada {drive}. Arrastra el archivo a ella. La unidad desaparece sola y el chip arranca.",
             "did": "Ya lo he hecho"
           }
+        },
+        "plug_sensor": {
+          "picture": "La parte trasera de la pantalla, con su soporte. Detrás del soporte hay dos puertos blancos, con el cable USB en medio. El sensor va en el de la derecha.",
+          "here": "Aquí",
+          "waiting": "Esperando al sensor.",
+          "other_port": "El sensor está en el otro puerto. Pásalo al puerto a la derecha del cable USB.",
+          "found": "La pantalla ha encontrado el sensor.",
+          "silent": "La pantalla no responde. Comprueba que está encendida."
         }
       },
       "buzzer": {
         "menu": "Firmware del zumbador",
         "title": "Dale su sonido al zumbador",
-        "lead": "Un segundo chip de esta pantalla controla su zumbador. Con el firmware de Tessera en ese chip, el zumbador reproduce la campanilla del timbre y los sonidos de tus alertas. Tarda medio minuto.",
-        "note": "Esto sustituye el firmware de Seeed en ese chip, que puedes recuperar de Seeed. El de Tessera no lee los sensores de un D1S o D1Pro.",
+        "lead": "Un segundo chip de esta pantalla controla su zumbador. Con el firmware de Tessera en ese chip, el zumbador reproduce la campanilla del timbre y los sonidos de tus alertas. En un D1S o D1Pro el chip también lee los sensores de CO2 y de calidad del aire. Tarda medio minuto.",
+        "note": "Esto sustituye el firmware de Seeed en ese chip, que puedes recuperar de Seeed.",
         "button": "Quita el cable USB de la pantalla. Mantén pulsado con un clip el botón que hay dentro del pequeño agujero de la carcasa y vuelve a conectar el cable, con el otro extremo en este ordenador.",
         "done_title": "El zumbador ya tiene su sonido",
         "done_lead": "Elige en Eventos qué reproduce para las alertas y para el timbre.",
         "update_title": "Un firmware más nuevo para el zumbador",
-        "update_lead": "Tessera tiene un firmware más nuevo para el chip que controla el zumbador de esta pantalla que el que lleva. Tarda medio minuto."
+        "update_lead": "Tessera tiene un firmware más nuevo para el chip que controla el zumbador de esta pantalla que el que lleva. En un D1S o D1Pro el chip también lee los sensores de CO2 y de calidad del aire. Tarda medio minuto."
+      },
+      "climate": {
+        "menu": "Sensor de temperatura",
+        "title": "Conecta el sensor de temperatura",
+        "lead": "La caja de esta pantalla trae un sensor suelto para la temperatura y la humedad de la habitación. Mira la parte trasera: va en el puerto a la derecha del cable USB.",
+        "note": "La pantalla puede seguir encendida. ¿No usas el sensor? Elige Más tarde.",
+        "done_title": "El sensor de temperatura funciona",
+        "done_lead": "La temperatura y la humedad están en Home Assistant, junto al CO2 y la calidad del aire. Ponlas en una página como cualquier otro sensor."
       }
     },
     "welcome": {

@@ -6128,6 +6128,7 @@
       "update": "Frissítés",
       "not_now": "Most nem",
       "not_done": "nincs kész",
+      "is_done": "kész",
       "kept": "Rendben. A(z) {screen} menüjében vár.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "Megjelenik egy {drive} nevű meghajtó. Húzd rá a fájlt. A meghajtó magától eltűnik, és a chip elindul.",
             "did": "Megcsináltam"
           }
+        },
+        "plug_sensor": {
+          "picture": "A kijelző hátulja a talpával. A talp mögött két fehér csatlakozó van, közöttük az USB-kábel. Az érzékelő a jobb oldaliba való.",
+          "here": "Ide",
+          "waiting": "Várakozás az érzékelőre.",
+          "other_port": "Az érzékelő a másik csatlakozóban van. Dugd át az USB-kábeltől jobbra lévőbe.",
+          "found": "A kijelző megtalálta az érzékelőt.",
+          "silent": "A kijelző nem válaszol. Nézd meg, be van-e kapcsolva."
         }
       },
       "buzzer": {
         "menu": "Zümmer firmware",
         "title": "Adj hangot a zümmernek",
-        "lead": "Ebben a kijelzőben egy második chip hajtja a zümmert. Ha a Tessera firmware-e van azon a chipen, a zümmer lejátssza az ajtócsengő csengőhangját és a figyelmeztetéseid hangjait. Fél percig tart.",
-        "note": "Ez lecseréli a Seeed firmware-ét azon a chipen, amelyet a Seeedtől visszakaphatsz. A Tesseráé nem olvassa a D1S vagy a D1Pro érzékelőit.",
+        "lead": "Ebben a kijelzőben egy második chip hajtja a zümmert. Ha a Tessera firmware-e van azon a chipen, a zümmer lejátssza az ajtócsengő csengőhangját és a figyelmeztetéseid hangjait. Egy D1S-en vagy D1Prón a chip a CO2- és a levegőminőség-érzékelőt is olvassa. Fél percig tart.",
+        "note": "Ez lecseréli a Seeed firmware-ét azon a chipen, amelyet a Seeedtől visszakaphatsz.",
         "button": "Húzd ki az USB-kábelt a kijelzőből. Egy gemkapoccsal tartsd lenyomva a ház kis lyukában lévő gombot, és dugd vissza a kábelt úgy, hogy a másik vége ebben a számítógépben van.",
         "done_title": "A zümmernek van hangja",
         "done_lead": "Az Események alatt válaszd ki, mit játsszon a figyelmeztetésekhez és az ajtócsengőhöz.",
         "update_title": "Újabb firmware a zümmerhez",
-        "update_lead": "A Tesserának újabb firmware-e van a kijelző zümmerét hajtó chiphez, mint ami rajta van. Fél percig tart."
+        "update_lead": "A Tesserának újabb firmware-e van a kijelző zümmerét hajtó chiphez, mint ami rajta van. Egy D1S-en vagy D1Prón a chip a CO2- és a levegőminőség-érzékelőt is olvassa. Fél percig tart."
+      },
+      "climate": {
+        "menu": "Hőmérséklet-érzékelő",
+        "title": "Csatlakoztasd a hőmérséklet-érzékelőt",
+        "lead": "A kijelző dobozában van egy külön érzékelő, amely a szoba hőmérsékletét és páratartalmát méri. Nézd a hátulját: az USB-kábeltől jobbra lévő csatlakozóba kell dugni.",
+        "note": "A kijelző bekapcsolva maradhat. Nem használod az érzékelőt? Válaszd a Később gombot.",
+        "done_title": "A hőmérséklet-érzékelő működik",
+        "done_lead": "A hőmérséklet és a páratartalom ott van a Home Assistantban, a CO2 és a levegőminőség mellett. Tedd őket egy oldalra, mint bármely más érzékelőt."
       }
     },
     "welcome": {

@@ -6128,6 +6128,7 @@
       "update": "Aktualisieren",
       "not_now": "Nicht jetzt",
       "not_done": "nicht erledigt",
+      "is_done": "erledigt",
       "kept": "Gut. Es wartet im Menü von {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6162,18 +6163,34 @@
             "drag": "Ein Laufwerk namens {drive} erscheint. Zieh die Datei darauf. Das Laufwerk verschwindet von selbst und der Chip startet.",
             "did": "Das habe ich gemacht"
           }
+        },
+        "plug_sensor": {
+          "picture": "Die Rückseite des Bildschirms mit seinem Fuß. Hinter dem Fuß sind zwei weiße Anschlüsse, dazwischen das USB-Kabel. Der Sensor kommt in den rechten.",
+          "here": "Hier",
+          "waiting": "Warten auf den Sensor.",
+          "other_port": "Der Sensor steckt im anderen Anschluss. Steck ihn in den Anschluss rechts vom USB-Kabel.",
+          "found": "Der Bildschirm hat den Sensor gefunden.",
+          "silent": "Der Bildschirm antwortet nicht. Prüfe, ob er an ist."
         }
       },
       "buzzer": {
         "menu": "Summer-Firmware",
         "title": "Gib dem Summer seinen Ton",
-        "lead": "Ein zweiter Chip in diesem Bildschirm steuert seinen Summer. Mit der Firmware von Tessera auf diesem Chip spielt der Summer den Gong der Türklingel und die Töne deiner Meldungen. Das dauert eine halbe Minute.",
-        "note": "Das ersetzt die Firmware von Seeed auf diesem Chip, die du von Seeed wiederbekommst. Die von Tessera liest die Sensoren eines D1S oder D1Pro nicht.",
+        "lead": "Ein zweiter Chip in diesem Bildschirm steuert seinen Summer. Mit der Firmware von Tessera auf diesem Chip spielt der Summer den Gong der Türklingel und die Töne deiner Meldungen. Auf einem D1S oder D1Pro liest der Chip auch die Sensoren für CO2 und Luftqualität. Das dauert eine halbe Minute.",
+        "note": "Das ersetzt die Firmware von Seeed auf diesem Chip, die du von Seeed wiederbekommst.",
         "button": "Zieh das USB-Kabel aus dem Bildschirm. Halte mit einer Büroklammer die Taste in dem kleinen Loch des Gehäuses gedrückt und steck das Kabel wieder ein, mit dem anderen Ende in diesem Computer.",
         "done_title": "Der Summer hat seinen Ton",
         "done_lead": "Wähle unter Events, was er bei Meldungen und bei der Türklingel spielt.",
         "update_title": "Eine neuere Firmware für den Summer",
-        "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Das dauert eine halbe Minute."
+        "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Auf einem D1S oder D1Pro liest der Chip auch die Sensoren für CO2 und Luftqualität. Das dauert eine halbe Minute."
+      },
+      "climate": {
+        "menu": "Temperatursensor",
+        "title": "Schließ den Temperatursensor an",
+        "lead": "In der Schachtel dieses Bildschirms liegt ein loser Sensor für Temperatur und Luftfeuchtigkeit des Raums. Schau auf die Rückseite: Er kommt in den Anschluss rechts vom USB-Kabel.",
+        "note": "Der Bildschirm kann an bleiben. Du nutzt den Sensor nicht? Wähle Später.",
+        "done_title": "Der Temperatursensor funktioniert",
+        "done_lead": "Temperatur und Luftfeuchtigkeit sind in Home Assistant, neben CO2 und Luftqualität. Setz sie auf eine Seite wie jeden anderen Sensor."
       }
     },
     "welcome": {

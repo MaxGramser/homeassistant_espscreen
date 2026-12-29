@@ -67,8 +67,10 @@ def audio_package(rel):
     # es7210/aec.yaml and split-aec.yaml: esp_aec and esp_audio_stack, which the host has not).
     return 'audio' in rel.as_posix() or rel.name == 'echo-cancel.yaml' or rel.name.endswith('aec.yaml') \
         or rel.name == 'amplifier.yaml' \
+        or rel.name == 'chip-air.yaml' \
         or rel.name.endswith('speaker.yaml')   # the speaker's amplifier: its pin may be an expander's; and a speaker
-    # by another name (features/chip-speaker.yaml: the SenseCAP Indicator plays through its second chip)
+    # by another name (features/chip-speaker.yaml: the SenseCAP Indicator plays through its second chip,
+    # and features/chip-air.yaml reads that chip's sensors)
 # RENDER_PORT_BASE moves every variant's port, so two checkouts can render at the same time without meeting.
 PORT_BASE = int(os.environ.get('RENDER_PORT_BASE', 6481))
 # The longest name ESPHome takes for a device (esphome/core/config.py: "Hostnames can only be 31 characters long").
