@@ -148,11 +148,12 @@ A press acts on one entity. For "everything off" the assistant first makes a scr
 - **A door asks first.** A new tap that unlocks, opens a door, a gate, a garage or a valve, disarms the alarm, restarts Home Assistant or runs a
   command of the machine asks "are you sure" on the glass, however it was written (`Draft.ask_first`), unless the assistant says `"ask": false`. A hold
   and a key under the bedside clock cannot ask, so these are refused. What a person made in the editor stays as it is. Only what Home Assistant says
-  counts: a scene, a switch or an automation that opens a door, or a garage door without that device class, is not recognised.
+  counts: a scene somebody made there says what is in it, and one with a lock or a gate asks. A scene of a bridge, a switch or an automation that opens a door, or a garage door without that device class, is not recognised.
 - **A script is looked into.** A button that runs a script does what its steps do (`within.py`), also those in a choice, on a group, or in a script it
   starts, however deep, so one that unlocks a door asks as the lock itself would. That goes for scripts a person wrote too. What cannot be read or
-  said beforehand counts as opening: a script from a blueprint or a package, a template, a whole room of covers. Scripts are read from Home Assistant
-  at every change and never kept. A step added to a script after its button was made does not bring the question.
+  said beforehand counts as opening: a script from a blueprint or a package, a template, a whole floor or device. Scripts are read from Home Assistant
+  at every change and never kept. A step a person adds to a script after its button was made does not
+  bring the question; `make_script` refuses such a step while a button that does not ask runs the script.
 - **No key as text.** A second line or a template that names the access token of a camera is refused. That stops a mistake, not a template that puts
   the word together itself; what a template gives is only on the glass, and no tool reads it back.
 - **No password.** A text field in password mode shows no state, and the settings with a password are left out.

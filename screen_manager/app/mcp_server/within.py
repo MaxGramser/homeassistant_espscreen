@@ -12,7 +12,13 @@ SCRIPT = re.compile(r'\bscript\.[a-z0-9_]+')
 # Actions of the domain itself; every other script.<name> runs the script of that name.
 OWN = ('turn_on', 'turn_off', 'toggle', 'reload')
 STARTS = ('script.turn_on', 'script.toggle', 'homeassistant.turn_on', 'homeassistant.toggle')
-WIDE = ('area_id', 'floor_id', 'device_id', 'label_id')
+WIDE = ('floor_id', 'device_id', 'label_id')
+ROOM = 'room:'   # a target that is a whole room, by its id
+ENTITY = re.compile(r'[a-z0-9_]+\.[a-z0-9_]+')
+# An entity that is not there is judged by its kind: of these it takes more to know what they do.
+UNSURE = ('cover', 'lock', 'valve', 'alarm_control_panel', 'group', 'script', 'scene')
+# An action half in a template, "light.turn_{{ ... }}", is calm when it can only be one of these.
+CALM = re.compile(r'(light|climate|fan|media_player|vacuum|switch|input_boolean|input_number|input_select|number|select|notify|tts)\.')
 # A step the editor made on a device ({device_id, domain, type}) in the words of an action, where these differ.
 DEVICE = {'cover.open': 'cover.open_cover', 'cover.open_tilt': 'cover.open_cover', 'cover.set_position': 'cover.set_cover_position', 'cover.set_tilt_position': 'cover.set_cover_position',
           'alarm_control_panel.disarm': 'alarm_control_panel.alarm_disarm', 'valve.open': 'valve.open_valve', 'valve.set_position': 'valve.set_valve_position'}
@@ -25,6 +31,7 @@ class Inside:
         self.missing = set()
         # Home Assistant names the action of a script after its key, and its entity may have another name since.
         self.named = {f'script.{one["unique_id"]}': one['entity_id'] for one in ha.registry if one.get('platform') == 'script' and one.get('unique_id')}
+        self.ids = {one['id']: one['entity_id'] for one in ha.registry if one.get('id')}   # the editor writes a device's entity by this id
 
     def script(self, entity):
         """The config of a script, None when it cannot be read; one without steps for now when it still has to be."""
@@ -45,16 +52,29 @@ class Inside:
         return self.named.get(action, action) if domain == 'script' and name not in OWN else None
 
     def reached(self, targets):
-        """Every entity these targets come to, those in a group included; None for what cannot be said."""
+        """Every entity these targets come to, those in a group and those in a room now included; None for what cannot be said."""
         found, left = set(), list(targets)
         while left:
             one = left.pop()
-            one = one if one in self.states else None
+            one = self.ids.get(one, one)
+            if one and one.startswith(ROOM):
+                left += self.in_room(one[len(ROOM):])
+                continue
+            if one not in self.states and (not one or not ENTITY.fullmatch(one) or one.split('.')[0] in UNSURE):
+                one = None
             if one not in found:
                 found.add(one)
                 members = ((self.states.get(one) or {}).get('attributes') or {}).get('entity_id')
                 left += members if isinstance(members, (list, tuple)) else ()
         return found
+
+
+    def in_room(self, area):
+        """The entities of a room, as Home Assistant finds them: their own room, else that of their device."""
+        if area not in {one.get('area_id') for one in self.ha.areas}:
+            return [None]
+        devices = {one.get('id'): one.get('area_id') for one in self.ha.devices}
+        return [one['entity_id'] for one in self.ha.registry if (one.get('area_id') or devices.get(one.get('device_id'))) == area and one['entity_id'] in self.states]
 
 
 def scripts_in(value):
@@ -66,7 +86,7 @@ def scripts_in(value):
 
 def steps_of(config):
     """Every action of a script, wherever it stands (in a choice, a repeat or beside others): [(action, its targets)]. None for an action
-    or a target that cannot be said beforehand: a template, a room, a device, "all". None instead of the list for a script without
+    or a target that cannot be said beforehand: a template, a device, "all". None instead of the list for a script without
     steps of its own, such as one from a blueprint."""
     if not isinstance((config or {}).get('sequence'), (list, dict)):
         return None
@@ -95,6 +115,8 @@ def step_of(part):
         action = f'{part["domain"]}.{part["type"]}'
         return DEVICE.get(action, action), [part.get('entity_id')]
     action = action.strip().lower() if isinstance(action, str) else ''
+    if calm := not ACTION_NAME.fullmatch(action) and CALM.match(action):
+        action = calm[0] + 'unknown'
     where = [part, *(part[key] for key in ('target', 'data', 'data_template') if key in part)]
     if not all(isinstance(one, dict) for one in where):
         return (action if ACTION_NAME.fullmatch(action) else None), [None]   # a template in place of the whole target
@@ -102,6 +124,10 @@ def step_of(part):
     for one in (one.get('entity_id') for one in where):
         names = one.split(',') if isinstance(one, str) else one if isinstance(one, list) else () if one is None else [None]
         targets += [name.strip().lower() if isinstance(name, str) else None for name in names]
-    if any(one.get(key) for one in where[1:] for key in WIDE):
-        targets.append(None)
+    for one in where[1:]:
+        rooms = one.get('area_id') or []
+        targets += [ROOM + room if isinstance(room, str) else None for room in ([rooms] if isinstance(rooms, str) else rooms if isinstance(rooms, list) else [None])]
+        targets += [None] if any(one.get(key) for key in WIDE) else ()
+        if action == 'scene.apply':
+            targets += list(one['entities']) if isinstance(one.get('entities'), dict) else ()
     return (action if ACTION_NAME.fullmatch(action) else None), targets

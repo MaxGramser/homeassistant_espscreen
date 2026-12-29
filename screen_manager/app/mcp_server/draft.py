@@ -12,7 +12,7 @@ import page_layout
 import tile_icons
 from mcp_server import form
 from mcp_server.place import Blocks, Room, blocks_for, cells_of as page_cells, packs, spot
-from mcp_server.presses import opens, presses_of, with_default, with_target
+from mcp_server.presses import opens, with_default, with_target
 from mcp_server.seated import Seated
 from mcp_server.seats import CONSOLE, SIDEBAR, WORD, Glass, Seats, place_of
 from mcp_server.tool import Refused, unknown
@@ -274,7 +274,7 @@ class Draft(Seated):
     def acts(self, tile):
         """What a tile does when it is pressed, to compare: its entity, its presses and those of its keys."""
         return json.dumps([self.entity_of(tile), with_default(tile, self.entity_of(tile), self.ha), (tile['interaction'].get('button') or {}).get('ask', False),
-                           [[key['content'], presses_of(key, key['content'].get('entityId', ''))] for key in tile.get('children') or ()]], sort_keys=True)
+                           [[key['content'], with_default(key, key['content'].get('entityId', ''), self.ha)] for key in tile.get('children') or ()]], sort_keys=True)
 
     def put(self, page, data, section=None):
         """A new tile: on the place it names, else the first free one, in `section` when that is named."""

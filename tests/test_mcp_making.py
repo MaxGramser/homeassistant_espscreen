@@ -121,6 +121,46 @@ class Scripts(Case):
         del self.files()['packaged']
         self.assertTrue(self.asks(action='script.turn_on', target=unread))
 
+    def test_no_question_without_a_reason(self):
+        self.t.ha.registry.append({'id': '0c4f', 'entity_id': 'cover.curtain', 'platform': 'demo', 'area_id': 'kitchen'})
+        self.t.ha.states['cover.curtain'] = {'state': 'open', 'attributes': {'device_class': 'curtain'}}
+        self.t.ha.states['group.old'] = {'state': 'on', 'attributes': {'entity_id': ['light.hall', 'light.gone']}}
+        off = lambda **target: {'action': 'homeassistant.toggle', 'target': target}
+        for name, step, sharp in (('by_id', {'device_id': 'a1', 'domain': 'cover', 'entity_id': '0c4f', 'type': 'open'}, False), ('gone', off(entity_id=['light.hall', 'light.gone']), False), ('group', off(entity_id='group.old'), False),
+                                  ('kitchen', off(area_id='kitchen'), False), ('curtains', {'action': 'cover.open_cover', 'target': {'area_id': ['kitchen']}}, False), ('hall', off(area_id='hall'), True), ('cellar', off(area_id='cellar'), True),
+                                  ('some', off(area_id='{{ where }}'), True), ('half', {'action': 'light.turn_{{ x }}'}, False), ('half_a_door', {'action': 'lock.{{ x }}'}, True), ('floor', off(floor_id='up'), True)):
+            with self.subTest(name):
+                self.assertEqual(self.asks(action='script.turn_on', target=self.script(name, step)), sharp)
+
+    def test_a_scene_with_a_door(self):
+        """A scene made in Home Assistant says what is in it."""
+        self.t.ha.states['scene.welcome'] = {'state': 'unknown', 'attributes': {'friendly_name': 'Welcome', 'entity_id': ['light.hall', 'lock.front_door']}}
+        self.assertTrue(self.asks(action='scene.turn_on', target='scene.welcome'))
+        self.assertFalse(self.asks(action='scene.turn_on', target='scene.movie'))
+        self.assertTrue(self.call('add_tiles', screen='kitchen', tiles=['scene.welcome']).data['tiles'][0]['button']['ask'])
+        self.assertTrue(self.asks(action='script.turn_on', target=self.script('apply', {'action': 'scene.apply', 'data': {'entities': {'lock.front_door': 'unlocked'}}})))
+
+    def test_a_button_that_is_there_when_its_script_starts_to_open(self):
+        script = self.make('Way in', OFF)['script']
+        self.button(script)
+        outer = self.script('outer', {'action': script})
+        self.call('add_tiles', screen='hall', tiles=[outer])
+        self.refused('page 1 of Hall and page 1 of Kitchen|page 1 of Kitchen and page 1 of Hall', 'make_script', script=script, steps=[UNLOCK], confirm=True)
+        self.assertEqual(len(self.files()['tessera_way_in']['sequence']), 2)
+        for screen in ('kitchen', 'hall'):
+            self.call('undo', screen=screen)
+        self.call('make_alert', **{**LAUNDRY, 'alert': {'title': 'X', 'button2': 'In', 'button': 'No', 'on_press2': {'action': 'script.turn_on', 'target': script}}}, confirm=True)
+        self.refused('the alert "Laundry done"', 'make_script', script=script, steps=[UNLOCK], confirm=True)
+        self.call('remove_made', made=next(iter(self.t.ha.files['automation'])), confirm=True)
+        self.assertIn('careful', self.call('make_script', script=script, steps=[UNLOCK], confirm=True).data)
+        self.button(script)   # asks, so the script may stay what it is
+        self.call('make_script', script=script, steps=[OFF[0], UNLOCK], confirm=True)
+
+    def test_a_key_under_the_clock(self):
+        script = self.script('s', {'action': 'lock.unlock', 'target': {'entity_id': 'lock.front_door'}})
+        tile = self.call('add_page', screen='kitchen', title='P', tiles=[{'entity': 'screen.nightstand', 'keys': [{'entity': script, 'tap': 'none'}]}]).data['tiles'][0]
+        self.refused('acts at one touch', 'update_tiles', screen='kitchen', tiles=[{'tile': tile['id'], 'keys': [script]}])
+
     def test_however_deep(self):
         self.script('s9', {'action': 'lock.unlock', 'target': {'entity_id': 'lock.front_door'}})
         for n in range(8, -1, -1):

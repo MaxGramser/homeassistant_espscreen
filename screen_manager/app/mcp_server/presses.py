@@ -29,7 +29,8 @@ def careful(press, known, entity=None):
     action, target = press.get('action'), press.get('target') or entity
     if press.get('local') == 'toggle' and entity:   # the tile's own On / off
         action, target = f'{entity.split(".")[0]}.toggle', entity
-    return isinstance(action, str) and opening(action, [target] if target else [], known, set())
+    named = (press.get('data') or {}).get('entities') if action == 'scene.apply' else None
+    return isinstance(action, str) and opening(action, [*([target] if target else ()), *(named if isinstance(named, dict) else ())], known, set())
 
 
 def opening(action, targets, known, seen):
@@ -42,10 +43,12 @@ def opening(action, targets, known, seen):
     if action in STARTS and any(one and one.startswith('script.') and sharp(one, known, seen) for one in reached):
         return True
     if action in ('script.turn_on', 'script.toggle'):
-        return not reached or None in reached
-    if action in COVERS or action in GENERIC:
-        return not reached or any(one is None or one.startswith(GUARDS) or ((known.states[one] or {}).get('attributes') or {}).get('device_class') in GATES for one in reached)
-    return False
+        return not targets or None in reached
+    guarded = any(one and (one.startswith(GUARDS) or ((known.states.get(one) or {}).get('attributes') or {}).get('device_class') in GATES) for one in reached
+                  if action not in COVERS or one is None or one.startswith(('cover.', *GUARDS)))
+    if action in ('scene.turn_on', 'scene.apply'):
+        return guarded   # only what the scene itself says is in it
+    return (action in COVERS or action in GENERIC) and (guarded or not targets or None in reached)
 
 
 def sharp(script, known, seen):
@@ -157,10 +160,10 @@ def presses_of(tile, entity):
 
 
 def with_default(tile, entity, known):
-    """presses_of, and the tap a script's tile has when nobody chose one, where that opens something: it runs the script."""
+    """presses_of, and the tap a script's or a scene's tile has when nobody chose one, where that opens something: it runs it."""
     out = presses_of(tile, entity)
-    if entity.startswith('script.') and 'tap' not in out and not (tile.get('interaction') or {}).get('tap'):
-        run = {'action': 'script.turn_on', 'target': entity}
+    if entity.startswith(('script.', 'scene.')) and 'tap' not in out and not (tile.get('interaction') or {}).get('tap'):
+        run = {'action': f'{entity.split(".")[0]}.turn_on', 'target': entity}
         return {'tap': run, **out} if careful(run, known) else out
     return out
 
