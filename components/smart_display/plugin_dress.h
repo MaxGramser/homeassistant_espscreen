@@ -3,16 +3,17 @@
 // kept on the object itself, so the core paints them again when the look changes. A plugin's on_theme is for what it
 // drew with a colour it worked out itself.
 //
-// The note is a number in the object's user data, which no plugin part of the core uses for a label or a block: a
-// plugin that keeps a pointer of its own there keeps it, and paints its colours itself. It costs no memory.
+// The note is a number in the object's user data (plugin_note.h), so it costs no memory: a plugin that keeps a pointer of
+// its own there keeps it, and paints its colours itself. So does one that gave a part a colour with LVGL's own call: the
+// note knows the colour the core gave last, and a part that has another is left alone.
 #include <cstdint>
 #include "lvgl.h"
 #include "theme.h"
+#include "plugin_note.h"
 
 namespace plugin_dress {
-enum Kind : uint8_t { ROLE = 1, TONE = 2, HUE = 3 };
-// `value` is the role or the hue, `tone` the tone over that role.
-void note(lv_obj_t *obj, Kind kind, uint8_t value, uint8_t tone = 0);
+// Called after the colour was given: `wears` and `value` as plugin_note.h has them.
+void note(lv_obj_t *obj, uint8_t wears, uint8_t value);
 // Every noted part under `room`, in the look it stands in now.
 void paint(lv_obj_t *room);
 // The label a colour goes to: the number of a ui::value, any other object itself.

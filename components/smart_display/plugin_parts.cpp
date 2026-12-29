@@ -67,29 +67,28 @@ void event(lv_event_t *e) {
 
 lv_obj_t *put(lv_obj_t *parent, Part *part) {
   auto *o = kit::room(parent);
-  lv_obj_set_user_data(o, part);
   lv_obj_add_event_cb(o, draw, LV_EVENT_DRAW_MAIN, part);
   lv_obj_add_event_cb(o, event, LV_EVENT_DELETE, part);
   lv_obj_add_event_cb(o, event, LV_EVENT_REFR_EXT_DRAW_SIZE, part);
   return o;
 }
 
-// The part behind an object, or nullptr for an object that is no part of this kind.
-template <class T>
-T *part_of(lv_obj_t *o, Part::Kind kind) {
-  if (!o || !lv_obj_get_event_count(o)) return nullptr;
-  bool ours = false;
-  for (uint32_t i = 0; i < lv_obj_get_event_count(o); ++i)
-    ours |= lv_event_dsc_get_cb(lv_obj_get_event_dsc(o, i)) == event;
-  auto *part = ours ? static_cast<Part *>(lv_obj_get_user_data(o)) : nullptr;
-  return part && part->kind == kind ? static_cast<T *>(part) : nullptr;
-}
-
+// The part behind an object, or nullptr for an object that is none. It is asked of the part's own event, not of the
+// object's user data, which is the plugin's to use.
 Part *any_part(lv_obj_t *o) {
   if (!o) return nullptr;
-  for (uint32_t i = 0; i < lv_obj_get_event_count(o); ++i)
-    if (lv_event_dsc_get_cb(lv_obj_get_event_dsc(o, i)) == event) return static_cast<Part *>(lv_obj_get_user_data(o));
+  for (uint32_t i = 0; i < lv_obj_get_event_count(o); ++i) {
+    auto *dsc = lv_obj_get_event_dsc(o, i);
+    if (lv_event_dsc_get_cb(dsc) == event) return static_cast<Part *>(lv_event_dsc_get_user_data(dsc));
+  }
   return nullptr;
+}
+
+// The same, for one kind of part.
+template <class T>
+T *part_of(lv_obj_t *o, Part::Kind kind) {
+  auto *part = any_part(o);
+  return part && part->kind == kind ? static_cast<T *>(part) : nullptr;
 }
 
 void rect(lv_layer_t *layer, float x1, float y1, float x2, float y2, lv_color_t color, lv_opa_t opa, int radius) {
@@ -551,7 +550,7 @@ void set_color(lv_obj_t *o, Hue h) {
   if (lv_obj_check_type(o, &lv_label_class))
     rt::set_color(o, LV_STYLE_TEXT_COLOR, lv_color_hex(theme::hue_words(static_cast<size_t>(h), theme::of(ground(o)))));
   else rt::set_color(o, LV_STYLE_BG_COLOR, colour(h));
-  plugin_dress::note(o, plugin_dress::HUE, static_cast<uint8_t>(h));
+  plugin_dress::note(o, plugin_note::HUE, static_cast<uint8_t>(h));
 }
 
 lv_obj_t *graph(lv_obj_t *parent, Hue h) { return put(parent, new GraphPart(h)); }
@@ -729,19 +728,24 @@ Font fit(const std::string &text, int width, int height, const std::string &unit
 }
 
 }  // namespace tessera::ui
-#endif
 
 // ---- What a plugin's words and blocks wear (plugin_dress.h)
 namespace plugin_dress {
 namespace {
-constexpr uintptr_t MARK = 0x7E550000, OF_MARK = ~uintptr_t(0xFFFF);  // no address of an ESP32's memory
+// The colour an object has of itself: of its words for a label, of its ground for a block.
+uint16_t shown(lv_obj_t *obj) {
+  lv_style_value_t is;
+  const lv_style_prop_t prop = lv_obj_check_type(obj, &lv_label_class) ? LV_STYLE_TEXT_COLOR : LV_STYLE_BG_COLOR;
+  if (lv_obj_get_local_style_prop(obj, prop, &is, LV_PART_MAIN) != LV_STYLE_RES_FOUND) return 0;
+  return plugin_note::shown(is.color.red, is.color.green, is.color.blue);
 }
+}  // namespace
 
-void note(lv_obj_t *obj, Kind kind, uint8_t value, uint8_t tone) {
+void note(lv_obj_t *obj, uint8_t wears, uint8_t value) {
   if (!obj) return;
   const auto was = reinterpret_cast<uintptr_t>(lv_obj_get_user_data(obj));
-  if (was && (was & OF_MARK) != MARK) return;  // the plugin keeps something of its own there
-  const uintptr_t is = MARK | uintptr_t(kind) << 12 | uintptr_t(tone & 0xF) << 8 | value;
+  if (was && !plugin_note::is_note(was)) return;  // the plugin keeps something of its own there
+  const uintptr_t is = plugin_note::pack({wears, value, shown(obj)});
   if (is != was) lv_obj_set_user_data(obj, reinterpret_cast<void *>(is));
 }
 
@@ -755,29 +759,27 @@ void paint(lv_obj_t *room) {
   for (uint32_t i = 0; i < lv_obj_get_child_count(room); ++i) {
     auto *obj = lv_obj_get_child(room, int32_t(i));
     paint(obj);
-    const auto is = reinterpret_cast<uintptr_t>(lv_obj_get_user_data(obj));
-    if ((is & OF_MARK) != MARK) continue;
-    const auto value = static_cast<uint8_t>(is & 0xFF);
-    const auto tone = static_cast<tessera::Tone>(is >> 8 & 0xF);
+    const auto data = reinterpret_cast<uintptr_t>(lv_obj_get_user_data(obj));
+    if (!plugin_note::is_note(data)) continue;
+    const plugin_note::Note is = plugin_note::unpack(data);
+    if (is.color != shown(obj)) continue;  // the plugin gave it a colour of its own, which its on_theme looks after
     const bool label = lv_obj_check_type(obj, &lv_label_class);
-    switch (is >> 12 & 0xF) {
-      case HUE: tessera::ui::set_color(obj, static_cast<tessera::Hue>(value)); break;
-      case TONE:
-        if (label) tessera::ui::set_tone(obj, tone, static_cast<theme::Role>(value));
-        else tessera::ui::set_fill(obj, tone, static_cast<theme::Role>(value));
-        break;
-      case ROLE: {
-        if (label) {
-          tessera::ui::set_color(obj, static_cast<theme::Role>(value));
-          break;
-        }
-        theme::LookOf look(obj);
-        runtime_tiles::set_color(obj, LV_STYLE_BG_COLOR, worn(lv_obj_get_parent(obj), static_cast<theme::Role>(value)));
-        break;
-      }
-      default: break;
+    const auto role = static_cast<theme::Role>(is.value);
+    if (is.wears == plugin_note::HUE) {
+      tessera::ui::set_color(obj, static_cast<tessera::Hue>(is.value));
+    } else if (is.wears >= plugin_note::TONE) {
+      const auto tone = static_cast<tessera::Tone>(is.wears - plugin_note::TONE);
+      if (label) tessera::ui::set_tone(obj, tone, role);
+      else tessera::ui::set_fill(obj, tone, role);
+    } else if (label) {
+      tessera::ui::set_color(obj, role);
+    } else {
+      theme::LookOf look(obj);
+      runtime_tiles::set_color(obj, LV_STYLE_BG_COLOR, worn(lv_obj_get_parent(obj), role));
+      note(obj, plugin_note::ROLE, is.value);
     }
   }
 }
 
 }  // namespace plugin_dress
+#endif

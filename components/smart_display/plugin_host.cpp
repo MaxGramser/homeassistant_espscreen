@@ -595,7 +595,7 @@ lv_obj_t *label(lv_obj_t *parent, Font f, theme::Role role) {
   theme::LookOf look(parent);  // a role in the look of the card it stands in, from a plugin's own moment too
   lv_obj_t *l = kit::words(parent, "", {.font = font(f), .ink = role});
   if (plugin_dress::on_instrument(parent)) rt::set_color(l, LV_STYLE_TEXT_COLOR, plugin_dress::worn(parent, role));
-  plugin_dress::note(l, plugin_dress::ROLE, static_cast<uint8_t>(role));
+  plugin_dress::note(l, plugin_note::ROLE, static_cast<uint8_t>(role));
   return l;
 }
 
@@ -625,7 +625,7 @@ void set_color(lv_obj_t *l, theme::Role role) {
   l = plugin_dress::words(l);
   theme::LookOf look(l);
   rt::set_color(l, LV_STYLE_TEXT_COLOR, plugin_dress::worn(l, role));
-  if (lv_obj_check_type(l, &lv_label_class)) plugin_dress::note(l, plugin_dress::ROLE, static_cast<uint8_t>(role));
+  if (lv_obj_check_type(l, &lv_label_class)) plugin_dress::note(l, plugin_note::ROLE, static_cast<uint8_t>(role));
 }
 
 // A tone's words on a dark ground: theme::foreground makes them for the card of the look, which may be white.
@@ -646,7 +646,7 @@ void set_tone(lv_obj_t *l, Tone tone, theme::Role normal) {
   if (plugin_dress::on_instrument(l)) color = tone_on(tone, theme::hex(theme::INSTRUMENT));
   rt::set_color(l, LV_STYLE_TEXT_COLOR, lv_color_hex(color));
   if (lv_obj_check_type(l, &lv_label_class))
-    plugin_dress::note(l, plugin_dress::TONE, static_cast<uint8_t>(normal), static_cast<uint8_t>(tone));
+    plugin_dress::note(l, plugin_note::TONE + static_cast<uint8_t>(tone), static_cast<uint8_t>(normal));
 }
 
 lv_color_t tone_color(Tone tone, theme::Role normal) {
@@ -662,14 +662,14 @@ void set_fill(lv_obj_t *block, Tone tone, theme::Role normal) {
       block, LV_STYLE_BG_COLOR,
       ::tessera::tone_color(tone, color) ? lv_color_hex(color) : plugin_dress::worn(lv_obj_get_parent(block), normal));
   if (!lv_obj_check_type(block, &lv_label_class))
-    plugin_dress::note(block, plugin_dress::TONE, static_cast<uint8_t>(normal), static_cast<uint8_t>(tone));
+    plugin_dress::note(block, plugin_note::TONE + static_cast<uint8_t>(tone), static_cast<uint8_t>(normal));
 }
 
 lv_obj_t *block(lv_obj_t *parent, theme::Role fill) {
   theme::LookOf look(parent);
   lv_obj_t *b = kit::box(parent, {.ground = fill, .radius = ::ui::px(::ui::large() ? 12 : 8)});
   if (plugin_dress::on_instrument(parent)) rt::set_color(b, LV_STYLE_BG_COLOR, plugin_dress::worn(parent, fill));
-  plugin_dress::note(b, plugin_dress::ROLE, static_cast<uint8_t>(fill));
+  plugin_dress::note(b, plugin_note::ROLE, static_cast<uint8_t>(fill));
   return b;
 }
 
