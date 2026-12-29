@@ -199,21 +199,21 @@ struct GraphPart : Part {
     if (!(high - low > 1e-9f)) low -= 1, high += 1;  // a flat day runs through the middle
     for (const Spot &spot : spots) points.push_back({x_of(spot.index), y_of(spot.value)});
   }
-  void paint(lv_layer_t *layer, const lv_area_t &at, lv_obj_t *) override {
+  void paint(lv_layer_t *layer, const lv_area_t &at, lv_obj_t *o) override {
     place(lv_area_get_width(&at), lv_area_get_height(&at));
     if (points.size() < 2 || w < 8 || h < 8) return;
-    if (std::isfinite(look.line)) dotted(layer, at, y_of(look.line));
+    if (std::isfinite(look.line)) dotted(layer, at, y_of(look.line), o);
 #ifdef SD_GRAPH_PICTURE
     if (rt::graph_as_picture() && by_mask(layer, at)) return;
 #endif
     by_line(layer, at);
   }
   // A line of short dashes across the graph, a value to compare with.
-  void dotted(lv_layer_t *layer, const lv_area_t &at, float y) {
+  void dotted(lv_layer_t *layer, const lv_area_t &at, float y, lv_obj_t *obj) {
     const int thin = std::max(1, ::ui::px(1)), dash = ::ui::px(3), step = ::ui::px(7);
     for (int x = 0; x + dash <= w; x += step)
       rect(layer, at.x1 + x, at.y1 + y - thin / 2.0f, at.x1 + x + dash, at.y1 + y + thin / 2.0f,
-           theme::color(theme::MUTED), theme::shades() ? 130 : LV_OPA_COVER, 0);
+           plugin_dress::worn(obj, theme::MUTED), theme::shades() ? 130 : LV_OPA_COVER, 0);
   }
   bool by_mask(lv_layer_t *layer, const lv_area_t &at) {
     if (stale) {
@@ -313,7 +313,7 @@ struct BarsPart : Part {
     const float free = values.size() > 1 ? float(w - wide) / (values.size() - 1) : 0;
     return {int(std::lround(i * free)), wide};
   }
-  void paint(lv_layer_t *layer, const lv_area_t &at, lv_obj_t *) override {
+  void paint(lv_layer_t *layer, const lv_area_t &at, lv_obj_t *o) override {
     const int w = lv_area_get_width(&at), h = lv_area_get_height(&at);
     if (values.empty() || w < 4 || h < 4) return;
     float low, high;
@@ -330,7 +330,7 @@ struct BarsPart : Part {
         // Nothing is known here: a dot on the ground line keeps the place.
         const int size = std::min(s.width, ::ui::px(4));
         rect(layer, x + (s.width - size) / 2, at.y2 + 1 - size, x + (s.width + size) / 2, at.y2 + 1,
-             theme::color(theme::MUTED), 90, LV_RADIUS_CIRCLE);
+             plugin_dress::worn(o, theme::MUTED), 90, LV_RADIUS_CIRCLE);
         continue;
       }
       float a = y_of(values[i]),
@@ -415,7 +415,7 @@ struct LevelPart : Part {
     const float r = h / 2.0f, x = at.x1 + r + to * (w - h);
     disc(layer, x, at.y1 + r, h, ground(o));
     disc(layer, x, at.y1 + r, std::max(3, h - 2 * std::max(2, ::ui::px(3))),
-         look.scale != Scale::NONE ? theme::color(theme::INK) : colour(hue));
+         look.scale != Scale::NONE ? plugin_dress::worn(o, theme::INK) : colour(hue));
   }
   // The scale's own colours from one end to the other, each stretch running into the next.
   void scale(lv_layer_t *layer, int x, float y, int w, int h) {
@@ -785,7 +785,7 @@ void paint(lv_obj_t *room) {
           break;
         }
         theme::LookOf look(obj);
-        runtime_tiles::set_color(obj, LV_STYLE_BG_COLOR, theme::color(static_cast<theme::Role>(value)));
+        runtime_tiles::set_color(obj, LV_STYLE_BG_COLOR, worn(lv_obj_get_parent(obj), static_cast<theme::Role>(value)));
         break;
       }
       default: break;

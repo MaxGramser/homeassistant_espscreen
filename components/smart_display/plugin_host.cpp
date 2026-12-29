@@ -594,6 +594,7 @@ bool covers(const std::string &text, Font f) {
 lv_obj_t *label(lv_obj_t *parent, Font f, theme::Role role) {
   theme::LookOf look(parent);  // a role in the look of the card it stands in, from a plugin's own moment too
   lv_obj_t *l = kit::words(parent, "", {.font = font(f), .ink = role});
+  if (plugin_dress::on_instrument(parent)) rt::set_color(l, LV_STYLE_TEXT_COLOR, plugin_dress::worn(parent, role));
   plugin_dress::note(l, plugin_dress::ROLE, static_cast<uint8_t>(role));
   return l;
 }
@@ -623,8 +624,17 @@ void set_color(lv_obj_t *l, theme::Role role) {
   if (!l) return;
   l = plugin_dress::words(l);
   theme::LookOf look(l);
-  rt::set_color(l, LV_STYLE_TEXT_COLOR, theme::color(role));
+  rt::set_color(l, LV_STYLE_TEXT_COLOR, plugin_dress::worn(l, role));
   if (lv_obj_check_type(l, &lv_label_class)) plugin_dress::note(l, plugin_dress::ROLE, static_cast<uint8_t>(role));
+}
+
+// A tone's words on a dark ground: theme::foreground makes them for the card of the look, which may be white.
+static uint32_t tone_on(Tone tone, uint32_t ground) {
+  const Hue hue = tone == Tone::GOOD    ? Hue::GREEN
+                  : tone == Tone::BUSY  ? Hue::ORANGE
+                  : tone == Tone::ALERT ? Hue::RED
+                                        : Hue::BLUE;
+  return theme::hue_words(static_cast<size_t>(hue), ground);
 }
 
 void set_tone(lv_obj_t *l, Tone tone, theme::Role normal) {
@@ -633,6 +643,7 @@ void set_tone(lv_obj_t *l, Tone tone, theme::Role normal) {
   theme::LookOf look(l);
   uint32_t color = 0;
   if (!::tessera::tone_color(tone, color)) return set_color(l, normal);
+  if (plugin_dress::on_instrument(l)) color = tone_on(tone, theme::hex(theme::INSTRUMENT));
   rt::set_color(l, LV_STYLE_TEXT_COLOR, lv_color_hex(color));
   if (lv_obj_check_type(l, &lv_label_class))
     plugin_dress::note(l, plugin_dress::TONE, static_cast<uint8_t>(normal), static_cast<uint8_t>(tone));
@@ -646,7 +657,10 @@ lv_color_t tone_color(Tone tone, theme::Role normal) {
 void set_fill(lv_obj_t *block, Tone tone, theme::Role normal) {
   theme::LookOf look(block);
   if (!block) return;
-  rt::set_color(block, LV_STYLE_BG_COLOR, tone_color(tone, normal));
+  uint32_t color = 0;
+  rt::set_color(
+      block, LV_STYLE_BG_COLOR,
+      ::tessera::tone_color(tone, color) ? lv_color_hex(color) : plugin_dress::worn(lv_obj_get_parent(block), normal));
   if (!lv_obj_check_type(block, &lv_label_class))
     plugin_dress::note(block, plugin_dress::TONE, static_cast<uint8_t>(normal), static_cast<uint8_t>(tone));
 }
@@ -654,6 +668,7 @@ void set_fill(lv_obj_t *block, Tone tone, theme::Role normal) {
 lv_obj_t *block(lv_obj_t *parent, theme::Role fill) {
   theme::LookOf look(parent);
   lv_obj_t *b = kit::box(parent, {.ground = fill, .radius = ::ui::px(::ui::large() ? 12 : 8)});
+  if (plugin_dress::on_instrument(parent)) rt::set_color(b, LV_STYLE_BG_COLOR, plugin_dress::worn(parent, fill));
   plugin_dress::note(b, plugin_dress::ROLE, static_cast<uint8_t>(fill));
   return b;
 }
@@ -2876,6 +2891,20 @@ lv_color_t card_color() {
 lv_color_t card_color(CardColor color) { return lv_color_hex(theme::surface(face_of(color))); }
 
 }  // namespace tessera::ui
+
+bool plugin_dress::on_instrument(lv_obj_t *obj) { return theme::of(ground(obj)) == theme::hex(theme::INSTRUMENT); }
+
+lv_color_t plugin_dress::worn(lv_obj_t *obj, theme::Role role) {
+  if (on_instrument(obj)) switch (role) {
+      case theme::INK:
+      case theme::INK_SOFT: return theme::color(theme::INSTRUMENT_INK);
+      case theme::MUTED: return theme::color(theme::INSTRUMENT_MUTED);
+      case theme::LINE:
+      case theme::TRACK: return theme::color(theme::INSTRUMENT_LINE);
+      default: break;
+    }
+  return theme::color(role);
+}
 
 lv_color_t plugin_dress::ground(lv_obj_t *obj) {
   const plugin_host::Card *card = plugin_host::making;

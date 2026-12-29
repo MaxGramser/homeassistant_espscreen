@@ -319,7 +319,8 @@ enum class Fit : uint8_t { COVER, CONTAIN, AUTO };
 // pastel in the light look and a deep shade of the same hue in the dark one, chosen so the screen's ink reads on it.
 // NONE is the card as the person set it: plain, or the colour they chose.
 // INSTRUMENT (0.28): the ground of the instrument roles, dark in both looks, for a tile that is an instrument's face
-// edge to edge (a radar, a night sky, a clock face); draw on it with theme::INSTRUMENT_INK and its kin.
+// edge to edge (a radar, a night sky, a clock face). Since 0.39 the words, blocks and drawn parts on it (theme::INK,
+// MUTED, LINE, TRACK, a Tone, a Hue) take the instrument's inks by themselves; ui::color(role) gives the role as named.
 enum class CardColor : uint8_t { NONE, RED, ORANGE, YELLOW, GREEN, MINT, BLUE, PURPLE, PINK, GRAY, INSTRUMENT };
 // How a picture turns in its place (0.10), as the covers beside the middle one of a cover flow turn to face it: the app
 // draws the whole picture in perspective within the place, its near edge the place's height and its far edge 70 % of
