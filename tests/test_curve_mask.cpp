@@ -60,6 +60,30 @@ int main() {
     assert(at(30, 30) == 255 && at(90, 30) > 60 && at(90, 30) < 130);
     assert(at(30, 40) > 0 && at(90, 40) == 0);
   }
+  // ---- a long row thinned to a narrow line: a smooth arc keeps bending one way (no knots), and its top stays round
+  for (int many : {25, 41, 60, 121})
+    for (int width : {44, 90, 220}) {
+      std::vector<float> arc(many);
+      for (int i = 0; i < many; ++i) arc[i] = std::sin(3.14159265f * i / (many - 1));
+      const auto spots = thinned(arc, width, 3);
+      assert(spots.size() >= 14 && spots.front().index == 0 && spots.back().index == many - 1);
+      float before = INFINITY;
+      for (size_t i = 1; i < spots.size(); ++i) {
+        const float steep = (spots[i].value - spots[i - 1].value) / (spots[i].index - spots[i - 1].index);
+        assert(spots[i].index > spots[i - 1].index && steep < before + 1e-4f);
+        before = steep;
+      }
+    }
+  // ---- a straight row stays straight; a scribble is averaged to what the width can show; what is not there is left out
+  {
+    std::vector<float> ramp(97), noisy(288);
+    for (int i = 0; i < 97; ++i) ramp[i] = 2.0f * i;
+    for (const auto &spot : thinned(ramp, 90, 3)) assert(std::fabs(spot.value - 2 * spot.index) < 1e-3f);
+    for (int i = 0; i < 288; ++i) noisy[i] = float(i * 7919 % 13);
+    assert(thinned(noisy, 120, 3).size() == 10 && thinned(std::vector<float>{}, 120, 3).empty());
+    ramp[0] = NAN;
+    for (const auto &spot : thinned(ramp, 90, 3)) assert(std::isfinite(spot.value) && spot.index > 0);
+  }
   // ---- nothing to draw, and points outside the mask, leave it whole
   {
     draw(a.data(), W, H, std::vector<Point>{{4, 4}}, Shape{});

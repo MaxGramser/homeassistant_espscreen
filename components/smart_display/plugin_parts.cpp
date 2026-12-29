@@ -173,31 +173,14 @@ struct GraphPart : Part {
     points.clear();
     low = look.low;
     high = look.high;
-    // As many values as the width can show as a line: a day of measurements in a cell is a scribble, so there each
-    // point is the average of the ones it stands for. The first and the last stay what they are.
-    struct Spot {
-      float index, value;
-    };
-    std::vector<Spot> spots;
-    const size_t many = values.size(), fit = std::min<size_t>(many, std::max(8, w / std::max(1, stroke() * 4)));
-    for (size_t k = 0; many && k < fit; ++k) {
-      const float step = fit > 1 ? float(many - 1) / (fit - 1) : 0, index = k * step;
-      const bool end = k == 0 || k + 1 == fit;
-      const int from = end ? int(std::lround(index)) : int(std::ceil(index - step / 2)),
-                to = end ? from : int(std::floor(index + step / 2));
-      float sum = 0;
-      int count = 0;
-      for (int i = std::max(0, from); i <= to && i < int(many); ++i)
-        if (std::isfinite(values[i])) sum += values[i], ++count;
-      if (count) spots.push_back({index, sum / count});
-    }
+    const auto spots = curve_mask::thinned(values, w, stroke());
     float least = INFINITY, most = -INFINITY;
-    for (const Spot &spot : spots) least = std::min(least, spot.value), most = std::max(most, spot.value);
+    for (const auto &spot : spots) least = std::min(least, spot.value), most = std::max(most, spot.value);
     if (std::isfinite(look.line)) least = std::min(least, look.line), most = std::max(most, look.line);
     if (!std::isfinite(low)) low = least;
     if (!std::isfinite(high)) high = most;
     if (!(high - low > 1e-9f)) low -= 1, high += 1;  // a flat day runs through the middle
-    for (const Spot &spot : spots) points.push_back({x_of(spot.index), y_of(spot.value)});
+    for (const auto &spot : spots) points.push_back({x_of(spot.index), y_of(spot.value)});
   }
   void paint(lv_layer_t *layer, const lv_area_t &at, lv_obj_t *o) override {
     place(lv_area_get_width(&at), lv_area_get_height(&at));

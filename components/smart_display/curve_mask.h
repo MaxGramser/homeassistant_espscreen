@@ -21,6 +21,45 @@ struct Point {
   float x, y;
 };
 
+// A value at its place in the row (which need not be a whole one: an average stands in the middle of what it is of).
+struct Spot {
+  float index, value;
+};
+
+// The values a line `width` pixels wide shows. A day of measurements in a cell is a scribble, so there each point is
+// the average of the ones it stands for, at the average of their places: at any other place a smooth row gets bends. A
+// row that turns only a few times is no scribble, and keeps enough points to stay round. The first and the last value
+// stay what they are, and a value that is not there (NAN) is left out.
+template <class Values>
+inline std::vector<Spot> thinned(const Values &values, int width, int stroke) {
+  std::vector<Spot> spots;
+  const size_t many = values.size(), calm = std::max(8, width / std::max(1, stroke * 4));
+  size_t fit = std::min(many, calm), turns = 0;
+  if (many > fit) {
+    float before = NAN, way = 0;
+    for (const float v : values) {
+      if (!std::isfinite(v)) continue;
+      const float d = std::isfinite(before) ? v - before : 0;
+      if (d * way < 0) ++turns;
+      if (d != 0) way = d;
+      before = v;
+    }
+    if (turns * 4 <= calm) fit = std::min<size_t>(many, std::max<int>(calm, width / std::max(2, stroke)));
+  }
+  for (size_t k = 0; many && k < fit; ++k) {
+    const float step = fit > 1 ? float(many - 1) / (fit - 1) : 0, index = k * step;
+    const bool end = k == 0 || k + 1 == fit;
+    const int from = end ? int(std::lround(index)) : int(std::ceil(index - step / 2)),
+              to = end ? from : int(std::floor(index + step / 2));
+    float sum = 0, places = 0;
+    int count = 0;
+    for (int i = std::max(0, from); i <= to && i < int(many); ++i)
+      if (std::isfinite(values[i])) sum += values[i], places += i, ++count;
+    if (count) spots.push_back({places / count, sum / count});
+  }
+  return spots;
+}
+
 // How steep the curve is in each point: a monotone cubic (Fritsch-Carlson), so the line never swings past a value.
 template <class Points, class Slopes>
 inline void slopes(const Points &p, Slopes &m) {
