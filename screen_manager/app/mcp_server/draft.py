@@ -3,7 +3,7 @@ every change of them. Nothing here saves or asks Home Assistant for more than na
 the editor's own save.
 
 A page is meant by its id, its title or its number from 1, or `home`; a tile by its id, or by its entity or name while that is
-one tile; a section by its id, its title, `console` or `widgets`."""
+one tile; a section by its id, its title, `console` or `sidebar`."""
 from copy import deepcopy
 import json
 
@@ -12,24 +12,42 @@ import page_layout
 import tile_icons
 from mcp_server import form
 from mcp_server.place import Blocks, Room, blocks_for, cells_of as page_cells, packs, spot
-from mcp_server.presses import opens, presses_of, with_target
+from mcp_server.presses import opens, with_default, with_target
+from mcp_server.seated import Seated
+from mcp_server.seats import CONSOLE, SIDEBAR, WORD, Glass, Seats, place_of
 from mcp_server.tool import Refused, unknown
-from page_layout import PLACES, new_id, section_of, sections_of, tiles_in
+from mcp_server.within import scripts_in
+from page_layout import new_id, section_of, sections_of, tiles_in
 
 SECTION_KEYS = {'title': 'title', 'icon': 'icon', 'summary': 'summary', 'contrast': 'contrast', 'contrast_tiles': 'contrastTiles', 'light': 'light'}
 SECTION_FIELDS = ('id', 'place', *SECTION_KEYS, 'row', 'column', 'columns', 'rows', 'tiles')
 PAGE_FIELDS = ('title', 'icon', 'in_swipe', 'in_dock', 'home_key', 'top_bar')
-PAGE_SAID = ('id', 'number', 'home', 'tiles', 'sections', 'free_cells', 'map')
+PAGE_SAID = ('id', 'number', 'home', 'tiles', 'sections', 'free_cells', 'map', 'ideas')
 
 
-class Draft:
-    """`layout`: the document. `ha`: for the names of entities."""
+class Draft(Seated):
+    """`layout`: the document. `ha`: the home as this change sees it (within.Inside). `glass`: what the screen has room for (seats.py)."""
 
-    def __init__(self, layout, grid, ha):
+    def __init__(self, layout, grid, ha, glass=None):
         self.layout, self.grid, self.ha = deepcopy(layout), grid, ha
         self.notes = []       # what the assistant should know of what was done
         self.touched = []     # the tiles this change made or changed
+        self.glass = glass or Glass()
+        self.made_pages = []  # the pages that came by themselves, for what no longer fitted
+        self.placed = set()   # what a tool gave for a console or a sidebar (in_place)
+        # Where the tiles and blocks of the consoles and sidebars stood, and the one empty page a new screen has.
+        self.blocks = {section['id']: section['placement'] for page in self.pages for section in sections_of(page) if 'place' in section}
+        self.seated = {tile['id']: section['place'] for page in self.pages for section in sections_of(page) if 'place' in section for tile in tiles_in(page, section)}
+        self.starter = self.pages[0] if len(self.pages) == 1 and self.blank(self.pages[0]) else None
         self.stood = {self.acts(tile) for page in self.pages for tile in page['tiles']}   # what presses on this screen did before
+
+    def tiles(self):
+        """Every page with its tiles as the tools show them: [(page id, tiles)]."""
+        return form.tiles_out(self.layout, self.grid, self.ha)
+
+    def copy(self):
+        """The same layout to try something on."""
+        return Draft(self.layout, self.grid, self.ha, self.glass)
 
     @property
     def pages(self):
@@ -109,12 +127,21 @@ class Draft:
         """(page, section)"""
         every = [(p, section) for p in ([page] if page else self.pages) for section in sections_of(p)]
         found = [one for one in every if one[1]['id'] == str(ref)] or [
-            one for one in every if core.loose(ref) == core.loose(one[1].get('title') or one[1].get('place'))]
+            one for one in every if self.is_called(one[1], ref)]
         if len(found) > 1:
             raise Refused(f'{len(found)} sections are "{ref}". Name the page too, or the section by its id.')
         if not found:
-            raise unknown('section', ref, [section.get('title') or section['place'] for _, section in every], ' there' if page else ' on this screen')
+            raise unknown('section', ref, [form.section_word(section) for _, section in every], ' there' if page else ' on this screen')
         return found[0]
+
+    @staticmethod
+    def is_called(section, word):
+        """Whether a word means this section: its title, or any word for the console or the sidebar."""
+        return place_of(word) == section['place'] if 'place' in section else bool(word) and core.loose(word) == core.loose(section['title'])
+
+    @staticmethod
+    def blank(page):
+        return not (page['tiles'] or page.get('sections') or page.get('icon') or page['topbar']['title'].get('text'))
 
     # ----- Pages
 
@@ -170,7 +197,7 @@ class Draft:
     def for_the_empty(self, made):
         """A screen starts with one empty page. The first page somebody makes comes in its place, not behind it."""
         others = [page for page in self.pages if page not in made]
-        if len(others) == 1 and not (others[0]['tiles'] or others[0].get('sections') or others[0].get('icon') or others[0]['topbar']['title'].get('text')):
+        if len(others) == 1 and self.blank(others[0]):
             self.pages.remove(others[0])
             self.layout['homePageId'] = made[0]['id']
             self.note('It took the place of the empty page the screen started with.')
@@ -229,15 +256,15 @@ class Draft:
         if self.acts(tile) in self.stood:
             return tile
         for key in tile.get('children') or ():
-            if opens(key, key['content'].get('entityId', ''), self.ha.states):
+            if opens(key, key['content'].get('entityId', ''), self.ha):
                 raise Refused(f'A key under the clock acts at one touch and cannot ask first, so {key["content"].get("entityId")} cannot open from there. Put a button or its own tile on a page.')
         asked = data['button'].get('ask') if isinstance(data.get('button'), dict) else None
-        sharp = opens(tile, entity, self.ha.states)
+        sharp = opens(tile, entity, self.ha)
         if not sharp or asked is False:
             return tile
         if 'hold' in sharp:
             raise Refused(f'Holding {name} would open or stop something at once: only a tap can ask "are you sure". Put it on the tap, or give "ask": false when the person wants exactly this.')
-        tap = presses_of(tile, entity)['tap']
+        tap = with_default(tile, entity, self.ha)['tap']
         if tile['interaction'].get('tap') == 'action' and tap['action'].split('.')[0] not in (entity.split('.')[0], 'homeassistant'):
             raise Refused(f'{tap["action"]} is no action of {entity}. A tap that acts on something else goes in `button`, with its `target`.')
         button = {**tile['interaction'].get('button', {}), 'tap': tap, 'ask': True}
@@ -245,20 +272,32 @@ class Draft:
         self.note(f'{name} asks "are you sure" first. Only when the person wants it to act at one tap: "button" with "ask": false.')
         return tile
 
+    def reopened(self):
+        """The tiles that open something at one touch through a script, and were not on this screen like that when the change began: a
+        layout from before may have a button for a script that did something else then."""
+        return [tile['appearance']['label'] or self.entity_of(tile) for page in self.pages for tile in page['tiles'] if self.acts(tile) not in self.stood
+                and any(opens(one, one['content'].get('entityId', ''), self.ha) and scripts_in([one['content'], one['interaction']]) for one in (tile, *(tile.get('children') or ())))]
+
     def acts(self, tile):
         """What a tile does when it is pressed, to compare: its entity, its presses and those of its keys."""
-        return json.dumps([self.entity_of(tile), presses_of(tile, self.entity_of(tile)), (tile['interaction'].get('button') or {}).get('ask', False),
-                           [[key['content'], presses_of(key, key['content'].get('entityId', ''))] for key in tile.get('children') or ()]], sort_keys=True)
+        return json.dumps([self.entity_of(tile), with_default(tile, self.entity_of(tile), self.ha), (tile['interaction'].get('button') or {}).get('ask', False),
+                           [[key['content'], with_default(key, key['content'].get('entityId', ''), self.ha)] for key in tile.get('children') or ()]], sort_keys=True)
 
     def put(self, page, data, section=None):
         """A new tile: on the place it names, else the first free one, in `section` when that is named."""
         data = data if isinstance(data, dict) else {'entity': data}
         tile = self.made(data)
+        self.check_cell(data)
+        if place := self.place_for(page, data, section):
+            self.put_in(page, place, data, tile)
+            self.touched.append(tile)
+            return tile
+        self.only_on_the_grid(tile)
         block = section['placement'] if section else None
         if data.get('row') is not None or data.get('column') is not None:
             self.stand(page, tile, data.get('row') or 1, data.get('column') or 1, block)
         else:
-            if section and 'place' not in section and Room(page, self.grid).first(*self.size(tile), block) is None:
+            if section and Room(page, self.grid).first(*self.size(tile), block) is None:
                 self.grow(page, section, tile)
             self.settle(page, tile, section['placement'] if section else None)
         page['tiles'].append(tile)
@@ -306,7 +345,7 @@ class Draft:
 
     @staticmethod
     def section_words(section):
-        return f'the section "{section.get("title") or section.get("place") or section["id"]}"'
+        return f'the {WORD[section["place"]]}' if 'place' in section else f'the section "{section["title"]}"'
 
     def free_words(self, page, skip=()):
         room = Room(page, self.grid, skip)
@@ -348,6 +387,11 @@ class Draft:
         if 'children' in tile and 'children' not in new and same and data.get('keys') is None:
             new['children'] = tile['children']
         place, asked = tile['placement'], data.get('row') is not None or data.get('column') is not None
+        self.check_cell(data)
+        seats = Seats(self, page)
+        home = seats.place_with(tile)
+        if home or (asked and self.place_for(page, data)):
+            return self.change_seat(page, tile, new, data, seats)
         at = page['tiles'].index(tile)
         page['tiles'][at] = new
         row, column = data.get('row') or place['row'] + 1, data.get('column') or place['column'] + 1
@@ -359,6 +403,29 @@ class Draft:
         self.touched.append(new)
         return new
 
+    def change_seat(self, page, old, new, data, seats):
+        """Other options for a tile that stands in the console or the sidebar, or goes there."""
+        home = seats.place_with(old)
+        new['placement'].update(row=old['placement']['row'], column=old['placement']['column'])
+        page['tiles'] = [new if tile is old else tile for tile in page['tiles']]
+        if home:
+            seats.on[home] = [new if tile is old else tile for tile in seats.on[home]]
+            if self.entity_of(new) != self.entity_of(old):
+                self.seated.pop(old['id'], None)
+                seats.on[home].remove(new)
+                seats.check(home, new)
+                seats.on[home].insert(seats.seat_of(home, new['placement']['row'], new['placement']['column']), new)
+            if data.get('display') is not None:
+                seats.dress(home, new, data['display'])
+            if data.get('size') is not None and home == CONSOLE:
+                self.note('A tile in the console has the size of the console, so size did nothing.')
+            seats.lay(self.heights(seats), {id(tile): tile['placement']['row'] for tile in seats.on.get(SIDEBAR, ())}, held=id(new))
+        if data.get('row') is not None or data.get('column') is not None:
+            self.move([(page, new, page, data.get('row'), data.get('column'), None)])
+        else:
+            self.touched.append(new)
+        return new
+
     def flat(self, page, tile):
         """The options of a tile as the app keeps them."""
         compiled = page_layout.compile_tiles({**self.layout, 'pages': [
@@ -368,9 +435,19 @@ class Draft:
     def move(self, moves):
         """[(page, tile, to, row, column, section)] at once: all of them are lifted first, so two may trade places. Those that
         name a cell go first; a tile that names none finds its own."""
-        for page, tile, *_ in moves:
-            page['tiles'].remove(tile)
+        came = {}
+        for page, tile, _, row, column, _ in moves:
+            self.check_cell({'row': row, 'column': column})
+            came[id(tile)] = Seats(self, page).place_with(tile), tile['placement']['rows']
+        homes = {id(tile): self.place_for(to, {'row': row, 'column': column}, section) for _, tile, to, row, column, section in moves}
+        self.lift([(page, tile) for page, tile, *_ in moves], {(id(to), homes[id(tile)]) for _, tile, to, *_ in moves})
         for _, tile, to, row, column, section in sorted(moves, key=lambda move: move[3] is None and move[4] is None):
+            if home := homes[id(tile)]:
+                was, rows = came[id(tile)]
+                self.move_in(to, home, tile, {'row': row, 'column': column}, rows if was == home else None)
+                self.touched.append(tile)
+                continue
+            self.only_on_the_grid(tile)
             block = section['placement'] if section else None
             if row is not None or column is not None:
                 self.stand(to, tile, row or 1, column or 1, block)
@@ -383,6 +460,10 @@ class Draft:
         """Two tiles in each other's place. Of two sizes on one page they may not fit there: then they trade their turn in the
         reading order, and the tiles around them close up."""
         (page, a), (elsewhere, b) = one, other
+        if Seats(self, page).place_with(a) or Seats(self, elsewhere).place_with(b):
+            self.swap_seats(one, other)
+            self.touched += [a, b]
+            return
         turns = [tile for tile, _, _ in page_layout.placed_tiles(page)]
         section, places = section_of(page, a), {tile['id']: dict(tile['placement']) for tile in page['tiles']}
         try:
@@ -418,6 +499,10 @@ class Draft:
         taken out of it once it is used."""
         given = len(tiles) + sum(len(data.get('tiles') or ()) for data in sections if isinstance(data, dict))
         if given > self.grid.slots:
+            # A place this screen cannot have is the news then: spreading its tiles over more pages would not help.
+            for place in (place_of(data.get('place')) for data in sections if isinstance(data, dict)):
+                if place and not self.has_room(place):
+                    raise Refused(Seats(self, page).no_room(place))
             raise Refused(f'{given} tiles do not fit on page {self.number(page["id"])}: it has {self.grid.slots} cells. Use more pages.')
         page['tiles'] = []
         page.pop('sections', None)
@@ -430,10 +515,14 @@ class Draft:
         for data in tiles:
             # A tile outside the sections that names one, without a cell of its own, belongs in it.
             home = None if data.get('row') is not None or data.get('column') is not None else next(
-                (members for section, _, members in groups if core.loose(data.get('section')) == core.loose(section.get('title') or section.get('place'))), None)
+                (members for section, _, members in groups if self.is_called(section, data.get('section'))), None)
             (loose if home is None else home).append(make(data))
-        for section, data, _ in groups:
-            if section.get('place') or None not in (data.get('row'), data.get('column'), data.get('columns'), data.get('rows')):
+        self.fill_places(page, groups, loose)
+        for data, tile in loose:
+            self.only_on_the_grid(tile)
+        blocks = [(section, data, members) for section, data, members in groups if 'place' not in section]
+        for section, data, _ in blocks:
+            if None not in (data.get('row'), data.get('column'), data.get('columns'), data.get('rows')):
                 section['placement'] = self.block_in(section, data)
         pinned = [(data, tile) for data, tile in loose if data.get('row') is not None or data.get('column') is not None]
         taken = set()
@@ -449,7 +538,7 @@ class Draft:
         for data, tile in pinned:
             self.stand(page, tile, data.get('row') or 1, data.get('column') or 1)
             page['tiles'].append(tile)
-        for section, _, members in groups:
+        for section, _, members in blocks:
             self.fill_block(page, section['placement'], members)
         self.flow(page, [tile for data, tile in loose if not any(tile is one for _, one in pinned)], None)
         self.touched += page['tiles']
@@ -503,25 +592,29 @@ class Draft:
     def arrange(self, page, order=()):
         """The tiles of a page without gaps, in their order or the one given, each section's within it."""
         first = [self.tile(ref, page)[1] for ref in order]
-        rest = [tile for tile, _, _ in page_layout.placed_tiles(page) if not any(tile is one for one in first)]
+        self.arrange_places(page, first)
         homes = {id(tile): section_of(page, tile) for tile in page['tiles']}
-        page['tiles'] = []
-        for section in [*sections_of(page), None]:
+        first = [tile for tile in first if id(tile) in homes]
+        rest = [tile for tile, _, _ in page_layout.placed_tiles(page) if not any(tile is one for one in first)]
+        page['tiles'] = [tile for tile in page['tiles'] if 'place' in (homes[id(tile)] or ())]
+        for section in [*(one for one in sections_of(page) if 'place' not in one), None]:
             self.flow(page, [tile for tile in [*first, *rest] if homes[id(tile)] is section], section['placement'] if section else None)
 
     def group(self, page, label):
         """The tiles of a page in sections by what `label` says of each; one it says nothing of stays outside."""
         groups, outside = {}, []
+        places = [one for one in sections_of(page) if 'place' in one]
+        seated = [tile for one in places for tile in tiles_in(page, one)]
         for tile, _, _ in page_layout.placed_tiles(page):
+            if any(tile is one for one in seated):
+                continue
             word = label(tile)
             groups.setdefault(word, []).append(tile) if word and tile['appearance'].get('presentation') != 'full' else outside.append(tile)
-        page.pop('sections', None)
-        page['tiles'] = []
+        page['sections'], page['tiles'] = places, seated
         made = [(self.section_in({'title': word[0], **({'icon': word[1]} if word[1] else {})}), {}, [({}, tile) for tile in tiles])
                 for word, tiles in groups.items()]
-        self.find_blocks(page, made, set(), [self.size(tile) for tile in outside])
-        if made:
-            page['sections'] = [section for section, _, _ in made]
+        self.find_blocks(page, made, set().union(*(page_cells(one['placement']) for one in places)), [self.size(tile) for tile in outside])
+        page['sections'] = [*places, *(section for section, _, _ in made)]
         for section, _, members in made:
             self.fill_block(page, section['placement'], members)
         self.flow(page, outside, None)
@@ -539,9 +632,9 @@ class Draft:
         for key in data:
             if key not in SECTION_FIELDS:
                 raise unknown('setting of a section', key, SECTION_FIELDS)
-        place = data.get('place')
-        if place is not None and place not in PLACES:
-            raise unknown('place', place, PLACES)
+        place = place_of(data.get('place'))
+        if data.get('place') is not None and place is None:
+            raise unknown('place', data['place'], WORD.values())
         section = {'id': kept_id(data, ids) or new_id(), **({'place': place} if place else {'title': str(data.get('title') or '').strip()})}
         self.section_look(section, data)
         return section
@@ -560,26 +653,24 @@ class Draft:
         if 'place' not in section and not str(section.get('title') or '').strip():
             raise Refused('A section needs a title.')
         if 'place' in section and (extra := {'title', 'icon', 'summary', 'contrast'} & set(section)):
-            raise Refused(f'The {section["place"]} has no {", ".join(sorted(extra))}.')
+            raise Refused(f'The {WORD[section["place"]]} has no {", ".join(sorted(extra))}.')
 
     def block_in(self, section, data):
-        """The block a section names, 1-based, or the one its place has."""
-        columns, rows = data.get('columns'), data.get('rows')
-        if section.get('place') == 'widgets':
-            block = {'row': 0, 'column': 0, 'columns': columns or 1, 'rows': self.grid.rows}
-        elif section.get('place') == 'console':
-            at = spot(data.get('column') or 1, self.grid.columns, 'column')
-            block = {'row': 0, 'column': at, 'columns': self.grid.columns - at, 'rows': rows or 1}
-        else:
-            block = {'row': spot(data['row'], self.grid.rows, 'row'), 'column': spot(data['column'], self.grid.columns, 'column'),
-                     'columns': columns, 'rows': rows}
+        """The block a titled section names, 1-based."""
+        block = {'row': spot(data['row'], self.grid.rows, 'row'), 'column': spot(data['column'], self.grid.columns, 'column'),
+                 'columns': data['columns'], 'rows': data['rows']}
         if min(block['columns'], block['rows']) < 1 or block['row'] + block['rows'] > self.grid.rows or block['column'] + block['columns'] > self.grid.columns:
             raise Refused(f'A section must lie within the {self.grid.columns} columns and {self.grid.rows} rows of the page.')
         return block
 
     def set_section(self, page, section, data):
         """A new section (`section` None) or other settings for one, with its tiles: those in `tiles` come into it."""
+        if section.get('place') if section else data.get('place'):
+            return self.set_place(page, section, data)
+        if data.get('place'):
+            raise Refused(f'{self.section_words(section)[0].upper()}{self.section_words(section)[1:]} has a title and stays one. Leave `section` out to put a {WORD.get(place_of(data["place"]), "place")} on the page.')
         wanted = [self.tile(ref, page)[1] for ref in data.get('tiles') or []]
+        self.lift([(page, tile) for tile in wanted if Seats(self, page).place_with(tile)])
         named_block = any(data.get(key) is not None for key in ('row', 'column', 'columns', 'rows'))
         if section is None:
             section, before = self.section_in({key: value for key, value in data.items() if key != 'tiles'}), None
@@ -594,7 +685,7 @@ class Draft:
         page['tiles'] = others
         page['sections'] = [one for one in sections_of(page) if one is not section]
         old = section.pop('placement', None)
-        section['placement'] = self.room_for(page, section, {**self.unchanged(section, old), **{k: v for k, v in data.items() if v is not None}}, members)
+        section['placement'] = self.room_for(page, section, {**self.unchanged(old), **{k: v for k, v in data.items() if v is not None}}, members)
         there = next((one for one in page['sections'] if overlap(one['placement'], section['placement'])), None)
         if there:
             raise Refused(f'{self.section_words(there)[0].upper()}{self.section_words(there)[1:]} stands there. To let sections trade places, write the page with replace_page: '
@@ -613,15 +704,14 @@ class Draft:
         return section
 
     @staticmethod
-    def unchanged(section, old):
+    def unchanged(old):
         """The block a section had, for what a change does not name."""
-        return {'row': old['row'] + 1, 'column': old['column'] + 1, 'columns': old['columns'], 'rows': old['rows']} if old and 'place' not in section \
-            else {'columns': old['columns'], 'rows': old['rows'], 'column': old['column'] + 1} if old else {}
+        return {'row': old['row'] + 1, 'column': old['column'] + 1, 'columns': old['columns'], 'rows': old['rows']} if old else {}
 
     def room_for(self, page, section, data, members):
         """The block of one section on a page that has others: the one it names, else the first where its tiles fit without
         moving any other tile, else the first where only tiles that can move stand."""
-        if section.get('place') or None not in (data.get('row'), data.get('column'), data.get('columns'), data.get('rows')):
+        if None not in (data.get('row'), data.get('column'), data.get('columns'), data.get('rows')):
             return self.block_in(section, data)
         sizes = [self.size(tile) for tile in members]
         blocks = [page_cells(one['placement']) for one in sections_of(page)]

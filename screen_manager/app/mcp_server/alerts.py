@@ -16,6 +16,13 @@ PRESS = thing('What the button does: {"action": "light.turn_off", "target": "lig
               target=text('The entity it acts on.'), data=thing('Its other fields.'))
 SCREENS = several('The screens, by name or room. Left out: every screen.', text('A screen.'))
 
+SEND = {'screens': SCREENS, 'title': text('The title, one line.'), 'text': text('The words under it.'), 'icon': text('An icon by its name (find_icons).'),
+        'color': text('A colour by its name, such as red, orange, green or blue, or #RRGGBB.'), 'timeout': number('Seconds it stays; 0: until somebody presses.', 0, ALERT_MAX_TIMEOUT),
+        'flash': flag('true: the backlight blinks.'), 'sound': text('A sound of the app by its name; "none" for silence.'),
+        'camera': text('A camera or image entity whose picture is on the card.'), 'button': text('The words on the button; left out, none.'), 'on_press': PRESS,
+        'button2': text('The words on a second button.'), 'on_press2': PRESS,
+        'one_touch': flag('true: a button may open a door, a gate or a lock, disarm the alarm or stop something at one touch, by whoever stands there. Only when the person asked for exactly that.')}
+
 
 class Alerts(Writer):
     def __init__(self, home, clock=time.monotonic):
@@ -25,13 +32,8 @@ class Alerts(Writer):
     def tools(self):
         return [
             Tool('send_alert', 'Show an alert', f'Show a card over whatever a screen shows, now. It wakes the screen and may make a sound, so only when the person asked for it. It goes away '
-                 f'after {STAYS} seconds unless `timeout` says otherwise. For an alert that comes by itself (somebody at the door), make an automation in Home Assistant (guide topic "alerts").',
-                 self.send, {'screens': SCREENS, 'title': text('The title, one line.'), 'text': text('The words under it.'), 'icon': text('An icon by its name (find_icons).'),
-                             'color': text('A colour by its name, such as red, orange, green or blue, or #RRGGBB.'), 'timeout': number('Seconds it stays; 0: until somebody presses.', 0, ALERT_MAX_TIMEOUT),
-                             'flash': flag('true: the backlight blinks.'), 'sound': text('A sound of the app by its name; "none" for silence.'),
-                             'camera': text('A camera or image entity whose picture is on the card.'), 'button': text('The words on the button; left out, none.'), 'on_press': PRESS,
-                             'button2': text('The words on a second button.'), 'on_press2': PRESS,
-                             'one_touch': flag('true: a button may open a door, a gate or a lock, disarm the alarm or stop something at one touch, by whoever stands there. Only when the person asked for exactly that.')}, ('title',)),
+                 f'after {STAYS} seconds unless `timeout` says otherwise. For an alert that comes by itself (somebody at the door), use make_alert.',
+                 self.send, SEND, ('title',)),
             Tool('dismiss_alert', 'Take an alert away', 'Close the alert that a screen shows.', self.dismiss, {'screens': SCREENS}, again=True),
         ]
 
@@ -50,7 +52,13 @@ class Alerts(Writer):
         check_action(self.ha, press['action'], press.get('data'), press.get('target'), f'The action of the {name}')
         return press
 
-    async def send(self, title, screens=None, text='', icon='', color='', timeout=STAYS, flash=False, sound=None, camera=None, button='', on_press=None, button2='', on_press2=None, one_touch=False):
+    async def send(self, **given):
+        data, does = await self.card(**given)
+        self.pace.take('alerts')
+        return self.told(await self.manager.broadcast(SHOW, data), 'Shown on', does)
+
+    async def card(self, title, screens=None, text='', icon='', color='', timeout=STAYS, flash=False, sound=None, camera=None, button='', on_press=None, button2='', on_press2=None, one_touch=False):
+        """(the fields of the app's alert event, what its buttons do in words), each checked."""
         data = {'title': title, 'subtitle': text, 'icon': icon.removeprefix('mdi:'), 'color': color, 'button_text': button, 'timeout': timeout, 'flash': flash}
         does = {}
         if data['icon'] and data['icon'] not in tile_icons.GLYPHS:
@@ -71,13 +79,12 @@ class Alerts(Writer):
             press = self.press(press, name)
             data |= {f'{prefix}action': press['action'], f'{prefix}data': {**press.get('data', {}), **({'entity_id': press['target']} if 'target' in press else {})}}
             does[name] = press_words(press, {})
-            if careful(press, self.ha.states):
+            if await self.home.knowing(lambda known, press=press: careful(press, known)):
                 if not one_touch:
                     raise Refused(f'The {name} would run {press["action"]} at one touch, by whoever stands at a screen; an alert has no "are you sure". Ask the person, then give '
                                   'one_touch: true, or leave the action out and put a button on a page (add_tiles), which asks first.')
                 does['careful'] = OPENING
-        self.pace.take('alerts')
-        return self.told(await self.manager.broadcast(SHOW, data), 'Shown on', does)
+        return data, does
 
     async def dismiss(self, screens=None):
         return self.told(await self.manager.broadcast(DISMISS, {'screen': self.names(screens)} if screens else {}), 'Closed on', {})

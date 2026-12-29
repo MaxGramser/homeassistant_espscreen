@@ -51,6 +51,23 @@ def house():
         ha.asked.append((kind, fields))
         return {'response': {'status': 'ok'}} if fields.get('return_response') else None
     ha.request = request
+
+    # Home Assistant's own files of scripts and automations: what its editor would save.
+    ha.files = {'script': {}, 'automation': {}}
+
+    async def write_config(kind, key, config):
+        if ha.refuses:
+            return ha.refuses
+        ha.files[kind][key] = deepcopy(config)
+        ha.states[f'{kind}.{key}'] = {'state': 'on' if kind == 'automation' else 'off', 'attributes': {'friendly_name': config['alias'], **({'id': key} if kind == 'automation' else {})}}
+
+    async def saved_config(kind, key):
+        return deepcopy(ha.files[kind].get(key))
+
+    async def delete_config(kind, key):
+        ha.files[kind].pop(key, None)
+        ha.states.pop(f'{kind}.{key}', None)
+    ha.refuses, ha.write_config, ha.saved_config, ha.delete_config = None, write_config, saved_config, delete_config
     ha.areas = [{'area_id': key, 'name': name} for key, name in (('kitchen', 'Kitchen'), ('hall', 'Hall'), ('living', 'Living room'))]
     ha.floors = []
     for entity, state, name, area, attributes in NAMED:
@@ -108,7 +125,7 @@ class Tried:
         self.tools = {tool.name: tool for tool in tools(self.manager, self.folder)}
         self.home = self.tools['list_screens'].run.__self__.home
 
-    def call(self, called, **given):
+    def call(self, called, /, **given):
         tool = self.tools[called]
 
         async def go():

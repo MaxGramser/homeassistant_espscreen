@@ -1,5 +1,6 @@
 """The tools for tiles, and what every tool that changes a layout says afterwards (docs/MCP.md)."""
 from mcp_server import form, looks, options
+from mcp_server.ideas import ideas
 from mcp_server.tool import SCREEN, ANY, Answer, Refused, Tool, number, several, text, thing
 
 PAGE = text('The page: its id (best), title or number from 1.')
@@ -40,11 +41,13 @@ class Writer:
 
     def told(self, found, draft, pages, change):
         """The screen, the change's id for undo, the tiles that changed with what they do, and a drawing of the pages."""
-        tiles = {tile['id']: tile for _, page in form.tiles_out(draft.layout, draft.grid, self.ha) for tile in page}
+        tiles = {tile['id']: tile for _, page in draft.tiles() for tile in page}
         touched = [tiles[tile['id']] for tile in draft.touched if tile['id'] in tiles]
         out = {'screen': self.home.name(found), 'change': change, **({'notes': draft.notes} if draft.notes else {}), **({'tiles': touched} if touched else {})}
+        pages = [*pages, *draft.made_pages]
         there = [page for page in draft.pages if any(page is one for one in pages)] or [page for page in draft.pages if page['id'] in {one['id'] for one in pages}]
-        out['pages'] = [{'number': draft.pages.index(page) + 1, 'id': page['id'], 'title': form.title_of(page), 'map': form.drawing(page, draft.grid)} for page in there]
+        out['pages'] = [{'number': draft.pages.index(page) + 1, 'id': page['id'], 'title': form.title_of(page), 'map': form.drawing(page, draft.grid),
+                         **({'ideas': offers} if (offers := ideas(draft, page, draft.touched)) else {})} for page in there]
         return out
 
 
@@ -53,7 +56,7 @@ class Tiles(Writer):
         return [
             Tool('add_tiles', 'Add tiles', f'Put one or more new tiles on a page. Name just the entity and Tessera gives it the best look the free room holds (a lamp with its slider); the answer shows which. A tile without a row and column takes the first free place, in `section` when that is named. {PRESS}',
                  self.add, {'screen': SCREEN, 'page': text('The page: its id (best), title or number. Left out: the first page with room.'),
-                            'section': text('The section they go in, by its title or id.'), 'tiles': several('The tiles, in their order.', NEW_TILE)}, ('tiles',)),
+                            'section': text('The section they go in, by its title or id; console or sidebar for these.'), 'tiles': several('The tiles, in their order.', NEW_TILE)}, ('tiles',)),
             Tool('update_tiles', 'Change tiles', f'Change the name, size, look or behaviour of tiles that are on a screen. What you leave out stays as it is; an option in `reset` '
                  f'goes back to its default. {PRESS}', self.update,
                  {'screen': SCREEN, 'page': text('Only look on this page.'), 'tiles': several('The tiles, each with what changes.', thing(TILE_WORDS, ('tile',), **{
@@ -62,7 +65,7 @@ class Tiles(Writer):
                  'first free place there.', self.move,
                  {'screen': SCREEN, 'tiles': several('The moves.', thing('', ('tile',), tile=text(REF), page=text('The page it goes to; left out, the page it is on.'),
                                                                         row=number('The row from 1.', 1), column=number('The column from 1.', 1),
-                                                                        section=text('The section it goes in.'), swap_with=text('Trade places with this tile instead.')))}, ('tiles',), again=True),
+                                                                        section=text('The section it goes in; console or sidebar too.'), swap_with=text('Trade places with this tile instead.')))}, ('tiles',), again=True),
             Tool('remove_tiles', 'Remove tiles', 'Take tiles off a screen. The entity itself stays in Home Assistant. `undo` brings them back.', self.remove,
                  {'screen': SCREEN, 'page': text('Only look on this page.'), 'tiles': several('The tiles.', text(REF))}, ('tiles',), destroys=True),
         ]
@@ -138,10 +141,8 @@ class Tiles(Writer):
             for ref in tiles:
                 there, tile = draft.tile(ref, draft.page(page) if page else None)
                 gone.append((there, tile))
-            for there, tile in gone:
-                if any(tile is one for one in there['tiles']):
-                    there['tiles'].remove(tile)
-                    pages.append(there)
+            draft.lift(gone)
+            pages += [there for there, _ in gone]
             return pages
         return await self.write(screen, f'Removed {count(tiles)}', edit, f'Removed {count(tiles)}.')
 

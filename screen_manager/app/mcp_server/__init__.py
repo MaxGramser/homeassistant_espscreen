@@ -8,9 +8,12 @@ them, as tools. Home Assistant finds it by itself (door.py) and hands its tools 
 - history.py   a copy of a layout from before every change, so a change can be undone
 - form.py      a page as the tools show and take it, to and from the page document (page_layout.py)
 - place.py     where a tile or a section finds room on a page
+- seats.py     the size of the console and the sidebar on every glass, and what goes in them; seated.py is a draft's work with them
+- ideas.py     what an assistant may offer a person about a page
 - draft.py     one layout being changed: its pages, sections and tiles by name
 - options.py   every option of a tile in words, with its values from the tile catalogue
-- presses.py   what a tap or a hold of a button does, in words
+- presses.py   what a tap or a hold of a button does, in words; within.py looks into the scripts it runs
+- making.py    the scripts and alert automations it makes in Home Assistant
 - guide.py     the texts of the tool `guide`
 - read.py, tiles.py, pages.py, screen.py, alerts.py   the tools, by subject
 - everything.py   all of them in one list, and what the server says of itself
