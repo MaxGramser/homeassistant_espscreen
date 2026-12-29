@@ -16,8 +16,10 @@ is kept of every layout.
 3. Give the tools to an assistant:
    - One inside Home Assistant (Claude, OpenAI, Gemini, Ollama): **Configure** it, and tick **Tessera** beside Assist under
      **Control Home Assistant**.
-   - One outside, such as Claude on a computer: add the integration **Model Context Protocol Server** in Home Assistant, tick
-     **Tessera** there, and connect the assistant to `https://<your Home Assistant>/api/mcp`.
+   - One outside, such as Claude on a computer: add the integration **Model Context Protocol Server** in Home Assistant,
+     and connect the assistant to Tessera's own address, which **Settings, System, AI** shows on the server's card
+     (`https://<your Home Assistant>/api/mcp/mcp-...`). It gives the assistant Tessera's tools alone. The server's main
+     address, `/api/mcp`, gives it every tool, switching devices too, until **Configure** on the integration says otherwise.
 4. Ask for what you want: "Make a page for the kitchen on the screen in the hall", "Put the garage door beside the lights",
    "Give all my screens the same top bar", "Undo that".
 

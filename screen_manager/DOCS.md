@@ -46,7 +46,8 @@ on **Watchdog**: Home Assistant then starts Tessera again if it ever stops or st
 **An AI can lay out your screens.** With Home Assistant 2026.12 or newer, **Settings → Devices & services** shows Tessera under
 **Discovered**, as a Model Context Protocol server: choose **Add**. Then **Configure** the assistant you use in Home Assistant
 and tick **Tessera** beside Assist. For one outside, such as Claude on your computer, add the integration **Model Context
-Protocol Server**, tick **Tessera** there and connect the assistant to it. Then ask: "Make a page for the kitchen on the
+Protocol Server** and give the assistant Tessera's own address, under **Settings → System → AI**. The server's main address
+gives an assistant everything Home Assistant shares, switching your devices too; Tessera's own gives it the screens alone. Then ask: "Make a page for the kitchen on the
 screen in the hall", or "Undo that". The assistant sees the names and states of all your devices, as the editor does. It cannot switch them, but a button it makes acts when somebody presses it. If you don't add it, nothing changes.
 
 Tap the bar at the top of any page in the mockup to set the **Top bar** of a screen: the name on the left, up
