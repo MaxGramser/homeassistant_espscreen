@@ -1269,7 +1269,7 @@ font:
     id: display_digits
     size: ${FONT_DISPLAY_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
+    glyphs: ['.',',',':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The bedside clock's own step (firmware 0.8.0+), only where the whole page takes a fifth larger digits than the display
   # step; elsewhere it stays at 8 px and the clock takes the display step (packages/looks/shared/digits.yaml).
@@ -1277,7 +1277,7 @@ font:
     id: bedside_digits
     size: ${FONT_BEDSIDE_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
+    glyphs: ['.',',',':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The clock tile's own step (module clock_tiles, firmware 0.60.0+), as large as a clock card of two cells takes its
   # time; 8 px on a board with 4 MB of flash (packages/looks/shared/digits.yaml).
@@ -1285,7 +1285,7 @@ font:
     id: tile_digits
     size: ${FONT_TILE_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
+    glyphs: ['.',',',':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The climate card's setpoint, large enough to read across the room; a humidifier's in percent (firmware 0.42.0+).
   - file: "${FONT_DIR}/Roboto-400.ttf"

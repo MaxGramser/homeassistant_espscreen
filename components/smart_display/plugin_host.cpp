@@ -563,7 +563,14 @@ const lv_font_t *font(Font f) {
     case Font::ICON: face = rt::tile_icon_font(); break;      // materialdesign_icons
     case Font::ICON_SMALL: face = rt::mini_icon_font; break;  // materialdesign_icons_mini
     case Font::ICON_LARGE: face = rt::big_icon_font; break;   // materialdesign_icons_big
-    case Font::DIGITS: face = rt::setpoint_font ? rt::setpoint_font : rt::watch_value_font; break;   // setpoint_digits
+    case Font::DIGITS: face = rt::setpoint_font ? rt::setpoint_font : rt::watch_value_font; break;  // setpoint_digits
+    case Font::DIGITS_CARD:
+      // tile_digits, a place holder of 8 px on a board with 4 MB of flash
+      face = rt::tile_font && rt::setpoint_font &&
+                     lv_font_get_line_height(rt::tile_font) > lv_font_get_line_height(rt::setpoint_font)
+                 ? rt::tile_font
+                 : font(Font::DIGITS);
+      break;
     case Font::DIGITS_LARGE: face = rt::display_font ? rt::display_font : rt::setpoint_font; break;  // display_digits
     case Font::DIGITS_PAGE:
       face = rt::bedside_digits();

@@ -526,7 +526,8 @@ Cap cap_of(const lv_font_t *face) {
 Font unit_font(Font f) {
   switch (f) {
     case Font::DIGITS_PAGE:
-    case Font::DIGITS_LARGE: return Font::VALUE;
+    case Font::DIGITS_LARGE:
+    case Font::DIGITS_CARD: return Font::VALUE;
     case Font::DIGITS: return Font::HEADLINE;
     case Font::VALUE: return Font::BODY_LARGE;
     default: return Font::BODY;
@@ -734,7 +735,8 @@ int put(lv_obj_t *o, int x, int y, int width) {
 }
 
 Font fit(const std::string &text, int width, int height, const std::string &unit) {
-  for (Font f : {Font::DIGITS_PAGE, Font::DIGITS_LARGE, Font::DIGITS, Font::VALUE, Font::HEADLINE, Font::BODY_LARGE})
+  for (Font f : {Font::DIGITS_PAGE, Font::DIGITS_LARGE, Font::DIGITS_CARD, Font::DIGITS, Font::VALUE, Font::HEADLINE,
+                 Font::BODY_LARGE})
     if (cap_height(f) <= height && covers(text, f) && value_width(text, unit, f) <= width) return f;
   return Font::TITLE;
 }

@@ -51,12 +51,14 @@ constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 39;
 // Larger still (0.29), the digits of Tessera's own clocks, in every build already, so a plugin's clock pays nothing for
 // them: DIGITS_LARGE fills half the page's width with two digits (the flip clock's step: 73 px on a CYD, 150 on a
 // 4-inch, 270 on a 10-inch), DIGITS_PAGE is the largest the page takes for "00:00" (the bedside clock's step; on a
-// board where that is not a fifth larger, the CYD and the 4-inch boards among them, it is DIGITS_LARGE itself). Both
-// hold the digits and the colon alone: check a text with ui::covers(), and measure it with ui::text_width() before you
-// take one (a step down to DIGITS where it is too wide). Neither holds a space, a letter or a sign.
+// board where that is not a fifth larger, the CYD and the 4-inch boards among them, it is DIGITS_LARGE itself). They
+// hold the digits and : - . , alone (. and , since 0.39): check a text with ui::covers(), and measure it with ui::text_width() before you
+// take one (a step down to DIGITS where it is too wide). None holds a space, a letter or a sign.
+// DIGITS_CARD (0.39) is the step between: the clock tile's, as high as a card of two cells takes (about 125 px on a 4-inch,
+// 145 on a 10-inch). On a board with 4 MB of flash it is DIGITS itself.
 // ICON_LARGE (0.39) is an icon that is the tile's own picture. A board with 4 MB of flash has only the weather and the
 // domains' own icons in it: check with ui::covers(ui::icon(code), Font::ICON_LARGE), else take ICON.
-enum class Font : uint8_t { VALUE, HEADLINE, TITLE, BODY_LARGE, BODY, ICON, ICON_SMALL, DIGITS, DIGITS_LARGE, DIGITS_PAGE, ICON_LARGE };
+enum class Font : uint8_t { VALUE, HEADLINE, TITLE, BODY_LARGE, BODY, ICON, ICON_SMALL, DIGITS, DIGITS_LARGE, DIGITS_PAGE, ICON_LARGE, DIGITS_CARD };
 // What came of a place's picture (0.17, on_picture): SHOWN, it is on its place; NONE, the app has no picture at that
 // address now (it asks again later, each time after a longer while); FAILED, it did not come (the download broke off).
 enum class PictureState : uint8_t { SHOWN, NONE, FAILED };
