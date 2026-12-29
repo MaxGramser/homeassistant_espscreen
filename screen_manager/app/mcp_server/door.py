@@ -58,12 +58,12 @@ def keep_key(path):
 
 
 class Door:
-    """`ha`: the link with Home Assistant. `session`: the app's own aiohttp session, for the Supervisor. `inside`: the
+    """`tools`: makes the list of tools; called when the door opens, so what goes wrong there stays here too. `ha`: the link with Home Assistant. `session`: the app's own aiohttp session, for the Supervisor. `inside`: the
     network that may ask (a test gives its own)."""
 
     def __init__(self, ha, session, tools, introduction, folder, version=None, inside=INSIDE, port=PORT, wait=asyncio.sleep):
         self.ha, self.session, self.folder = ha, session, folder
-        self.protocol = Protocol(tools, version, introduction)
+        self.speaks = lambda: Protocol(tools(), version, introduction)
         self.inside, self.port, self.wait = inside, port, wait
         self.key = None
         self.runner = None
@@ -107,6 +107,7 @@ class Door:
         return response
 
     def application(self):
+        self.protocol = self.speaks()
         app = web.Application(client_max_size=MOST_BYTES)
         app.router.add_route('*', PATH, self.handle)
         return app

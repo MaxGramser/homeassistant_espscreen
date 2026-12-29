@@ -5,6 +5,7 @@ import core
 from core.grid import Grid
 from mcp_server import form
 from mcp_server.draft import PAGE_FIELDS
+from mcp_server.home import in_order
 from mcp_server.tiles import PAGE, PAGE_TILE, REF, Writer, count
 from mcp_server.tool import SCREEN, Refused, Tool, brief, flag, number, several, text, thing
 from page_layout import sections_of, tiles_in
@@ -178,7 +179,7 @@ class Pages(Writer):
                     draft.page_look(one, {'top_bar': items})
             if screen_title is not None:
                 draft.layout['title'] = screen_title.strip()
-            return pages if page else []
+            return pages
         return await self.write(screen, 'Changed the top bar', edit, 'Set the top bar.')
 
     # ----- Between screens, and a whole one
@@ -239,6 +240,8 @@ class Pages(Writer):
             raise Refused('A screen has at least one page.')
 
         def edit(draft):
+            if len(pages) > draft.grid.pages:
+                raise Refused(f'This screen holds {draft.grid.pages} pages.')
             before, ids = {page['id']: page for page in draft.pages}, ids_of(draft.pages)
             given = [tile for page in pages for tile in [*(page.get('tiles') or ()), *(tile for section in page.get('sections') or () for tile in section.get('tiles') or ())]]
             lost(draft, [tile for page in draft.pages for tile in page['tiles']], given, confirm, 'write_screen')
@@ -271,8 +274,10 @@ class Pages(Writer):
         inbox, taken, counted = self.home.inbox(found), [], []
 
         def edit(draft):
-            entries, gone = self.home.history.of(inbox), self.home.history.undone(inbox)
-            at = next((n for n, entry in enumerate(entries) if (entry['id'] == change if change else entry['id'] not in gone and 'undoes' not in entry)), None)
+            # A change somebody took back by hand has nothing left to take back: the one before it is meant.
+            entries, gone, now = self.home.history.of(inbox), self.home.history.undone(inbox), in_order(draft.layout)
+            at = next((n for n, entry in enumerate(entries) if (entry['id'] == change if change else
+                                                                 entry['id'] not in gone and 'undoes' not in entry and in_order(entry['layout']) != now)), None)
             if at is None:
                 raise Refused(f'There is no change "{change}" of this screen (list_changes shows them).' if change else 'There is no change left to take back.')
             entry = entries[at]
@@ -280,7 +285,7 @@ class Pages(Writer):
                 raise Refused('This change was taken back already.')
             if entry['grid'] != {'columns': draft.grid.columns, 'rows': draft.grid.rows}:
                 raise Refused('The screen had another grid then, so its layout of that time does not fit it now.')
-            if not confirm and self.home.changed_since(inbox, draft.layout):
+            if not confirm and self.home.touched_by_hand(entries[:at + 1], draft.layout):
                 raise Refused('Somebody changed this screen in Tessera after that. Taking it back undoes that work too: ask the person, then use confirm: true.')
             taken[:] = [one['id'] for one in entries[:at + 1]]
             counted[:] = [one for one in entries[:at + 1] if one is entry or (one['id'] not in gone and 'undoes' not in one)]

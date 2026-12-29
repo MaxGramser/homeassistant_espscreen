@@ -14,7 +14,10 @@ KEEP = 20
 class History:
     def __init__(self, path, clock=time.time):
         self.path, self.clock = path, clock
-        data = atomic.read_json(path, 1)
+        try:
+            data = atomic.read_json(path, 1)
+        except RecursionError:   # nested past reading: as good as no file
+            data = None
         screens = data.get('screens') if data else None
         self.screens = {str(inbox): [entry for entry in entries if self.whole(entry)][-KEEP:]
                         for inbox, entries in (screens if isinstance(screens, dict) else {}).items() if isinstance(entries, list)}

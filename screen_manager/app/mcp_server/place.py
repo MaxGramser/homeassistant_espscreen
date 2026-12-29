@@ -2,11 +2,13 @@
 page_layout.py's to say, and it has the last word when the layout is saved.
 
 A page is a grid of cells. A section is a block of them, and a tile stands wholly in one block or wholly outside all."""
+from functools import lru_cache
+
 from mcp_server.tool import Refused
 from page_layout import inside, sections_of
 
-# How many places the search for sections may try before it says there is no room; far more than a page of any board needs.
-MOST_TRIES = 20000
+# How many places the search for sections may look at before it says there is no room; far more than a page of any board needs.
+MOST_STEPS = 50_000
 
 
 def cells(row, column, columns, rows):
@@ -59,19 +61,30 @@ class Room:
         return self.grid.slots - len(self.taken)
 
 
+def bits(row, column, columns, rows, wide):
+    """The cells of a place as one number, on a page `wide` cells wide: laying two on each other is then one step."""
+    return ((1 << columns) - 1) * sum(1 << (r * wide) for r in range(row, row + rows)) << column
+
+
+@lru_cache(4096)
+def places(columns, rows, wide, high):
+    """Every place of a tile of columns x rows on a field of wide x high in reading order: ((row, column), its bits)."""
+    return tuple(((r, c), bits(r, c, columns, rows, wide)) for r in range(high - rows + 1) for c in range(wide - columns + 1))
+
+
 def packs(sizes, columns, rows):
     """Whether tiles of these (columns, rows) fit a block, each at the first free place in reading order: their places, or
     None. The large ones may need to go first; then they do."""
+    if sum(wide * high for wide, high in sizes) > columns * rows:
+        return None
     for order in (range(len(sizes)), sorted(range(len(sizes)), key=lambda n: -sizes[n][0] * sizes[n][1])):
-        taken, found = set(), {}
+        taken, found = 0, {}
         for n in order:
-            wide, high = sizes[n]
-            spot = next(((r, c) for r in range(rows - high + 1) for c in range(columns - wide + 1)
-                         if not cells(r, c, wide, high) & taken), None)
-            if spot is None:
+            place = next((one for one in places(*sizes[n], columns, rows) if not one[1] & taken), None)
+            if place is None:
                 break
-            taken |= cells(*spot, wide, high)
-            found[n] = spot
+            taken |= place[1]
+            found[n] = place[0]
         else:
             return [found[n] for n in range(len(sizes))]
     return None
@@ -89,38 +102,48 @@ def blocks_for(sizes, grid, columns=None, rows=None):
 
 class Blocks:
     """Places for the sections that name none, so that all of them and the tiles outside fit: one after the other in
-    reading order, and back a step when the rest no longer fits."""
+    reading order, and back a step when the rest no longer fits. It runs in the app's one loop, so it looks at MOST_STEPS places in all
+    and then says there is no room."""
 
     def __init__(self, grid, taken, loose):
-        self.grid, self.taken, self.loose, self.tries = grid, frozenset(taken), loose, 0
+        self.grid, self.steps = grid, 0
+        self.taken = sum(bits(row, column, 1, 1, grid.columns) for row, column in taken)
+        self.loose = sorted(loose, key=lambda size: -size[0] * size[1])
 
-    def find(self, wanted, taken=None, n=0):
+    def find(self, wanted):
         """`wanted`: per section its possible blocks. [(row, column, columns, rows)] or None."""
-        taken = self.taken if taken is None else taken
+        # What the sections from the n-th on and the loose tiles need at least; with fewer cells left there is nothing to look for.
+        need = [sum(columns * rows for columns, rows in self.loose)]
+        for blocks in reversed(wanted):
+            need.insert(0, need[0] + min((columns * rows for columns, rows in blocks), default=0))
+        return self.next(wanted, need, self.taken, 0) if all(wanted) else None
+
+    def next(self, wanted, need, taken, n):
+        if self.grid.slots - taken.bit_count() < need[n]:
+            return None
         if n == len(wanted):
             return [] if self.loose_fit(taken) else None
         for columns, rows in wanted[n]:
-            for row in range(self.grid.rows - rows + 1):
-                for column in range(self.grid.columns - columns + 1):
-                    self.tries += 1
-                    if self.tries > MOST_TRIES:
-                        return None
-                    mine = cells(row, column, columns, rows)
-                    if mine & taken:
-                        continue
-                    rest = self.find(wanted, taken | mine, n + 1)
-                    if rest is not None:
-                        return [(row, column, columns, rows), *rest]
+            for (row, column), mine in places(columns, rows, self.grid.columns, self.grid.rows):
+                self.steps += 1
+                if self.steps > MOST_STEPS:
+                    return None
+                if mine & taken:
+                    continue
+                rest = self.next(wanted, need, taken | mine, n + 1)
+                if rest is not None:
+                    return [(row, column, columns, rows), *rest]
         return None
 
     def loose_fit(self, taken):
-        taken = set(taken)
-        for columns, rows in sorted(self.loose, key=lambda size: -size[0] * size[1]):
-            spot = next(((r, c) for r in range(self.grid.rows - rows + 1) for c in range(self.grid.columns - columns + 1)
-                         if not cells(r, c, columns, rows) & taken), None)
-            if spot is None:
+        for columns, rows in self.loose:
+            for _, mine in places(columns, rows, self.grid.columns, self.grid.rows):
+                self.steps += 1
+                if not mine & taken:
+                    taken |= mine
+                    break
+            else:
                 return False
-            taken |= cells(*spot, columns, rows)
         return True
 
 

@@ -26,6 +26,8 @@ def careful(press, states, entity=None):
     """Whether a press opens something, takes a guard away or stops something. `entity`: the tile's own, which an action
     without a target acts on."""
     action = press.get('action')
+    if press.get('local') == 'toggle' and entity:   # the tile's own On / off
+        return careful({'action': f'{entity.split(".")[0]}.toggle'}, states, entity)
     if not isinstance(action, str):
         return False
     if action in COVERS or action in GENERIC:
@@ -102,22 +104,37 @@ def press_words(press, pages):
 OPENING = 'This opens something, takes a guard away or stops something.'
 
 
-def tile_does(tile, entity, pages, states):
-    """What a tap and a hold of a document's tile do, for the ones somebody chose: {tap, hold, asks_first, careful}."""
-    out, sharp = {}, False
+def presses_of(tile, entity):
+    """{tap, hold}: the presses somebody chose for a document's tile or key, however they are written: as a button's, as an
+    action on the tile's own entity, or as its On / off."""
     interaction = tile.get('interaction') or {}
-    chosen = interaction.get('button') or {}
-    for name in button_tile.PRESSES:
-        if isinstance(chosen.get(name), dict):
-            out[name] = press_words(chosen[name], pages)
-            sharp = sharp or careful(chosen[name], states)
+    out = {name: press for name, press in (interaction.get('button') or {}).items() if name in button_tile.PRESSES and isinstance(press, dict)}
     if 'tap' not in out and interaction.get('tap') == 'action' and isinstance(interaction.get('action'), dict):
-        action = interaction['action']
-        out['tap'] = press_words({**action, 'target': entity}, pages)
-        sharp = sharp or careful(action, states, entity)
-    if out and chosen.get('ask'):
+        out['tap'] = {**interaction['action'], 'target': entity}
+    if 'tap' not in out and interaction.get('tap') == 'toggle':
+        out['tap'] = {'local': 'toggle'}
+    return out
+
+
+def opens(tile, entity, states):
+    """The presses of a tile or key that open something at one touch: names of {tap, hold}."""
+    asks = ((tile.get('interaction') or {}).get('button') or {}).get('ask')
+    return [name for name, press in presses_of(tile, entity).items() if careful(press, states, entity) and not (asks and name == 'tap')]
+
+
+def tile_does(tile, entity, pages, states):
+    """What a tap and a hold of a document's tile do, for the ones somebody chose: {tap, hold, asks_first, careful, keys}."""
+    chosen = presses_of(tile, entity)
+    out = {name: press_words(press, pages) for name, press in chosen.items()}
+    if out and tile['interaction'].get('button', {}).get('ask'):
         out['asks_first'] = True
-    if sharp:
-        out['careful'] = OPENING + ('' if chosen.get('ask') else
-                                                                          ' Set "ask": true in `button` for a second tap first.')
+    keys = {}
+    for key in tile.get('children') or ():
+        mine = key['content'].get('entityId', '')
+        if does := presses_of(key, mine):
+            keys[mine] = press_words(does['tap'], pages) + ('. ' + OPENING if opens(key, mine, states) else '')
+    if keys:
+        out['keys'] = keys
+    if any(careful(press, states, entity) for press in chosen.values()):
+        out['careful'] = OPENING
     return out

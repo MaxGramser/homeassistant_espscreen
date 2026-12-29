@@ -6,8 +6,11 @@ schema it cannot read takes every tool of the server away. So there is no $ref, 
 from dataclasses import dataclass, field
 import difflib
 import json
+import time
 
 ANY = {}
+# A list and a text no tool needs longer: every tile of a page, and a long template.
+MOST_ITEMS, MOST_TEXT = 200, 8000
 
 
 class Refused(ValueError):
@@ -95,6 +98,26 @@ SCREEN = text('The screen: its name, its room or its title. May be left out with
 
 # ----- The check
 
+def line(text, most=80):
+    """Text somebody gave as one short line, for a refusal, the list of changes or the log."""
+    text = ' '.join(''.join(char if char.isprintable() else ' ' for char in str(text)[:most * 4]).split())
+    return text if len(text) <= most else text[:most - 3] + '...'
+
+
+class Pace:
+    """What makes a screen blink or sound goes a few times a minute, not more."""
+
+    def __init__(self, most=6, within=60, clock=time.monotonic):
+        self.most, self.within, self.clock, self.sent = most, within, clock, []
+
+    def take(self, what):
+        now = self.clock()
+        self.sent = [at for at in self.sent if now - at < self.within]
+        if len(self.sent) >= self.most:
+            raise Refused(f'{self.most} {what} went out in the last minute. Wait a moment before the next one.')
+        self.sent.append(now)
+
+
 def near(word, known):
     """The known words closest to one that is not known, for "did you mean"."""
     return difflib.get_close_matches(str(word), [str(item) for item in known], n=3, cutoff=0.6)
@@ -102,6 +125,7 @@ def near(word, known):
 
 def unknown(what, word, known, where=''):
     """The refusal of a name that is not there, with the nearest that are."""
+    word = line(word)
     close = near(word, known)
     listing = sorted(str(item) for item in known)
     hint = f' Did you mean {" or ".join(close)}?' if close else ''
@@ -137,6 +161,8 @@ def _string(value, schema, where):
     if isinstance(value, bool) or not isinstance(value, (str, int, float)):
         raise Refused(f'{where} must be text.')
     value = str(value)
+    if len(value) > MOST_TEXT:
+        raise Refused(f'{where} is too long: {MOST_TEXT} characters at most.')
     values = schema.get('enum')
     if values and value not in values:
         found = next((item for item in values if item.casefold() == value.strip().casefold()), None)
@@ -171,6 +197,8 @@ def _array(value, schema, where):
     value = _parsed(value, list)
     if not isinstance(value, list):
         value = [value]   # one where several may be
+    if len(value) > MOST_ITEMS:
+        raise Refused(f'{where} holds {len(value)} items; {MOST_ITEMS} at most.')
     return [checked_value(item, schema.get('items') or ANY, f'{where}[{at + 1}]') for at, item in enumerate(value)]
 
 

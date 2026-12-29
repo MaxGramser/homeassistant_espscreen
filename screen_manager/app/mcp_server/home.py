@@ -9,11 +9,11 @@ import core
 import home_facts
 from i18n import t
 from layout_migrations import migrate_legacy
-from layout_store import Conflict
+from layout_store import CommitUncertain, Conflict
 from mcp_server.draft import Draft
 from mcp_server.history import History
 from mcp_server.presses import check_action
-from mcp_server.tool import Refused, unknown
+from mcp_server.tool import Refused, line, unknown
 from page_layout import FORMAT, fingerprint, grid_of_record, sections_of
 
 LOG = logging.getLogger('screen_manager')
@@ -85,6 +85,7 @@ class Home:
         """One change of a screen's layout. `edit(draft)` makes it and may refuse; its answer comes back beside the draft:
         (screen, draft, answer, the id to take it back with, or None when nothing changed). `trusted`: the layout was on
         this screen before (undo), so an action Home Assistant no longer has does not stand in its way."""
+        what = line(what, 120)
         async with self.turn:
             screen = self.screen(wanted)
             for _ in range(ROUNDS):
@@ -113,6 +114,10 @@ class Home:
             raise Refused('Tessera could not keep a copy of the layout to go back to (its storage is full or cannot be written), so nothing was changed.') from None
         try:
             saved = self.manager.save_pages(inbox, {'format': FORMAT, 'layout': document, 'revision': record['revision']})
+        except CommitUncertain:
+            # It stands on the disk, though perhaps not for good: the copy from before stays, or there would be no way back.
+            LOG.warning('MCP: %s: the layout was written, but the disk did not confirm it', self.name(screen))
+            raise Refused('The change was written, but the storage did not confirm it. Read the screen to see what is there; undo takes it back.') from None
         except BaseException:
             self.mark(self.history.drop, inbox, change)
             raise
@@ -128,10 +133,11 @@ class Home:
         except OSError as error:
             LOG.warning('MCP: the list of changes could not be brought up to date (%s)', type(error).__name__)
 
-    def changed_since(self, inbox, layout):
-        """Whether someone changed the layout after the last change made here."""
-        entries = self.history.of(inbox)
-        return bool(entries) and entries[0].get('after') != fingerprint(layout)
+    @staticmethod
+    def touched_by_hand(entries, layout):
+        """Whether somebody changed the screen after one of these changes, the newest first: each left a layout, and the next one,
+        or the screen of now, should have started from just that."""
+        return any(entry.get('after') != fingerprint(later) for entry, later in zip(entries, [layout, *(entry['layout'] for entry in entries)]))
 
     def check(self, before, after):
         """The entities and the actions a change puts on the glass: each one Home Assistant has. The app's save says that one is

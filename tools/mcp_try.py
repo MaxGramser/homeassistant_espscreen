@@ -22,7 +22,7 @@ async def serve(folder, port):
     from mcp_server import Door
     from mcp_server.everything import INTRODUCTION
     tried = Tried(folder)
-    door = Door(tried.ha, None, list(tried.tools.values()), INTRODUCTION, folder, '0-try', ipaddress.ip_network('127.0.0.0/8'), port)
+    door = Door(tried.ha, None, lambda: list(tried.tools.values()), INTRODUCTION, folder, '0-try', ipaddress.ip_network('127.0.0.0/8'), port)
     if not await door.open('127.0.0.1'):
         return 1
     atomic.write_json(folder / 'found.json', {'version': 1, 'url': f'http://127.0.0.1:{port}/mcp', 'token': door.key})

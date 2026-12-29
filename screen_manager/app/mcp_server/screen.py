@@ -9,7 +9,7 @@ from core.alerts import alert_data, alert_service
 from core.settings import SETTING_RULES
 from i18n import screen_t
 from mcp_server.tiles import Writer
-from mcp_server.tool import SCREEN, Answer, Refused, Tool, text, thing, unknown
+from mcp_server.tool import Answer, Pace, Refused, SCREEN, Tool, text, thing, unknown
 
 TIMES = ('night_start', 'night_end')
 WORDS = {
@@ -53,7 +53,7 @@ def setting_in(key, value):
 
 
 def saver_out(choice):
-    return {key: value for key, value in choice.items() if value != screen_saver.DEFAULT.get(key) or key in ('show', 'face')}
+    return {key: value for key, value in choice.items() if value != screen_saver.DEFAULT.get(key) or key in ('show', 'face', 'weather')}
 
 
 def saver_values():
@@ -69,6 +69,10 @@ def saver_values():
 
 
 class Screen(Writer):
+    def __init__(self, home):
+        super().__init__(home)
+        self.pace = Pace()
+
     def tools(self):
         return [
             Tool('change_settings', 'Change the settings of a screen', 'Change settings of a screen: brightness, standby, night hours, dark mode, how pages turn, and the extras of its '
@@ -110,7 +114,7 @@ class Screen(Writer):
             await entity_settings.set_extra(self.manager, self.home.inbox(found), rows[key]['entity'], value)
         changed = [*(settings or {}), *(extras or {})]
         # Home Assistant tells of the new values a moment later; what was asked is what is said.
-        return Answer(f'Changed {len(changed)} setting{"" if len(changed) == 1 else "s"}.', {'screen': self.home.name(found), 'changed': {**(settings or {}), **(extras or {})},
+        return Answer(f'Set {len(changed)} setting{"" if len(changed) == 1 else "s"}.', {'screen': self.home.name(found), 'changed': {**(settings or {}), **(extras or {})},
             'before': {**({'settings': before} if before else {}), **({'extras': before_extras} if before_extras else {})}})
 
     async def saver(self, screensaver, screen=None):
@@ -160,6 +164,7 @@ class Screen(Writer):
     async def identify(self, screen=None):
         found = self.home.screen(screen)
         ready = self.reachable(found)
+        self.pace.take('of these')
         token = i18n.SCREEN.set(i18n.screen_context(ready))
         try:
             data, _ = alert_data({'title': screen_t('addon.screen.identify.title', name=self.home.name(found)), 'subtitle': screen_t('addon.screen.identify.subtitle'),

@@ -4,9 +4,10 @@ import time
 
 import button as button_tile
 from core.alerts import ALERT_MAX_TIMEOUT
+import tile_icons
 from mcp_server.presses import OPENING, careful, check_action, press_words, with_target
 from mcp_server.tiles import Writer
-from mcp_server.tool import Answer, Refused, Tool, flag, number, several, text, thing, unknown
+from mcp_server.tool import Answer, Pace, Refused, Tool, flag, number, several, text, thing, unknown
 
 SHOW, DISMISS = 'esp_screens_show_alert', 'esp_screens_dismiss_alert'
 MOST, WITHIN = 6, 60
@@ -19,7 +20,7 @@ SCREENS = several('The screens, by name or room. Left out: every screen.', text(
 class Alerts(Writer):
     def __init__(self, home, clock=time.monotonic):
         super().__init__(home)
-        self.clock, self.sent = clock, []
+        self.pace = Pace(MOST, WITHIN, clock)
 
     def tools(self):
         return [
@@ -49,16 +50,11 @@ class Alerts(Writer):
         check_action(self.ha, press['action'], press.get('data'), press.get('target'), f'The action of the {name}')
         return press
 
-    def pace(self):
-        now = self.clock()
-        self.sent = [at for at in self.sent if now - at < WITHIN]
-        if len(self.sent) >= MOST:
-            raise Refused(f'{MOST} alerts went out in the last minute. Wait a moment before the next one.')
-        self.sent.append(now)
-
     async def send(self, title, screens=None, text='', icon='', color='', timeout=STAYS, flash=False, sound=None, camera=None, button='', on_press=None, button2='', on_press2=None, one_touch=False):
         data = {'title': title, 'subtitle': text, 'icon': icon.removeprefix('mdi:'), 'color': color, 'button_text': button, 'timeout': timeout, 'flash': flash}
         does = {}
+        if data['icon'] and data['icon'] not in tile_icons.GLYPHS:
+            raise unknown('icon', data['icon'], tile_icons.ICONS, ' that an alert can show')
         if screens:
             data['screen'] = self.names(screens)
         if camera:
@@ -80,7 +76,7 @@ class Alerts(Writer):
                     raise Refused(f'The {name} would run {press["action"]} at one touch, by whoever stands at a screen; an alert has no "are you sure". Ask the person, then give '
                                   'one_touch: true, or leave the action out and put a button on a page (add_tiles), which asks first.')
                 does['careful'] = OPENING
-        self.pace()
+        self.pace.take('alerts')
         return self.told(await self.manager.broadcast(SHOW, data), 'Shown on', does)
 
     async def dismiss(self, screens=None):

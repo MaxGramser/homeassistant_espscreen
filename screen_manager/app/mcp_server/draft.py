@@ -5,13 +5,14 @@ the editor's own save.
 A page is meant by its id, its title or its number from 1, or `home`; a tile by its id, or by its entity or name while that is
 one tile; a section by its id, its title, `console` or `widgets`."""
 from copy import deepcopy
+import json
 
 import core
 import page_layout
 import tile_icons
 from mcp_server import form
 from mcp_server.place import Blocks, Room, blocks_for, cells_of as page_cells, packs, spot
-from mcp_server.presses import careful, with_target
+from mcp_server.presses import opens, presses_of, with_target
 from mcp_server.tool import Refused, unknown
 from page_layout import PLACES, new_id, section_of, sections_of, tiles_in
 
@@ -28,6 +29,7 @@ class Draft:
         self.layout, self.grid, self.ha = deepcopy(layout), grid, ha
         self.notes = []       # what the assistant should know of what was done
         self.touched = []     # the tiles this change made or changed
+        self.stood = {self.acts(tile) for page in self.pages for tile in page['tiles']}   # what presses on this screen did before
 
     @property
     def pages(self):
@@ -217,15 +219,36 @@ class Draft:
             form.with_keys(tile, keys, core.NIGHTSTAND)
         if lost:
             self.note(f'{self.entity_of(tile)} has no use for {", ".join(lost)}, so that was left out.')
-        self.ask_first(tile, data.get('button'))
+        return self.ask_first(tile, data)
+
+    def ask_first(self, tile, data):
+        """A new tap that opens a door or stops something asks for a second one, however it was written, unless "ask": false was said.
+        What a person put on the screen like that stays as it is."""
+        entity = self.entity_of(tile)
+        name = tile['appearance']['label'] or entity
+        if self.acts(tile) in self.stood:
+            return tile
+        for key in tile.get('children') or ():
+            if opens(key, key['content'].get('entityId', ''), self.ha.states):
+                raise Refused(f'A key under the clock acts at one touch and cannot ask first, so {key["content"].get("entityId")} cannot open from there. Put a button or its own tile on a page.')
+        asked = data['button'].get('ask') if isinstance(data.get('button'), dict) else None
+        sharp = opens(tile, entity, self.ha.states)
+        if not sharp or asked is False:
+            return tile
+        if 'hold' in sharp:
+            raise Refused(f'Holding {name} would open or stop something at once: only a tap can ask "are you sure". Put it on the tap, or give "ask": false when the person wants exactly this.')
+        tap = presses_of(tile, entity)['tap']
+        if tile['interaction'].get('tap') == 'action' and tap['action'].split('.')[0] not in (entity.split('.')[0], 'homeassistant'):
+            raise Refused(f'{tap["action"]} is no action of {entity}. A tap that acts on something else goes in `button`, with its `target`.')
+        button = {**tile['interaction'].get('button', {}), 'tap': tap, 'ask': True}
+        tile['interaction'] = {**{key: value for key, value in tile['interaction'].items() if key not in ('tap', 'action')}, 'button': button}
+        self.note(f'{name} asks "are you sure" first. Only when the person wants it to act at one tap: "button" with "ask": false.')
         return tile
 
-    def ask_first(self, tile, asked):
-        """A tap that opens a door or stops something asks for a second one, unless "ask": false was said."""
-        button = tile['interaction'].get('button')
-        if button and isinstance(asked, dict) and asked.get('ask') is None and careful(button.get('tap') or {}, self.ha.states):
-            button['ask'] = True
-            self.note(f'{tile["appearance"]["label"] or self.entity_of(tile)} asks "are you sure" first. Only when the person wants it to act at one tap: "ask": false.')
+    def acts(self, tile):
+        """What a tile does when it is pressed, to compare: its entity, its presses and those of its keys."""
+        return json.dumps([self.entity_of(tile), presses_of(tile, self.entity_of(tile)), (tile['interaction'].get('button') or {}).get('ask', False),
+                           [[key['content'], presses_of(key, key['content'].get('entityId', ''))] for key in tile.get('children') or ()]], sort_keys=True)
 
     def put(self, page, data, section=None):
         """A new tile: on the place it names, else the first free one, in `section` when that is named."""
@@ -258,7 +281,15 @@ class Draft:
             return f'the page has {self.grid.columns} columns and {self.grid.rows} rows'
         place = {'row': row, 'column': column, 'columns': columns, 'rows': rows}
         there = next((other for other in page['tiles'] if other is not tile and overlap(other['placement'], place)), None)
-        return f'{self.entity_of(there)} stands there' if there else 'it would lie across the edge of a section, or outside the one it is meant for'
+        if there:
+            return f'{self.entity_of(there)} stands there'
+        across = next((one for one in sections_of(page) if overlap(one['placement'], place) and not page_layout.inside(place, one['placement'])), None)
+        return (f'it would lie across the edge of {self.section_words(across)}. Move or enlarge that section with set_section, or take a smaller size' if across
+                else 'that is outside the section it is meant for')
+
+    @staticmethod
+    def section_words(section):
+        return f'the section "{section.get("title") or section.get("place") or section["id"]}"'
 
     def free_words(self, page, skip=()):
         room = Room(page, self.grid, skip)
@@ -368,6 +399,9 @@ class Draft:
         """The tiles and sections of a page, in place of what it had. What names a place stands there; the rest finds its own, a
         section as large as its tiles need. `ids`: the tiles and sections of the screen before, which keep their ids; each is
         taken out of it once it is used."""
+        given = len(tiles) + sum(len(data.get('tiles') or ()) for data in sections if isinstance(data, dict))
+        if given > self.grid.slots:
+            raise Refused(f'{given} tiles do not fit on page {self.number(page["id"])}: it has {self.grid.slots} cells. Use more pages.')
         page['tiles'] = []
         page.pop('sections', None)
         ids = ids if isinstance(ids, set) else set(ids)
@@ -409,7 +443,7 @@ class Draft:
         if not open_ones:
             return
         wanted = [blocks_for([self.size(tile) for _, tile in members], self.grid, data.get('columns'), data.get('rows')) for _, data, members in open_ones]
-        found = Blocks(self.grid, taken, loose).find(wanted) if all(wanted) else None
+        found = Blocks(self.grid, taken, loose).find(wanted)
         if found is None:
             need = len(taken) + sum(c * r for c, r in loose) + sum(min((c * r for c, r in blocks), default=0) for blocks in wanted)
             raise Refused(f'These sections and tiles do not fit on page {self.number(page["id"])}: it has {self.grid.columns} x {self.grid.rows} = '
@@ -544,6 +578,10 @@ class Draft:
         page['sections'] = [one for one in sections_of(page) if one is not section]
         old = section.pop('placement', None)
         section['placement'] = self.room_for(page, section, {**self.unchanged(section, old), **{k: v for k, v in data.items() if v is not None}}, members)
+        there = next((one for one in page['sections'] if overlap(one['placement'], section['placement'])), None)
+        if there:
+            raise Refused(f'{self.section_words(there)[0].upper()}{self.section_words(there)[1:]} stands there. To let sections trade places, write the page with replace_page: '
+                          'its sections in the order you want, without rows and columns.')
         page['sections'].append(section)
         caught = [tile for tile in others if overlap(tile['placement'], section['placement'])]
         page['tiles'] = [tile for tile in others if not any(tile is one for one in caught)]

@@ -14,6 +14,7 @@ from mcp_home import Tried
 from core import option_rules
 import core
 from mcp_server import guide, options
+from mcp_server.manual import SITE, Manual, Unreachable
 from mcp_server.tool import Refused
 import page_layout
 
@@ -60,13 +61,13 @@ class Schemas(Case):
             self.assertNotIn('\u2014', json.dumps(tool, ensure_ascii=False))
             look(tool['inputSchema'], tool['name'])
         # What an assistant carries along in every conversation; it should stay small enough for a small model.
-        self.assertLess(len(json.dumps(listed)), 37000)
+        self.assertLess(len(json.dumps(listed)), 38000)
 
     def test_what_only_reads_changes_nothing(self):
         reading = {name for name, tool in self.t.tools.items() if tool.reads}
-        self.assertEqual(reading, {'list_screens', 'read_screen', 'find_entities', 'describe_entity', 'find_icons', 'guide', 'read_settings', 'list_plugins', 'list_changes'})
+        self.assertEqual(reading, {'list_screens', 'read_screen', 'find_entities', 'describe_entity', 'find_icons', 'guide', 'read_manual', 'read_settings', 'list_plugins', 'list_changes'})
         before = sorted((path.name, path.read_bytes()) for path in Path(self.tmp.name).iterdir() if path.is_file())
-        for name in reading:
+        for name in reading - {'read_manual'}:   # it goes to the website: TheManual
             self.call(name, **({'entity': 'light.hall'} if name == 'describe_entity' else {'screen': 'hall'} if name in ('read_screen', 'read_settings', 'list_changes') else {}))
         self.assertEqual(sorted((path.name, path.read_bytes()) for path in Path(self.tmp.name).iterdir() if path.is_file()), before)
         self.assertEqual([one for one in self.t.ha.asked if one[0] == 'call_service'], [])
@@ -83,6 +84,57 @@ class Schemas(Case):
         self.assertIn('| `controls` |', guide.tiles())
         for part in ('Buttons', 'What a tile can do', 'All screens, or one', 'Fields', 'When an alert ends', 'Writing the automation', 'Open a page on a screen', 'Standby and brightness'):
             self.assertTrue(guide.part(part), part)
+
+
+class TheManual(Case):
+    LIST = f'# Tessera\n\n- [Overview]({SITE})\n- [Lights]({SITE}/docs/tiles/lights)\n- [Trouble]({SITE}/docs/troubleshooting)\n- [Evil](https://example.com/docs/evil)\n- [Up]({SITE}/docs/../admin)\n'
+    PAGE = ('<nav><article-list>Menu</article-list></nav><h1>Title</h1><article class="vp-doc"><p>A tap  switches &amp; a hold <strong>opens</strong>.</p><script>alert(1)</script>'
+            '<h2 id="a">Colour <a class="header-anchor" href="#a">#</a></h2><ul><li>One</li><li>Two</li></ul><table><tr><th>Kind</th><th>Tap</th></tr></table>'
+            '<button>Copy</button><img src="x.webp" alt="A lamp"></article><footer>Foot</footer>')
+
+    def setUp(self):
+        super().setUp()
+        self.asked, self.down = [], False
+        self.site = {'/llms.txt': self.LIST, '/docs/tiles/lights': self.PAGE,
+                     '/docs/troubleshooting': '<article><p>Start.</p><h2>Wi-Fi</h2><p>Router.</p><h2>Long</h2><p>' + 'word ' * 4000 + '</p></article>'}
+
+        async def fetch(path):
+            self.asked.append(path)
+            if self.down:
+                raise Unreachable
+            return self.site[path]
+        self.now = 0
+        self.t.tools['read_manual'].run.__self__.manual = Manual(fetch, lambda: self.now)
+
+    def test_the_pages_and_one_of_them(self):
+        self.assertEqual(self.call('read_manual').data['pages'], {'tiles/lights': 'Lights', 'troubleshooting': 'Trouble'})
+        for name in ('tiles/lights', '/docs/tiles/lights/', 'Tiles/Lights'):
+            answer = self.call('read_manual', page=name)
+            self.assertEqual(answer.data['text'], 'A tap switches & a hold opens.\n\n## Colour\n\n- One\n- Two\n\n| Kind | Tap(Picture: A lamp)')
+            self.assertEqual(answer.data['link'], SITE + '/docs/tiles/lights')
+        self.assertEqual(self.asked, ['/llms.txt', '/docs/tiles/lights'])   # kept, not asked again
+
+    def test_only_a_page_of_the_list(self):
+        for name in ('evil', '../admin', 'https://example.com', '//example.com/x', 'tiles/lights?x=1', 'tiles/light'):
+            self.refused('no page of the manual', 'read_manual', page=name)
+        self.assertEqual(self.asked, ['/llms.txt'])
+
+    def test_a_long_page_by_its_headings(self):
+        answer = self.call('read_manual', page='troubleshooting')
+        self.assertEqual((answer.data['text'], answer.data['headings']), ('Start.', ['Wi-Fi', 'Long']))
+        self.assertEqual(self.call('read_manual', page='troubleshooting', heading='wi-fi').data['text'], '## Wi-Fi\n\nRouter.')
+        self.assertLessEqual(len(self.call('read_manual', page='troubleshooting', heading='Long').data['text']), 14000)
+        self.refused('no heading', 'read_manual', page='troubleshooting', heading='Bluetooth')
+
+    def test_without_the_website(self):
+        self.down = True
+        self.refused('does not reach the website', 'read_manual')
+        self.down = False
+        self.call('read_manual', page='tiles/lights')
+        self.down, self.now = True, 9999
+        self.assertIn('A tap', self.call('read_manual', page='tiles/lights').data['text'])   # what was kept is better than nothing
+        self.site['/llms.txt'], self.down, self.now = 'Not found', False, 99999
+        self.refused('does not reach the website', 'read_manual')
 
 
 class Reading(Case):
@@ -261,6 +313,34 @@ class Presses(Case):
             tile = self.button(tap)
             self.assertNotIn('ask', tile['button'], tap)
             self.assertNotIn('careful', tile['does'], tap)
+
+    def test_however_a_door_is_put_on_a_tap(self):
+        cover = {'action': {'action': 'cover.open_cover'}}
+        for tile in ({'entity': 'lock.front_door', 'tap': 'action', 'action': {'action': 'lock.unlock'}}, {'entity': 'cover.garage', **cover}, {'entity': 'cover.garage', 'tap': 'toggle'},
+                     {'entity': 'cover.garage', 'button': {'tap': {'local': 'toggle'}}}, {'entity': 'cover.garage', 'tap': 'toggle', 'button': {'hold': {'local': 'card'}}}):
+            self.call('add_page', screen='kitchen', title='Door', tiles=[tile])
+            made = self.t.page('kitchen', 'Door')['tiles'][0]
+            self.assertTrue(made['button']['ask'], tile)
+            self.assertIn('opens something', made['does']['careful'])
+            self.assertNotIn(made.get('tap'), ('toggle', 'action'))
+            pages = self.call('read_screen', screen='kitchen').data['pages']
+            self.assertIn('Nothing changed', self.call('write_screen', screen='kitchen', pages=pages).said)
+            self.call('undo', screen='kitchen')
+        self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'cover.garage'}, {'entity': 'light.hall', 'tap': 'toggle'}])   # as the editor puts them
+        self.assertNotIn('button', self.t.page('kitchen')['tiles'][0])
+        self.assertNotIn('button', self.t.page('kitchen')['tiles'][1])
+        self.call('update_tiles', screen='kitchen', tiles=[{'tile': 'cover.garage', 'tap': 'toggle'}])
+        self.assertTrue(self.t.page('kitchen')['tiles'][0]['button']['ask'])
+
+    def test_what_cannot_ask_does_not_open(self):
+        opens = {'action': 'lock.unlock', 'target': 'lock.front_door'}
+        self.refused('Holding', 'add_tiles', screen='kitchen', tiles=[{'entity': 'light.hall', 'button': {'hold': opens}}])
+        self.refused('Holding', 'add_tiles', screen='kitchen', tiles=[{'entity': 'light.hall', 'button': {'tap': opens, 'hold': opens, 'ask': True}}])
+        self.refused('under the clock', 'add_tiles', screen='kitchen', tiles=[
+            {'entity': 'screen.nightstand', 'size': 'full', 'keys': [{'entity': 'lock.front_door', 'tap': 'action', 'action': {'action': 'lock.unlock'}}]}])
+        self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'light.hall', 'button': {'hold': opens, 'ask': False}}])   # asked for in so many words
+        self.assertIn('opens something', self.t.page('kitchen')['tiles'][0]['does']['careful'])
+        self.assertIn('Nothing changed', self.call('write_screen', screen='kitchen', pages=self.call('read_screen', screen='kitchen').data['pages']).said)
 
     def test_an_action_as_home_assistant_writes_it(self):
         for tap in ({'action': 'light.turn_on', 'data': {'entity_id': 'light.hall', 'brightness_pct': 30}}, {'action': 'light.turn_on', 'target': {'entity_id': 'light.hall'}, 'data': {'brightness_pct': 30}}):
@@ -477,6 +557,92 @@ class Safe(Case):
         with mock.patch('atomic.write_json', side_effect=OSError('full')):
             self.refused('nothing was changed', 'add_tiles', screen='kitchen', tiles=['light.hall'])
 
+    def by_hand(self, screen, edit):
+        """Somebody saves in the editor."""
+        record = self.t.layout(screen)
+        edit(record['layout'])
+        self.t.manager.save_pages(f'text.{screen}', {'format': record['format'], 'layout': record['layout'], 'revision': record['revision']})
+
+    def test_undo_sees_a_hand_between_two_changes(self):
+        self.call('add_page', screen='kitchen', title='One', tiles=['light.hall'])
+        first = self.call('list_changes', screen='kitchen').data['changes'][0]['id']
+        self.by_hand('kitchen', lambda layout: layout['pages'][0]['topbar'].update(title={'source': 'text', 'text': 'Mine'}))
+        self.call('add_tiles', screen='kitchen', page=1, tiles=['cover.garage'])
+        self.refused('Somebody changed', 'undo', screen='kitchen', change=first)
+        self.call('undo', screen='kitchen')
+        self.assertEqual(self.t.page('kitchen')['title'], 'Mine')
+        self.refused('Somebody changed', 'undo', screen='kitchen')
+        self.call('undo', screen='kitchen', confirm=True)
+        self.assertEqual(self.tiles('kitchen'), {})
+
+    def test_undo_goes_past_what_was_taken_back_by_hand(self):
+        self.call('add_tiles', screen='kitchen', tiles=['light.hall'])
+        self.call('add_tiles', screen='kitchen', tiles=['cover.garage'])
+        self.by_hand('kitchen', lambda layout: layout['pages'][0]['tiles'].pop())
+        self.call('undo', screen='kitchen', confirm=True)
+        self.assertEqual(self.tiles('kitchen'), {})
+
+    def test_a_save_the_disk_did_not_confirm_keeps_its_way_back(self):
+        from layout_store import CommitUncertain
+        save = self.t.manager.save_pages
+
+        def uncertain(*given):
+            save(*given)
+            raise CommitUncertain('x')
+        with mock.patch.object(self.t.manager, 'save_pages', uncertain), self.assertLogs('screen_manager', 'WARNING'), self.assertRaisesRegex(Refused, 'did not confirm'):
+            self.call('add_tiles', screen='kitchen', tiles=['light.hall'])
+        self.assertIn('light.hall', self.tiles('kitchen'))
+        self.call('undo', screen='kitchen', confirm=True)
+        self.assertEqual(self.tiles('kitchen'), {})
+
+    def test_a_password_is_no_state(self):
+        for entity in ('input_text.alarm_code', 'text.wifi'):
+            self.t.ha.states[entity] = {'entity_id': entity, 'state': '4711', 'attributes': {'mode': 'password', 'friendly_name': 'Code'}}
+            self.t.ha.registry.append({'entity_id': entity})
+            for name, given in (('find_entities', {'query': entity.split('.')[1], 'hidden': True}), ('describe_entity', {'entity': entity})):
+                said = json.dumps(self.call(name, **given).data)
+                self.assertIn('not shown', said)
+                self.assertNotIn('4711', said)
+
+    def test_long_words_stay_short(self):
+        self.call('add_page', screen='kitchen', title='One')
+        self.call('update_page', screen='kitchen', page='1' + ' ' * 7000, title='a\nWARNING forged')
+        self.call('add_page', screen='kitchen', title='b\nWARNING forged', tiles=['light.hall'])
+        for change in self.call('list_changes', screen='kitchen').data['changes']:
+            self.assertLessEqual(len(change['what']), 120)
+            self.assertNotIn('\n', change['what'])
+        self.assertLess(len(self.refused('There is no', 'describe_entity', entity='light.' + 'x' * 7000)), 1300)
+        self.refused('too long', 'find_entities', query='e ' * 20000)
+        self.refused('200 at most', 'remove_tiles', screen='kitchen', tiles=['x'] * 201)
+
+    def test_looking_for_room_ends_soon(self):
+        """It runs in the app's one loop, so it is held by how many places it looks at, on the largest page a board has and beyond."""
+        from core.grid import Grid
+        from mcp_server.place import MOST_STEPS, Blocks, blocks_for
+        most = 0
+        for grid in (Grid(5, 5), Grid(8, 8)):
+            for sections in range(1, 9):
+                for each in range(1, 5):
+                    for spare in (-1, 0, 1, 3):
+                        sizes = [(1 + n % 2, 1 + (n + at) % 3 // 2) for at in range(1) for n in range(each)]
+                        cells = sum(c * r for c, r in sizes) * sections
+                        left = max(0, grid.slots - cells - spare)
+                        search = Blocks(grid, (), [(1, 1)] * (left % 2) + [(2, 1)] * (left // 2))
+                        search.find([blocks_for(sizes, grid)] * sections)
+                        most = max(most, search.steps)
+                        if cells + left > grid.slots:
+                            self.assertEqual(search.steps, 0)   # more than the page holds: nothing to look for
+        self.assertLessEqual(most, MOST_STEPS + grid.slots ** 2)
+        self.assertLessEqual(MOST_STEPS, 50_000)
+        self.refused('at least', 'add_page', screen='kitchen', title='Full', tiles=[{'entity': 'light.hall', 'size': 'wide'}] * 12, sections=[
+            {'title': 'A', 'tiles': ['light.hall']}, {'title': 'B', 'tiles': ['light.hall']}])
+        self.refused('25 cells', 'add_page', screen='kitchen', title='Full', tiles=['light.hall'] * 26)
+
+    def test_blinking_has_a_pace(self):
+        for _ in range(6):
+            self.call('identify_screen', screen='kitchen')
+        self.refused('last minute', 'identify_screen', screen='kitchen')
+
     def test_a_change_that_was_saved_is_never_said_to_have_failed(self):
         """The disk fills up between the save and the mark on its copy: the change stands, and so does the way back."""
         import atomic
@@ -635,6 +801,20 @@ class TheScreenItself(Case):
             self.assertEqual(set(does), {'button'})
         self.refused('area_id may hold more', 'send_alert', title='X', button='Go', on_press={'action': 'light.turn_on', 'data': {'area_id': 'hall'}})
         self.refused('targt', 'send_alert', title='X', button='Go', on_press={'action': 'light.turn_on', 'targt': 'light.hall'})
+
+    def test_an_alert_with_an_icon_there_is(self):
+        self.refused('no icon', 'send_alert', title='X', icon='food')
+        self.call('send_alert', title='X', icon='mdi:doorbell')
+
+    def test_sections_trade_places(self):
+        self.call('add_page', screen='kitchen', title='S', sections=[{'title': 'One', 'tiles': ['light.hall']}, {'title': 'Two', 'tiles': ['cover.garage']}])
+        page = self.t.page('kitchen', 'S')
+        first = page['sections'][0]
+        self.refused('trade places', 'set_section', screen='kitchen', page='S', section='Two', row=first['row'], column=first['column'])
+        self.call('replace_page', screen='kitchen', page='S', sections=[{'title': 'Two', 'tiles': ['cover.garage']}, {'title': 'One', 'tiles': ['light.hall']}])
+        now = {one['title']: (one['row'], one['column']) for one in self.t.page('kitchen', 'S')['sections']}
+        self.assertEqual(now['Two'], (first['row'], first['column']))
+        self.assertNotEqual(now['One'], (first['row'], first['column']))
 
     def test_an_alert_opens_no_door_by_itself(self):
         door = {'action': 'lock.unlock', 'data': {'entity_id': 'lock.front_door'}}

@@ -169,7 +169,7 @@ async def main():
         await picture_links.open_port(cameras)
         # What an AI connected to Home Assistant may read and change of the screens, on the Supervisor's own network
         # (docs/MCP.md).
-        door = mcp_server.Door(ha, session, everything.tools(manager, manager.path.parent), everything.INTRODUCTION, manager.path.parent, version)
+        door = mcp_server.Door(ha, session, lambda: everything.tools(manager, manager.path.parent), everything.INTRODUCTION, manager.path.parent, version)
         try:
             await asyncio.gather(ha.run(), loop_watch.LoopWatch().run(), door.run(), *manager.loops())
         finally:

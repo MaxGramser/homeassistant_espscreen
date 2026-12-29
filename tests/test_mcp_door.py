@@ -72,7 +72,7 @@ class DoorCase(unittest.IsolatedAsyncioTestCase):
             self.waited.append(seconds)
             await asyncio.sleep(0)
         self.waited = []
-        return Door(SimpleNamespace(online=True, version=version), supervisor or Supervisor(), TOOLS, 'Hello.', self.folder, '1.2.3', inside=LOOP, port=0, wait=quick, **more)
+        return Door(SimpleNamespace(online=True, version=version), supervisor or Supervisor(), lambda: TOOLS, 'Hello.', self.folder, '1.2.3', inside=LOOP, port=0, wait=quick, **more)
 
     async def client(self, **more):
         self.d = self.door(**more)

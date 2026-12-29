@@ -8,7 +8,7 @@ from copy import deepcopy
 
 import core
 from mcp_server import options as words
-from mcp_server.presses import careful, tile_does
+from mcp_server.presses import opens, tile_does
 from mcp_server.tool import Refused, unknown
 from page_layout import attach_keys, compile_tiles, new_id, placed_tiles, section_of, sections_of, tile_from_fields
 
@@ -64,7 +64,7 @@ def tile_out(page, tile, flat, pages, keys, ha):
         out['shown_as'] = friendly(ha, entity)
     if 'button' in tile['interaction']:
         options['button'] = deepcopy(tile['interaction']['button'])   # its pages by their ids, which stay with them
-        if 'ask' not in options['button'] and careful(options['button'].get('tap') or {}, ha.states):
+        if 'ask' not in options['button'] and opens(tile, entity, ha.states):
             options['button']['ask'] = False   # said, for a new one asks first (Draft.ask_first)
     if 'presets' in options:
         options['presets'] = words.preset_out(options['presets'])
