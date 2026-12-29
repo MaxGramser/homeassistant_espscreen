@@ -1,7 +1,10 @@
-"""A screen without plugins compiles none of the plugin code (docs/PLUGINS.md, "What it costs"). The bench and the
+"""What only a build of another kind would show of the plugin code.
+
+A screen without plugins compiles none of the plugin code (docs/PLUGINS.md, "What it costs"). The bench and the
 editor's preview always have plugins, so neither shows code that fell outside the guard of a file: it breaks the build
 of every screen that has none."""
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -29,6 +32,13 @@ class WithoutPlugins(unittest.TestCase):
                     left = subprocess.run([compiler, '-std=c++20', '-E', '-P', '-I', folder, str(path)], capture_output=True, text=True)
                     self.assertEqual(left.returncode, 0, left.stderr[-2000:])
                     self.assertEqual(left.stdout.strip()[:300], '', f'{path.name} compiles this for a screen without plugins')
+
+    def test_every_tone_has_a_place_in_a_note(self):
+        """The note on a plugin's word or block (plugin_note.h) has three bits for what it wears: a role, a hue or one of
+        six tones. A seventh tone would be read back as a role."""
+        tones = re.search(r'enum class Tone : uint8_t \{([^}]*)\}', (COMPONENT / 'plugin_api.h').read_text())[1].split(',')
+        first = int(re.search(r'TONE = (\d+)', (COMPONENT / 'plugin_note.h').read_text())[1])
+        self.assertLessEqual(first + len(tones), 8, 'widen `wears` in plugin_note.h before adding this tone')
 
 
 if __name__ == '__main__':
