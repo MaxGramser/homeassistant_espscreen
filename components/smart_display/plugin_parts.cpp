@@ -46,29 +46,29 @@ Wash wash(Hue h, lv_opa_t opa) {
   return {theme::color(theme::GRID), LV_OPA_COVER};
 }
 
+void draw(lv_event_t *e) {
+  auto *obj = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  theme::LookOf look(obj);
+  lv_area_t at;
+  lv_obj_get_coords(obj, &at);
+  static_cast<Part *>(lv_event_get_user_data(e))->paint(lv_event_get_layer(e), at, obj);
+}
+
 void event(lv_event_t *e) {
   auto *part = static_cast<Part *>(lv_event_get_user_data(e));
-  auto *obj = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   if (lv_event_get_code(e) == LV_EVENT_DELETE) {
     delete part;
     return;
   }
-  if (lv_event_get_code(e) == LV_EVENT_REFR_EXT_DRAW_SIZE) {
-    // A number's object is as high as its digits; its labels are as high as their line, and a comma's tail hangs under
-    // the digits' foot.
-    if (part->kind == Part::VALUE) lv_event_set_ext_draw_size(e, lv_font_get_line_height(font(Font::VALUE)));
-    return;
-  }
-  theme::LookOf look(obj);
-  lv_area_t at;
-  lv_obj_get_coords(obj, &at);
-  part->paint(lv_event_get_layer(e), at, obj);
+  // A number's object is as high as its digits; its labels are as high as their line, and a comma's tail hangs under
+  // the digits' foot.
+  if (part->kind == Part::VALUE) lv_event_set_ext_draw_size(e, lv_font_get_line_height(font(Font::VALUE)));
 }
 
 lv_obj_t *put(lv_obj_t *parent, Part *part) {
   auto *o = kit::room(parent);
   lv_obj_set_user_data(o, part);
-  lv_obj_add_event_cb(o, event, LV_EVENT_DRAW_MAIN, part);
+  lv_obj_add_event_cb(o, draw, LV_EVENT_DRAW_MAIN, part);
   lv_obj_add_event_cb(o, event, LV_EVENT_DELETE, part);
   lv_obj_add_event_cb(o, event, LV_EVENT_REFR_EXT_DRAW_SIZE, part);
   return o;
