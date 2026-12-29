@@ -4,6 +4,7 @@
 #include "loop_record.h"
 #include "ppa_trace.h"
 #include "heap_watch.h"
+#include "closed_connections.h"
 #include "abort_record.h"
 #include "hw.h"
 #include "hw_hello.h"
@@ -27,7 +28,10 @@ class DashboardInbox : public text::Text, public Component {
     runtime_tiles::storage_boot();  // what the app hears of a card that comes or goes (storage_link.h)
     this->publish_state("Ready for tile configuration");
   }
-  void loop() override { heap_watch::tick(millis()); }
+  void loop() override {
+    heap_watch::tick(millis());
+    closed_connections::tick(millis());  // what the network still holds of clients that are gone
+  }
   // Every log subscriber asks for the config dump: the records of the previous boot go to each of them.
   void dump_config() override {
     loop_record::report();
