@@ -516,9 +516,9 @@ Font unit_font(Font f) {
   }
 }
 
-// Between a number and its unit. It grows with the number, but no further than a third of the unit's height: the unit
-// stops growing at VALUE, and beside the digits of a page a gap of their size reads as two things.
-int unit_gap(Font f) { return std::clamp(cap_height(unit_font(f)) / 3, 2, std::max(2, cap_height(f) / 9)); }
+// Between a number and its unit, by what is seen of the two: half the unit's height, as a space between words is. The
+// unit stops growing at VALUE, and beside the digits of a page a gap of their size reads as two things.
+int unit_gap(Font f) { return std::clamp(cap_height(unit_font(f)) / 2, 2, std::max(2, cap_height(f) / 5)); }
 
 // The air a font has at the left of a text's first character and at the right of its last. It grows with the digits: beside
 // a page's it is wider than the gap to the unit, and it sets the number in from the edge everything else stands on.
