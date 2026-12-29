@@ -14,10 +14,10 @@ import ha_catalogue
 from aiohttp import ClientError
 from mcp_server.alerts import SEND
 from button import TARGET_KEYS
-from mcp_server.presses import OPENING, careful, check_action, opens as opens_at_once, sharp
+from mcp_server.presses import OPENING, check_action, opening, opens as opens_at_once, sharp
 from mcp_server.tool import Answer, Refused, Tool, checked_object, flag, line, number, several, text, thing, unknown
 import tile_icons
-from mcp_server.within import scripts_in
+from mcp_server.within import scripts_in, step_of
 
 MARK = 'Made with Tessera for a button on a screen. Take this line away and Tessera leaves the script alone.'
 MOST_STEPS = 30
@@ -92,7 +92,7 @@ class Making:
         key = key or await self.free(named)
         entity = script or 'script.' + key
         opens = await self.home.knowing(lambda known: sharp(entity, known, set()), {entity: config})
-        if opens and old and (there := await self.unasked(entity, config)):
+        if opens and (there := await self.unasked(entity, config, old or {'sequence': []})):
             raise Refused(f'With these steps the script would open something, and the button on {" and ".join(there)} runs it at one touch, without a question. Take that button away first, '
                           'change the script, and put the button back: it then asks "are you sure".')
         data = {'name': named, 'does': [said for _, said in made] if made else shown(config)['steps'], **({'careful': OPENING + ' Its button asks "are you sure" first.'} if opens else {}),
@@ -107,10 +107,15 @@ class Making:
                       + ('' if script else ' Now put a screen.button in front of it, with a clear name and icon.'),
                       {'script': entity, **data, 'button': {'tap': {'action': 'script.turn_on', 'target': entity}}, 'undo': 'undo takes back a layout, not this script: remove_made does that.'})
 
-    async def unasked(self, script, config):
-        """Where a button opens something at one touch once this script has this config, and does not now, also through another script."""
+    async def alerts_made(self):
+        """The alerts Tessera made: [(what to call it, its config, or None for one that cannot be read)]."""
         found = [one for one in automations.listed(self.ha.states, 'alert', {}) if one['kind'] == 'alert']
-        alerts = [(f'the alert "{bare(one["name"])}"', event_data(saved)) for one, saved in zip(found, await asyncio.gather(*(self.ha.automation_config(one['id']) for one in found)))]
+        return [(f'the alert "{bare(one["name"])}"', config) for one, config in zip(found, await asyncio.gather(*(self.ha.automation_config(one['id']) for one in found)))]
+
+    async def unasked(self, script, config, old):
+        """Where a button opens something at one touch once this script has this config, and did not with the `old` one, also through another
+        script."""
+        alerts = [(name, event) for name, saved in await self.alerts_made() if isinstance(event := event_data(saved), dict)]
 
         def sharp_ones(known):
             out = {}
@@ -122,10 +127,11 @@ class Making:
                             out[tile['id'], screen['id']] = f'page {n + 1} of {self.home.name(screen)}'
             for name, event in alerts:
                 for one in ('', 'button2_'):
-                    if careful({'action': event.get(f'{one}action'), 'target': (event.get(f'{one}data') or {}).get('entity_id')}, known):
+                    step = step_of({key: event[one + key] for key in ('action', 'data') if event.get(one + key)})
+                    if step and opening(*step, known, set()):
                         out[name, one] = name
             return out
-        now, then = await self.home.knowing(sharp_ones), await self.home.knowing(sharp_ones, {script: config})
+        now, then = await self.home.knowing(sharp_ones, {script: old}), await self.home.knowing(sharp_ones, {script: config})
         return list(dict.fromkeys(where for tile, where in then.items() if tile not in now))
 
     async def sent(self, saving):
@@ -205,6 +211,9 @@ class Making:
         """An id of its own for a new script: tessera_all_off."""
         base = f'tessera_{slug(name) or "script"}'[:50].rstrip('_')
         taken = {one.get('unique_id') for one in self.ha.registry if one.get('platform') == 'script'} | {entity.split('.', 1)[1] for entity in self.ha.states if entity.startswith('script.')}
+        # A button of a script that is gone would run the new one: an id a screen or an alert still names is not free either.
+        named = scripts_in([record.get('layout') for screen in self.home.screens() if (record := self.home.manager.store.get(self.home.inbox(screen)))])
+        taken |= {script.split('.', 1)[1] for script in named | scripts_in([config for _, config in await self.alerts_made() if config])}
         for n in range(1, 1000):
             key = base if n == 1 else f'{base}_{n}'
             # Its file is asked too: one that was just saved is no entity yet.
@@ -343,9 +352,7 @@ class Making:
 
     async def alerts_with(self, scripts):
         """The alerts Tessera made with a button for one of these scripts."""
-        found = [one for one in automations.listed(self.ha.states, 'alert', {}) if one['kind'] == 'alert']
-        configs = await asyncio.gather(*(self.ha.automation_config(one['id']) for one in found))
-        return [f'the alert "{bare(one["name"])}"' for one, config in zip(found, configs) if scripts & scripts_in(config or {})]
+        return [name for name, config in await self.alerts_made() if scripts & scripts_in(config or {})]
 
     def icon(self, icon):
         name = icon.removeprefix('mdi:')

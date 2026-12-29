@@ -156,6 +156,49 @@ class Scripts(Case):
         self.button(script)   # asks, so the script may stay what it is
         self.call('make_script', script=script, steps=[OFF[0], UNLOCK], confirm=True)
 
+    def gone(self, script):
+        """Removed in Home Assistant itself, its button still on a screen."""
+        self.files().pop(script.split('.')[1])
+        self.t.ha.states.pop(script)
+
+    def test_a_button_left_over_never_gets_a_new_script(self):
+        script = self.make('In', OFF[:1])['script']
+        self.button(script)
+        self.gone(script)
+        self.assertEqual(self.make('In', [UNLOCK])['script'], 'script.tessera_in_2')
+        self.call('undo', screen='kitchen')
+        self.t.ha.states[script], self.files()['tessera_in'] = {'state': 'off', 'attributes': {}}, {'sequence': []}
+        self.call('make_alert', **{**LAUNDRY, 'alert': {'title': 'X', 'button': 'In', 'on_press': {'action': 'script.turn_on', 'target': script}}}, confirm=True)
+        self.gone(script)
+        self.assertEqual(self.make('In', [UNLOCK])['script'], 'script.tessera_in_3')
+
+    def test_a_script_of_somebody_that_starts_a_new_one(self):
+        """Its button was harmless while the script it starts was gone."""
+        script = self.make('In', OFF[:1])['script']
+        self.call('add_tiles', screen='kitchen', tiles=[self.script('outer', {'action': script})])
+        self.gone(script)
+        self.refused('page 1 of Kitchen', 'make_script', name='In', steps=[UNLOCK], confirm=True)
+        self.assertEqual(self.make('In', OFF[:1])['script'], script)
+
+    def test_an_alert_changed_by_hand(self):
+        script = self.make('Mild', OFF[:1])['script']
+        self.button(script)
+        self.call('make_alert', **LAUNDRY, confirm=True)
+        event = next(iter(self.t.ha.files['automation'].values()))['actions'][0]['event_data']
+        for data in ({'entity_id': ['light.hall', script]}, '{{ x }}', {'entity_id': [{'odd': 1}]}, None):
+            event.update(action='script.turn_on', data=data)
+            self.refused('page 1 of Kitchen', 'make_script', script=script, steps=[UNLOCK], confirm=True)
+
+    def test_undo_brings_no_open_door(self):
+        """The button was for lamps; its script unlocks the door since."""
+        script = self.make('In', OFF[:1])['script']
+        self.button(script)
+        self.call('remove_tiles', screen='kitchen', tiles=['All off'])
+        self.call('make_script', script=script, steps=[UNLOCK], confirm=True)
+        self.refused('All off, which now opens something at one touch', 'undo', screen='kitchen')
+        self.call('undo', screen='kitchen', confirm=True)
+        self.call('undo', screen='kitchen')   # the page before it: nothing opens there
+
     def test_a_key_under_the_clock(self):
         script = self.script('s', {'action': 'lock.unlock', 'target': {'entity_id': 'lock.front_door'}})
         tile = self.call('add_page', screen='kitchen', title='P', tiles=[{'entity': 'screen.nightstand', 'keys': [{'entity': script, 'tap': 'none'}]}]).data['tiles'][0]

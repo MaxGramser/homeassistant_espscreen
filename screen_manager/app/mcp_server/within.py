@@ -56,7 +56,7 @@ class Inside:
         found, left = set(), list(targets)
         while left:
             one = left.pop()
-            one = self.ids.get(one, one)
+            one = self.ids.get(one, one) if isinstance(one, str) else None
             if one and one.startswith(ROOM):
                 left += self.in_room(one[len(ROOM):])
                 continue

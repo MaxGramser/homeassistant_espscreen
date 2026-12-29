@@ -16,6 +16,7 @@ from mcp_server.presses import opens, with_default, with_target
 from mcp_server.seated import Seated
 from mcp_server.seats import CONSOLE, SIDEBAR, WORD, Glass, Seats, place_of
 from mcp_server.tool import Refused, unknown
+from mcp_server.within import scripts_in
 from page_layout import new_id, section_of, sections_of, tiles_in
 
 SECTION_KEYS = {'title': 'title', 'icon': 'icon', 'summary': 'summary', 'contrast': 'contrast', 'contrast_tiles': 'contrastTiles', 'light': 'light'}
@@ -270,6 +271,12 @@ class Draft(Seated):
         tile['interaction'] = {**{key: value for key, value in tile['interaction'].items() if key not in ('tap', 'action')}, 'button': button}
         self.note(f'{name} asks "are you sure" first. Only when the person wants it to act at one tap: "button" with "ask": false.')
         return tile
+
+    def reopened(self):
+        """The tiles that open something at one touch through a script, and were not on this screen like that when the change began: a
+        layout from before may have a button for a script that did something else then."""
+        return [tile['appearance']['label'] or self.entity_of(tile) for page in self.pages for tile in page['tiles'] if self.acts(tile) not in self.stood
+                and any(opens(one, one['content'].get('entityId', ''), self.ha) and scripts_in([one['content'], one['interaction']]) for one in (tile, *(tile.get('children') or ())))]
 
     def acts(self, tile):
         """What a tile does when it is pressed, to compare: its entity, its presses and those of its keys."""

@@ -64,7 +64,7 @@ class Pages(Writer):
                   'confirm': CONFIRM}, ('pages',), destroys=True, again=True),
             Tool('undo', 'Take a change back', 'Put a screen back as it was before a change made here: the last one, or the one named by `change` with everything after it. '
                  'An undo can be undone too, by its own id. It is about pages and tiles: change_settings, set_screensaver and rename_screen answer what was there `before`, to put back with the same tool.', self.undo,
-                 {**screen, 'change': text('The id of the change (list_changes). Left out: the last one.'), 'confirm': flag('true: also when somebody changed the screen in Tessera since.')}, destroys=True),
+                 {**screen, 'change': text('The id of the change (list_changes). Left out: the last one.'), 'confirm': flag('true: also when somebody changed the screen in Tessera since, or a button comes back that opens something at one touch.')}, destroys=True),
         ]
 
     # ----- One page
@@ -295,11 +295,15 @@ class Pages(Writer):
                 raise Refused('This change was taken back already.')
             if entry['grid'] != {'columns': draft.grid.columns, 'rows': draft.grid.rows}:
                 raise Refused('The screen had another grid then, so its layout of that time does not fit it now.')
-            if not confirm and self.home.touched_by_hand(entries[:at + 1], draft.layout):
-                raise Refused('Somebody changed this screen in Tessera after that. Taking it back undoes that work too: ask the person, then use confirm: true.')
+            by_hand = self.home.touched_by_hand(entries[:at + 1], draft.layout)
             taken[:] = [one['id'] for one in entries[:at + 1]]
             counted[:] = [one for one in entries[:at + 1] if one is entry or (one['id'] not in gone and 'undoes' not in one)]
             draft.layout = deepcopy(entry['layout'])
+            why = [*(['Somebody changed this screen in Tessera after that, and taking it back undoes that work too.'] if by_hand else ()),
+                   *([f'It brings back {", ".join(opening)}, which now opens something at one touch, without a question: its script does something else than it did, or was put there like that.']
+                     if (opening := draft.reopened()) else ())]
+            if why and not confirm:
+                raise Refused(' '.join(why) + ' Ask the person, then use confirm: true.')
             return draft.pages
         return await self.write(self.home.name(found), 'Took a change back', edit, lambda draft, pages: f'Took back {len(counted)} change{"" if len(counted) == 1 else "s"}.',
                                 taken, trusted=True)
