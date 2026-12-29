@@ -12,6 +12,7 @@
 #include "runtime_model.h"
 #include "redraw_log.h"
 #include "action_log.h"
+#include "allowed_check.h"
 #include "loop_stack.h"
 #ifdef ESP_SCREEN_HOST
 #include "host_shims.h"

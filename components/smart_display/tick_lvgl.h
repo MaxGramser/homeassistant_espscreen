@@ -287,6 +287,7 @@ inline void tick() {
   tick_feed();
 #ifdef USE_API_HOMEASSISTANT_ACTION_RESPONSES
   expire_calls(now);
+  tell_not_allowed(now);
 #endif
   alarm_tick();
   lock_tick();
