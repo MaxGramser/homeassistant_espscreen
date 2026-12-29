@@ -3,9 +3,9 @@
 // kept on the object itself, so the core paints them again when the look changes. A plugin's on_theme is for what it
 // drew with a colour it worked out itself.
 //
-// The note is a number in the object's user data (plugin_note.h), so it costs no memory: a plugin that keeps a pointer of
-// its own there keeps it, and paints its colours itself. So does one that gave a part a colour with LVGL's own call: the
-// note knows the colour the core gave last, and a part that has another is left alone.
+// The note is a number in the object's user data (plugin_note.h), so it costs no memory: a plugin that keeps a pointer
+// of its own there keeps it, and paints its colours itself. So does one that gave a part a colour with LVGL's own call:
+// the note knows the colour the core gave last, and a part that has another is left alone.
 #include <cstdint>
 #include "lvgl.h"
 #include "theme.h"

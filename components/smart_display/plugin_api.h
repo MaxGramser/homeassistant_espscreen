@@ -927,6 +927,8 @@ void live(lv_obj_t *place, bool on = true);
 //
 // The colour of a hue in this look, for a part of the plugin's own.
 lv_color_t hue(Hue hue);
+// The colour of a drawn thing itself (0.39), the same in both looks: a tomato, a leaf, a mug. Mix its shades from these.
+lv_color_t pigment(Hue hue);
 // A part, a label or a block in a hue. A label's hue is deepened until it reads on its card.
 void set_color(lv_obj_t *part, Hue hue);
 // A line through the values, smooth, with a breath of its colour under it and a dot at this moment: a course over time.

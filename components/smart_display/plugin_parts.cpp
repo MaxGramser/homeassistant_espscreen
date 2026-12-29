@@ -520,9 +520,13 @@ Font unit_font(Font f) {
 // unit stops growing at VALUE, and beside the digits of a page a gap of their size reads as two things.
 int unit_gap(Font f) { return std::clamp(cap_height(unit_font(f)) / 2, 2, std::max(2, cap_height(f) / 5)); }
 
-// The air a font has at the left of a text's first character and at the right of its last. It grows with the digits: beside
-// a page's it is wider than the gap to the unit, and it sets the number in from the edge everything else stands on.
-struct Sides { int left, right; };
+// The air a font has at the left of a text's first character and at the right of its last. It grows with the digits:
+// beside a page's it is wider than the gap to the unit, and it sets the number in from the edge everything else stands
+// on.
+struct Sides {
+  int left, right;
+};
+
 Sides sides_of(const std::string &text, const lv_font_t *face) {
   const auto air = [face](uint32_t letter) {
     lv_font_glyph_dsc_t g;
@@ -537,6 +541,7 @@ Sides sides_of(const std::string &text, const lv_font_t *face) {
   }
   return {air(first).left, air(last).right};
 }
+
 // How wide a number is by what is seen of it.
 int number_width(const std::string &number, const lv_font_t *face) {
   if (!face) return 0;
@@ -560,6 +565,7 @@ void lay_value(lv_obj_t *o, ValuePart &v) {
 
 // ---- What a plugin calls
 lv_color_t hue(Hue h) { return colour(h); }
+lv_color_t pigment(Hue h) { return lv_color_hex(theme::pigment(static_cast<size_t>(h))); }
 
 void set_color(lv_obj_t *o, Hue h) {
   if (!o) return;

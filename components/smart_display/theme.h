@@ -580,6 +580,8 @@ inline uint32_t hue(size_t i) {
   const auto &h = HUES[i < HUE_COUNT ? i : 0];
   return dark ? h.dark : h.light;
 }
+// The colour of a thing itself, the same in both looks: a tomato is as red at night.
+inline uint32_t pigment(size_t i) { return inked() ? hue(i) : HUES[i < HUE_COUNT ? i : 0].light; }
 // A hue as words on `ground`: the same colour, deepened (or lifted, on a dark ground) until it reads (WCAG's 4.5 for
 // small words). A yellow line is a line; a yellow word on white is none.
 inline uint32_t hue_words(size_t i, uint32_t ground) {

@@ -800,8 +800,8 @@ static lv_obj_t *plugin_room(lv_obj_t *room) {
 
 // A card's margin is the same on every side, and it is the card's, not the plugin's: the compact look gives a card that
 // is all drawing more height than that (pad_vertical in render_tile), which had a plugin's words 2 pixels under the top
-// edge and 8 from the side. What is missing at the top and the foot of a room `height` high; on a card of one low row it
-// gives way until three lines of words stand in it, as far from the top as from the foot.
+// edge and 8 from the side. What is missing at the top and the foot of a room `height` high; on a card of one low row
+// it gives way until three lines of words stand in it, as far from the top as from the foot.
 static int card_margin(const rt::Widgets &w, int height) {
   const int body = tessera::ui::line_height(tessera::Font::BODY),
             least = std::max(3 * body, tessera::ui::line_height(tessera::Font::TITLE) + body);
@@ -826,8 +826,8 @@ static void follow_look(Card &card) {
   if (card.line) rt::set_color(card.line, LV_STYLE_BG_COLOR, theme::color(theme::TICK));
   card.tile->on_theme();
   if (card.pager) tessera::ui::set_pages(card.pager, card.page, card.pages);
-  // The blocks under the pictures follow the look as every block does; the pictures themselves are asked again in it (the
-  // look is in their key), with the card's ground of that look behind their corners.
+  // The blocks under the pictures follow the look as every block does; the pictures themselves are asked again in it
+  // (the look is in their key), with the card's ground of that look behind their corners.
   for (auto &p : card.places) rt::set_color(p.place, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
   dress(card);  // on_theme may have given the card another colour
 }

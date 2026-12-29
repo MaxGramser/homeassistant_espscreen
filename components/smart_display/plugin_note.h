@@ -1,7 +1,7 @@
 #pragma once
-// The note plugin_dress keeps on a word or a block of a plugin: what it wears (a role, a hue, or a tone over a role) and
-// the colour that gave it, in the 32 bits of the object's user data. The colour stands there as the panel shows it, in
-// 16 bits: an object that has another one by now was coloured by the plugin itself, and stays as the plugin made it.
+// The note plugin_dress keeps on a word or a block of a plugin: what it wears (a role, a hue, or a tone over a role)
+// and the colour that gave it, in the 32 bits of the object's user data. The colour stands there as the panel shows it,
+// in 16 bits: an object that has another one by now was coloured by the plugin itself, and stays as the plugin made it.
 // Pure: tests/test_plugin_note.cpp.
 #include <cstdint>
 
@@ -22,6 +22,7 @@ constexpr bool is_note(uintptr_t data) { return (data & OF_MARK) == MARK; }
 constexpr uintptr_t pack(const Note &n) {
   return MARK | uintptr_t(n.wears & 7) << 24 | uintptr_t(n.value) << 16 | n.color;
 }
+
 constexpr Note unpack(uintptr_t data) {
   return {uint8_t(data >> 24 & 7), uint8_t(data >> 16 & 0xFF), uint16_t(data & 0xFFFF)};
 }
