@@ -217,6 +217,7 @@ class ProbeCard : public tessera::Card {
       lv_obj_set_pos(cover_, c.width - side, 0);
       ui::set_picture(cover_, "https://image.tmdb.org/t/p/w342/probe-card.jpg");
     }
+    parts(c);
     // Where the card's room lies on the glass, so the harness taps it (0.12), and where its place is (0.13).
     lv_obj_update_layout(c.parent);
     lv_area_t a;
@@ -247,6 +248,32 @@ class ProbeCard : public tessera::Card {
   bool on_back() override { ESP_LOGI(TAG, "card back"); return false; }
 
  private:
+  // The parts that draw data (0.39), one of each in a row above the foot: a graph, bars, a ring, a level, a tape, a badge
+  // and a number with its unit.
+  void parts(const tessera::CardContext &c) {
+    static const float HOURS[] = {3, 5, 4, 8, 6, 9, 7, 11};
+    const int side = std::max(ui::px(16), c.width / 9), y = c.height - side - 2 * ui::line_height(Font::BODY_LARGE);
+    int x = 0;
+    const auto place = [&](lv_obj_t *part) {
+      lv_obj_set_pos(part, x, y);
+      lv_obj_set_size(part, side, side);
+      x += side + ui::px(4);
+      return part;
+    };
+    ui::set_graph(place(ui::graph(c.parent, tessera::Hue::GREEN)), {HOURS, 8}, {.now = 5});
+    auto *bars = place(ui::bars(c.parent, tessera::Hue::BLUE));
+    ui::set_bars(bars, {HOURS, 8}, {.now = 3});
+    ui::set_ring(place(ui::ring(c.parent, tessera::Hue::ORANGE)), 0.7f);
+    ui::set_level(place(ui::level(c.parent, tessera::Hue::PURPLE)), 0.4f);
+    ui::set_tape(place(ui::tape(c.parent, tessera::Hue::RED)), 1013, 980, 1040);
+    ui::set_badge(place(ui::badge(c.parent, 0xF0335, tessera::Hue::YELLOW, true)), 0xF0335, tessera::Hue::GREEN);
+    auto *number = ui::value(c.parent, ui::fit("21.4", side, side, "\xC2\xB0"));
+    ui::set_value(number, "21.4", "\xC2\xB0");
+    const int foot = ui::put(number, x, y);
+    ui::show(number, true);
+    ESP_LOGI(TAG, "card parts bar=%d,%d foot=%d", ui::bar_span(bars, 3).x, ui::bar_span(bars, 3).width, foot - y);
+  }
+
   lv_obj_t *words_{}, *foot_{}, *cover_{};
 };
 
