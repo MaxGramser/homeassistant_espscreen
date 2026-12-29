@@ -172,7 +172,7 @@ class Actions:
             response.raise_for_status()
         return None
 
-    async def read_config(self, kind, key):
+    async def saved_config(self, kind, key):
         """The config of one automation or script as Home Assistant's own editor reads it, or None when it cannot be read (one
         in a package, or no administrator token)."""
         try:
@@ -199,7 +199,7 @@ class Actions:
             raise ValueError(t('addon.errors.automations.refused', reason=reason))
 
     async def automation_config(self, automation_id):
-        return await self.read_config('automation', automation_id)
+        return await self.saved_config('automation', automation_id)
 
     async def delete_automation(self, automation_id):
         await self.delete_config('automation', automation_id)
@@ -209,7 +209,7 @@ class Actions:
         out. Home Assistant keeps a script under its unique id; its entity may have another name since."""
         keys = {one['entity_id']: one.get('unique_id') for one in self.registry if one.get('platform') == 'script'}
         named = sorted(script for script in scripts if script in self.states)
-        found = await asyncio.gather(*(self.read_config('script', keys.get(script) or script.split('.', 1)[1]) for script in named))
+        found = await asyncio.gather(*(self.saved_config('script', keys.get(script) or script.split('.', 1)[1]) for script in named))
         for script, config in zip(named, found):
             self.scripts.pop(script, None)
             if config is not None:

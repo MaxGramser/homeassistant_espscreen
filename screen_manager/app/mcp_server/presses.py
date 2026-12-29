@@ -68,7 +68,7 @@ def reaches(action, described, data, target, where):
     """Refused for an action that would find nothing to act on: a button that does nothing when it is pressed."""
     if 'target' not in described:
         return
-    if target is None and not button_tile.TARGET_KEYS & set(data) and 'entry_id' not in data:
+    if target is None and not button_tile.TARGET_KEYS & set(data):
         raise Refused(f'{where} says {action} but not on what, so a press would do nothing. Give the entity in `target`. For more at once ("everything off"), use a group or a scene '
                       'that is there, or make a script for it first (make_script) and let the button run that.')
     takes = {domain for one in (described['target'] or {}).get('entity') or () for domain in one.get('domain') or ()}

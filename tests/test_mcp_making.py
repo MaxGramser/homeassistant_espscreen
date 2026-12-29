@@ -33,12 +33,18 @@ class Scripts(Case):
         self.assertEqual(made['script'], 'script.tessera_all_off')
         config = self.files()['tessera_all_off']
         self.assertEqual((config['alias'], config['icon']), ('Tessera: All off', 'mdi:power'))
-        self.assertEqual(config['sequence'], [{'action': 'light.turn_off', 'target': {'entity_id': 'all'}}, {'action': 'media_player.turn_off', 'target': {'entity_id': ['media_player.living']}}])
+        self.assertEqual(config['sequence'], [{'action': 'light.turn_off', 'target': {'entity_id': 'all'}, 'continue_on_error': True},
+                                              {'action': 'media_player.turn_off', 'target': {'entity_id': ['media_player.living']}, 'continue_on_error': True}])
         tile = self.button(made['script'])['tiles'][0]
         self.assertNotIn('careful', tile['does'])
         self.assertEqual([one for one in self.t.ha.asked if one[0] == 'call_service'], [])   # nothing was switched
         self.assertEqual(self.make()['script'], 'script.tessera_all_off_2')
         self.assertEqual([one['script'] for one in self.call('list_made').data['scripts']], ['script.tessera_all_off', 'script.tessera_all_off_2'])
+
+    def test_a_device_that_cannot(self):
+        self.t.ha.states['media_player.living']['attributes']['supported_features'] = 4
+        self.assertIn('not on media_player.living', self.call('make_script', name='X', steps=OFF).data['does'][1])
+        self.assertIn('not on media_player.living', self.call('make_script', name='X', steps=[{'action': 'media_player.turn_off', 'target': ['all']}]).data['does'][0])
 
     def test_every_step_comes_back(self):
         steps = [{'action': 'light.turn_on', 'target': ['light.hall', 'room:Kitchen'], 'data': {'brightness_pct': 30}}, {'wait': 600},
@@ -146,6 +152,50 @@ class Alerts(Case):
         self.refused('one touch', 'make_alert', **{**LAUNDRY, 'alert': {'title': 'X', 'button': 'Open', 'on_press': {'action': 'lock.unlock', 'target': 'lock.front_door'}}}, confirm=True)
         self.refused('did not make', 'make_alert', automation='1700000000000', name='X', confirm=True)
         self.assertEqual(self.files(), {})
+
+
+class HomeAssistantsFiles(unittest.IsolatedAsyncioTestCase):
+    """The app's own way to Home Assistant's files, which the stand-in above takes the place of."""
+
+    async def test_the_way_there(self):
+        from aiohttp import ClientSession, web
+        from aiohttp.test_utils import TestServer
+        from home_assistant import HomeAssistant
+        files = {}
+
+        async def answer(request):
+            kind, key = request.match_info['kind'], request.match_info['key']
+            self.assertEqual(request.headers['Authorization'], 'Bearer key')
+            if request.method == 'POST':
+                body = await request.json()
+                if 'sequence' not in body:
+                    return web.json_response({'message': 'no sequence'}, status=400)
+                files[kind, key] = body
+            elif request.method == 'DELETE':
+                files.pop((kind, key))
+            return web.json_response(files.get((kind, key), {'result': 'ok'}))
+        app = web.Application()
+        app.router.add_route('*', '/api/config/{kind}/config/{key}', answer)
+        async with TestServer(app) as server, ClientSession() as session:
+            ha = HomeAssistant(session, str(server.make_url('/api')), 'key')
+            self.assertIsNone(await ha.write_config('script', 'tessera_x', {'alias': 'X', 'sequence': []}))
+            self.assertEqual(await ha.write_config('script', 'tessera_x', {}), 'no sequence')
+            ha.states['script.renamed'] = {}
+            ha.registry = [{'entity_id': 'script.renamed', 'platform': 'script', 'unique_id': 'tessera_x'}]
+            await ha.learn_scripts(['script.renamed', 'script.gone'])
+            self.assertEqual(ha.scripts, {'script.renamed': {'alias': 'X', 'sequence': []}})
+            await ha.delete_config('script', 'tessera_x')
+            self.assertEqual(files, {})
+
+    def test_no_name_twice(self):
+        """Every subject of the link is a class of its own beside the others: a method of one never hides that of another."""
+        from home_assistant import HomeAssistant
+        seen = {}
+        for part in HomeAssistant.__mro__[1:-1]:
+            for name in vars(part):
+                if not name.startswith('__'):
+                    self.assertNotIn(name, seen, f'{part.__name__} and {seen.get(name)} both have {name}')
+                    seen[name] = part.__name__
 
 
 class Dead(Case):

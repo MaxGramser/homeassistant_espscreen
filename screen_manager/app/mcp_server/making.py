@@ -10,6 +10,7 @@ import unicodedata
 
 import automations
 import core
+import ha_catalogue
 from mcp_server.alerts import SEND
 from mcp_server.presses import OPENING, careful, check_action
 from mcp_server.tool import Answer, Refused, Tool, checked_object, flag, line, number, several, text, thing, unknown
@@ -137,8 +138,25 @@ class Making:
         said = action + (f' on {", ".join(named)}' if named and named != ['all'] else '')
         if wide:
             reached = [one['id'] for one in self.home.facts()['entities'] if one['id'].split('.')[0] == domain and (named == ['all'] or one['area'] in target.get('area_id', ()))]
+            cannot = self.cannot(action, reached)
+            reached = [one for one in reached if one not in cannot]
             said += (' on every one there is' if named == ['all'] else f'{" and" if named else " on"} what is in {", ".join(room["name"] for room in rooms)}') + f', now {len(reached)}: {", ".join(reached[:25])}{", ..." if len(reached) > 25 else ""}'
-        return {'action': action, **({'target': target} if target else {}), **({'data': data} if data else {})}, said + (f' with {line(data, 160)}' if data else '')
+        else:
+            cannot = self.cannot(action, named)
+        if cannot:
+            said += f' (not on {", ".join(cannot[:10])}{", ..." if len(cannot) > 10 else ""}: as it is now, Home Assistant cannot do this with it)'
+        # One device that is away or does not know the action holds up nothing: the steps after it are done as well.
+        return {'action': action, **({'target': target} if target else {}), **({'data': data} if data else {}), 'continue_on_error': True}, said + (f' with {line(data, 160)}' if data else '')
+
+    def cannot(self, action, entities):
+        """The entities an action does nothing with as they are now: a player that cannot be turned off."""
+        domain, name = action.split('.', 1)
+        described = ((getattr(self.ha, 'services', None) or {}).get(domain) or {}).get(name) or {}
+        if 'target' not in described:
+            return []
+        platforms = {one['entity_id']: one.get('platform') for one in self.ha.registry}
+        return [one for one in entities if one in self.ha.states and not one.startswith('group.')
+                and not ha_catalogue.target_matches(described['target'], one, self.ha.states[one].get('attributes') or {}, platforms.get(one))]
 
     def room(self, name):
         areas = self.home.facts()['areas']
@@ -311,7 +329,7 @@ def back(step):
         if inner and 'only_if' not in inner and isinstance(asks, dict) and set(asks) == {'condition', 'entity_id', 'state'} and asks['condition'] == 'state':
             return {'only_if': {'entity': asks['entity_id'], 'state': asks['state']}, **inner}
         return None
-    if 'action' not in step or set(step) - {'action', 'target', 'data'} or set(step.get('target') or ()) - {'entity_id', 'area_id'}:
+    if 'action' not in step or set(step) - {'action', 'target', 'data', 'continue_on_error'} or set(step.get('target') or ()) - {'entity_id', 'area_id'}:
         return None
     target = step.get('target') or {}
     listing = lambda value: [value] if isinstance(value, str) else list(value or ())

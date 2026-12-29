@@ -61,13 +61,13 @@ def house():
         ha.files[kind][key] = deepcopy(config)
         ha.states[f'{kind}.{key}'] = {'state': 'on' if kind == 'automation' else 'off', 'attributes': {'friendly_name': config['alias'], **({'id': key} if kind == 'automation' else {})}}
 
-    async def read_config(kind, key):
+    async def saved_config(kind, key):
         return deepcopy(ha.files[kind].get(key))
 
     async def delete_config(kind, key):
         ha.files[kind].pop(key, None)
         ha.states.pop(f'{kind}.{key}', None)
-    ha.refuses, ha.write_config, ha.read_config, ha.delete_config = None, write_config, read_config, delete_config
+    ha.refuses, ha.write_config, ha.saved_config, ha.delete_config = None, write_config, saved_config, delete_config
     ha.areas = [{'area_id': key, 'name': name} for key, name in (('kitchen', 'Kitchen'), ('hall', 'Hall'), ('living', 'Living room'))]
     ha.floors = []
     for entity, state, name, area, attributes in NAMED:
