@@ -217,14 +217,21 @@ async def dress(home, wanted, tiles, edit):
     tiles = [tile for tile in tiles if tile.get('id') is None]
     screen = home.screen(wanted)
     looks = Looks(home, screen)
-    kinds = {}
+    kinds, plain = {}, []
     for tile in tiles:
         entity = tile.get('entity')
         ladder = await looks.ladder(tile) if isinstance(entity, str) and (entity in home.ha.states or entity in LIKED or entity in ONLY) else []
         if ladder:
             put_on(tile, ladder[-1])
+            plain.append((tile, ladder[-1]))
             if len(ladder) > 1:
                 kinds.setdefault((looks.kind(entity), repr(ladder)), (ladder, []))[1].append(tile)
+    # A tile of the console or the sidebar has the look of that place: none of a card's.
+    seated = in_places(home, screen, edit)
+    for tile, look in plain:
+        if id(tile) in seated:
+            take_off(tile, look)
+    kinds = {key: (ladder, left) for key, (ladder, mine) in kinds.items() if (left := [tile for tile in mine if id(tile) not in seated])}
     order = sorted(kinds.items(), key=lambda kind: FIRST.index(kind[0][0]) if kind[0][0] in FIRST else len(FIRST))
     if not order or not holds(home, screen, edit):
         return
@@ -253,6 +260,16 @@ def put_on(tile, look):
 def take_off(tile, look):
     for key in look:
         tile.pop(key, None)
+
+
+def in_places(home, screen, edit):
+    """The tiles of a change, by their id(), that go into a console or a sidebar."""
+    try:
+        draft = home.draft(screen)
+        edit(draft)
+    except ValueError:
+        pass   # refused with its reason when the change is made
+    return draft.placed
 
 
 def holds(home, screen, edit):

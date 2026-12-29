@@ -13,6 +13,7 @@ from mcp_home import NAMED, Tried
 
 import core
 import page_layout
+from mcp_server.seats import CALLED as PLACE, Glass
 
 ROUNDS, SEED = int(os.environ.get('MCP_ROUNDS', '150')), int(os.environ.get('MCP_SEED', '20261229'))
 SCREENS = ('hall', 'kitchen', 'desk', 'attic')
@@ -45,8 +46,10 @@ class Work:
     def section(self):
         r = self.r
         out = {'title': r.choice(('Lights', 'Doors', 'More')), 'tiles': [self.tile() for _ in range(r.randint(0, 3))]}
-        if r.random() < .15:
-            out = {'place': r.choice(('console', 'widgets')), 'tiles': out['tiles']}
+        if r.random() < .3:
+            place = r.choice(('console', 'sidebar'))
+            fit = [entity for entity in ENTITIES if Glass().takes(PLACE[place], entity)]
+            out = {'place': place, 'tiles': [{**one, 'entity': r.choice(fit)} if r.random() < .9 else one for one in (self.tile() for _ in range(r.randint(1, 3)))]}
         if r.random() < .2:
             out |= {'columns': r.randint(1, 5), 'rows': r.randint(1, 3)}
         return out
@@ -73,7 +76,7 @@ class Work:
             'update_page': lambda: {'page': page['id'], 'title': r.choice('ABC'), 'position': r.randint(1, 9), 'in_swipe': r.random() < .5, 'in_dock': r.random() < .5, 'home_key': r.random() < .5},
             'replace_page': lambda: {'page': page['id'], **self.content(), 'confirm': True}, 'remove_page': lambda: {'page': page['id'], 'confirm': True},
             'arrange_page': lambda: {'page': page['id'], 'order': some(), 'group_by': r.choice((None, None, 'room', 'kind', 'none'))},
-            'set_section': lambda: {'page': page['id'], **({'section': r.choice(blocks)} if blocks and r.random() < .5 else {'title': 'New'}), 'tiles': some() if r.random() < .7 else [], **cell(),
+            'set_section': lambda: {'page': page['id'], **({'section': r.choice(blocks)} if blocks and r.random() < .5 else {'title': 'New'} if r.random() < .5 else {'place': r.choice(('console', 'sidebar'))}), 'tiles': some() if r.random() < .7 else [], **cell(),
                                     **({'columns': r.randint(1, 5), 'rows': r.randint(1, 5)} if r.random() < .4 else {})},
             'remove_section': lambda: {'section': r.choice(blocks or ['no']), 'tiles_too': r.random() < .3},
             'set_top_bar': lambda: {'items': r.sample(['clock', 'date', 'sensor.outside', 'wifi', 'battery'], r.randint(0, 4))},

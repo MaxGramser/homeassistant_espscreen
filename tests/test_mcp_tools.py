@@ -507,7 +507,7 @@ class Pages(Case):
         self.call('add_page', screen='kitchen', title='Wall', tiles=['light.hall'], sections=[
             {'place': 'widgets', 'tiles': ['screen.clock']}, {'place': 'console', 'column': 2, 'tiles': ['light.kitchen_ceiling', 'light.kitchen_counter']}])
         self.assertEqual({tile['entity']: tile.get('section') for tile in self.t.page('kitchen', 'Wall')['tiles']},
-                         {'screen.clock': 'widgets', 'light.kitchen_ceiling': 'console', 'light.kitchen_counter': 'console', 'light.hall': None})
+                         {'screen.clock': 'sidebar', 'light.kitchen_ceiling': 'console', 'light.kitchen_counter': 'console', 'light.hall': None})
         self.refused('has no title', 'set_section', screen='kitchen', section='console', title='X')
 
     def test_the_top_bar(self):

@@ -13,6 +13,7 @@ from layout_store import CommitUncertain, Conflict
 from mcp_server.draft import Draft
 from mcp_server.history import History
 from mcp_server.presses import check_action
+from mcp_server.seats import Glass
 from mcp_server.tool import Refused, line, unknown
 from page_layout import FORMAT, fingerprint, grid_of_record, sections_of
 
@@ -74,7 +75,17 @@ class Home:
         record, grid = record or self.record(screen), self.grid(screen)
         if grid != grid_of_record(record):
             raise Refused(t('addon.errors.pages.adaptation'))
-        return Draft(record['layout'], grid, self.ha)
+        return Draft(record['layout'], grid, self.ha, self.glass(screen))
+
+    def glass(self, screen):
+        """What this screen's glass has room for: a console, a sidebar."""
+        values = self.manager.settings_view(screen)['values']
+
+        def plugin(entity):
+            name, tile = core.plugin_tile(entity) or (None, None)
+            entry = name and self.manager.plugins.known(name, self.inbox(screen))
+            return next((one for one in entry.manifest['tiles'] if one['id'] == tile), None) if entry else None
+        return Glass(core.shape_of(screen), values.get('page_buttons') is not False, self.sections(screen), plugin)
 
     def sections(self, screen):
         return core.has_module(screen, 'sections')

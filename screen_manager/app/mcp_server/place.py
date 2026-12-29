@@ -20,7 +20,8 @@ def cells_of(place):
 
 
 class Room:
-    """The free cells of a page. `skip`: tiles that are about to go somewhere else."""
+    """The free cells of a page. `skip`: tiles that are about to go somewhere else. The console and the sidebar are never free: what
+    stands there is seats.py's to say."""
 
     def __init__(self, page, grid, skip=()):
         self.grid = grid
@@ -29,7 +30,12 @@ class Room:
         for tile in page['tiles']:
             if id(tile) not in gone:
                 self.taken |= cells_of(tile['placement'])
-        self.blocks = [section['placement'] for section in sections_of(page)]
+        self.blocks = []
+        for section in sections_of(page):
+            if 'place' in section:
+                self.taken |= cells_of(section['placement'])
+            else:
+                self.blocks.append(section['placement'])
 
     def fits(self, row, column, columns, rows, block=None):
         """Whether a tile of columns x rows may stand here: on free cells, wholly in one section or outside all, and in
@@ -54,8 +60,12 @@ class Room:
         """The first place outside the sections, else the first in one."""
         return self.first(columns, rows, False) or self.first(columns, rows)
 
-    def take(self, row, column, columns, rows):
-        self.taken |= cells(row, column, columns, rows)
+    def free_block(self, block):
+        """Whether nothing at all stands on these cells, no section either."""
+        return self.fits(block['row'], block['column'], block['columns'], block['rows'], False)
+
+    def first_block(self, columns, rows):
+        return self.first(columns, rows, False)
 
     def free(self):
         return self.grid.slots - len(self.taken)
