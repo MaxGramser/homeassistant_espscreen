@@ -798,6 +798,40 @@ static lv_obj_t *plugin_room(lv_obj_t *room) {
   return room;
 }
 
+// A card's margin is the same on every side, and it is the card's, not the plugin's: the compact look gives a card that
+// is all drawing more height than that (pad_vertical in render_tile), which had a plugin's words 2 pixels under the top
+// edge and 8 from the side. What is missing at the top and the foot of a room `height` high; on a card of one low row it
+// gives way until three lines of words stand in it, as far from the top as from the foot.
+static int card_margin(const rt::Widgets &w, int height) {
+  const int body = tessera::ui::line_height(tessera::Font::BODY),
+            least = std::max(3 * body, tessera::ui::line_height(tessera::Font::TITLE) + body);
+  return std::clamp<int>(
+      lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN) - lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN), 0,
+      std::max(0, (height - least) / 2));
+}
+
+// Another look, or another colour of the card: what the plugin's words and blocks wear is worked out anew on it.
+static void dress(Card &card) {
+  const uint32_t ground = theme::of(tessera::ui::card_color());
+  if (card.dark == theme::dark && card.ground == ground) return;
+  card.ground = ground;
+  plugin_dress::paint(card.room);
+  if (card.backdrop.room) plugin_dress::paint(card.backdrop.room);
+}
+
+static void follow_look(Card &card) {
+  dress(card);
+  if (card.dark == theme::dark) return;
+  card.dark = theme::dark;
+  if (card.line) rt::set_color(card.line, LV_STYLE_BG_COLOR, theme::color(theme::TICK));
+  card.tile->on_theme();
+  if (card.pager) tessera::ui::set_pages(card.pager, card.page, card.pages);
+  // The blocks under the pictures follow the look as every block does; the pictures themselves are asked again in it (the
+  // look is in their key), with the card's ground of that look behind their corners.
+  for (auto &p : card.places) rt::set_color(p.place, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
+  dress(card);  // on_theme may have given the card another colour
+}
+
 void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const tessera::TileType *type = tessera::tile_type(t.entity);
   if (!type || !type->make) return;
@@ -806,19 +840,8 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     ~Rendering() { rendering = false; }
   } in_render;
   const bool column = w.spot == spot_view::WIDGET;
-  // A card's margin is the same on every side, and it is the card's, not the plugin's: the compact look gives a card
-  // that is all drawing more height than that (pad_vertical in render_tile), which had a plugin's words 2 pixels under
-  // the top edge and 8 from the side. On a card of one low row the margin gives way until three lines of words stand in
-  // it, as far from the top as from the foot.
-  int margin = 0;
-  if (!column) {
-    const int body = tessera::ui::line_height(tessera::Font::BODY),
-              least = std::max(3 * body, tessera::ui::line_height(tessera::Font::TITLE) + body);
-    margin = std::clamp<int>(
-        lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN) - lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN), 0,
-        std::max(0, (height - least) / 2));
-    height -= 2 * margin;
-  }
+  const int margin = column ? 0 : card_margin(w, height);
+  height -= 2 * margin;
   rt::begin_extra(w, rt::Drawn::PLUGIN, width, height, margin);
   // In the column of widgets its room is the one Tessera's own have, under the same hairline (0.36).
   spot_view::ColumnRoom in{};
@@ -895,25 +918,7 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     card->tile->on_state(doc.as<JsonObjectConst>());
     card->tile->on_tick(rt::now_epoch());
   }
-  // Another look, or another colour of the card: what the plugin's words and blocks wear is worked out anew on it.
-  const auto dress = [&] {
-    const uint32_t ground = theme::of(tessera::ui::card_color());
-    if (card->dark == theme::dark && card->ground == ground) return;
-    card->ground = ground;
-    plugin_dress::paint(card->room);
-    if (card->backdrop.room) plugin_dress::paint(card->backdrop.room);
-  };
-  dress();
-  if (card->dark != theme::dark) {
-    card->dark = theme::dark;
-    if (card->line) rt::set_color(card->line, LV_STYLE_BG_COLOR, theme::color(theme::TICK));
-    card->tile->on_theme();
-    if (card->pager) tessera::ui::set_pages(card->pager, card->page, card->pages);
-    // The blocks under the pictures follow the look as every block does; the pictures themselves are asked again in
-    // it (the look is in their key), with the card's ground of that look behind their corners.
-    for (auto &p : card->places) rt::set_color(p.place, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
-    dress();  // on_theme may have given the card another colour
-  }
+  follow_look(*card);
 #ifdef SD_MOD_TAKEOVER
   // Its backdrop on the glass, and the bars over it in the look that reads on what it drew.
   if (card->backdrop) ::takeover::show(rt::applied_page, false);
