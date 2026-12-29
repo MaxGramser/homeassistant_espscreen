@@ -11,6 +11,7 @@ import picture_question
 import tile_icons
 from mcp_server import form, options, screen as screen_tools
 from mcp_server.guide import TOPICS
+from mcp_server.looks import Looks
 from mcp_server.manual import Manual, SITE, Unreachable, shown
 from mcp_server.place import Room
 from mcp_server.tool import SCREEN, Answer, Refused, Tool, flag, number, text, unknown
@@ -39,7 +40,8 @@ class Read:
                   'limit': number('How many at most; 50 when left out.', 1, MOST_ENTITIES)}, reads=True),
             Tool('describe_entity', 'What a tile can do with an entity', 'Everything a tile of one entity can be on a screen: its displays, controls, taps, second '
                  'lines, the actions a tap may perform and every other option with its values. Also for the screen\'s own tiles, such as screen.clock or screen.button.',
-                 self.describe_entity, {'entity': text('An entity id, or one of the screen\'s own tiles (guide topic "tiles").')}, ('entity',), reads=True),
+                 self.describe_entity, {'entity': text('An entity id, or one of the screen\'s own tiles (guide topic "tiles").'),
+                                         'screen': text('Also say its best looks on this screen.')}, ('entity',), reads=True),
             Tool('find_icons', 'Find icons', 'The icons a tile, page, section, button or alert can have, by words.', self.find_icons,
                  {'query': text('Words to look for, such as "washing". Left out: every icon by its group.')}, reads=True),
             Tool('guide', 'How Tessera works', 'How to design a good screen, and the reference per topic: ' + ', '.join(TOPICS) + '. Read "design" before you lay out a page.',
@@ -138,7 +140,7 @@ class Read:
                 **({'unit': fact['unit']} if fact.get('unit') else {}), **({'class': fact['class']} if fact.get('class') else {}),
                 **({'group_of': fact['members']} if fact.get('members') else {})}
 
-    async def describe_entity(self, entity):
+    async def describe_entity(self, entity, screen=None):
         if entity in core.BUILTIN and not core.page_target(entity):
             told, values = options.of_builtin(entity)
             return Answer('One of the screen\'s own tiles.', {'entity': entity, 'name': core.BUILTIN[entity], 'options': told, 'values': values})
@@ -165,7 +167,10 @@ class Read:
                                                           getattr(self.ha, 'state_words', None), self.manager.device_name_of(entity)).get('effects', [])[:60]
         if isinstance(attributes.get('source_list'), list):
             data['speakers'] = [str(source) for source in attributes['source_list']][:60]
-        return Answer('What a tile of this entity can be. Leave an option out for what fits best.', data)
+        shown = self.home.screen(screen) if screen or len(self.home.screens()) == 1 else None
+        if shown:
+            data['best_looks'] = await Looks(self.home, shown).of(entity)
+        return Answer('What a tile of this entity can be. Leave the size and the look out, and a new tile takes the first of its best looks that fits.', data)
 
     async def actions(self, entity):
         """{action: {field: whether it is needed}} Home Assistant offers for an entity."""

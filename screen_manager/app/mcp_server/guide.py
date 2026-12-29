@@ -14,13 +14,24 @@ A Tessera screen hangs on a wall. Somebody walks by, looks for a second, and pre
 1. Read first: `list_screens` for the grid, `read_screen` for what is there, `find_entities` for the real ids. Never make an entity id up.
 2. The first page has what is used most: the lights of the room the screen hangs in, the heating, the thing people come for. One look, one touch.
 3. One page, one subject, with a short title. Three good pages beat eight full ones. Leave air: a page does not have to be full.
-4. The size says what matters. `single` for a state or a switch, `wide` for something operated on the tile (brightness, volume, blinds), `square` or larger for a camera, a graph, the weather or a player. A row reads calmest when its tiles have one size.
+4. Go for the good version, not the bare one. Name only the entity and Tessera gives a new tile the best look the free room holds: a lamp with its slider, a thermostat with its keys, a player with its cover, a sensor with its graph. Say a `size` yourself only for a reason: `single` for something small, larger for what the page is about. A row reads calmest when its tiles have one size.
 5. Put like with like. On a screen with room (four columns or more), sections with a title do that: Lights, Climate, Blinds. A small screen needs none.
 6. Short names. In a page called Kitchen, "Kitchen ceiling light" is "Ceiling".
 7. Colour is for meaning, not decoration: leave `background` out unless a tile must stand out.
 8. Put things that open the house (locks, garage doors, gates, alarms) on a screen only when the person asked for them. Their buttons ask "are you sure" first by themselves; `"ask": false` is for a person who wants one tap.
 9. A tile that goes to a page is `page:<page>`; every page is also reached by swiping and by the dock.
 10. After writing, look at the `map` in the answer: it is the page as the glass shows it. Say in a sentence what you made, and that `undo` takes it back.
+
+## What makes a page beautiful
+
+- One tile leads: the thermostat, the player, the weather or a camera, larger than the rest. The others stand around it, in rows of one size.
+- A page about a room: its lamps with sliders (or a light group with presets), its heating, its blinds, its music, one sensor, a scene or two. The climate or the lamps first.
+- A light group is one large tile with `controls: "brightness_presets"`; `presets` gives it up to four round keys of its own, such as reading, dinner and night.
+- A number that moves is a `graph` or a `meter`; a `meter` takes `segments` and `colors`, so CO2 reads green, orange, red at a glance.
+- An own `icon` where the standard one says little ("sofa", "washing-machine"), and a `button` with a `hold` for a second thing: tap for the lamp, hold for the evening scene.
+- The top bar carries what one always wants to see: the clock, the outside temperature.
+- `describe_entity` with the screen gives the `best_looks` of an entity and every extra it has. Read it for the tile that leads the page, and offer the person what they may not know exists.
+- A page that is full: say so, and propose a page of its own or a tidier one (`replace_page`) instead of squeezing.
 
 Use `add_page` or `replace_page` to make a whole page in one call: give the tiles in reading order without rows and columns, and the places are found for you. Give rows and columns only where the place matters."""
 

@@ -1,5 +1,5 @@
 """The tools for tiles, and what every tool that changes a layout says afterwards (docs/MCP.md)."""
-from mcp_server import form, options
+from mcp_server import form, looks, options
 from mcp_server.tool import SCREEN, ANY, Answer, Refused, Tool, number, several, text, thing
 
 PAGE = text('The page: its id (best), title or number from 1.')
@@ -8,7 +8,7 @@ TILE = {
     'entity': text('An entity id (find_entities), one of the screen\'s own such as screen.clock, screen.button or screen.text (guide topic "tiles"), "page:<page>" to go to a page, '
                    'or "plugin:<plugin>.<tile>" (list_plugins).'),
     'name': text('The name on the tile; left out, Home Assistant\'s own.'),
-    'size': text(options.ANY_TILE['size'] + '. Left out: single.'), 'row': number('The row of its top left cell, from 1. Left out: the first free place.', 1),
+    'size': text(options.ANY_TILE['size'] + '. ' + looks.LEFT_OUT), 'row': number('The row of its top left cell, from 1. Left out: the first free place.', 1),
     'column': number('The column of its top left cell, from 1.', 1), 'icon': text(options.ANY_TILE['icon']), 'display': text('How it draws itself; describe_entity says which.'),
     'controls': text('What can be operated on the tile; describe_entity says which.'), 'color': text(options.ANY_TILE['background']),
     'line': text('Words of one\'s own on the second line.'), 'tap': text(options.ANY_TILE['tap']), 'button': thing(options.ANY_TILE['button']),
@@ -16,7 +16,7 @@ TILE = {
 TILE_WORDS = 'A tile takes more options than these: describe_entity lists all of them for an entity, and they go beside the others here.'
 NEW_TILE = thing(TILE_WORDS, ('entity',), **TILE)
 # The same tile inside a page: the schema is short there, for an assistant carries every schema along in every conversation.
-PAGE_TILE = thing('A tile, as in add_tiles, with every option that takes.', ('entity',), entity=text('As in add_tiles.'), name=text('Its name.'), size=text('single, wide, tall, square, full, or 3x2.'),
+PAGE_TILE = thing('A tile, as in add_tiles, with every option that takes.', ('entity',), entity=text('As in add_tiles.'), name=text('Its name.'), size=text('single, wide, tall, square, full, or 3x2. ' + looks.LEFT_OUT),
                   row=number('From 1; left out, the first free place.', 1), column=number('From 1.', 1), display=text('As in add_tiles.'), controls=text('As in add_tiles.'),
                   button=thing('What a press does, as in add_tiles; a tile that is only a button is the entity screen.button: {"tap": {"action": "scene.turn_on", "target": "scene.<name>"}}.'))
 REF = 'The tile: its id (read_screen), or its entity or name when there is one of it.'
@@ -51,7 +51,7 @@ class Writer:
 class Tiles(Writer):
     def tools(self):
         return [
-            Tool('add_tiles', 'Add tiles', f'Put one or more new tiles on a page. A tile without a row and column takes the first free place, in `section` when that is named. {PRESS}',
+            Tool('add_tiles', 'Add tiles', f'Put one or more new tiles on a page. Name just the entity and Tessera gives it the best look the free room holds (a lamp with its slider); the answer shows which. A tile without a row and column takes the first free place, in `section` when that is named. {PRESS}',
                  self.add, {'screen': SCREEN, 'page': text('The page: its id (best), title or number. Left out: the first page with room.'),
                             'section': text('The section they go in, by its title or id.'), 'tiles': several('The tiles, in their order.', NEW_TILE)}, ('tiles',)),
             Tool('update_tiles', 'Change tiles', f'Change the name, size, look or behaviour of tiles that are on a screen. What you leave out stays as it is; an option in `reset` '
@@ -69,6 +69,7 @@ class Tiles(Writer):
 
     async def add(self, tiles, screen=None, page=None, section=None):
         some(tiles)
+        tiles, homes = looks.own(tiles), {}
 
         def edit(draft):
             pages = []
@@ -77,10 +78,13 @@ class Tiles(Writer):
             if section:
                 into, inside = draft.section(section, into)
             for data in in_order(tiles):
-                there = into or draft.page_with_room(data)
+                # The page its plainest look goes to stays the page while a better one is looked for.
+                there = into or (draft.page(homes[id(data)]) if homes.get(id(data)) in draft.ids() else draft.page_with_room(data))
+                homes[id(data)] = there['id']
                 draft.put(there, data, inside)
                 pages.append(there)
             return pages
+        await looks.dress(self.home, screen, tiles, edit)
         return await self.write(screen, f'Added {count(tiles)}', edit, f'Added {count(tiles)}.')
 
     async def update(self, tiles, screen=None, page=None):

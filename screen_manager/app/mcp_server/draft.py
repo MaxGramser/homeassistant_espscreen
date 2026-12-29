@@ -258,10 +258,27 @@ class Draft:
         if data.get('row') is not None or data.get('column') is not None:
             self.stand(page, tile, data.get('row') or 1, data.get('column') or 1, block)
         else:
-            self.settle(page, tile, block)
+            if section and 'place' not in section and Room(page, self.grid).first(*self.size(tile), block) is None:
+                self.grow(page, section, tile)
+            self.settle(page, tile, section['placement'] if section else None)
         page['tiles'].append(tile)
         self.touched.append(tile)
         return tile
+
+    def grow(self, page, section, tile):
+        """A full section takes the free cells beside it that one more tile needs, as few as will do. Without any it stays as it is."""
+        old, (columns, rows) = section['placement'], self.size(tile)
+        others = [one['placement'] for one in (*(one for one in sections_of(page) if one is not section), *(one for one in page['tiles'] if section_of(page, one) is not section))]
+        wider = [{'row': top, 'column': left, 'columns': right - left, 'rows': bottom - top}
+                 for top in range(old['row'], -1, -1) for bottom in range(old['row'] + old['rows'], self.grid.rows + 1)
+                 for left in range(old['column'], -1, -1) for right in range(old['column'] + old['columns'], self.grid.columns + 1)]
+        for block in sorted(wider, key=lambda block: block['columns'] * block['rows']):
+            if any(overlap(block, one) for one in others):
+                continue
+            section['placement'] = block
+            if Room(page, self.grid).first(columns, rows, block) is not None:
+                return
+        section['placement'] = old
 
     def size(self, tile):
         return tile['placement']['columns'], tile['placement']['rows']

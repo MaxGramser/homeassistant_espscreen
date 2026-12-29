@@ -71,6 +71,25 @@ as it is. A wrong value is refused with the values there are and the nearest one
 **Not here, on purpose:** installing firmware or plugins, removing a screen, passwords, and switching a device. Home Assistant
 has tools of its own for devices, with the rights a person gave them.
 
+## The good version
+
+Somebody who says "put the lamp on page 2" wants the lamp with its slider, not the least a lamp can be. So a new tile that says no size and
+no look gets the best one that fits (`looks.py`):
+
+- `LIKED` has the looks per kind, the best first, in the taste of the editor's first layout ([AUTO_LAYOUT.md](AUTO_LAYOUT.md)). What an entity can do and
+  what a screen draws is asked of the catalogue, so no look is chosen that would be refused.
+- Every tile starts plain. Then kind by kind goes a step up while the whole change still holds, all tiles of one kind alike, so a row of lamps stays calm.
+  Where there is no room it stays plain; nothing that stood on the page moves for it.
+- What the assistant says itself stays: a `size`, a `display`, `controls`. A size alone gets the look that suits it. A tile that was there (it has an id) keeps
+  its look, and so do copies.
+- No card with a hole in it: a sensor gets its graph only where Home Assistant keeps a day of it, else a small meter.
+- A look brings what it needs: a light group its first round keys (bright, evening, late, in whites it can show), a player its keys over the album cover, a
+  meter its range. Presets somebody names bring the keys that show them.
+- A lock, a gate or a garage door gets no keys on its tile: these stay a touch further, on its card.
+- A full section takes the free cells beside it for one more tile.
+
+`describe_entity` with a screen tells the same list as `best_looks`, and the guide on design says what makes a page beautiful.
+
 ## Safe
 
 - **A copy first.** The layout from before a change is on disk before the new one is saved (`history.py`); when that fails,

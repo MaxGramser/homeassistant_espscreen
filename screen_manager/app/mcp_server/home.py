@@ -93,7 +93,7 @@ class Home:
                 draft = self.draft(screen, record)
                 answer = edit(draft)
                 document = draft.document(self.sections(screen))
-                if in_order(document) == in_order(record['layout']) and record['revision']:
+                if in_order(document) == in_order(record['layout']):
                     return screen, draft, answer, None
                 if not trusted:
                     self.check(record['layout'], document)

@@ -1,5 +1,6 @@
 """The tools of the MCP server (screen_manager/app/mcp_server/) over a made-up home, through the app's real manager and its real
 save: what each does, what it refuses, and that nothing is changed without a copy of what was there."""
+import asyncio
 import json
 from pathlib import Path
 import re
@@ -11,6 +12,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mcp_home import Tried
 
+import catalogue
 from core import option_rules
 import core
 from mcp_server import guide, options
@@ -476,7 +478,7 @@ class Pages(Case):
         self.refused('2 pages are called', 'update_page', screen='kitchen', page='Same', title='Other')
 
     def test_tidy(self):
-        self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'light.hall', 'row': 3, 'column': 4}, {'entity': 'lock.front_door', 'row': 5, 'column': 5}, {'entity': 'light.kitchen_ceiling', 'row': 2, 'column': 2}])
+        self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'light.hall', 'row': 3, 'column': 4}, {'entity': 'lock.front_door', 'row': 5, 'column': 5}, {'entity': 'light.kitchen_ceiling', 'size': 'single', 'row': 2, 'column': 2}])
         self.call('arrange_page', screen='kitchen', page=1)
         self.assertEqual(self.places('kitchen'), {'light.kitchen_ceiling': (1, 1), 'light.hall': (1, 2), 'lock.front_door': (1, 3)})
         self.call('arrange_page', screen='kitchen', page=1, order=['lock.front_door'])
@@ -489,15 +491,16 @@ class Pages(Case):
         self.assertEqual(self.t.page('kitchen')['sections'], [])
 
     def test_sections(self):
-        self.call('add_tiles', screen='kitchen', tiles=['light.hall', 'light.kitchen_ceiling', 'lock.front_door'])
+        self.call('add_tiles', screen='kitchen', tiles=['light.hall', {'entity': 'light.kitchen_ceiling', 'size': 'single'}, {'entity': 'lock.front_door', 'row': 1, 'column': 3}, {'entity': 'screen.text', 'size': '3x1', 'row': 2, 'column': 1,
+                                                                                                                                              'template': 'x'}])
         self.call('set_section', screen='kitchen', page=1, title='Lights', icon='lightbulb', tiles=['light.hall', 'light.kitchen_ceiling'])
         self.assertEqual([tile.get('section') for tile in self.t.page('kitchen')['tiles']].count('Lights'), 2)
         self.refused('fits nowhere in this section', 'add_tiles', screen='kitchen', section='Lights', tiles=['light.kitchen_counter'])
         self.call('set_section', screen='kitchen', section='Lights', title='Lamps', columns=3, rows=1)
-        self.call('add_tiles', screen='kitchen', section='Lamps', tiles=['light.kitchen_counter'])
+        self.call('add_tiles', screen='kitchen', section='Lamps', tiles=[{'entity': 'light.kitchen_counter', 'size': 'single'}])
         self.assertEqual([tile.get('section') for tile in self.t.page('kitchen')['tiles']].count('Lamps'), 3)
         self.call('remove_section', screen='kitchen', section='Lamps')
-        self.assertEqual((self.t.page('kitchen')['sections'], len(self.t.page('kitchen')['tiles'])), ([], 4))
+        self.assertEqual((self.t.page('kitchen')['sections'], len(self.t.page('kitchen')['tiles'])), ([], 5))
         self.refused('Did you mean|There is no section', 'remove_section', screen='kitchen', section='Lamps')
 
     def test_the_places(self):
@@ -526,7 +529,105 @@ class Pages(Case):
         self.call('copy_page', screen='kitchen', page='Home', to_screen='hall')
         pages = self.call('read_screen', screen='hall').data['pages']
         self.assertEqual(sorted(tile['entity'] for page in pages for tile in page['tiles']), sorted(tile['entity'] for tile in one['tiles']))
-        self.assertLessEqual(len(pages), 2)
+        self.assertLessEqual(len(pages), 3)
+
+
+class Looks(Case):
+    """A tile named by its entity alone is the best it can be there; what somebody says themselves stays."""
+    def look(self, tile):
+        return {key: tile[key] for key in ('size', 'display', 'controls', 'meter') if key in tile}
+
+    def test_a_lamp_has_its_slider(self):
+        self.call('add_page', screen='kitchen', title='Two')
+        self.call('add_tiles', screen='kitchen', page='Two', tiles=['light.kitchen_ceiling'])
+        self.assertEqual(self.look(self.t.page('kitchen', 'Two')['tiles'][0]), {'size': 'wide', 'controls': 'brightness'})
+        self.call('add_tiles', screen='hall', tiles=['light.kitchen_ceiling', 'light.hall'])
+        self.assertEqual([self.look(tile) for tile in self.t.page('hall')['tiles']], [{'size': 'wide', 'controls': 'brightness'}, {'size': 'single'}])   # Hall only switches
+
+    def test_each_kind(self):
+        self.call('add_page', screen='kitchen', title='All', tiles=['climate.living', 'weather.home', 'media_player.living', 'sensor.outside', 'scene.movie', 'cover.garage', 'lock.front_door'])
+        seen = {tile['entity']: self.look(tile) for tile in self.t.page('kitchen', 'All')['tiles']}
+        self.assertEqual(seen['scene.movie'], {'size': 'single'})
+        self.assertEqual((seen['cover.garage'], seen['lock.front_door']), ({'size': 'single'}, {'size': 'single'}))   # these open the house from their card
+        self.assertEqual(seen['climate.living'], {'size': 'square', 'controls': 'setpoint_mode'})
+        self.assertEqual(seen['media_player.living'], {'size': 'square', 'display': 'cover', 'controls': 'playback'})
+        self.assertIn(seen['sensor.outside'], ({'size': 'wide', 'display': 'graph'}, {'size': 'single', 'display': 'meter', 'meter': 'tape'}))
+
+    def test_a_light_group_has_presets(self):
+        white = {'friendly_name': 'All', 'entity_id': ['light.kitchen_ceiling'], 'supported_color_modes': ['color_temp'], 'min_color_temp_kelvin': 2500, 'max_color_temp_kelvin': 6500}
+        dims = {'friendly_name': 'Dims', 'entity_id': ['light.kitchen_ceiling'], 'supported_color_modes': ['brightness']}
+        for entity, attributes in (('light.all', white), ('light.dims', dims)):
+            self.t.ha.states[entity] = {'entity_id': entity, 'state': 'on', 'attributes': attributes}
+        mine = [{'brightness': 10}]
+        self.call('add_page', screen='kitchen', title='All', tiles=['light.all', 'light.dims', {'entity': 'light.kitchen_ceiling', 'presets': mine}, {'entity': 'light.kitchen_counter', 'presets': mine, 'size': 'wide'}])
+        seen = {tile['entity']: tile for tile in self.t.page('kitchen', 'All')['tiles']}
+        self.assertEqual(self.look(seen['light.all']), {'size': 'square', 'controls': 'brightness_presets'})
+        self.assertEqual(seen['light.all']['presets'], [{'brightness': 100, 'kelvin': 4000}, {'brightness': 60, 'kelvin': 2700}, {'brightness': 25, 'kelvin': 2500}])   # within its range
+        self.assertEqual(seen['light.dims']['presets'], [{'brightness': 100}, {'brightness': 60}, {'brightness': 25}])
+        self.assertEqual((self.look(seen['light.kitchen_ceiling']), seen['light.kitchen_ceiling']['presets']), ({'size': 'square', 'controls': 'brightness_presets'}, mine))
+        self.assertEqual((self.look(seen['light.kitchen_counter']), seen['light.kitchen_counter']['presets']), ({'size': 'wide', 'controls': 'presets'}, mine))
+
+    def test_a_graph_only_where_there_is_a_line(self):
+        from unittest.mock import AsyncMock
+        for n, (line, look) in enumerate((([20.0, 21.0], {'size': 'wide', 'display': 'graph'}), ([], {'size': 'single', 'display': 'meter', 'meter': 'tape'}), (OSError(), {'size': 'wide', 'display': 'graph'}))):
+            asked = AsyncMock(side_effect=line) if isinstance(line, OSError) else AsyncMock(return_value=line)
+            with mock.patch.object(self.t.ha, 'statistics', AsyncMock(return_value={})), mock.patch.object(self.t.ha, 'history', asked):
+                self.call('add_page', screen='kitchen', title=f'Air {n}', tiles=['sensor.outside'])
+            self.assertEqual(self.look(self.t.page('kitchen', f'Air {n}')['tiles'][0]), look)
+
+    def test_smaller_where_there_is_less_room(self):
+        self.call('add_tiles', screen='hall', tiles=['scene.movie', 'lock.front_door', 'light.hall', 'person.alex', 'cover.garage'])
+        self.call('add_tiles', screen='hall', page=1, tiles=['light.kitchen_ceiling'])
+        self.assertEqual(self.look(self.tiles('hall')['light.kitchen_ceiling']), {'size': 'single'})
+        self.assertEqual(len(self.call('read_screen', screen='hall').data['pages']), 1)
+
+    def test_lamps_of_one_page_are_alike(self):
+        self.call('add_page', screen='kitchen', title='Lamps', tiles=['light.kitchen_ceiling', 'light.kitchen_counter', *['scene.movie'] * 22])
+        self.assertEqual({tile['size'] for tile in self.t.page('kitchen', 'Lamps')['tiles']}, {'single'})   # room for one wide lamp, not for two
+
+    def test_what_somebody_says_stays(self):
+        self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'light.kitchen_ceiling', 'size': 'single'}, {'entity': 'light.kitchen_counter', 'controls': 'none'},
+                                                        {'entity': 'sensor.outside', 'display': 'standard'}, {'entity': 'media_player.living', 'size': 'wide'}])
+        seen = self.tiles('kitchen')
+        self.assertEqual(self.look(seen['light.kitchen_ceiling']), {'size': 'single'})
+        self.assertEqual(seen['light.kitchen_counter']['size'], 'single')
+        self.assertEqual(self.look(seen['sensor.outside']), {'size': 'single', 'display': 'standard'})
+        self.assertEqual(self.look(seen['media_player.living']), {'size': 'wide', 'controls': 'playback'})
+        pages = self.call('read_screen', screen='kitchen').data['pages']
+        self.assertIn('Nothing changed', self.call('write_screen', screen='kitchen', pages=pages).said)   # what stood there small stays small
+
+    def test_nothing_known_is_plain(self):
+        async def silent(entity):
+            return None
+        with mock.patch.object(self.t.ha, 'capabilities', silent):
+            self.call('add_tiles', screen='kitchen', tiles=['light.kitchen_ceiling'])
+        self.assertEqual(self.look(self.tiles('kitchen')['light.kitchen_ceiling']), {'size': 'single'})
+
+    def test_a_section_grows_for_one_more(self):
+        self.call('add_page', screen='kitchen', title='Lamps', sections=[{'title': 'Lights', 'tiles': ['light.kitchen_ceiling']}])
+        self.call('add_tiles', screen='kitchen', page='Lamps', section='Lights', tiles=['light.kitchen_counter'])
+        page = self.t.page('kitchen', 'Lamps')
+        self.assertEqual([(self.look(tile), tile['section']) for tile in page['tiles']], [({'size': 'wide', 'controls': 'brightness'}, 'Lights')] * 2)
+        self.assertEqual(page['sections'][0]['columns'] * page['sections'][0]['rows'], 4)
+
+    def test_every_look_is_one_the_app_takes(self):
+        from mcp_server import looks
+        for screen in ('hall', 'kitchen', 'desk'):
+            found = looks.Looks(self.t.home, self.t.home.screen(screen))
+            for entity in self.t.ha.states:
+                domain = entity.split('.')[0]
+                if domain not in looks.LIKED:
+                    continue
+                for look in asyncio.run(found.of(entity)):
+                    self.t.home.draft(self.t.home.screen(screen)).made({'entity': entity, **look})
+        for kind, rungs in {**looks.LIKED, **looks.ONLY}.items():
+            for _, _, _, option, names in rungs:
+                for name in names:
+                    self.assertIsNotNone(catalogue.option(kind.split()[0], 'controls' if option == 'controls' else 'displays', name), (kind, name))
+
+    def test_the_best_looks_are_told(self):
+        told = self.call('describe_entity', entity='light.kitchen_ceiling', screen='kitchen').data['best_looks']
+        self.assertEqual(told, [{'size': 'wide', 'controls': 'brightness'}, {'size': 'single'}])
 
 
 class Limits(Case):
@@ -603,6 +704,11 @@ class Safe(Case):
                 said = json.dumps(self.call(name, **given).data)
                 self.assertIn('not shown', said)
                 self.assertNotIn('4711', said)
+
+    def test_what_changes_nothing_is_no_change(self):
+        bar = self.t.page('desk')['top_bar']   # a screen that has no layout of its own yet
+        self.assertIn('Nothing changed', self.call('set_top_bar', screen='desk', items=bar).said)
+        self.assertEqual(self.call('list_changes', screen='desk').data['changes'], [])
 
     def test_long_words_stay_short(self):
         self.call('add_page', screen='kitchen', title='One')

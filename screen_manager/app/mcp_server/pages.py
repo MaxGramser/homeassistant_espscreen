@@ -3,7 +3,7 @@ from copy import deepcopy
 
 import core
 from core.grid import Grid
-from mcp_server import form
+from mcp_server import form, looks
 from mcp_server.draft import PAGE_FIELDS
 from mcp_server.home import in_order
 from mcp_server.tiles import PAGE, PAGE_TILE, REF, Writer, count
@@ -69,12 +69,15 @@ class Pages(Writer):
     # ----- One page
 
     async def add(self, screen=None, position=None, home=None, tiles=(), sections=(), **look):
+        tiles, sections, all_tiles = own(tiles, sections)
+
         def edit(draft):
             page = draft.add_page(look, position)
             if home:
                 draft.layout['homePageId'] = page['id']
             draft.fill(page, tiles, sections)
             return draft.for_the_empty([page])
+        await looks.dress(self.home, screen, all_tiles, edit)
         return await self.write(screen, f'Added page "{look.get("title") or "without a title"}"', edit, lambda draft, pages: f'Added page {draft.pages.index(pages[0]) + 1}.')
 
     async def update(self, page, screen=None, position=None, home=None, **look):
@@ -96,13 +99,15 @@ class Pages(Writer):
     async def replace(self, page, screen=None, tiles=None, sections=None, confirm=False, **look):
         if tiles is None and sections is None:
             raise Refused('Give the tiles or sections of the page; update_page changes only its title and look.')
+        tiles, sections, all_tiles = own(tiles, sections)
 
         def edit(draft):
             found = draft.page(page)
-            lost(draft, found['tiles'], [*(tiles or ()), *(tile for section in sections or () for tile in section.get('tiles') or ())], confirm, 'replace_page')
+            lost(draft, found['tiles'], all_tiles, confirm, 'replace_page')
             draft.page_look(found, look)
-            draft.fill(found, tiles or (), sections or (), ids_of([found]))
+            draft.fill(found, tiles, sections, ids_of([found]))
             return [found]
+        await looks.dress(self.home, screen, all_tiles, edit)
         return await self.write(screen, f'Laid out page {page} anew', edit, 'Laid out the page.')
 
     async def remove(self, page, screen=None, confirm=False):
@@ -238,13 +243,15 @@ class Pages(Writer):
     async def whole(self, pages, screen=None, title=None, confirm=False):
         if not pages:
             raise Refused('A screen has at least one page.')
+        parts = [own(page.get('tiles'), page.get('sections')) for page in pages]
+        pages = [{**page, 'tiles': tiles, 'sections': sections} for page, (tiles, sections, _) in zip(pages, parts)]
+        all_tiles = [tile for *_, mine in parts for tile in mine]
 
         def edit(draft):
             if len(pages) > draft.grid.pages:
                 raise Refused(f'This screen holds {draft.grid.pages} pages.')
             before, ids = {page['id']: page for page in draft.pages}, ids_of(draft.pages)
-            given = [tile for page in pages for tile in [*(page.get('tiles') or ()), *(tile for section in page.get('sections') or () for tile in section.get('tiles') or ())]]
-            lost(draft, [tile for page in draft.pages for tile in page['tiles']], given, confirm, 'write_screen')
+            lost(draft, [tile for page in draft.pages for tile in page['tiles']], all_tiles, confirm, 'write_screen')
             draft.layout['pages'] = []
             # Every page first, so a tile of one may go to another by its title.
             made = []
@@ -265,6 +272,7 @@ class Pages(Writer):
             for page, data in made:
                 draft.fill(page, data.get('tiles') or (), data.get('sections') or (), ids)
             return [page for page, _ in made]
+        await looks.dress(self.home, screen, all_tiles, edit)
         return await self.write(screen, f'Laid out the whole screen, {len(pages)} page{"" if len(pages) == 1 else "s"}', edit, 'Laid out the screen.')
 
     # ----- Back
@@ -301,6 +309,13 @@ KINDS = {**{kind: ('Lights', 'lightbulb-group') for kind in ('light',)}, 'switch
          'camera': ('Cameras', None), 'image': ('Cameras', None), 'scene': ('Scenes', None), 'script': ('Scenes', None), 'automation': ('Scenes', None),
          'button': ('Scenes', None), 'input_button': ('Scenes', None), 'lock': ('Security', None), 'alarm_control_panel': ('Security', None), 'person': ('People', None),
          'calendar': ('Plans', None), 'todo': ('Plans', None), 'vacuum': ('Cleaning', None)}
+
+
+def own(tiles, sections):
+    """The tiles and sections of a page as objects of their own, and all their tiles together."""
+    tiles = looks.own(tiles)
+    sections = [{**section, 'tiles': looks.own(section.get('tiles'))} if isinstance(section, dict) else section for section in sections or ()]
+    return tiles, sections, [*tiles, *(tile for section in sections if isinstance(section, dict) for tile in section['tiles'])]
 
 
 def ids_of(pages):
