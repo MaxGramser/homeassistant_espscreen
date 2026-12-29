@@ -8,10 +8,15 @@ from mcp_server.tool import Refused, unknown
 
 # What lets somebody into the home, leaves it unguarded or stops Home Assistant: such a tap asks first unless the assistant was told
 # otherwise (Draft.ask_first).
-OPENS = {'lock.unlock', 'lock.open', 'alarm_control_panel.alarm_disarm', 'valve.open_valve', 'homeassistant.restart', 'homeassistant.stop'}
+OPENS = {'lock.unlock', 'lock.open', 'alarm_control_panel.alarm_disarm', 'valve.open_valve', 'valve.toggle', 'valve.set_valve_position', 'homeassistant.restart',
+         'homeassistant.stop'}
 RUNS = {'shell_command', 'hassio'}
 GATES = {'garage', 'gate', 'door'}
 COVERS = {'cover.open_cover', 'cover.toggle', 'cover.set_cover_position'}
+# Home Assistant hands these on to the entity's own domain when that has an action of the name: valve.toggle and cover.toggle exist, a lock
+# has none today. An integration may add one, so the kind of the entity counts and not what exists now.
+GENERIC = {'homeassistant.toggle', 'homeassistant.turn_on', 'homeassistant.turn_off'}
+GUARDS = ('lock.', 'valve.', 'alarm_control_panel.')
 WORDS = {'back': 'goes back to the page before', 'home': 'goes to the first page', 'standby': 'puts the screen in standby',
          'settings': 'opens the settings of the screen', 'card': 'opens the card of the tile', 'toggle': 'switches the entity of the tile',
          'none': 'does nothing'}
@@ -23,9 +28,9 @@ def careful(press, states, entity=None):
     action = press.get('action')
     if not isinstance(action, str):
         return False
-    if action in COVERS or action == 'homeassistant.toggle':
+    if action in COVERS or action in GENERIC:
         target = press.get('target') or entity
-        return target is None or target.startswith('lock.') or ((states.get(target) or {}).get('attributes') or {}).get('device_class') in GATES
+        return target is None or target.startswith(GUARDS) or ((states.get(target) or {}).get('attributes') or {}).get('device_class') in GATES
     return action in OPENS or action.split('.')[0] in RUNS
 
 
@@ -94,6 +99,9 @@ def press_words(press, pages):
     return ', then '.join(said) or WORDS['none']
 
 
+OPENING = 'This opens something, takes a guard away or stops something.'
+
+
 def tile_does(tile, entity, pages, states):
     """What a tap and a hold of a document's tile do, for the ones somebody chose: {tap, hold, asks_first, careful}."""
     out, sharp = {}, False
@@ -110,6 +118,6 @@ def tile_does(tile, entity, pages, states):
     if out and chosen.get('ask'):
         out['asks_first'] = True
     if sharp:
-        out['careful'] = 'This opens something, takes a guard away or stops something.' + ('' if chosen.get('ask') else
+        out['careful'] = OPENING + ('' if chosen.get('ask') else
                                                                           ' Set "ask": true in `button` for a second tap first.')
     return out

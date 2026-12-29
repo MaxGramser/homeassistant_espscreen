@@ -61,7 +61,7 @@ class Pages(Writer):
                                                                                                                           home=flag('true: the home page. Left out: the first.'))),
                   'confirm': CONFIRM}, ('pages',), destroys=True, again=True),
             Tool('undo', 'Take a change back', 'Put a screen back as it was before a change made here: the last one, or the one named by `change` with everything after it. '
-                 'An undo can be undone too, by its own id. It is about pages and tiles: change_settings and set_screensaver answer what was there `before`, to put back with the same tool.', self.undo,
+                 'An undo can be undone too, by its own id. It is about pages and tiles: change_settings, set_screensaver and rename_screen answer what was there `before`, to put back with the same tool.', self.undo,
                  {**screen, 'change': text('The id of the change (list_changes). Left out: the last one.'), 'confirm': flag('true: also when somebody changed the screen in Tessera since.')}, destroys=True),
         ]
 

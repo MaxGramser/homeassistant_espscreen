@@ -140,9 +140,10 @@ class Screen(Writer):
         found = self.home.screen(screen)
         if not found.get('device_id'):
             raise Refused('Home Assistant does not know this screen as a device yet.')
+        before = self.home.name(found)
         self.manager.labels.set(found['device_id'], name)
         self.manager.notify()
-        return Answer('Renamed the screen.', {'screen': self.home.name(found)})
+        return Answer('Renamed the screen.', {'screen': self.home.name(found), 'before': before})
 
     def reachable(self, screen):
         """The screen, when it can be told something now."""

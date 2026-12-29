@@ -93,7 +93,7 @@ class Reading(Case):
         self.assertFalse(screens['Desk']['can_draw']['colour'])   # paper
 
     def test_a_screen_by_every_name(self):
-        self.call('rename_screen', screen='Hall', name='By the door')
+        self.assertEqual(self.call('rename_screen', screen='Hall', name='By the door').data['before'], 'Hall')
         for word in ('By the door', 'by the DOOR', 'Hall', 'hall', 'text.hall'):
             self.assertEqual(self.call('read_screen', screen=word).data['screen'], 'By the door', word)
         self.refused('Paired', 'read_screen', screen='bathroom')
@@ -625,8 +625,33 @@ class TheScreenItself(Case):
         self.refused('words on the button', 'send_alert', title='X', on_press={'action': 'light.turn_on'})
         self.refused('no action', 'send_alert', title='X', button='Go', on_press={'action': 'light.explode'})
         self.refused('no entity', 'send_alert', title='X', button='Go', on_press={'action': 'light.turn_on', 'data': {'entity_id': 'light.nope'}})
-        does = self.call('send_alert', title='Door', button='Open', on_press={'action': 'lock.unlock', 'data': {'entity_id': 'lock.front_door'}}).data['does']
+
+    def test_the_button_of_an_alert(self):
+        for press in ({'action': 'light.turn_on', 'data': {'entity_id': 'light.hall', 'brightness_pct': 30}}, {'action': 'light.turn_on', 'target': 'light.hall', 'data': {'brightness_pct': 30}}):
+            sent = []
+            with mock.patch.object(type(self.t.manager), 'broadcast', side_effect=lambda kind, data: sent.append(data) or {'sent': 1}, new_callable=mock.AsyncMock):
+                does = self.call('send_alert', title='Light', button='On', on_press=press).data['does']
+            self.assertEqual((sent[0]['action'], sent[0]['data']), ('light.turn_on', {'entity_id': 'light.hall', 'brightness_pct': 30}))
+            self.assertEqual(set(does), {'button'})
+        self.refused('area_id may hold more', 'send_alert', title='X', button='Go', on_press={'action': 'light.turn_on', 'data': {'area_id': 'hall'}})
+        self.refused('targt', 'send_alert', title='X', button='Go', on_press={'action': 'light.turn_on', 'targt': 'light.hall'})
+
+    def test_an_alert_opens_no_door_by_itself(self):
+        door = {'action': 'lock.unlock', 'data': {'entity_id': 'lock.front_door'}}
+        for on in ({'button': 'Open', 'on_press': door}, {'button2': 'Open', 'on_press2': door}, {'button': 'Open', 'on_press': {'action': 'cover.toggle', 'target': 'cover.garage'}}):
+            self.refused('one touch', 'send_alert', title='Door', **on)
+        self.assertNotIn('show_alert', str(self.t.ha.asked))
+        does = self.call('send_alert', title='Door', button='Open', on_press=door, one_touch=True).data['does']
         self.assertIn('lock.front_door', does['button'])
+        self.assertIn('opens something', does['careful'])
+
+    def test_what_counts_as_opening(self):
+        from mcp_server.presses import careful
+        states = {'cover.garage': {'attributes': {'device_class': 'garage'}}, 'cover.blind': {'attributes': {'device_class': 'blind'}}, 'light.hall': {}, 'valve.water': {}, 'lock.front': {}}
+        for action, target, opens in (('valve.toggle', 'valve.water', True), ('valve.set_valve_position', 'valve.water', True), ('valve.close_valve', 'valve.water', False),
+                                      ('homeassistant.turn_on', 'cover.garage', True), ('homeassistant.turn_off', 'lock.front', True), ('homeassistant.toggle', 'valve.water', True),
+                                      ('homeassistant.turn_on', 'light.hall', False), ('cover.toggle', 'cover.blind', False), ('cover.close_cover', 'cover.garage', False)):
+            self.assertEqual(careful({'action': action, 'target': target}, states), opens, (action, target))
 
     def test_alerts_come_a_few_a_minute(self):
         for _ in range(6):

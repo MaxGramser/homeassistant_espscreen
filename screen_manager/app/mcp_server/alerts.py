@@ -2,15 +2,17 @@
 (Manager.broadcast), with its limits. An alert blinks and may make a sound, so this server sends a few a minute and no more."""
 import time
 
+import button as button_tile
 from core.alerts import ALERT_MAX_TIMEOUT
-from mcp_server.presses import check_action, press_words
+from mcp_server.presses import OPENING, careful, check_action, press_words, with_target
 from mcp_server.tiles import Writer
-from mcp_server.tool import Answer, Refused, Tool, flag, number, several, text, thing
+from mcp_server.tool import Answer, Refused, Tool, flag, number, several, text, thing, unknown
 
 SHOW, DISMISS = 'esp_screens_show_alert', 'esp_screens_dismiss_alert'
 MOST, WITHIN = 6, 60
 STAYS = 60
-PRESS = thing('What the button does: {"action": "domain.action", "data": {"entity_id": "..."}}.', ('action',), action=text('An action of Home Assistant.'), data=thing('Its fields, the entity included.'))
+PRESS = thing('What the button does: {"action": "light.turn_off", "target": "light.hall", "data": {}}.', ('action',), action=text('An action of Home Assistant.'),
+              target=text('The entity it acts on.'), data=thing('Its other fields.'))
 SCREENS = several('The screens, by name or room. Left out: every screen.', text('A screen.'))
 
 
@@ -27,13 +29,25 @@ class Alerts(Writer):
                              'color': text('A colour by its name, such as red, orange, green or blue, or #RRGGBB.'), 'timeout': number('Seconds it stays; 0: until somebody presses.', 0, ALERT_MAX_TIMEOUT),
                              'flash': flag('true: the backlight blinks.'), 'sound': text('A sound of the app by its name; "none" for silence.'),
                              'camera': text('A camera or image entity whose picture is on the card.'), 'button': text('The words on the button; left out, none.'), 'on_press': PRESS,
-                             'button2': text('The words on a second button.'), 'on_press2': PRESS}, ('title',)),
+                             'button2': text('The words on a second button.'), 'on_press2': PRESS,
+                             'one_touch': flag('true: a button may open a door, a gate or a lock, disarm the alarm or stop something at one touch, by whoever stands there. Only when the person asked for exactly that.')}, ('title',)),
             Tool('dismiss_alert', 'Take an alert away', 'Close the alert that a screen shows.', self.dismiss, {'screens': SCREENS}, again=True),
         ]
 
     def names(self, screens):
         """The screens as the app's alert names them, each checked first."""
         return [self.home.screen(name)['node'] or name for name in screens or ()]
+
+    def press(self, given, name):
+        """A button's press as a tile's is written, checked: one entity in `target`, and nothing the app would not read."""
+        press = with_target(given)
+        if wrong := set(press) - {'action', 'target', 'data'}:
+            raise unknown('part of on_press', sorted(wrong)[0], ('action', 'target', 'data'))
+        wide = sorted(button_tile.TARGET_KEYS & set(press.get('data') or {}))
+        if wide:
+            raise Refused(f'The {name} acts on one entity, in `target`; {wide[0]} may hold more than was meant.')
+        check_action(self.ha, press['action'], press.get('data'), press.get('target'), f'The action of the {name}')
+        return press
 
     def pace(self):
         now = self.clock()
@@ -42,7 +56,7 @@ class Alerts(Writer):
             raise Refused(f'{MOST} alerts went out in the last minute. Wait a moment before the next one.')
         self.sent.append(now)
 
-    async def send(self, title, screens=None, text='', icon='', color='', timeout=STAYS, flash=False, sound=None, camera=None, button='', on_press=None, button2='', on_press2=None):
+    async def send(self, title, screens=None, text='', icon='', color='', timeout=STAYS, flash=False, sound=None, camera=None, button='', on_press=None, button2='', on_press2=None, one_touch=False):
         data = {'title': title, 'subtitle': text, 'icon': icon.removeprefix('mdi:'), 'color': color, 'button_text': button, 'timeout': timeout, 'flash': flash}
         does = {}
         if screens:
@@ -58,11 +72,14 @@ class Alerts(Writer):
                 continue
             if not words:
                 raise Refused(f'Give the words on the {name} too.')
-            target = (press.get('data') or {}).get('entity_id')
-            for entity in target if isinstance(target, list) else [target]:
-                check_action(self.ha, press['action'], press.get('data'), entity, f'The action of the {name}')
-            data |= {f'{prefix}action': press['action'], f'{prefix}data': press.get('data') or {}}
+            press = self.press(press, name)
+            data |= {f'{prefix}action': press['action'], f'{prefix}data': {**press.get('data', {}), **({'entity_id': press['target']} if 'target' in press else {})}}
             does[name] = press_words(press, {})
+            if careful(press, self.ha.states):
+                if not one_touch:
+                    raise Refused(f'The {name} would run {press["action"]} at one touch, by whoever stands at a screen; an alert has no "are you sure". Ask the person, then give '
+                                  'one_touch: true, or leave the action out and put a button on a page (add_tiles), which asks first.')
+                does['careful'] = OPENING
         self.pace()
         return self.told(await self.manager.broadcast(SHOW, data), 'Shown on', does)
 
