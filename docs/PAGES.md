@@ -396,7 +396,7 @@ Every page initially participates in the bottom paginator and sequential swipes.
 Every page has an id of its own, sixteen hex characters made when the page is made (`PAGE_ID` in `page_layout.py`). It stays with the page however the pages are ordered and whichever others are removed, a copy of a page gets a new one, and it ends with the page. A page's number is only its place. So whatever names a page from outside the layout names it by its id:
 
 - **The screen's `show_page` action** takes the id or the number as its `page` (`page_protocol::ask`, `Pages::asked`; firmware dev). The screen already holds every page's id, from its page message. An id that is no page of the layout opens nothing and leaves a line in the log; it never opens another page. A number opens that place, as before. `page` is text so that it takes both: Home Assistant hands a number in an automation over as text.
-- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core/snapshot.py`).
+- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core/snapshot.py`). A screen that is off has its sensor too, also after Home Assistant restarted: it goes by the device name the screen last said (`node_of` in `manager/screens.py`).
 - **The tile events** take an id wherever they take a `page` or a `from_page` (`event_page_ids` in `core/tile_events.py`), and refuse one that is no page of the screen.
 - **The editor** shows the id under a page's settings, with Copy id.
 

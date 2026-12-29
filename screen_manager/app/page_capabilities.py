@@ -83,6 +83,13 @@ class CapabilityCache:
         self.records[inbox] = record
         self._save()
 
+    def node(self, inbox, screen):
+        """The device name this screen last said, for a screen that is offline and says none; None for another device."""
+        record = self.records.get(inbox)
+        saved = record.get('identity') if isinstance(record, dict) else None
+        if not isinstance(saved, dict) or not saved.get('device_id') or saved['device_id'] != screen.get('device_id'): return None
+        return saved['node'] if isinstance(saved.get('node'), str) else None
+
     def forget(self, inbox):
         if self.records.pop(inbox, None) is not None: self._save()
 

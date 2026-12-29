@@ -52,6 +52,21 @@ class CapabilityCacheTests(unittest.TestCase):
             restarted.forget('text.test')
             self.assertEqual(CapabilityCache(path).records, {})
 
+    def test_the_device_name_a_screen_said_is_kept_for_that_device_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'capabilities.json'
+            sender = Sender(AsyncMock())
+            sender.protocol = 2
+            CapabilityCache(path).remember('text.test', {'device_id': 'd1', 'node': 'office-1'}, sender)
+            cache = CapabilityCache(path)
+            self.assertEqual(cache.node('text.test', {'device_id': 'd1', 'node': None}), 'office-1')
+            for inbox, screen in (('text.test', {'device_id': 'd2'}), ('text.test', {}), ('text.other', {'device_id': 'd1'})):
+                self.assertIsNone(cache.node(inbox, screen))
+            # A file somebody edited, or one from before the name was kept, says nothing.
+            for record in (None, {}, {'identity': None}, {'identity': {'device_id': 'd1'}}, {'identity': {'device_id': 'd1', 'node': 5}}):
+                cache.records['text.test'] = record
+                self.assertIsNone(cache.node('text.test', {'device_id': 'd1'}))
+
     def test_the_grids_a_screen_said_are_kept_for_editing_offline(self):
         # Firmware 0.53.0+: the grids a screen takes, so a grid can be chosen while it is offline.
         grids = {'upright': False, 'landscape': {'columns': 2, 'rows': 3, 'min': [1, 1], 'max': [3, 5]},

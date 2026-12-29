@@ -153,12 +153,18 @@ class Screens:
             raise ValueError(t(missing))
         return mine[0]
 
+    def node_of(self, screen):
+        """The screen's device name, also while it is offline and says none: the one it last said (page_capabilities), else
+        the one in the YAML it is built from."""
+        inbox = self.aliases.get(screen['id'], screen['id'])
+        return screen.get('node') or self.page_capabilities.node(inbox, screen) or self.built_as(screen).get('node')
+
     def layout_sensors(self, screen):
         """The layout sensors this app published for a screen (publish_layouts), so they go with it.
 
-        By its node name, and by the name they carry: a screen that is offline says no node, and that is exactly
-        the screen somebody removes."""
-        node = screen.get('node')
+        By its node name, and by the name they carry: an offline screen this app never spoke with has no node, and that
+        may be exactly the screen somebody removes."""
+        node = self.node_of(screen)
         found = {'sensor.esp_screens_' + node.replace('-', '_')} if node else set()
         title = f"{screen['name']} tiles"
         found |= {entity for entity, state in getattr(self.ha, 'states', {}).items()
