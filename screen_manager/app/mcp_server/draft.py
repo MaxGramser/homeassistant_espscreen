@@ -488,6 +488,10 @@ class Draft(Seated):
         taken out of it once it is used."""
         given = len(tiles) + sum(len(data.get('tiles') or ()) for data in sections if isinstance(data, dict))
         if given > self.grid.slots:
+            # A place this screen cannot have is the news then: spreading its tiles over more pages would not help.
+            for place in (place_of(data.get('place')) for data in sections if isinstance(data, dict)):
+                if place and not self.has_room(place):
+                    raise Refused(Seats(self, page).no_room(place))
             raise Refused(f'{given} tiles do not fit on page {self.number(page["id"])}: it has {self.grid.slots} cells. Use more pages.')
         page['tiles'] = []
         page.pop('sections', None)

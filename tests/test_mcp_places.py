@@ -82,6 +82,7 @@ class Places(Case):
         self.refused('does not belong in the sidebar', 'add_tiles', screen='kitchen', page=1, section='sidebar', tiles=['light.hall'])
         self.refused('holds 3 things', 'add_tiles', screen='kitchen', page=1, section='console', tiles=['light.hall'])
         self.refused('too narrow', 'add_page', screen='hall', sections=[BOTH[1]])
+        self.refused('too narrow', 'add_page', screen='hall', tiles=['light.hall', 'scene.movie', 'sensor.outside', 'person.alex'], sections=[BOTH[1]])   # not: use more pages
         self.refused('has a console already', 'set_section', screen='kitchen', page=1, place='console')
         self.refused('no memory', 'add_page', screen='attic', sections=[BOTH[0]])
 
