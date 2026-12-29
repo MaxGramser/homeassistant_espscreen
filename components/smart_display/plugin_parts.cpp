@@ -516,6 +516,7 @@ Font unit_font(Font f) {
     default: return Font::BODY;
   }
 }
+
 // Between a number and its unit. It grows with the number, but no further than a third of the unit's height: the unit
 // stops growing at VALUE, and beside the digits of a page a gap of their size reads as two things.
 int unit_gap(Font f) { return std::clamp(cap_height(unit_font(f)) / 3, 2, std::max(2, cap_height(f) / 9)); }

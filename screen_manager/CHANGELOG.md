@@ -1,5 +1,5 @@
 ## Unreleased
-- **The tiles of plugins keep the same margin on every side.** On screens up to 4.3 inches their words and drawings stood only a few pixels from the top and the foot of a tile, and twice as far from its sides. That goes for every plugin you already have. Update your screens to get this.
+- **The tiles of plugins keep the same margin on every side.** On screens up to 4.3 inches their words and drawings stood only a few pixels from the top and the foot of a tile, and twice as far from its sides. That goes for every plugin you already have. On a tile of one row the margin at the top and the foot is a little smaller, so three lines of words still fit. A plugin's tile has slightly less height on these screens, so one that is full to the edge may leave a line out. Update your screens to get this.
 - **A plugin's words read well after a change between light and dark.** A tile of a plugin could keep dark words on a dark card until its page was drawn again. Update your screens to get this.
 - **Making a plugin that looks good is easier.** A plugin now draws a graph, bars, a ring, a level or a large number with its unit with one line each, in Tessera's own style (plugin API 0.39). The plugins repository has a design guide for people and for AI assistants, with examples to start from.
 

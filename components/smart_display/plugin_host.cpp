@@ -808,10 +808,12 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const bool column = w.spot == spot_view::WIDGET;
   // A card's margin is the same on every side, and it is the card's, not the plugin's: the compact look gives a card
   // that is all drawing more height than that (pad_vertical in render_tile), which had a plugin's words 2 pixels under
-  // the top edge and 8 from the side. A card too low for it keeps two lines of words first.
+  // the top edge and 8 from the side. On a card of one low row the margin gives way until three lines of words stand in
+  // it, as far from the top as from the foot.
   int margin = 0;
   if (!column) {
-    const int least = tessera::ui::line_height(tessera::Font::TITLE) + tessera::ui::line_height(tessera::Font::BODY);
+    const int body = tessera::ui::line_height(tessera::Font::BODY),
+              least = std::max(3 * body, tessera::ui::line_height(tessera::Font::TITLE) + body);
     margin = std::clamp<int>(
         lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN) - lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN), 0,
         std::max(0, (height - least) / 2));
