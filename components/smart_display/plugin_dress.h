@@ -1,10 +1,10 @@
 #pragma once
 // What a plugin's words and blocks wear (docs/PLUGINS.md, "Drawing data"): the role, the tone or the hue it gave them,
-// kept on the object itself, so the core paints them again when the look changes. A plugin's on_theme is for what it drew
-// with a colour it worked out itself.
+// kept on the object itself, so the core paints them again when the look changes. A plugin's on_theme is for what it
+// drew with a colour it worked out itself.
 //
-// The note is a number in the object's user data, which no plugin part of the core uses for a label or a block: a plugin
-// that keeps a pointer of its own there keeps it, and paints its colours itself. It costs no memory.
+// The note is a number in the object's user data, which no plugin part of the core uses for a label or a block: a
+// plugin that keeps a pointer of its own there keeps it, and paints its colours itself. It costs no memory.
 #include <cstdint>
 #include "lvgl.h"
 

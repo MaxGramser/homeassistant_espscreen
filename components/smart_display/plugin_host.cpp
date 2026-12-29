@@ -562,7 +562,7 @@ const lv_font_t *font(Font f) {
     case Font::BODY: face = rt::small_font; break;            // sublabel: a tile's value, a card's second line
     case Font::ICON: face = rt::tile_icon_font(); break;      // materialdesign_icons
     case Font::ICON_SMALL: face = rt::mini_icon_font; break;  // materialdesign_icons_mini
-    case Font::ICON_LARGE: face = rt::big_icon_font; break;      // materialdesign_icons_big
+    case Font::ICON_LARGE: face = rt::big_icon_font; break;   // materialdesign_icons_big
     case Font::DIGITS: face = rt::setpoint_font ? rt::setpoint_font : rt::watch_value_font; break;   // setpoint_digits
     case Font::DIGITS_LARGE: face = rt::display_font ? rt::display_font : rt::setpoint_font; break;  // display_digits
     case Font::DIGITS_PAGE:
@@ -783,9 +783,20 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     Rendering() { rendering = true; }
     ~Rendering() { rendering = false; }
   } in_render;
-  rt::begin_extra(w, rt::Drawn::PLUGIN, width, height);
-  // In the column of widgets its room is the one Tessera's own have, under the same hairline (0.36).
   const bool column = w.spot == spot_view::WIDGET;
+  // A card's margin is the same on every side, and it is the card's, not the plugin's: the compact look gives a card
+  // that is all drawing more height than that (pad_vertical in render_tile), which had a plugin's words 2 pixels under
+  // the top edge and 8 from the side. A card too low for it keeps two lines of words first.
+  int margin = 0;
+  if (!column) {
+    const int least = tessera::ui::line_height(tessera::Font::TITLE) + tessera::ui::line_height(tessera::Font::BODY);
+    margin = std::clamp<int>(
+        lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN) - lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN), 0,
+        std::max(0, (height - least) / 2));
+    height -= 2 * margin;
+  }
+  rt::begin_extra(w, rt::Drawn::PLUGIN, width, height, margin);
+  // In the column of widgets its room is the one Tessera's own have, under the same hairline (0.36).
   spot_view::ColumnRoom in{};
 #ifdef SD_MOD_SECTIONS
   if (column) {
@@ -795,14 +806,6 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     height = in.h;
   }
 #endif
-  // A card's margin is the same on every side, and it is the card's, not the plugin's: the compact look gives a card that
-  // is all drawing more height than that (pad_vertical in render_tile), which had a plugin's words 2 pixels under the top
-  // edge and 8 from the side.
-  int margin = 0;
-  if (!column) {
-    margin = std::max<int>(0, lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN) - lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN));
-    height -= 2 * margin;
-  }
   const auto &extra = t.extra();
   const size_t made = made_from(w, t, width, height);
   Card *card = card_on(w);
@@ -823,7 +826,6 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     if (extra.plugin_options.empty() || deserializeJson(doc, extra.plugin_options.data(), extra.plugin_options.size()))
       doc.to<JsonObject>();
     card->room = w.extra;
-    if (!column) card->room = plugin_room(kit::room(w.extra, {0, margin, width, height}));
     if (column) {
       card->room = kit::room(w.extra, {in.x, in.y, in.w, in.h});
       if (in.line) card->line = kit::box(w.extra, {.at = {in.x, 0, in.w, 1}, .ground = theme::TICK});
@@ -1485,7 +1487,8 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
                                        }});
   // The card's own room, under the bar, with the card's padding on every side.
   const int pad = overlay_card::pad(), top = detail_bar::bottom() + pad;
-  auto *area = plugin_room(kit::room(open->root, {pad, top, std::max(1, width - 2 * pad), std::max(1, height - top - pad)}));
+  auto *area =
+      plugin_room(kit::room(open->root, {pad, top, std::max(1, width - 2 * pad), std::max(1, height - top - pad)}));
   lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
   // A tap on the room goes to the card (0.12), through the guard every tile's tap passes.
   lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);

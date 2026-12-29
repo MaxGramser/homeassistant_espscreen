@@ -22,7 +22,8 @@ struct Point {
 };
 
 // How steep the curve is in each point: a monotone cubic (Fritsch-Carlson), so the line never swings past a value.
-template <class Points, class Slopes> inline void slopes(const Points &p, Slopes &m) {
+template <class Points, class Slopes>
+inline void slopes(const Points &p, Slopes &m) {
   const size_t n = p.size();
   m.assign(n, 0.0f);
   if (n < 2) return;
@@ -63,12 +64,12 @@ inline void at(const Points &p, const Slopes &m, size_t &i, float x, float &y, f
 
 struct Shape {
   float stroke = 3;
-  float area = 0.30f;    // how strong the colour under the line is where it touches the line; it is gone at the bottom
-  float floor = 0;       // the height the area runs down to (0: the mask's own)
-  float now_x = -1;      // past this x the line is what is still to come: fainter, without colour under it. -1: none
-  float dot = 0;         // the radius of the dot on the line at now_x (or at its end), 0 for none
-  float gap = 0;         // the clear ring around the dot
-  float later = 0.38f;   // how strong the line is past now_x
+  float area = 0.30f;   // how strong the colour under the line is where it touches the line; it is gone at the bottom
+  float floor = 0;      // the height the area runs down to (0: the mask's own)
+  float now_x = -1;     // past this x the line is what is still to come: fainter, without colour under it. -1: none
+  float dot = 0;        // the radius of the dot on the line at now_x (or at its end), 0 for none
+  float gap = 0;        // the clear ring around the dot
+  float later = 0.38f;  // how strong the line is past now_x
 };
 
 // 4 by 4 ordered noise, -0.5 to 0.5: a soft colour fades in steps of 16 bits, which shows as bands without it.
@@ -78,16 +79,17 @@ inline float noise(int x, int y) {
 }
 
 // Fills `a` (width by height bytes) with the line through `p` (x rising, in the mask's pixels).
-template <class Points> inline void draw(uint8_t *a, int width, int height, const Points &p, const Shape &s) {
+template <class Points>
+inline void draw(uint8_t *a, int width, int height, const Points &p, const Shape &s) {
   if (!a || width < 1 || height < 1) return;
   std::fill(a, a + static_cast<size_t>(width) * height, 0);
   if (p.size() < 2) return;
   std::vector<float> m;
   slopes(p, m);
   constexpr int SUB = 4;
-  // Of each row in a column: how much the line covers, how much the colour does in the row the line runs through, and in
-  // how many of the samples the colour starts whole at this row (added up on the way down, so a high graph costs no more
-  // per sample than a low one).
+  // Of each row in a column: how much the line covers, how much the colour does in the row the line runs through, and
+  // in how many of the samples the colour starts whole at this row (added up on the way down, so a high graph costs no
+  // more per sample than a low one).
   std::vector<float> lit(height), under(height);
   std::vector<uint8_t> starts(height + 1);
   const float first = p.front().x, last = p.back().x, r = s.stroke / 2;
@@ -137,8 +139,7 @@ template <class Points> inline void draw(uint8_t *a, int width, int height, cons
       float soft = under[row] * s.area * fall;
       if (soft > 0) soft = std::clamp(soft + noise(col, row) * 0.034f, 0.0f, 1.0f);
       const float line = std::clamp(lit[row], 0.0f, 1.0f);
-      a[static_cast<size_t>(row) * width + col] =
-          static_cast<uint8_t>(std::lround(255 * (line + (1 - line) * soft)));
+      a[static_cast<size_t>(row) * width + col] = static_cast<uint8_t>(std::lround(255 * (line + (1 - line) * soft)));
     }
   }
   if (s.dot <= 0) return;

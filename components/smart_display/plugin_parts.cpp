@@ -1,6 +1,6 @@
-// The parts a plugin draws its data with (plugin API 0.39, plugin_api.h "Drawing data"): a graph, bars, a ring, a level,
-// a ruler, a number with its unit, an icon on its disc. Each is one LVGL object with its data beside it, painted in its
-// own draw event from the theme, so a new look or another card colour needs nothing of the plugin.
+// The parts a plugin draws its data with (plugin API 0.39, plugin_api.h "Drawing data"): a graph, bars, a ring, a
+// level, a ruler, a number with its unit, an icon on its disc. Each is one LVGL object with its data beside it, painted
+// in its own draw event from the theme, so a new look or another card colour needs nothing of the plugin.
 //
 // Apart from plugin_host.cpp because it knows nothing of a plugin's life: it is kit.h for data. A firmware without a
 // plugin compiles none of it, and one whose plugins call none of it links none of it.
@@ -40,6 +40,7 @@ struct Wash {
   lv_color_t color;
   lv_opa_t opa;
 };
+
 Wash wash(Hue h, lv_opa_t opa) {
   if (theme::shades()) return {colour(h), opa};
   return {theme::color(theme::GRID), LV_OPA_COVER};
@@ -74,7 +75,8 @@ lv_obj_t *put(lv_obj_t *parent, Part *part) {
 }
 
 // The part behind an object, or nullptr for an object that is no part of this kind.
-template <class T> T *part_of(lv_obj_t *o, Part::Kind kind) {
+template <class T>
+T *part_of(lv_obj_t *o, Part::Kind kind) {
   if (!o || !lv_obj_get_event_count(o)) return nullptr;
   bool ours = false;
   for (uint32_t i = 0; i < lv_obj_get_event_count(o); ++i)
@@ -82,6 +84,7 @@ template <class T> T *part_of(lv_obj_t *o, Part::Kind kind) {
   auto *part = ours ? static_cast<Part *>(lv_obj_get_user_data(o)) : nullptr;
   return part && part->kind == kind ? static_cast<T *>(part) : nullptr;
 }
+
 Part *any_part(lv_obj_t *o) {
   if (!o) return nullptr;
   for (uint32_t i = 0; i < lv_obj_get_event_count(o); ++i)
@@ -123,7 +126,8 @@ void arc(lv_layer_t *layer, float cx, float cy, int radius, int width, float fro
 lv_color_t ground(lv_obj_t *o) { return plugin_dress::ground(o); }
 
 bool same(float a, float b) { return a == b || (std::isnan(a) && std::isnan(b)); }
-template <class T> bool same(const T *a, size_t n, const List<T> &b) {
+template <class T>
+bool same(const T *a, size_t n, const List<T> &b) {
   if (n != b.size()) return false;
   for (size_t i = 0; i < n; ++i)
     if constexpr (std::is_floating_point_v<T>) {
@@ -138,7 +142,7 @@ struct GraphPart : Part {
   GraphLook look;
   float low = 0, high = 1;  // the scale it is drawn on
   List<curve_mask::Point> points;
-  int w = 0, h = 0;         // the size the points and the mask were made for
+  int w = 0, h = 0;  // the size the points and the mask were made for
   uint8_t *mask = nullptr;
   bool stale = true;
   lv_image_dsc_t image{};
@@ -169,8 +173,8 @@ struct GraphPart : Part {
     points.clear();
     low = look.low;
     high = look.high;
-    // As many values as the width can show as a line: a day of measurements in a cell is a scribble, so there each point
-    // is the average of the ones it stands for. The first and the last stay what they are.
+    // As many values as the width can show as a line: a day of measurements in a cell is a scribble, so there each
+    // point is the average of the ones it stands for. The first and the last stay what they are.
     struct Spot {
       float index, value;
     };
@@ -329,7 +333,8 @@ struct BarsPart : Part {
              theme::color(theme::MUTED), 90, LV_RADIUS_CIRCLE);
         continue;
       }
-      float a = y_of(values[i]), b = y_of(i < floors.size() && std::isfinite(floors[i]) ? floors[i] : std::max(low, std::min(0.0f, high)));
+      float a = y_of(values[i]),
+            b = y_of(i < floors.size() && std::isfinite(floors[i]) ? floors[i] : std::max(low, std::min(0.0f, high)));
       if (a > b) std::swap(a, b);
       // The least a bar is: as high as it is wide at its corners, so a small value is a small bar and never a crumb.
       const float least = std::min(float(s.width), 2.0f * radius);
@@ -384,7 +389,8 @@ struct LevelPart : Part {
       const int gap = std::max(::ui::px(2), std::min(::ui::px(5), w / look.steps / 5));
       const int done = std::isfinite(to) ? int(std::lround(to * look.steps)) : 0;
       for (int i = 0; i < look.steps; ++i) {
-        const float a = at.x1 + float(w + gap) * i / look.steps, b = at.x1 + float(w + gap) * (i + 1) / look.steps - gap;
+        const float a = at.x1 + float(w + gap) * i / look.steps,
+                    b = at.x1 + float(w + gap) * (i + 1) / look.steps - gap;
         const Wash rest = wash(hue, QUIET);
         rect(layer, a, y1, b, y2, i < done ? colour(hue) : rest.color, i < done ? LV_OPA_COVER : rest.opa, thick / 2);
       }
@@ -416,7 +422,9 @@ struct LevelPart : Part {
     static constexpr Hue GOOD_BAD[] = {Hue::GREEN, Hue::YELLOW, Hue::ORANGE, Hue::RED, Hue::PURPLE},
                          COLD_WARM[] = {Hue::INDIGO, Hue::BLUE, Hue::TEAL, Hue::YELLOW, Hue::ORANGE, Hue::RED},
                          BAD_GOOD[] = {Hue::RED, Hue::ORANGE, Hue::YELLOW, Hue::GREEN};
-    const Hue *hues = look.scale == Scale::GOOD_TO_BAD ? GOOD_BAD : look.scale == Scale::COLD_TO_WARM ? COLD_WARM : BAD_GOOD;
+    const Hue *hues = look.scale == Scale::GOOD_TO_BAD    ? GOOD_BAD
+                      : look.scale == Scale::COLD_TO_WARM ? COLD_WARM
+                                                          : BAD_GOOD;
     const int n = look.scale == Scale::GOOD_TO_BAD ? 5 : look.scale == Scale::COLD_TO_WARM ? 6 : 4;
     const int r = h / 2, y1 = int(std::lround(y));
     disc(layer, x + h / 2.0f, y1 + h / 2.0f, h, colour(hues[0]));
@@ -474,7 +482,8 @@ struct BadgePart : Part {
     rect(layer, at.x1, at.y1, at.x1 + size, at.y1 + size, rest.color, rest.opa, LV_RADIUS_CIRCLE);
     const lv_font_t *face = font(small ? Font::ICON_SMALL : Font::ICON), *large = font(Font::ICON_LARGE);
     // A disc made larger than its own size has the large icon, where the board has this one.
-    if (large && size * 100 >= lv_font_get_line_height(large) * 128 && covers(ui::icon(icon), Font::ICON_LARGE)) face = large;
+    if (large && size * 100 >= lv_font_get_line_height(large) * 128 && covers(ui::icon(icon), Font::ICON_LARGE))
+      face = large;
     if (!face || !icon) return;
     lv_font_glyph_dsc_t g;
     if (!lv_font_get_glyph_dsc(face, &g, icon, 0)) return;
@@ -507,6 +516,7 @@ struct ValuePart : Part {
 struct Cap {
   int height, above;
 };
+
 Cap cap_of(const lv_font_t *face) {
   lv_font_glyph_dsc_t g;
   if (!face || !lv_font_get_glyph_dsc(face, &g, '0', 0)) return {0, 0};
@@ -569,6 +579,7 @@ void set_graph(lv_obj_t *o, Values values, const GraphLook &look) {
   g->stale = true;
   lv_obj_invalidate(o);
 }
+
 Point graph_point(lv_obj_t *o, int index) {
   auto *g = part_of<GraphPart>(o, Part::GRAPH);
   if (!g || index < 0 || index >= int(g->values.size()) || !std::isfinite(g->values[index])) return {-1, -1};
@@ -594,6 +605,7 @@ void set_bars(lv_obj_t *o, Values values, const BarsLook &look) {
   b->look = look;
   lv_obj_invalidate(o);
 }
+
 Span bar_span(lv_obj_t *o, int index) {
   auto *b = part_of<BarsPart>(o, Part::BARS);
   if (!b || index < 0 || index >= int(b->values.size())) return {};
@@ -606,6 +618,7 @@ lv_obj_t *ring(lv_obj_t *parent, Hue h, const RingLook &look) {
   part->look = look;
   return put(parent, part);
 }
+
 void set_ring(lv_obj_t *o, float share) {
   auto *r = part_of<RingPart>(o, Part::RING);
   if (!r || same(r->share, share)) return;
@@ -645,6 +658,7 @@ lv_obj_t *badge(lv_obj_t *parent, uint32_t icon, Hue h, bool small) {
   lv_obj_set_size(o, size, size);
   return o;
 }
+
 void set_badge(lv_obj_t *o, uint32_t icon, Hue h) {
   auto *b = part_of<BadgePart>(o, Part::BADGE);
   if (!b || (b->icon == icon && b->hue == h)) return;
@@ -663,6 +677,7 @@ lv_obj_t *value(lv_obj_t *parent, Font f) {
   lv_obj_refresh_ext_draw_size(o);
   return o;
 }
+
 void set_value(lv_obj_t *o, const std::string &number, const std::string &unit, bool before) {
   auto *v = part_of<ValuePart>(o, Part::VALUE);
   if (!v) return;
@@ -674,6 +689,7 @@ void set_value(lv_obj_t *o, const std::string &number, const std::string &unit, 
   set_text(v->unit, unit);
   lay_value(o, *v);
 }
+
 void set_value_font(lv_obj_t *o, Font f) {
   auto *v = part_of<ValuePart>(o, Part::VALUE);
   if (!v || v->face == f) return;
@@ -682,6 +698,7 @@ void set_value_font(lv_obj_t *o, Font f) {
   set_font(v->unit, unit_font(f));
   lay_value(o, *v);
 }
+
 int value_width(const std::string &number, const std::string &unit, Font f) {
   const int gap = unit.empty() ? 0 : std::max(2, cap_height(f) / 9);
   return text_width(number, f) + gap + (unit.empty() ? 0 : text_width(unit, unit_font(f)));
