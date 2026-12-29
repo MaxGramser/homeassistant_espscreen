@@ -16,6 +16,7 @@ from pathlib import Path
 import shutil
 
 import build_logs
+import prebuilt
 from core import SHAPES
 from firmware.boards import BOARD_CHOICES, offered
 from firmware.bridge import Bridge
@@ -42,6 +43,8 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
     # Builder, another computer that shares the folder, and this app's own updates all build the same plugins from it.
     PLUGINS_SUFFIX = '.plugins.yaml'
     PLUGINS_LIMIT = 16 * 1024
+    # The board of a screen on a board someone added (docs/OWN_BOARDS.md), which only this app writes.
+    BOARD_SUFFIX = '.board.yaml'
     # Where Linux says how much memory is free, read before a build (build_memory, app 0.4.65); a test points elsewhere.
     MEMINFO = '/proc/meminfo'
     # And where a container's own memory limit is kept, which /proc/meminfo leaves out (build_memory.available_mb).
@@ -74,6 +77,12 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         self.server = None
         self.served = {}
         self.fresh = set()   # profiles whose next build starts from an empty build folder, on the server too
+        # The firmware GitHub made ahead (docs/PREBUILT.md), and the new screens a person chose it for: until one is on,
+        # a try again takes it again, unless they ask for a build of their own.
+        self.prebuilt = prebuilt.Prebuilt()
+        self.quick = set()
+        # The board file of a board someone added, by its key (own_boards.OwnBoards.screen_file).
+        self.own_board = None
 
     def ports(self):
         return sorted(set(glob.glob('/dev/serial/by-id/*') or glob.glob('/dev/ttyUSB*') + glob.glob('/dev/ttyACM*')))

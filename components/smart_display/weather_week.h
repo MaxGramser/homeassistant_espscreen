@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 
+#include "roomy.h"
 #include "ui_scale.h"
 
 namespace weather_week {
@@ -46,6 +47,12 @@ struct Hour {
   std::string condition;
   float temp = NAN, mm = NAN;
 };
+
+// Two days of hours are some KB, and a weather tile holds them twice (its forecast and its chart): in PSRAM, not in
+// the few tens of KB inside the chip, where a Waveshare 4.3 with two weather tiles found no room for them and restarted
+// (TR-TQPH1F, 2026-12: 1152 and 2304 bytes, a list of hours that grows).
+using Days = roomy::List<Day>;
+using Hours = roomy::List<Hour>;
 
 // ---- the plan: pure arithmetic --------------------------------------------------------------------------------------
 
@@ -135,12 +142,12 @@ struct Widths {
   std::array<std::array<std::array<int, KINDS>, DAYS>, LEVELS> w{};
   std::array<bool, LEVELS> done{};
   const Metrics *m = nullptr;
-  const std::vector<Day> *days = nullptr;
+  const Days *days = nullptr;
   std::string unit;
   const std::array<std::array<int, KINDS>, DAYS> &at(int level);
 };
 
-inline Widths measure(const Metrics &m, const std::vector<Day> &days, const std::string &unit) {
+inline Widths measure(const Metrics &m, const Days &days, const std::string &unit) {
   Widths t;
   t.m = &m;
   t.days = &days;
@@ -182,15 +189,14 @@ inline int column_need(const Metrics &m, Widths &t, int cols, int tier, int leve
   return w + 2 * ui::px(tier == 0 ? 3 : level > 1 ? 8 : 5);
 }
 
-inline int column_need(const Metrics &m, const std::vector<Day> &days, int cols, int tier, int level,
-                       const std::string &unit) {
+inline int column_need(const Metrics &m, const Days &days, int cols, int tier, int level, const std::string &unit) {
   Widths t = measure(m, days, unit);
   return column_need(m, t, cols, tier, level);
 }
 
 // one_line: the columns are hours (hour_columns), so only the form of one line fits them: the rows and the line through
 // the week below it count in days.
-inline Plan plan(const Metrics &m, const std::vector<Day> &days, const std::string &unit, int width, int height,
+inline Plan plan(const Metrics &m, const Days &days, const std::string &unit, int width, int height,
                  bool one_line = false) {
   int cols = std::min<int>(DAYS, days.size());
   if (cols < 2) return {};
@@ -318,8 +324,8 @@ inline Place place(const Metrics &m, const Plan &p, int height) {
 // Assistant's own hourly forecast lists them, each with its time ("15:00", the hour axis's words), its condition and
 // its temperature as the high, with no low. The chance of rain is left out: an hour has its amount, which the one-line
 // form says on a wet hour (rain_words).
-inline std::vector<Day> hour_columns(const std::vector<Hour> &hours, int now, int most = DAYS) {
-  std::vector<Day> out;
+inline Days hour_columns(const Hours &hours, int now, int most = DAYS) {
+  Days out;
   for (const Hour &h : hours) {
     if (h.at < now) continue;
     if ((int) out.size() == most) break;
@@ -350,7 +356,7 @@ inline int first_day_from_today(int first_weekday, int today) {
   return d > 3 ? d - 7 : d;
 }
 
-inline float through(const std::vector<Day> &days, const std::vector<Hour> &hours, float h) {
+inline float through(const Days &days, const Hours &hours, float h) {
   float v = NAN;
   if (!days.empty()) {
     auto anchor = [&](int i) -> std::pair<float, float> {

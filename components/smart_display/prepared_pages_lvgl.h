@@ -40,6 +40,8 @@ inline bool warm_page(int page) {
       const auto &w = widgets[slot];
       if (w.tile && w.index < model.count && (all || changes.tile_after(w.index, visit.synced))) render_slot(slot);
     }
+    if (preparing.active)
+      for (size_t slot = 0; slot < grid.slots(); ++slot) glyph_flash::ahead(widgets[slot].tile);
     keep_page(glass, changes.last);  // the glass's own cards come back; the page stays on the shelf, drawn up to now
     applied_page = place_page(glass, true);
   }
@@ -153,6 +155,7 @@ inline void prepare_start() {
   preparing.foreground = true;
   // A glass of ink waits with printing until the pages stand (paper_print.h: a hold ends by itself after a while).
   glass_moment::hold(true, esphome::millis());
+  glyph_flash::layout();
   preparing.done = 0;
   preparing.total = pages - 1;
   prepare_built_at = 0;

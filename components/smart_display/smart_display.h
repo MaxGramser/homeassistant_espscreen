@@ -7,6 +7,7 @@
 #include "abort_record.h"
 #include "hw.h"
 #include "hw_hello.h"
+#include "app_answer.h"
 #include "storage_hello.h"
 #include "audio_owner.h"
 #include "esphome/components/text/text.h"

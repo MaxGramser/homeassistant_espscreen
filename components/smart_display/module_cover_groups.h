@@ -22,6 +22,7 @@ inline Tile blind_tile(const Blind &b) {
     t.cover_choice = group->cover_choice;
   }
   if (std::isfinite(b.tilt)) t.edit_extra().tilt = b.tilt;
+  if (b.assumed) t.edit_extra().assumed = true;
   return t;
 }
 

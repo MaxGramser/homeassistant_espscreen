@@ -73,7 +73,8 @@ class CardParts(unittest.TestCase):
         for card in re.findall(r'^inline void (render_[a-z]+_detail)\(', TILES, re.M):
             self.assertIn(card, shapes, f'{card} is a card without a shape (docs/CARD_PARTS.md)')
         # A card built in a unit of its own for the Xtensa literal range (docs/RELEASING.md) is read there.
-        units = {'render_weather_detail': ROOT / 'components/smart_display/weather_view.cpp'}
+        units = {'render_weather_detail': ROOT / 'components/smart_display/weather_view.cpp',
+                 'render_vacuum_detail': ROOT / 'components/smart_display/vacuum_view.cpp'}
         for card, shape in shapes.items():
             body = function(units[card].read_text(), f'\nvoid {card}(') if card in units else function(TILES, f'inline void {drawn.get(card, card)}(')
             self.assertIn(f'card_shaped(t,{shape});', body.replace(' ', '').replace('page.t,', 't,'), f'{card} names no shape (docs/CARD_PARTS.md)')

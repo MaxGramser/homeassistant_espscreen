@@ -750,7 +750,8 @@ class Run:
                 await asyncio.sleep(0.1)
                 await self.call('render_finger', x=x, y=height - 12, down=False)
                 await asyncio.sleep(0.2)
-            await self.page_done(min(2, pages - 1))
+            # Two steps on from page 1. The pages loop as a screen starts (Loop pages), so of two pages that is page 1 again.
+            await self.page_done(2 % pages)
             if any('page dots: dock' in l for l in self.lines[start:]):
                 self.failures.append('dock: a tap on the page dots right after a chevron opened it')
             await self.call('render_page', page=0)
@@ -969,6 +970,15 @@ class Run:
         await self.page_done(0)
         if sensor is not None:
             entity = values[sensor]['entity']
+            # The demo's sensor is on page 1 of most boards; the clock and the weather fill that page of a 2 x 2 grid.
+            ends, last = [], 0
+            for shown in record['layout']['pages']:
+                last += len(shown['tiles'])
+                ends.append(last)
+            its_page = next(i for i, last in enumerate(ends) if sensor < last)
+            if its_page:
+                await self.call('show_page', page=its_page + 1)
+                await self.page_done(its_page)
             end = time.monotonic() + 3  # a state's redraw comes with ui_refresh, 100 ms after it
             while '77' not in (cards := await self.cards()).get(entity, {}).get('value', '') and time.monotonic() < end:
                 await asyncio.sleep(0.2)
@@ -1119,6 +1129,23 @@ class Run:
         await self.offline_swipe(False, 0)
         self.warnings.append('Offline swipes passed with the API client disconnected; active layout survived malformed updates')
         return await self.self_test()
+
+    async def flick_over_card(self, probe, start):
+        """The key's tap opened the plugin's card over the tiles: a quick flick up over it is the card's own
+        (touch_input::covered), no flick over the tiles and, on resistive glass, no way home. The card closes after it."""
+        line = await self.until(lambda l: probe(l, 'card room '), 10, 'the card the key opened', start)
+        x1, y1, x2, y2 = [int(v) for v in line.split('card room ', 1)[1].split('\x1b')[0].split(',')]
+        x, high = (x1 + x2) // 2, y2 - y1
+        self.client.switch_command(self.swipe_switch.key, True)
+        await asyncio.sleep(0.3)
+        start = len(self.lines)
+        await self.finger([(x, y2 - high // 5 - high * 3 // 5 * i // 12) for i in range(13)])
+        await asyncio.sleep(0.5)
+        taken = [l for l in self.lines[start:] if any(t in l for t in ('flick: no tap', 'swipe up: back', 'card destroy'))]
+        if taken:
+            self.failures.append(f'a quick flick over a plugin\'s card was taken from it: {taken}')
+        await self.call('render_close_cards')
+        await asyncio.sleep(0.5)
 
     async def plugin_drags(self, probe):
         """A finger drags an lv_arc and an lv_slider of a plugin from end to end over the first tile, slowly and as a quick
@@ -1440,6 +1467,7 @@ class Run:
         self.warnings.append(f'a key pressed: card and key {of(quiet)} -> {of(pressed)}')
         if of(quiet)[0] != of(pressed)[0] or (of(quiet)[1] == of(pressed)[1]) != bool(self.build.inks):
             self.failures.append(f'a key of a plugin tile pressed: card and key were {of(quiet)}, are {of(pressed)}')
+        await self.flick_over_card(probe, start)
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll'}})
         await asyncio.sleep(1.4 + 4)   # its reading pause, then a part of its round where a curve differs most from a line
         start = len(self.lines)
@@ -4512,6 +4540,10 @@ class Run:
         states = {'climate.ducted': unit('Ducted', 393), 'climate.split': unit('Split unit in the living room', 425),
                   'climate.fan_coil': unit('Fan coil', 8, swing=False)}
         states['climate.fan_coil']['attributes'].pop('temperature')
+        # Six fan speeds whose words do not stand whole beside each other: the row is one key that opens them as a list.
+        states['climate.words'] = unit('Airco', 425)
+        states['climate.words']['attributes'].update(fan_modes=['Automatisch', 'Laag', 'Gemiddeld', 'Hoog', 'Mute', 'Turbo'], fan_mode='Laag',
+                                                     swing_modes=['Uit', 'Beide', 'Verticaal', 'Horizontaal'], swing_mode='Uit')
         # A thermostat that keeps a range: the longest line a tile writes ("Heat/Cool · 18 - 22° · Now 21.5°"), which a
         # narrow tile shortens in turn (tile_controls::climate_tile_shorter).
         states['climate.range'] = unit('Range', 386 | 8, swing=False)
@@ -4549,6 +4581,7 @@ class Run:
         await asyncio.sleep(1.0)
         await self.render('climate-tiles')
         for name, entity, dark in (('climate-card-no-swing', 'climate.ducted', True), ('climate-card-swing', 'climate.split', False),
+                                   ('climate-card-words', 'climate.words', False),
                                    ('climate-card-no-setpoint', 'climate.fan_coil', True)):
             spots = await self.slots()
             if entity not in spots:

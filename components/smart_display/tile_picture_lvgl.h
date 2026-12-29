@@ -22,7 +22,14 @@ inline bool tile_pictures_supported() { return static_cast<bool>(camera_live.loa
 // Any card over the page: the detail card, a lamp's colour card, and the effects or lamps page a card opens. One notion
 // for all of them, which the pictures, the pages prepared ahead, a page turn and the live tiles all ask: the colour
 // card in C++ was none of them at first, and the live tiles streamed on over it (2026-10-10, the D1001).
-inline bool card_open() { return detail_shown() || colour_shown() || effects_page::visible() || group_page::visible(); }
+inline bool card_open() {
+  return detail_shown() || colour_shown() || effects_page::visible() || group_page::visible()
+#ifdef SD_MOD_SECTIONS
+         || spot_modes::visible()
+#endif
+      ;
+}
+
 // Where the glass shades nothing a picture is no ground for words: dimmed and in two inks, an album's cover leaves
 // the name on it hard to read (a favourite on a reTerminal Sticky's render, 2026-11-27). A tile that carries its
 // words on its picture keeps its icon there: it asks for no picture and waits for none.
@@ -53,16 +60,17 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
     return true;
   }
 #endif
-  if (!w.tile || !w.circle || !t.pictured()) return false;
-  const bool art = card_art(t);
-  if (keeps_icon(t)) return false;
+  const bool spot = w.spot != spot_view::CARD, key = spot_cover(w, t);
+  if (!w.tile || !w.circle || !(spot ? key : t.pictured())) return false;
+  const bool art = !key && card_art(t);
+  if (key ? !theme::shades() : keeps_icon(t)) return false;
   lv_obj_t *place = art ? w.tile : w.circle;
   lv_obj_update_layout(place);
   // A button's photo is its key's face: the card less the edge it stands on (button_view.cpp).
   const int width = lv_obj_get_width(place),
             height = lv_obj_get_height(place) - (t.photo_button() ? button_view::foot_of() : 0);
   if (width <= 0 || height <= 0) return false;
-  const int radius = art ? lv_obj_get_style_radius(w.tile, LV_PART_MAIN) : width / 6;
+  const int radius = art ? lv_obj_get_style_radius(w.tile, LV_PART_MAIN) : key ? width / 2 : width / 6;
   const uint32_t ground = t.transparent || art ? card_ground(w) : card_surface(w);
   // An album cover and a favourite carry their words on the picture, dimmed whole as a cover over a card is.
   const bool large = app_paints_words && media_large_card(w, t);
@@ -73,11 +81,12 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   a.entity = t.entity;
   // A favourite's picture is what it plays (firmware 0.24.0+), never the player's cover; a map's mark is where its
   // people are (app 0.4.33). A camera has none: its next picture is the same picture, newer.
-  a.mark = t.cover_tile()     ? t.extra().media_picture
-           : t.favorite()     ? t.extra().fav_mark
-           : t.is_map()       ? t.extra().map_mark
-           : t.photo_button() ? t.button->image
-                              : std::string();
+  if (key) a.source = picture_question::cover_source(t.entity);
+  a.mark = key || t.cover_tile() ? t.extra().media_picture
+           : t.favorite()        ? t.extra().fav_mark
+           : t.is_map()          ? t.extra().map_mark
+           : t.photo_button()    ? t.button->image
+                                 : std::string();
   a.circle = lv_obj_get_style_width(w.circle, LV_PART_MAIN);
   a.dark = theme::dark;
   // A tile set to Live (pace 0) that cannot stream (another board, no room, an app without streams) refreshes its
@@ -151,7 +160,8 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
     return;
   }
 #if LV_USE_IMAGE
-  const bool mine = t.pictured() && tile_picture::belongs(w.art_key, w.index, t.entity);
+  const bool key = spot_cover(w, t);
+  const bool mine = (w.spot ? key : t.pictured()) && tile_picture::belongs(w.art_key, w.index, t.entity);
   lv_image_dsc_t *src = mine ? picture_of(w.art_key) : nullptr;
   if (!src && mine && w.picture && pictures_kept()) {
     auto *held = pictures.holder(static_cast<const lv_image_dsc_t *>(lv_image_get_src(w.picture)));
@@ -160,7 +170,7 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
       ESP_LOGD("picture", "tile %u keeps %s until %s", (unsigned) w.index, held->key.c_str(), w.art_key.c_str());
     }
   }
-  const bool background = card_art(t);
+  const bool background = !w.spot && card_art(t);
   if (src) {
     if (!w.picture) {
       w.picture = lv_image_create(w.tile);
@@ -185,6 +195,7 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
       set_color(w.tile, LV_STYLE_BG_COLOR, dark ? theme::color(theme::CAMERA_PAGE) : lv_color_hex(card_surface(w)));
       set_number(w.tile, LV_STYLE_BG_OPA, t.transparent && !dark ? LV_OPA_TRANSP : LV_OPA_COVER);
     }
+    if (key) lv_obj_move_to_index(w.picture, 0);  // under the key the canvas draws on it
     lv_obj_remove_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
     lv_obj_invalidate(w.picture);
   } else if (w.picture) {
@@ -196,7 +207,8 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
   // The icon's circle gives way to a picture in its place. Over a whole card the card's own drawing decides (a camera
   // card hides it under its picture): a picture put on its card the moment it came (tile_picture_done) never shows the
   // circle, which flashed the camera's icon through the picture at every refresh until the card was drawn again.
-  if (!background) set_hidden(w.circle, src != nullptr);
+  if (w.spot) set_hidden(w.circle, true);
+  else if (!background) set_hidden(w.circle, src != nullptr);
   else if (!src) set_hidden(w.circle, false);
 #else
   (void) w;

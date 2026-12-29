@@ -2,20 +2,19 @@
 // The tiles whose entity is gone or has been away for a while (stores/broken.ts), each with where it stands and what is
 // wrong: the overview's notice, the sidebar's list and a screen's details show it. A row opens that tile in the inspector
 // with the entity picker ready.
+import { showBroken } from "../editor/tile-entity";
 import { healthText, whereText, type BrokenTile } from "../model/broken-tiles";
 import { glyph } from "../model/topbar";
-import { useBrokenStore } from "../stores/broken";
 import { useEntitiesStore } from "../stores/entities";
 import { useUiStore } from "../stores/ui";
 
 withDefaults(defineProps<{ tiles: readonly BrokenTile[]; withScreen?: boolean }>(), { withScreen: true });
 const emit = defineEmits<{ done: [] }>();
-const broken = useBrokenStore();
 const entities = useEntitiesStore();
 const ui = useUiStore();
 async function open(tile: BrokenTile) {
   emit("done");
-  await broken.show(tile);
+  await showBroken(tile);
 }
 </script>
 

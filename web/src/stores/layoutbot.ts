@@ -1,13 +1,13 @@
 // Layoutbot (docs/LAYOUTBOT.md): the editor's chat that arranges pages with the AI the person connected to Home
 // Assistant. A question goes to the add-on with the draft as it is (api/screens/<id>/layoutbot); the add-on asks the AI
-// Task and answers with a checked plan, which the editor places with its own edit functions (editor/layoutbot.ts,
+// Task and answers with a checked plan, which the editor places with its own edit functions (stores/layoutbot-plan.ts,
 // model/layoutbot.ts) and takes as one step of undo, so the person sees it on the real pages and keeps it or takes it
 // back from the chat. While it thinks the pages wait: the editor shines and takes no edit (components/LayoutBot.vue), so
 // the plan never lands on a draft that moved under it.
 import { defineStore } from "pinia";
 import { computed, nextTick, ref, watch } from "vue";
 import { send } from "../api";
-import { gridOf, placePlan } from "../editor/layoutbot";
+import { gridOf, placePlan } from "./layoutbot-plan";
 import { t } from "../i18n";
 import { label } from "../model/change-label";
 import { summaryOf, type Plan, type PlanNote, type Restructure, type Summary } from "../model/layoutbot";
@@ -128,7 +128,7 @@ export const useLayoutbotStore = defineStore("layoutbot", () => {
     const text = prompt.trim();
     if ((!text && !restructuring) || busy.value || !available.value || !doc.document || !doc.documentGrid || !scr.currentScreen) return;
     say({ from: "you", text: said ?? text });
-    const sent = doc.document, screen = scr.currentScreen, grid = doc.screenGridOf(doc.documentGrid), mine = ++asking;
+    const sent = doc.document, screen = scr.currentScreen, grid = doc.draftGrid!, mine = ++asking;
     busy.value = true;
     started.value = Date.now();
     try {
@@ -158,7 +158,7 @@ export const useLayoutbotStore = defineStore("layoutbot", () => {
       const page = placed.layout.pages.find((p) => !before.has(JSON.stringify(p)))?.id;
       // Edits the person made by hand before asking go out with the bot's on yes: the question says so (`own`).
       const own = doc.dirty;
-      const applied = doc.applyDocument(placed.layout, true, undefined, label("layoutbot"));
+      const applied = doc.applyDocument(placed.layout, { said: label("layoutbot") });
       const message = say({ from: "bot", text: reply, notes, seconds: answer.seconds, ...others,
         ...(applied ? { step: doc.undoCount, page, ...(own ? { own: true } : {}) } : {}), ...(applied || proposed ? { send: "ask" as const } : {}) });
       // The page it made or changed comes into view once it is drawn.
@@ -205,8 +205,8 @@ export const useLayoutbotStore = defineStore("layoutbot", () => {
     if (!other.layout) return;
     await useSessionStore().select(other.id);
     if (scr.selected !== other.id || !doc.document) return;
-    const placed = doc.documentRevision === other.revision ? other.layout : (await placePlan(scr.currentScreen!, doc.document, doc.screenGridOf(doc.documentGrid!), other.plan)).layout;
-    doc.applyDocument(placed, true, undefined, label("layoutbot"));
+    const placed = doc.documentRevision === other.revision ? other.layout : (await placePlan(scr.currentScreen!, doc.document, doc.draftGrid!, other.plan)).layout;
+    doc.applyDocument(placed, { said: label("layoutbot") });
   }
 
   /** Yes: this screen's draft is saved and sent (as Save & send does) unless it was undone; then each other screen in
@@ -234,8 +234,8 @@ export const useLayoutbotStore = defineStore("layoutbot", () => {
           await session.select(other.id, { replace: true });
           if (scr.selected !== other.id || !doc.document || !doc.documentGrid) throw new Error(t("editor.layoutbot.send.not_opened"));
           const layout = doc.documentRevision === other.revision ? other.layout!
-            : (await placePlan(scr.currentScreen!, doc.document, doc.screenGridOf(doc.documentGrid), other.plan)).layout;
-          if (!doc.applyDocument(layout, true, undefined, label("layoutbot"))) { other.sent = "sent"; continue; }
+            : (await placePlan(scr.currentScreen!, doc.document, doc.draftGrid!, other.plan)).layout;
+          if (!doc.applyDocument(layout, { said: label("layoutbot") })) { other.sent = "sent"; continue; }
           await doc.save();
           if (doc.dirty) { doc.undo(); throw new Error(t("editor.layoutbot.send.not_saved")); }
           other.sent = "sent";

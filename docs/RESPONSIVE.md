@@ -109,7 +109,7 @@ the editor, and the screen keeps what it was given. Nothing is built for it.
   must never happen (every card drawn, none off the glass or over another). A text cut short or a key under its touch
   floor there is what the owner sees and changes the grid back for.
 - **A smaller grid moves tiles on, never out.** The editor lays the draft out on the new grid at once (`adaptGrid` in
-  `web/src/model/pages.ts`): every tile keeps its page and, where the new grid still has it free, its place; a tile
+  `web/src/model/adapt-grid.ts`): every tile keeps its page and, where the new grid still has it free, its place; a tile
   keeps its size where the grid takes it, else the largest part of it the grid holds. What no longer fits on its page
   moves, in reading order, to a new page right after it with the same top bar, so a page's tiles stay together. A change
   that needs more pages than the screen takes is refused before anything changes, with the number it would need. Going
@@ -459,6 +459,16 @@ Assistant and are never composed in the firmware.
 area and nothing a finger needs falls under `ui::touch_min()`. Then render it on every board, lying down and
 standing up (`tools/render/run.py`, docs/ADDING_A_BOARD.md step 5), and look at it. A test says it fits; only the
 render says it is worth looking at.
+
+## The console and the widget column
+
+A page's console and its widget column are sized in millimetres too, and nobody chooses the size (`spot_rule.h`, the
+editor's twin `web/src/model/places.ts`): an instrument is at least 30 mm wide and the console at least 28 mm high, and
+the column is at least 52 mm wide on a glass of 145 mm or more. Inside an instrument the ring follows from the room, and its
+number takes the largest of the board's fonts that holds the widest value it can have, so it never changes size under a
+finger. Words longer than their room end in dots (`shortened`). The choice of a thermostat's modes is whole on every
+glass, wherever its ring stands (`mode_menu.h`, `tests/test_mode_menu.cpp`): round keys with the word under them, on low
+glass smaller ones with the word beside them, and never a key under 7 mm. docs/PAGES.md, "The console and the widget column", says what goes in them.
 
 ## What the screen tells the add-on
 

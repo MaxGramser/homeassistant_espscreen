@@ -64,7 +64,7 @@ watch(() => install.more, async (open) => { if (open) { await nextTick(); moreBo
         </UiPicker>
         <small id="room-hint">{{ t("editor.installer.flow.room_hint") }}</small>
       </div>
-      <p v-if="install.chosen && install.chosen.status !== 'stable'" class="ob-note" id="board-status"><Icon name="information-outline" />{{ t(`editor.installer.status_hint.${install.chosen.status}`) }}</p>
+      <p v-if="install.chosen && install.chosen.status !== 'stable'" class="ob-note" id="board-status"><Icon name="information-outline" />{{ install.chosen.own ? t("editor.installer.own.made_by", { maker: install.chosen.own.maker, version: install.chosen.own.version }) : t(`editor.installer.status_hint.${install.chosen.status}`) }}</p>
 
       <!-- More options: what few people need. -->
       <div v-if="install.more" ref="moreBox" class="ob-more-box" id="more-box">

@@ -8,6 +8,7 @@ import { computed } from "vue";
 import { t } from "../i18n";
 import FeedbackPanel from "./FeedbackPanel.vue";
 import GridSettings from "./GridSettings.vue";
+import ScreenBoard from "./ScreenBoard.vue";
 import ScreensaverCard from "./ScreensaverCard.vue";
 import SaverGlass from "./SaverGlass.vue";
 import SettingRows from "./SettingRows.vue";
@@ -44,6 +45,8 @@ const screen = computed(() => scr.currentScreen);
 const real = computed(() => Boolean(screen.value && !screen.value.virtual));
 // The settings the screen's board lists (boards.yaml `settings`, in its shape's catalog): its Extras card.
 const boardExtras = computed(() => Boolean(screen.value?.shape?.catalog?.settings?.length));
+// A board someone added themselves (docs/OWN_BOARDS.md).
+const ownBoard = computed(() => screen.value?.shape?.catalog?.own);
 // The plugins this screen runs that have settings: those are in each plugin's details on the Plugins tab (docs/PLUGINS.md).
 const pluginsWithSettings = computed(() => {
   const s = screen.value;
@@ -109,6 +112,7 @@ const navigationLine = computed(() => [
   ...["swipe_pages", "page_buttons", "loop_pages", "home_button"].filter(on).map((key) => settingLabel(row(key))),
 ].join(" · "));
 const boardLine = computed(() => [
+  ...(ownBoard.value ? [`${ownBoard.value.maker} ${ownBoard.value.version}`] : []),
   ...(boardExtras.value ? [t("editor.screen_settings.extras.title")] : []),
   ...(screenIcons.view ? [t("editor.screen_icons.card_title")] : []),
   ...(view.value?.calibrate ? [t("editor.screen_settings.actions.calibrate.button")] : []),
@@ -201,6 +205,10 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
       </template>
 
       <template v-else-if="part.id === 'board'">
+        <section v-if="ownBoard && screen" class="set-card" id="settings-own-board">
+          <h4>{{ screen.shape?.catalog?.name }} {{ screen.shape?.catalog?.model }}</h4>
+          <ScreenBoard :screen="screen" />
+        </section>
         <!-- The board's extras (docs/SETTINGS.md, "A board's own settings"): what only this board has, the same switches as
              on the screen's own settings page under Extras and in Home Assistant. -->
         <section v-if="boardExtras" class="set-card" id="settings-extras">

@@ -316,8 +316,8 @@ inline void big_key_stack(Widgets &w, const Tile &t, const TallPlan &plan) {
   const auto a = tall_tile::action(plan.width, plan.height, circle, lv_font_get_line_height(w.icon_font),
                                    lv_font_get_line_height(name), plan.l.state ? plan.m.state_h : 0, plan.gap);
   if (!a.fits) return;
-  const bool big = big_icon_font && font_has(big_icon_font, icon_for(t)) && a.icon.w >= ui::px(96);
-  place_stack(w, a, big ? big_icon_font : w.icon_font, name);
+  const lv_font_t *const large = a.icon.w >= ui::px(96) ? large_icon_face(icon_for(t)) : nullptr;
+  place_stack(w, a, large ? large : w.icon_font, name);
   tile_picture_place(w, t, a.icon.w, a.icon.x, a.icon.y);
 }
 

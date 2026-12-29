@@ -895,6 +895,47 @@ class LinkPath(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(asked, [])
 
 
+class LinkBranch(unittest.IsolatedAsyncioTestCase):
+    """A branch that is not there: GitHub answers 422 to its commit, not 404. The same words for a plugin and for a board
+    (own_boards.py), and the ones about too many questions only when GitHub says that."""
+
+    async def test_a_branch_that_is_not_there_and_too_many_questions(self):
+        import aiohttp
+        import own_boards
+        import plugins as plugin_service
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name)
+        service = plugin_service.Plugins(type('Manager', (), {'page_senders': {}})(), home / 'data', home / 'esphome')
+        boards = own_boards.OwnBoards(home / 'data', home / 'esphome', type('Firmware', (), {})(), service._github)
+        status = {}
+
+        class Answer:
+            def __init__(self, url):
+                self.status, self.url = status['commit'] if '/commits/' in url else 200, url
+
+            async def __aenter__(self):
+                self.headers, self.content_length, self.content = {}, None, self
+                return self
+
+            async def iter_chunked(self, _):
+                yield json.dumps({'id': 1, 'default_branch': 'main', 'full_name': 'someone/repo'}).encode()
+
+            async def __aexit__(self, *_):
+                return False
+
+            def raise_for_status(self):
+                if self.status >= 400:
+                    raise aiohttp.ClientResponseError(None, (), status=self.status)
+        service.http = type('Http', (), {'closed': False, 'get': lambda self, url, **_: Answer(url)})()
+        link = 'https://github.com/someone/repo'
+        for code, words in ((422, 'no branch named nope'), (404, 'no branch named nope'), (403, 'too many questions'), (429, 'too many questions')):
+            status['commit'] = code
+            for add in (lambda: service.resolve_link(link, branch='nope'), lambda: boards.add({'url': link, 'branch': 'nope'})):
+                with self.subTest(code=code), self.assertRaisesRegex(ValueError, words):
+                    await add()
+
+
 class LinkFolder(unittest.IsolatedAsyncioTestCase):
     """A link copied from GitHub to a plugin's folder (.../tree/main/plugins/bus) builds the newest release of that
     folder; a repository without a release keeps the link's own commit."""
@@ -3035,7 +3076,7 @@ class Builds(unittest.IsolatedAsyncioTestCase):
     def manager(self):
         manager = type('M', (), {})()
         manager.updates = type('U', (), {'resolve': lambda self, screen, profiles=None: (screen['id'] + '.yaml', '10.0.0.1')})()
-        manager.firmware = type('F', (), {'job': None, 'logs': [], 'profile_names': lambda self: [],
+        manager.firmware = type('F', (), {'job': None, 'logs': [], 'takes_prebuilt': lambda self, data: False, 'profile_names': lambda self: [],
                                           'check': lambda self, data: None})()
         manager.build_queue = BuildQueue(manager)
         self.gate = asyncio.Event()

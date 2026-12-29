@@ -134,38 +134,68 @@ class Devices(unittest.TestCase):
 
     def test_nested_devices_are_not_counted_twice(self):
         prefs, states = load('full-busy')
+        before = {d.name: d.watts for d in energy_flow.moment(prefs, states).devices}
         prefs = json.loads(json.dumps(prefs))
         dishwasher = next(d for d in prefs['device_consumption'] if 'dishwasher' in d['stat_rate'])
-        dishwasher['included_in_stat'] = next(d for d in prefs['device_consumption'] if 'oven' in d['stat_rate'])['stat_consumption']
-        names = [d.name for d in energy_flow.moment(prefs, states).devices]
-        self.assertNotIn('Dishwasher Power', names)
+        oven = next(d for d in prefs['device_consumption'] if 'oven' in d['stat_rate'])
+        inner, outer = sorted((dishwasher, oven), key=lambda d: energy_flow.power_w(states[d['stat_rate']]))
+        inner['included_in_stat'] = outer['stat_consumption']
+        after = {d.entity_id: d.watts for d in energy_flow.moment(prefs, states).devices}
+        power = lambda d: energy_flow.power_w(states[d['stat_rate']])
+        self.assertAlmostEqual(after[inner['stat_rate']], power(inner))
+        self.assertAlmostEqual(after.get(outer['stat_rate'], 0), power(outer) - power(inner))
+        self.assertAlmostEqual(sum(before.values()) - sum(after.values()), power(inner))
 
-    def test_house_devices_as_home_assistant_splits_them(self):
-        # common/sankey.ts buildSankeyDeviceNodes: drawn straight from the house, under a drawn parent, or "Other".
-        def dev(stat, rate=None, inside=None):
-            d = {'stat_consumption': stat}
-            if rate: d['stat_rate'] = rate
-            if inside: d['included_in_stat'] = inside
-            return d
-        prefs = {'device_consumption': [
-            dev('e.kitchen'),                                   # no power sensor: never drawn
-            dev('e.kettle', 's.kettle', 'e.kitchen'),           # so the kettle stands under the house
-            dev('e.panel', 's.panel'),                          # drawn
-            dev('e.heater', 's.heater', 'e.panel'),             # under the drawn panel: part of its value
-            dev('e.clock', 's.clock'),                          # small: Other
-            dev('e.led', 's.led', 'e.clock'),                   # inside a small one: already in it
-            dev('e.lamp', 's.lamp', 'e.panel_gone'),            # its parent is not listed: under the house
-        ]}
-        w = lambda v: {'state': str(v), 'attributes': {'unit_of_measurement': 'W'}}
-        states = {'s.kettle': w(2000), 's.panel': w(1500), 's.heater': w(1000), 's.clock': w(2), 's.led': w(1),
-                  's.lamp': w('unavailable')}
-        top, other = energy_flow._house_devices(prefs, states, 5000)
-        self.assertEqual([d['stat_rate'] for _, d, _ in top], ['s.kettle', 's.panel'])
-        self.assertEqual(other, 2)  # the clock; the lamp has no number and counts 0 W
-        # What the screen works out as untracked is the house less every device and Other, as the sankey's own.
+    @staticmethod
+    def house(*devices):
+        """Devices as (name, W or None without a power sensor, the device it is behind) and their states."""
+        listed, states = [], {}
+        for name, watts, behind in devices:
+            d = {'stat_consumption': f'e.{name}'}
+            if watts is not None:
+                d['stat_rate'] = f's.{name}'
+                states[d['stat_rate']] = {'state': str(watts), 'attributes': {'unit_of_measurement': 'W'}}
+            if behind:
+                d['included_in_stat'] = f'e.{behind}'
+            listed.append(d)
+        return {'device_consumption': listed}, states
+
+    def split(self, home, *devices):
+        own, other = energy_flow._house_devices(*self.house(*devices), home)
+        return {d['stat_rate'][2:]: watts for _, d, watts in own}, other
+
+    def test_a_panel_is_its_own_power_beside_the_device_behind_it(self):
+        # GitHub #632: 100 W with 30 W behind it is 70 W and 30 W, at any depth, as Home Assistant lists them.
+        self.assertEqual(self.split(100, ('panel', 100, None), ('device', 30, 'panel')), ({'panel': 70, 'device': 30}, 0))
+        self.assertEqual(self.split(100, ('panel', 100, None), ('group', 60, 'panel'), ('a', 25, 'group'), ('b', 5, 'group')),
+                         ({'panel': 40, 'group': 30, 'a': 25, 'b': 5}, 0))
+        # The biggest first goes by that own power.
+        prefs, states = self.house(('panel', 100, None), ('device', 80, 'panel'))
+        self.assertEqual([d.entity_id for d in energy_flow.devices(prefs, states, 100)], ['s.device', 's.panel'])
+
+    def test_what_a_chain_of_devices_may_hold(self):
+        # A device behind one without a power sensor belongs to the next one up; with none, to the house.
+        self.assertEqual(self.split(100, ('panel', 100, None), ('kitchen', None, 'panel'), ('kettle', 30, 'kitchen')),
+                         ({'panel': 70, 'kettle': 30}, 0))
+        self.assertEqual(self.split(100, ('kitchen', None, None), ('kettle', 30, 'kitchen'), ('lamp', 20, 'gone')),
+                         ({'kettle': 30, 'lamp': 20}, 0))
+        # Sensors that do not agree never give a panel less than nothing.
+        self.assertEqual(self.split(100, ('panel', 20, None), ('device', 30, 'panel')), ({'device': 30}, 0))
+        # A sensor without a number takes nothing from its panel.
+        self.assertEqual(self.split(100, ('panel', 50, None), ('lamp', 'unavailable', 'panel')), ({'panel': 50}, 0))
+        # A small one counts in Other, once, wherever it is.
+        self.assertEqual(self.split(5000, ('panel', 1500, None), ('clock', 2, 'panel'), ('led', 1, 'clock')),
+                         ({'panel': 1498}, 2))
+        # A chain that runs in a circle ends.
+        self.assertEqual(self.split(100, ('a', 30, 'b'), ('b', 50, 'a'), ('c', 10, 'c')), ({'b': 20, 'c': 10}, 0))
+
+    def test_the_parts_add_up_to_what_the_panels_measure(self):
+        prefs, states = self.house(('panel', 1500, None), ('heater', 1000, 'panel'), ('led', 1, 'heater'), ('kettle', 2000, None))
+        prefs['energy_sources'] = [{'type': 'grid', 'stat_rate': 's.grid'}]
+        states['s.grid'] = {'state': '5000', 'attributes': {'unit_of_measurement': 'W'}}
         x = energy_flow.payload(prefs, states)
-        m = energy_flow.moment(prefs, states)
-        self.assertAlmostEqual(m.home - sum(d['w'] for d in x.get('d', [])) - x.get('o', 0), m.home - 3502, places=1)
+        # What the screen works out as untracked is the house less every device and Other.
+        self.assertAlmostEqual(sum(d['w'] for d in x['d']) + x.get('o', 0), 3500)
 
     def test_related_entities(self):
         prefs, _ = load('full-noon')
@@ -176,6 +206,15 @@ class Devices(unittest.TestCase):
         self.assertTrue(energy_flow.has_power(prefs))
         self.assertFalse(energy_flow.has_power({'energy_sources': [{'type': 'grid', 'stat_energy_from': 'x'}]}))
 
+
+class WhatTheCardKeeps(unittest.TestCase):
+    def test_the_widths_it_measured_are_in_psram(self):
+        """Every new number adds one, up to 256 for each card on a kept page: 10 KB that an ESP32-S3 has not to spare
+        inside the chip (measured on a SenseCAP Indicator, 2026-12-28)."""
+        text = (ROOT / 'components/smart_display/energy_flow.h').read_text()
+        self.assertIn('roomy::Allocator<std::pair<const std::string, int>>', text)
+        self.assertNotIn('unordered_map<std::string, int>>', text)
+        self.assertIn('view.widths->size() > 256', text)
 
 if __name__ == '__main__':
     unittest.main()

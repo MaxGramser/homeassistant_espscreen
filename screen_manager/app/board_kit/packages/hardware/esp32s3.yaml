@@ -1,0 +1,16 @@
+# ESP Screens - an ESP32-S3 with octal PSRAM, for a board file or a hardware file that includes this one.
+#
+# The chip, its frequency and its memory, the same on every ESP32-S3 board here: an SPI, a QSPI or an 8-bit panel, or
+# one of e-paper. A board with an RGB panel takes hardware/esp32s3-rgb.yaml instead, which is this chip with what such
+# a panel asks of it. The including file adds its flash size: `esp32: flash_size:`, or hardware/flash-32mb.yaml.
+packages:
+  build: !include esp-idf.yaml
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  cpu_frequency: 240MHz
+
+psram:
+  mode: octal
+  speed: 80MHz

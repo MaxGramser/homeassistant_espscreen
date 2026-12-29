@@ -3,7 +3,7 @@
 // knows of itself. One place, so a page drawn now (components/AppPreview.vue) and a library drawn ahead
 // (composables/useLibraryAhead.ts) are asked the same and come out the same.
 import type { Glass } from "../composables/useScreenGlass";
-import { PREVIEW_NUMBER } from "../stores/plugin-code";
+import { PREVIEW_NUMBER } from "../wasm/plugin-abi";
 import { settingsOf } from "../wasm/session";
 import { profileOf } from "./preview";
 

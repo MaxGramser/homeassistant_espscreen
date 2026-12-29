@@ -150,12 +150,15 @@ small steps and adds nothing.
   drew, dim and all, and with the card's bare place kept the veil dimmed that rim twice, a dark line around the card.
   Read back from a Guition 10.1's frame buffer with `glass_part` (2026-11-22): one pixel wide on two sides of an
   alert, gone with the rounded room.
+  Only the card is drawn there (`draw_only`): `lv_refr_now` runs every animation first, and a moving icon on the page
+  then came along under the scrim, was dimmed again by the veil, and stood as a dark block beside the card.
 - **The release** is `sheet_motion.h`: a cubic that starts at the finger's speed and ends at rest, never past its
   place, in a time between a shortest and a longest that follows the way left.
 
 ## Who uses it
 
-The Dock (`dim`, `settle`), and alerts and plugin popups (`show`, `hide`).
+The Dock (`dim`, `settle`), and alerts, plugin popups and the modes of a console's instrument (`show`, `hide`). What
+moves on an instrument itself (a flame, a fan, the bars of music) stands still where motion rests (`rests`).
 
 The screensaver does not: a finger on it takes it off at once, the light comes up without a fade and the page is drawn
 in sight, on every board. Drawing the page behind a dark backlight first (a block `cut`, until 2026-11) hid the

@@ -78,7 +78,7 @@ def checked_tile(tile, stored, grid):
         # The screen ignores what its firmware doesn't know either.
         item['options'] = dict(tile['options']) if isinstance(tile['options'], dict) else {}
     elif plugin_tile(tile['entity']):
-        if options := plugin_tile_options(tile.get('options', {})):
+        if options := plugin_tile_options(tile.get('options', {}), grid.pages if grid else FIRMWARE_MAX_PAGES):
             item['options'] = options
     # The bedside clock is the whole page also when it comes without options (GitHub #475), and a button without them
     # is refused for what it lacks: one rule for every way in.

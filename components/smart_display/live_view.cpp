@@ -659,8 +659,10 @@ int Line::hear() {
 enum class Answer : uint8_t { PICTURE, NOTHING, NO_LINK, OVER };
 
 // The answer: its head, then Content-Length bytes of picture (none for 204). The app sends nothing unasked, so what one
-// read brings past the head is this picture's.
-static Answer hear_picture(Stream &s, Line &line, std::string &head, http_get::Head &h) {
+// read brings past the head is this picture's. `head` holds no more than a head may be, in PSRAM: with the whole read
+// in it, a plain string took up to 16 KB inside the chip for every live tile, for as long as the tile lived, and a
+// reTerminal D1001 with 44 KB free restarted on an ask for 14.5 KB in one piece (2026-12-28).
+static Answer hear_picture(Stream &s, Line &line, roomy::Text &head, http_get::Head &h) {
   const size_t most = std::min(picture_engine::limits().tile_picture_bytes, s.input_size);
   size_t got = 0;
   head.clear();
@@ -671,7 +673,8 @@ static Answer hear_picture(Stream &s, Line &line, std::string &head, http_get::H
     if (n == 0) continue;
     size_t at = 0;
     if (!h.complete) {
-      head.append(reinterpret_cast<const char *>(line.chunk), n);
+      const size_t before = head.size();
+      head.append(reinterpret_cast<const char *>(line.chunk), std::min(static_cast<size_t>(n), MAX_HEAD - before));
       h = http_get::parse_head(head.data(), head.size());
       if (!h.complete) {
         if (head.size() >= MAX_HEAD) return Answer::OVER;
@@ -684,7 +687,7 @@ static Answer hear_picture(Stream &s, Line &line, std::string &head, http_get::H
         ESP_LOGW(TAG, "not a picture (answer %d, %u bytes)", h.status, (unsigned) h.content_length);
         return Answer::OVER;
       }
-      at = n - (head.size() - h.length);  // where this read's picture bytes begin
+      at = h.length - before;  // where this read's picture bytes begin
     }
     const size_t take = std::min(static_cast<size_t>(n) - at, h.content_length - got);
     memcpy(s.input + got, line.chunk + at, take);
@@ -705,7 +708,7 @@ static bool ask_each(Stream &s) {
   Line line(s, "the app's link");
   if (!line.open(address)) return true;
   const std::string ask = "GET " + path + " HTTP/1.1\r\nHost: " + address.host + "\r\n\r\n";
-  std::string head;
+  roomy::Text head;
   for (bool first = true; !s.stopping; first = false) {
     if (!line.say(ask)) break;
     http_get::Head h;

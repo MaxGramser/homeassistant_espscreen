@@ -3,8 +3,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, familyLead, familyOf, familyStatus, familyTiers,
-  firstCable, installStages, nameClash, portLabel, portName, profileRequest, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
+  firstCable, installStages, nameClash, portLabel, portName, profileRequest, prebuiltPath, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
 import { elapsedText, followDetail, journey, type Follow, type Progress } from "../src/model/install-progress";
+import { previewProfiles, validPreviewShape } from "../src/model/preview";
 import { useArrival } from "../src/composables/useArrival";
 import { useInventoryStore } from "../src/stores/inventory";
 import { inScope } from "./helpers/with-setup";
@@ -71,8 +72,15 @@ describe("how the firmware gets onto it", () => {
     expect(installStages({ model: false, hang: false, plugins: false, wifi: false })).toEqual(["board", "name", "cable", "connect"]);
     expect(installStages({ model: true, hang: true, plugins: true, wifi: true }))
       .toEqual(["board", "model", "name", "hang", "plugins", "wifi", "cable", "connect"]);
+    // How the software gets made comes before the plugins: the quick start brings its own, so that step can fall away.
+    expect(installStages({ model: false, hang: true, way: true, plugins: false, wifi: false })).toEqual(["board", "name", "hang", "way", "cable", "connect"]);
     // The cable is in this computer to begin with only where this browser can write a board.
     expect([firstCable("ok"), firstCable("insecure"), firstCable("unsupported")]).toEqual(["here", "ha", "ha"]);
+  });
+
+  it("offers the quick start only for the screen it was made for (docs/PREBUILT.md)", () => {
+    expect(prebuiltPath("guition", {})).toBe("boards/guition/prebuilt");
+    expect(prebuiltPath("sensecapd1", { PANEL: "DX" })).toBe("boards/sensecapd1/prebuilt?PANEL=DX");
   });
 
   it("names a port by itself, and keeps what is certainly not a screen out of the way", () => {
@@ -192,5 +200,20 @@ describe("the bar while the software is made", () => {
       { key: "restart", state: "waiting", percent: null }, { key: "done", state: "waiting", percent: null }] }) as Progress;
     expect(journey(steps(null), null, false).percent).toBe(0);
     expect(journey(steps(75), null, false).percent).toBe(7);
+  });
+});
+
+describe("a board someone added", () => {
+  const own = { key: "own-x", maker: "Someone", version: "0.1", link: null, source: "file" as const, works: [], does_not_work: [], not_tested: ["Everything"] };
+  it("stands after Tessera's, also one of the same name and size", () => {
+    const rows = boardsMatching([...ROWS, board("own-x", { status: "experimental", own })], "", "");
+    const tiers = familyTiers(boardFamilies(rows));
+    expect(tiers.more.map((family) => family.map((b) => b.key))).toEqual([["a", "a2"], ["b"], ["c"], ["own-x"]]);
+    expect(familyOf(rows, rows[4]).map((b) => b.key)).toEqual(["own-x"]);
+  });
+  it("is drawn with the letters nearest to its own density", () => {
+    const profiles = previewProfiles({ "own-x": { ...board("own-x", { dpi: 173, look: "standard" }), own } });
+    expect(profiles[0].shape.dpi).not.toBe(173);
+    expect(validPreviewShape(profiles[0].shape)).toBe(true);
   });
 });

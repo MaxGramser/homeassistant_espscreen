@@ -108,9 +108,9 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
     alarm_tile_look(slot, &t);
   // A template tile Home Assistant rendered empty hides its card as "Background: none" does (module text_card).
 #ifdef SD_MOD_TEXT_CARD
-  const bool bare = t.transparent || (t.is_text() && text_card_view::empty(t));
+  const bool bare = t.transparent || w.spot || (t.is_text() && text_card_view::empty(t));
 #else
-  const bool bare = t.transparent;
+  const bool bare = t.transparent || w.spot;
 #endif
   // A plugin tile may give its card a colour of its own (plugin API 0.26, ui::set_card_color): it goes over the tile's.
   const theme::Face face = card_face(w);
@@ -167,7 +167,7 @@ inline void paint_card(size_t slot, Widgets &w, const Tile &t) {
   set_color(w.title, LV_STYLE_TEXT_COLOR, ink);
   set_color(w.value, LV_STYLE_TEXT_COLOR, muted);
   // A button is its key (button_view::paint): no card around it, its words in its key's ink.
-  if (t.is_button()) button_view::paint(w, t, bold_key);
+  if (t.is_button() && !w.spot) button_view::paint(w, t, bold_key);
   else set_number(w.tile, LV_STYLE_BG_OPA, LV_OPA_COVER, LV_STATE_PRESSED);
   // The controls take the state's colour even while the card is grey: a closed blind's position slider stays coloured
   // (Tile::slider_active), while the slider of something off turns grey and the Off mode key has a grey of its own.

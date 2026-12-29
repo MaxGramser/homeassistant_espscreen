@@ -1010,7 +1010,13 @@
         "build_ended": "Cette compilation est déjà terminée.",
         "log_gone": "Ce journal de compilation n'est plus conservé.",
         "friendly_name_quote": "Le nom d'un écran ne peut pas contenir \" ni \\. Écris 4 pouces comme 4in, par exemple.",
-        "chip_revision": "La révision de la puce doit être un nombre entier, comme 302 pour v3.2."
+        "chip_revision": "La révision de la puce doit être un nombre entier, comme 302 pour v3.2.",
+        "prebuilt": {
+          "building": "GitHub prépare encore le démarrage rapide de cette version. Réessaie plus tard ou crée le logiciel toi-même.",
+          "missing": "Le démarrage rapide n'est pas disponible pour le moment. Crée le logiciel toi-même.",
+          "language": "Le démarrage rapide n'a pas les lettres de ta langue. Crée le logiciel toi-même.",
+          "revision": "Le démarrage rapide ne convient pas à la puce de cette carte. Crée le logiciel toi-même."
+        }
       },
       "updates": {
         "automatic": "Choisissez activé ou désactivé pour les mises à jour automatiques.",
@@ -1113,6 +1119,7 @@
         "other_include": "Le YAML de cet écran a déjà un autre include tessera_plugins.",
         "link_invalid": "Ce n'est pas un lien vers un dépôt GitHub (https://github.com/proprietaire/depot).",
         "link_not_found": "Aucun plugin trouvé ici : pas de version publiée, ou pas de tessera-plugin.yaml dans ce dossier.",
+        "link_no_branch": "Ce dépôt n'a pas de branche nommée {branch}.",
         "link_rate": "GitHub ne répond pas pour le moment (trop de demandes en une heure). Réessayez plus tard.",
         "folder": "Le dossier {folder} de tessera-plugins n'est pas encore un plugin : {why}",
         "manifest": "La description du plugin n'est pas valide : {why}",
@@ -1224,6 +1231,18 @@
         "enough": "Deux fichiers sont déjà en route. Réessayez dans un instant.",
         "lost": "Ce fichier a été perdu parce que l'application a redémarré. Ajoutez-le à nouveau.",
         "unknown": "Le firmware de cet écran ne sait pas encore le faire."
+      },
+      "boards": {
+        "is_plugin": "C'est un plugin, pas une carte. Ajoutez-le sur la page Plugins.",
+        "not_found": "Aucune carte trouvée ici : pas de tessera-board.yaml à cet endroit.",
+        "invalid": "Cette carte n'est pas encore utilisable. Pour son auteur : {why}",
+        "taken": "Vous avez déjà une autre carte avec cet identifiant : {name}. Oubliez-la d'abord.",
+        "other_id": "L'auteur a donné un autre identifiant à cette carte. Ajoutez-la comme une nouvelle carte.",
+        "no_folder": "Il n'y a pas de carte dans {folder}.",
+        "zip": "Ce n'est pas un zip contenant une seule carte.",
+        "slow": "La lecture de la carte a pris trop de temps. Réessayez.",
+        "in_use": "Ces écrans utilisent encore cette carte : {screens}.",
+        "unknown": "Tessera n'a pas (ou plus) cette carte."
       }
     },
     "status": {
@@ -3140,6 +3159,13 @@
         "hold_timer": "Maintenez le doigt sur la tuile pour annuler le minuteur.",
         "detail_no_toggle": "Toucher la tuile ouvre la carte et n'allume ni n'éteint plus. Avec {auto}, toucher la tuile allume ou éteint, et maintenir le doigt dessus ouvre la carte."
       },
+      "press": {
+        "custom": "Autre chose",
+        "hold": "Au maintien",
+        "this_tile": "Cette tuile",
+        "parts": "Les touches et curseurs de la tuile continuent de fonctionner. Ceci concerne le reste de la tuile.",
+        "needs_firmware": "Le firmware de cet écran ne sait pas encore le faire : appuyez sur Mettre à jour pour l'écran. D'ici là, un toucher ouvre la carte de la tuile et maintenir le doigt fait ce qu'il a toujours fait."
+      },
       "guard": {
         "label": "Déverrouiller ici",
         "confirm": "Après confirmation",
@@ -3590,6 +3616,7 @@
         "icon_size_normal": "Normale",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Ouvrir sa carte",
           "none": "Rien",
           "page": "Aller à une page",
           "back": "Retour",
@@ -4363,7 +4390,7 @@
         "PANEL": "Dalle d'écran"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Commencez par le premier. Prenez l'autre si l'écran reste noir ou affiche du bruit ou une image brouillée.",
+        "DISPLAY_MODEL": "Commencez par le premier. Prenez-en un autre si l'écran reste noir ou affiche du bruit ou une image brouillée.",
         "FLASH_SIZE": "La plupart de ces cartes ont 16 Mo. Prenez 8 Mo si l'écran reste noir après l'installation et redémarre sans cesse.",
         "BOARD_VARIANT": "Prenez celle que vous avez. Sur la carte jaune sans boîtier, un appui en haut à gauche arriverait sinon en bas à droite.",
         "PANEL": "GX est presque toujours le bon choix : Seeed l'utilise depuis juillet 2025. Prenez DX seulement si l'écran ne réagit pas au toucher avec GX."
@@ -4561,14 +4588,16 @@
           "write_self": "Téléchargez le fichier et installez-le sur l'écran avec ESPHome Web. Cette page voit l'écran dès qu'il est sur votre Wi-Fi.",
           "wifi": "Il démarre et se connecte à votre Wi-Fi. Cela prend en général moins d'une minute.",
           "wifi_calibrate": "Il démarre et se connecte à votre Wi-Fi. Il vous demande d'abord de toucher quelques croix sur l'écran : c'est ainsi qu'il apprend où se trouve votre doigt.",
-          "ha": "Tessera l'ajoute à ESPHome dans Home Assistant et l'autorise à commander votre maison. Vous n'avez rien à faire."
+          "ha": "Tessera l'ajoute à ESPHome dans Home Assistant et l'autorise à commander votre maison. Vous n'avez rien à faire.",
+          "build_quick": "Le logiciel prêt à l'emploi est récupéré et reçoit le nom et le Wi-Fi de ton écran. Cela prend en général moins d'une minute."
         },
         "steps": {
           "build": "Création du logiciel",
           "write": "Installation sur l'écran",
           "write_self": "Vous l'installez sur l'écran",
           "wifi": "Démarrage et connexion à votre Wi-Fi",
-          "ha": "Ajout à Home Assistant"
+          "ha": "Ajout à Home Assistant",
+          "build_quick": "Préparation du logiciel"
         },
         "may_close": "vous pouvez fermer cette fenêtre",
         "keep_open_title": "Laissez Tessera ouvert",
@@ -4588,6 +4617,31 @@
           "wifi": "Sur votre Wi-Fi",
           "ha": "Dans Home Assistant",
           "actions": "Autorisé à piloter votre maison"
+        },
+        "way": {
+          "title": "Comment veux-tu l'installer ?",
+          "lead": "Le logiciel de cet écran est prêt. Le démarrage rapide est le meilleur choix, sauf si tu veux des plugins tout de suite ou si tu as ton propre YAML.",
+          "lead_build": "Le logiciel de cet écran est d'abord créé pour toi. Cela marche tout aussi bien, c'est seulement plus long.",
+          "quick": "Démarrage rapide",
+          "quick_detail": "Logiciel prêt à l'emploi, sur ton écran en quelques minutes.",
+          "recommended": "Recommandé",
+          "build": "Le créer toi-même",
+          "build_detail": "Créé d'abord pour cet écran, puis installé.",
+          "build_instead": "Le créer quand même",
+          "points": {
+            "ready": "Rien à créer, l'installation est donc très rapide",
+            "own": "Reçoit le nom, le Wi-Fi et la langue de ton écran",
+            "camera": "Screen camera est inclus",
+            "later": "Des plugins peuvent être ajoutés plus tard, avec une mise à jour",
+            "plugins": "Choisis des plugins maintenant, ils y seront tout de suite",
+            "override": "Nécessaire si tu utilises ton propre YAML (override local)",
+            "slow": "Lent : souvent 5 à 20 minutes avant l'installation"
+          },
+          "why": {
+            "building": "GitHub prépare encore le démarrage rapide de cette version. Cela peut prendre une demi-heure. Cette page le verra dès qu'il est prêt, ou crée-le toi-même maintenant.",
+            "missing": "Le démarrage rapide n'est pas disponible pour le moment. Tu peux toujours créer le logiciel toi-même.",
+            "language": "Le démarrage rapide n'a pas les lettres de ta langue, cet écran reçoit donc son propre logiciel."
+          }
         }
       },
       "no_usb": {
@@ -4611,6 +4665,27 @@
         "note": "Liens affiliés : vous payez autant ou moins.",
         "code": "Pour la remise chez {shop}, connectez-vous à votre compte et utilisez le code {code} au paiement.",
         "off": "{n} % de remise"
+      },
+      "own": {
+        "tag": "Ajoutée par vous",
+        "add": "Ajouter une carte avec un lien ou un dossier",
+        "title": "Ajouter une carte",
+        "lead": "Pour un écran que Tessera ne connaît pas encore, préparé par quelqu'un d'autre ou par vous.",
+        "file": "Fichier",
+        "file_hint": "Le zip que quelqu'un vous a envoyé",
+        "folder_hint": "Placez le dossier de la carte dans {folder} sur votre Home Assistant et il apparaîtra ici.",
+        "read": "Lire la carte",
+        "warning": "N'ajoutez une carte que si vous faites confiance à son auteur : son logiciel tourne sur un appareil de votre réseau.",
+        "made_by": "Par {maker}, version {version}. Tessera n'a pas testé cette carte.",
+        "page": "À propos de cette carte",
+        "works": "Fonctionne",
+        "does_not_work": "Ne fonctionne pas",
+        "not_tested": "Pas encore testé",
+        "forget": "Oublier cette carte",
+        "update": "Mettre la carte à jour vers la version {version}",
+        "helper_title": "Votre écran n'est pas dans la liste ?",
+        "helper_text": "L'assistant de carte vous permet de le faire fonctionner avec une IA comme Claude Code. Elle découvre comment votre carte est câblée et la teste avec vous par USB. Utilisez le résultat ici ou envoyez-le à quelqu'un.",
+        "helper_button": "Télécharger l'assistant de carte"
       }
     },
     "alerts": {
@@ -5701,6 +5776,43 @@
       "contrast_tiles": "Tuiles en contraste aussi",
       "contrast_tiles_hint": "Toute la section dans l'autre apparence, les cartes des tuiles aussi : cartes sombres sur panneau sombre le jour, claires en mode sombre."
     },
+    "places": {
+      "gear": "Configurer cette page",
+      "gear_aria": "Configurer la page {page}",
+      "console": "Console",
+      "widgets": "Barre latérale",
+      "light": "Console claire",
+      "bar_settings": "Réglages de la barre du haut",
+      "pager_settings": "Dock et pages",
+      "page_settings": "Réglages de la page",
+      "add": "Ajouter",
+      "inside": "Contenu",
+      "ground": "Fond",
+      "ground_dark": "Sombre",
+      "ground_light": "Clair",
+      "takes_console": "Chauffage, lampes, musique, aspirateur, serrures et rideaux, chacun sous forme d'anneau à tourner.",
+      "takes_widgets": "Des informations à lire : l'heure, la météo, l'agenda, une liste de tâches, des capteurs et les widgets des plugins.",
+      "room_console": "{n} anneaux utilisés sur {most}",
+      "room_widgets": "{n} lignes utilisées sur {most}",
+      "remove_console": "Retirer la console",
+      "remove_widgets": "Retirer la barre latérale",
+      "for_console": "Pour la console",
+      "for_widgets": "Pour la barre latérale",
+      "show_all": "Tout afficher à nouveau",
+      "only_widgets": "Ce widget ne va que dans la barre latérale.",
+      "turn_on_console": "Activer la console",
+      "turn_on_widgets": "Activer la barre latérale",
+      "not_in_console": "Cela ne va pas dans la console. La bibliothèque montre maintenant ce qui convient.",
+      "not_in_widgets": "Cela ne va pas dans la barre latérale. La bibliothèque montre maintenant ce qui convient.",
+      "no_glass": "Cet écran est trop petit pour cela.",
+      "page_full": "Il ne reste plus de page pour les tuiles qui doivent laisser la place.",
+      "there": "Cette page en a déjà une.",
+      "console_full": "La console est pleine. Faites glisser une tuile sur un anneau pour les échanger.",
+      "column_full": "La barre latérale est pleine. Réduisez d'abord la hauteur d'un widget.",
+      "moved_on": "Tuiles déplacées vers la page {page} : {n}",
+      "off_with_widgets": "Barre latérale retirée, avec les widgets qui ne vont que là : {n}",
+      "update_screen": "Cet écran ne dessine pas encore cela. Mettez à jour son firmware pour le voir sur l'écran."
+    },
     "auto": {
       "groups": {
         "lights": "Lumières",
@@ -6018,16 +6130,28 @@
         "again": "Vous retrouvez ces idées sous Idées dans la barre latérale."
       },
       "ideas": {
+        "home": {
+          "label": "Console",
+          "title": "Toute la maison en un coup d’œil",
+          "text": "De grands anneaux pour le chauffage, une lampe, votre musique et le robot, à tourner du doigt. À côté, une colonne calme avec l’heure, la météo et le programme du jour.",
+          "needs": "La console va sur tous les écrans. La barre latérale est pour les écrans de 7 pouces et plus."
+        },
+        "door": {
+          "label": "Sonnette et appels",
+          "title": "Ouvrez la porte depuis n’importe quelle pièce",
+          "text": "On sonne et l’écran montre qui est là, avec des touches pour parler et ouvrir la porte. Les écrans s’appellent aussi entre eux, en vidéo là où il y a une caméra.",
+          "needs": "Configurez la sonnette sous Événements. L’image en direct, le son et les appels demandent un écran avec un ESP32-P4."
+        },
         "energy": {
           "label": "Énergie",
           "title": "Voyez où va votre électricité",
-          "text": "Le solaire, le réseau, la batterie et vos plus gros consommateurs en une image en direct, tirée du tableau Énergie de Home Assistant. Touchez un cercle pour sa journée.",
+          "text": "Le solaire, le réseau, la batterie et vos plus gros consommateurs en une image en direct, tirée du tableau Énergie de Home Assistant. Anneaux, règles et barres montrent tout autre capteur dans sa plage.",
           "needs": "Nécessite le tableau Énergie configuré dans Home Assistant."
         },
         "music": {
           "label": "Musique",
           "title": "La pochette, en grand",
-          "text": "Agrandissez la tuile d’un lecteur et sa pochette la remplit d’un bord à l’autre, avec le morceau et les touches dans les coins.",
+          "text": "Agrandissez la tuile d’un lecteur et sa pochette la remplit d’un bord à l’autre. Parcourez vos playlists et albums sur l’écran et lancez-les sur n’importe quelle enceinte de la maison.",
           "needs": "La grande pochette est pour les écrans de 7 pouces et plus."
         },
         "calendar": {
@@ -6066,18 +6190,6 @@
           "text": "Une tuile météo montre les jours à venir ou les heures à venir, avec la pluie et sa probabilité.",
           "needs": "Fonctionne avec toute entité météo de Home Assistant."
         },
-        "meters": {
-          "label": "Jauges",
-          "title": "Les capteurs en un coup d’œil",
-          "text": "Anneaux, règles et barres montrent où une valeur se situe dans sa plage, avec sa journée derrière.",
-          "needs": "Pour tout capteur avec un nombre."
-        },
-        "albums": {
-          "label": "Bibliothèque musicale",
-          "title": "Votre musique, par ses pochettes",
-          "text": "Parcourez playlists et albums sur l’écran et lancez-les sur n’importe quelle enceinte de la maison.",
-          "needs": "Nécessite un lecteur dont Home Assistant peut parcourir la bibliothèque, comme Spotify ou Sonos."
-        },
         "clocks": {
           "label": "Économiseur d’écran",
           "title": "Une horloge quand l’écran se repose",
@@ -6087,8 +6199,8 @@
         "events": {
           "label": "Événements",
           "title": "Quand il se passe quelque chose, l’écran le dit",
-          "text": "Une automatisation affiche une alerte avec des touches pour y répondre, une sonnette ouvre sa caméra avec une touche pour parler, et les écrans s’appellent entre eux.",
-          "needs": "Configurez-les sous Événements. Les appels et l’image en direct avec le son d’une sonnette demandent un écran avec un ESP32-P4."
+          "text": "Une automatisation affiche une alerte sur la page, avec des touches pour y répondre : le garage est resté ouvert, la lessive est finie.",
+          "needs": "Configurez-les sous Événements."
         },
         "plugins": {
           "label": "Plugins",

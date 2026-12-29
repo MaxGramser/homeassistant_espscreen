@@ -149,6 +149,10 @@ static cc::Moment moment(const cc::Data &d) {
   return m;
 }
 
+const cc::Words &texts() { return words(); }
+std::shared_ptr<const cc::Data> events_of(const rt::Tile &t) { return data_of(t); }
+cc::Moment now_on(const cc::Data &d) { return moment(d); }
+
 // ---- The card on a page.
 static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::CALENDAR); }
 static void draw(lv_event_t *e) {
@@ -255,7 +259,8 @@ bool card_tap(Widgets &w, const Tile &t) {
   return true;
 }
 
-// ---- The full screen: what stays (header, day heads, all-day rows), the hours that scroll, and a sheet over them.
+// ---- The full screen: what stays (header, day heads, all-day rows), the hours or the list that scrolls, and a sheet
+// over them.
 struct Full {
   cc::Full plan;
   cc::State state;
@@ -355,6 +360,7 @@ static void tapped(lv_event_t *e) {
       keep = full.plan.view == cc::WEEK;
       break;
     case cc::HIT_DAY:
+      keep = !full.plan.rows;  // another day's list starts at its top; a tall day's hours stay where they were
       st.day = hit->arg;
       // A day of the week or of a narrow month opens that day; a wide month shows it beside the grid.
       if (full.plan.view == cc::WEEK || full.plan.view == cc::BLOCKS ||
@@ -404,7 +410,10 @@ static void apply(bool keep_scroll) {
     kit::place(full.scroller, {pl.sx, pl.sy, pl.sw, pl.sh});
     lv_obj_set_size(full.content, pl.sw, pl.scroll.height);
     lv_obj_update_layout(full.scroller);
-    lv_obj_scroll_to_y(full.scroller, keep_scroll && was >= 0 ? was : pl.scroll_to, LV_ANIM_OFF);
+    lv_obj_scroll_to_y(
+        full.scroller,
+        keep_scroll && was >= 0 ? std::min(was, std::max<int>(0, pl.scroll.height - pl.sh)) : pl.scroll_to,
+        LV_ANIM_OFF);
     lv_obj_invalidate(full.content);
   } else lv_obj_add_flag(full.scroller, LV_OBJ_FLAG_HIDDEN);
   if (pl.overlay.boxes.empty()) lv_obj_add_flag(full.overlay, LV_OBJ_FLAG_HIDDEN);

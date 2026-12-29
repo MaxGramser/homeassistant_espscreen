@@ -110,6 +110,8 @@ tight on every board. A language written in another script brings its letters al
   so a screen built in Russian carries the Cyrillic letters and every other screen carries none of them.
 - The app keeps those letters in what it sends to that screen alone: names and state words in Cyrillic reach a Russian
   screen, and other screens get them left out as before (`header_bar.SCRIPT_GLYPHS`, `clean_text`).
+- The editor's preview draws the screens of every language with one set of fonts, so it carries the letters of every
+  list (`web/wasm/preview_profiles.py`, `every_script`; `web/wasm/test_letters.mjs` draws each language's).
 - `tools/i18n.py check` accepts the letters of a language's own script in its screen texts. A test keeps the lists in the
   firmware and the app equal, and the languages `SCRIPT_GLYPHS` takes equal to the files that name that script.
 

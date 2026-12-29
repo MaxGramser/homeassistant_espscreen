@@ -751,6 +751,11 @@ class Firmware(unittest.TestCase):
             # message it sends the real firmware (diagnostics/send_layout.api_sender); this rule is the older app's.
             self.assertIn('supports_response: optional', action, f'{path}: the message action answers who asks')
             self.assertIn("lambda: 'return call_id != 0;'", action, f'{path}: no answer, no warning, for a caller without a call id')
+            # The answer is over 640 bytes, which api.respond writes inside the chip: only a caller that asks for no
+            # data gets its plain yes that way.
+            self.assertIn('app_answer::send(call_id, root);', action, f'{path}: the answer takes PSRAM first')
+            said = action[action.index('- api.respond:'):]
+            self.assertEqual(said.count('root['), 1, f'{path}: api.respond carries nothing but the status')
 
     def test_home_assistant_sees_every_setting_change(self):
         # A setting the screen changes itself reaching Home Assistant is run on the real firmware: tools/render/run.py

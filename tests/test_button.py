@@ -42,9 +42,123 @@ class Kept(unittest.TestCase):
         core.validate_layout(layout({'button': {'tap': {'page': 1}}, 'sub': 'text:Hall'}, name=''))
         core.validate_layout(layout({'button': {'tap': {'page': 1}}, 'icon': 'power'}, name=''))
 
-    def test_no_other_tile_takes_a_button(self):
-        with self.assertRaises(ValueError):
-            core.validate_layout({'title': 'x', 'tiles': [{'entity': 'light.desk', 'name': '', 'slot': 0, 'options': {'button': {'tap': {'page': 1}}}}]})
+
+def one(entity, options, slot=0, stored=False):
+    """One tile of any kind, as the app keeps it."""
+    return core.validate_layout({'title': 'x', 'tiles': [{'entity': entity, 'name': '', 'slot': slot, 'options': options}]}, stored=stored)['tiles'][0]
+
+
+class OnAnyTile(unittest.TestCase):
+    """The same presses in the same option on a tile that is no button (docs/BUTTON.md, "On any other tile")."""
+    PRESSES = {'tap': {'page': 2}, 'hold': {'action': 'scene.turn_on', 'target': 'scene.movie'}, 'ask': True}
+
+    def test_every_kind_of_tile_takes_a_tap_and_a_hold(self):
+        for entity in ('light.desk', 'sensor.outside', 'climate.living', 'media_player.tv', 'camera.door', 'lock.front', 'cover.blind',
+                       'weather.home', 'calendar.home', 'todo.shopping', 'vacuum.robot', 'automation.night', 'screen.clock',
+                       'screen.settings', 'screen.map', 'screen.energy', 'screen.energy_today', 'screen.call', 'plugin:washer.tile'):
+            with self.subTest(entity=entity):
+                self.assertEqual(one(entity, {'button': self.PRESSES})['options']['button'], self.PRESSES)
+                self.assertEqual(one(entity, {'button': {'hold': {'local': 'home'}}})['options']['button'], {'hold': {'local': 'home'}})
+
+    def test_the_tiles_own_is_a_choice_where_it_has_one(self):
+        for local in button.TILE_LOCALS:
+            self.assertEqual(one('light.desk', {'button': {'hold': {'local': local}}})['options']['button'], {'hold': {'local': local}})
+        for entity in ('screen.clock', 'plugin:washer.tile'):
+            one(entity, {'button': {'tap': {'local': 'none'}}})
+            for local in ('card', 'toggle'):
+                with self.subTest(entity=entity, local=local), self.assertRaises(ValueError):
+                    one(entity, {'button': {'tap': {'local': local}}})
+        # A button has no card and no switch of its own.
+        for local in button.TILE_LOCALS:
+            with self.subTest(local=local), self.assertRaises(ValueError):
+                core.validate_layout(layout({'icon': 'power', 'button': {'tap': {'local': local}}}))
+
+    def test_what_it_cannot_be(self):
+        for wrong in ({}, None, {'ask': True}, {'tap': {}}, {'tap': {'page': 99}}, {'tap': {'page': 1}, 'color': 'red'}, {'tap': {'page': 1}, 'size': 'l'},
+                      {'tap': {'local': 'card', 'page': 1}}, {'tap': {'local': 'toggle', 'action': 'light.turn_on'}}, {'hold': {'local': 'reboot'}}):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                one('light.desk', {'button': wrong})
+        for entity in ('screen.page_2', 'screen.nightstand'):
+            with self.subTest(entity=entity), self.assertRaises(ValueError):
+                one(entity, {'button': {'tap': {'local': 'home'}}})
+
+    def test_a_tap_takes_the_place_of_the_tiles_own_and_a_hold_does_not(self):
+        action = {'action': 'light.turn_on', 'data': {'brightness_pct': 30}}
+        self.assertEqual(one('light.desk', {'tap': 'action', 'action': action, 'button': {'tap': {'page': 2}}})['options'], {'button': {'tap': {'page': 2}}})
+        self.assertEqual(one('light.desk', {'tap': 'action', 'action': action, 'button': {'hold': {'page': 2}}})['options'],
+                         {'tap': 'action', 'action': action, 'button': {'hold': {'page': 2}}})
+        # Asking first is the tap's.
+        self.assertEqual(one('light.desk', {'button': {'hold': {'page': 2}, 'ask': True}})['options']['button'], {'hold': {'page': 2}})
+        self.assertEqual(one('light.desk', {'button': {'tap': {'local': 'none'}, 'ask': True}})['options']['button'], {'tap': {'local': 'none'}})
+
+    def test_the_screen_gets_them_in_the_buttons_words(self):
+        for entity in ('light.desk', 'sensor.outside', 'screen.clock', 'screen.map'):
+            with self.subTest(entity=entity):
+                options = core.state_message(0, one(entity, {'button': self.PRESSES}, slot=7), {'state': 'on', 'attributes': {}})['o']
+                self.assertEqual((options['bt'], options['bh'], options['bk'], options['ask']), ('p2', 'e', '7', True))
+                self.assertFalse({'button', 'kc', 'al', 'ts', 'act'} & set(options))
+        held = core.state_message(0, one('light.desk', {'button': {'hold': {'local': 'none'}}}), {'state': 'on', 'attributes': {}})['o']
+        self.assertEqual((held.get('bt'), held['bh']), (None, 'none'))
+
+    def test_a_tile_without_one_is_sent_as_before(self):
+        for entity in ('light.desk', 'screen.clock'):
+            for options in ({}, {'tap': 'none'}):
+                sent = core.state_message(0, one(entity, options), {'state': 'on', 'attributes': {}}).get('o') or {}
+                self.assertFalse({'bt', 'bh', 'bk', 'ask', 'button'} & set(sent), entity)
+
+    def test_an_older_screen_gets_the_nearest_it_can_do(self):
+        def tap(press, ask=False, entity='light.desk', **options):
+            tile = {'entity': entity, 'name': '', 'slot': 0, 'options': {**options, 'button': {'tap': press, **({'ask': True} if ask else {})}}}
+            old = button.for_screen(tile, frozenset({'button'}))
+            self.assertIn('button', tile['options'])   # the stored tile is left alone
+            self.assertNotIn('button', old['options'])
+            self.assertIs(button.for_screen(tile, frozenset({'button', 'tile_press'})), tile)
+            self.assertIs(button.for_screen(tile, None), tile)
+            return {k: v for k, v in old['options'].items() if k in ('tap', 'action')}
+        self.assertEqual(tap({'action': 'light.turn_on', 'target': 'light.desk', 'data': {'brightness_pct': 30}}),
+                         {'tap': 'action', 'action': {'action': 'light.turn_on', 'data': {'brightness_pct': 30}}})
+        self.assertEqual(tap({'local': 'toggle'}), {'tap': 'toggle'})
+        self.assertEqual(tap({'local': 'none'}), {'tap': 'none'})
+        # Never the tile's usual tap, which could switch what nobody meant to: its card.
+        for press, ask in (({'page': 2}, False), ({'local': 'home'}, False), ({'local': 'card'}, False), ({'local': 'toggle'}, True),
+                           ({'action': 'scene.turn_on', 'target': 'scene.movie'}, False), ({'action': 'light.turn_on', 'target': 'light.desk'}, True),
+                           ({'action': 'light.turn_on', 'target': 'light.desk', 'page': 2}, False),
+                           ({'action': 'light.turn_on', 'target': 'light.desk', 'data': {f'f{n}': 1 for n in range(12)}}, False)):
+            with self.subTest(press=press, ask=ask):
+                self.assertEqual(tap(press, ask), {'tap': 'detail'})
+        self.assertEqual(tap({'page': 2}, entity='screen.clock'), {})
+        held = {'entity': 'light.desk', 'name': '', 'slot': 0, 'options': {'tap': 'toggle', 'button': {'hold': {'page': 2}}}}
+        self.assertEqual(button.for_screen(held, frozenset())['options'], {'tap': 'toggle'})
+        plain = {'entity': 'light.desk', 'name': '', 'slot': 0, 'options': {'tap': 'toggle'}}
+        self.assertIs(button.for_screen(plain, frozenset()), plain)
+
+    def test_its_pages_go_by_id_in_the_document(self):
+        grid = core.Grid(2, 3)
+        flat = {'title': 'x', 'page_titles': ['Home', 'Heating'], 'tiles': [
+            {'entity': 'sensor.outside', 'name': '', 'slot': 0, 'options': {'button': {'tap': {'page': 2}, 'hold': {'page': 1}}}},
+            {'entity': 'light.desk', 'name': '', 'slot': 6}]}
+        record = migrate_legacy(flat, grid)
+        ids = [page['id'] for page in record['layout']['pages']]
+        stored = record['layout']['pages'][0]['tiles'][0]['interaction']['button']
+        self.assertEqual((stored['tap']['page'], stored['hold']['page']), (ids[1], ids[0]))
+        self.assertEqual(compile_tiles(record['layout'], grid)[0]['options']['button'], {'tap': {'page': 2}, 'hold': {'page': 1}})
+
+    def test_its_own_switch_needs_one_in_home_assistant(self):
+        import ha_catalogue
+        tile = one('sensor.outside', {'button': {'hold': {'local': 'toggle'}}})
+        self.assertTrue(button.toggles(tile))
+        caps = {'toggle': False, 'inline': False, 'controls': [], 'displays': ['standard']}
+        self.assertEqual(ha_catalogue.unsupported(tile, None, caps)[0], 'button')
+        self.assertFalse(ha_catalogue.unsupported(tile, None, {**caps, 'toggle': True}))
+        self.assertFalse(ha_catalogue.unsupported(one('sensor.outside', {'button': {'hold': {'page': 1}}}), None, caps))
+
+    def test_a_tap_named_in_an_event_takes_its_place(self):
+        from core.tile_events import tile_options
+        had = {'button': {'tap': {'page': 2}, 'hold': {'local': 'home'}}}
+        self.assertEqual(tile_options({'tap': 'toggle'}, had, 'light.desk'), {'tap': 'toggle', 'button': {'hold': {'local': 'home'}}})
+        self.assertEqual(tile_options({'tap': 'toggle'}, {'button': {'tap': {'page': 2}}}, 'light.desk'), {'tap': 'toggle'})
+        self.assertEqual(tile_options({'color': 'blue'}, had, 'light.desk')['button'], had['button'])
+        self.assertEqual(tile_options({'button': '{"tap": {"page": 1}}'}, None, 'light.desk'), {'button': {'tap': {'page': 1}}})
 
 
 class Sent(unittest.TestCase):
@@ -114,6 +228,13 @@ class Pressed(unittest.TestCase):
                         {'press': 'tap', 'key': '7', 'session': 's1'}, {'press': 'twice', 'key': '0', 'session': 's1'}):
             run({'inbox': 'text.inbox', **request})
         self.assertEqual(len(calls), 1)
+        # Any other tile with a press of its own runs it the same way, by its own slot.
+        kept['text.inbox'] = core.validate_layout({'title': 'x', 'tiles': [
+            {'entity': 'sensor.outside', 'name': '', 'slot': 3, 'options': {'button': {'hold': {'action': 'light.toggle', 'target': 'light.desk'}}}}]})
+        run({'inbox': 'text.inbox', 'session': 's1', 'key': '3', 'press': 'tap'})
+        self.assertEqual(len(calls), 1)
+        run({'inbox': 'text.inbox', 'session': 's1', 'key': '3', 'press': 'hold'})
+        self.assertEqual(calls[1:], [('light', 'toggle', {'entity_id': 'light.desk'})])
 
 
 if __name__ == '__main__':

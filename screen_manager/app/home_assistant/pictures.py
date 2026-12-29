@@ -4,7 +4,8 @@ import asyncio
 import ipaddress
 import logging
 import socket
-from urllib.parse import urljoin, urlsplit
+from pathlib import Path
+from urllib.parse import unquote, urljoin, urlsplit
 
 from aiohttp import ClientTimeout
 
@@ -16,13 +17,36 @@ import picture_sources
 import plugin_fetch
 import saver_photos
 import valetudo_map
-from core import media_cover
+from core import media_cover, plex_item
 
 LOG = logging.getLogger('screen_manager')
 
 # Home Assistant on the Supervisor's own network, for what its proxy (/core/api) does not pass: a media source's files.
 SUPERVISOR_CORE_INFO = 'http://supervisor/core/info'
 SUPERVISOR_CORE_HOST = 'homeassistant'
+
+# Home Assistant's own media folder, mounted here to read only (config.yaml), and the address its files have there.
+MEDIA_FOLDER = Path('/media')
+MEDIA_FOLDER_PATH = '/media/local/'
+
+
+def folder_file(path, limit):
+    """The bytes of a file of Home Assistant's own media folder by the path of its address, or None when it is not one, is
+    not here, or leads out of the folder (a link in it too): Home Assistant serves it then."""
+    if not path.startswith(MEDIA_FOLDER_PATH):
+        return None
+    try:
+        root = MEDIA_FOLDER.resolve()
+        file = (root / unquote(path[len(MEDIA_FOLDER_PATH):]).lstrip('/')).resolve()
+        if not file.is_relative_to(root) or not file.is_file():
+            return None
+        with file.open('rb') as opened:
+            raw = opened.read(limit + 1)
+    except (OSError, ValueError):
+        return None
+    if len(raw) > limit:
+        raise ValueError('picture too large')
+    return raw
 
 
 class Pictures:
@@ -178,10 +202,15 @@ class Pictures:
         parsed = urlsplit(address)
         # Under the Supervisor its proxy passes /api/ alone, and a media source serves its files elsewhere
         # (/media/local/..., /immich/...): the photo comes from Home Assistant itself, at the internal address it names,
-        # by the signature resolve_media gave the path (`authSig`), with no token of the app's.
+        # by the signature resolve_media gave the path (`authSig`), with no token of the app's. A file of its own media
+        # folder is read from that folder: a Home Assistant that asks every visitor for a certificate (mutual TLS)
+        # refuses the app at its address (GitHub #613).
         if address.startswith('/') and self.base == 'http://supervisor/core/api' and not parsed.path.startswith('/api/'):
             if 'authSig=' not in (parsed.query or ''):
                 raise ValueError('Home Assistant gave this photo no signature')
+            raw = await asyncio.to_thread(folder_file, parsed.path, self.PICTURE_LIMITS['photo'])
+            if raw is not None:
+                return raw
             direct = await self.internal_url()
             url, headers = f'{direct}{address}', {}
             # A home on https with its own certificate: the request carries no secret (the signature is the photo's own,
@@ -228,7 +257,17 @@ class Pictures:
 
     async def browse_image(self, entity, picture):
         """A thumbnail of a player's library (app 0.4.42): Home Assistant's proxy for that player's library (Sonos, Music
-        Assistant), or a public address on the internet (Spotify's)."""
+        Assistant), its proxy for a Plex item (core.plex_picture), or a public address on the internet (Spotify's)."""
         prefix = f'/api/media_player_proxy/{entity}/browse_media/'
-        url, headers = await self.picture_address(picture, lambda path: path.startswith(prefix))
+        plex = plex_item(picture)
+        url, headers = await self.picture_address(picture, lambda path: path.startswith(prefix) or plex is not None)
+        try:
+            return await self.picture_bytes(url, headers, 'thumbnail')
+        except Exception:
+            if plex is None:
+                raise
+        # Home Assistant knows a Plex picture only once the item was browsed since it started: ask for the item, whose
+        # kind Plex reads from the number itself, and then for the picture once more.
+        await self.call_answer('media_player', 'browse_media',
+                               {'entity_id': entity, 'media_content_type': 'music', 'media_content_id': plex})
         return await self.picture_bytes(url, headers, 'thumbnail')

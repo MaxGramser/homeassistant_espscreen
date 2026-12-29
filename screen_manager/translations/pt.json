@@ -1010,7 +1010,13 @@
         "build_ended": "Esta compilação já terminou.",
         "log_gone": "Este registo de compilação já não é guardado.",
         "friendly_name_quote": "O nome de um ecrã não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
-        "chip_revision": "A revisão do chip tem de ser um número inteiro, como 302 para v3.2."
+        "chip_revision": "A revisão do chip tem de ser um número inteiro, como 302 para v3.2.",
+        "prebuilt": {
+          "building": "O GitHub ainda está a criar o início rápido desta versão. Tenta mais tarde ou cria o software tu mesmo.",
+          "missing": "O início rápido não está disponível neste momento. Cria o software tu mesmo.",
+          "language": "O início rápido não tem as letras do teu idioma. Cria o software tu mesmo.",
+          "revision": "O início rápido não serve para o chip desta placa. Cria o software tu mesmo."
+        }
       },
       "updates": {
         "automatic": "Escolha se as atualizações automáticas ficam ativadas ou desativadas.",
@@ -1113,6 +1119,7 @@
         "other_include": "O YAML deste ecrã já tem outro include tessera_plugins.",
         "link_invalid": "Isso não é uma ligação para um repositório GitHub (https://github.com/dono/repositorio).",
         "link_not_found": "Não foi encontrado nenhum plugin: nenhuma versão publicada ou nenhum tessera-plugin.yaml nessa pasta.",
+        "link_no_branch": "Este repositório não tem nenhum branch chamado {branch}.",
         "link_rate": "O GitHub não está a responder agora (demasiados pedidos numa hora). Tente mais tarde.",
         "folder": "A pasta {folder} em tessera-plugins ainda não é um plugin: {why}",
         "manifest": "A descrição do plugin não é válida: {why}",
@@ -1224,6 +1231,18 @@
         "enough": "Já há dois ficheiros a caminho. Tente novamente dentro de momentos.",
         "lost": "Este ficheiro perdeu-se porque a aplicação reiniciou. Adicione-o novamente.",
         "unknown": "O firmware deste ecrã ainda não consegue fazer isso."
+      },
+      "boards": {
+        "is_plugin": "Isto é um plugin, não uma placa. Adicione-o na página Plugins.",
+        "not_found": "Não foi encontrada nenhuma placa: não há tessera-board.yaml nesse local.",
+        "invalid": "Esta placa ainda não pode ser usada. Para quem a fez: {why}",
+        "taken": "Já tem outra placa com este id: {name}. Esqueça essa primeiro.",
+        "other_id": "Quem fez esta placa deu-lhe outro id. Adicione-a de novo como placa nova.",
+        "no_folder": "Não há nenhuma placa em {folder}.",
+        "zip": "Isto não é um zip com uma só placa.",
+        "slow": "A leitura da placa demorou demasiado. Tente novamente.",
+        "in_use": "Estes ecrãs ainda usam esta placa: {screens}.",
+        "unknown": "O Tessera não tem (ou já não tem) esta placa."
       }
     },
     "status": {
@@ -3140,6 +3159,13 @@
         "hold_timer": "Mantenha o mosaico premido para cancelar o temporizador.",
         "detail_no_toggle": "Um toque abre o cartão e já não liga nem desliga. Com {auto}, um toque liga ou desliga e manter premido abre o cartão."
       },
+      "press": {
+        "custom": "Outra coisa",
+        "hold": "Ao manter premido",
+        "this_tile": "Este mosaico",
+        "parts": "As teclas e os controlos deslizantes do mosaico continuam a funcionar. Isto é para o resto do mosaico.",
+        "needs_firmware": "O firmware deste ecrã ainda não consegue fazer isto: prima Atualizar no ecrã. Até lá, um toque abre o cartão do mosaico e mantê-lo premido faz o que sempre fez."
+      },
       "guard": {
         "label": "Destrancar aqui",
         "confirm": "Após confirmar",
@@ -3590,6 +3616,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Grande",
         "kinds": {
+          "card": "Abrir o seu cartão",
           "none": "Nada",
           "page": "Ir para uma página",
           "back": "Voltar",
@@ -4363,7 +4390,7 @@
         "PANEL": "Painel do ecrã"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Comece pelo primeiro. Escolha o outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
+        "DISPLAY_MODEL": "Comece pelo primeiro. Escolha outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
         "FLASH_SIZE": "A maioria destas placas tem 16 MB. Escolha 8 MB se o ecrã ficar preto após a instalação e reiniciar uma e outra vez.",
         "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito.",
         "PANEL": "GX está quase sempre certo: a Seeed monta-o desde julho de 2025. Escolha DX apenas se o ecrã não responder ao toque com GX."
@@ -4561,14 +4588,16 @@
           "write_self": "Transfira o ficheiro e ponha-o no ecrã com o ESPHome Web. Esta página vê o ecrã assim que ele estiver no seu Wi-Fi.",
           "wifi": "Inicia e liga-se ao seu Wi-Fi. Isto demora normalmente menos de um minuto.",
           "wifi_calibrate": "Inicia e liga-se ao seu Wi-Fi. Primeiro pede-lhe que toque em algumas cruzes no ecrã: assim aprende onde está o seu dedo.",
-          "ha": "O Tessera adiciona-o ao ESPHome no Home Assistant e dá-lhe permissão para controlar a sua casa. Não tem de fazer nada."
+          "ha": "O Tessera adiciona-o ao ESPHome no Home Assistant e dá-lhe permissão para controlar a sua casa. Não tem de fazer nada.",
+          "build_quick": "O software já pronto é transferido e recebe o nome e o Wi-Fi do teu ecrã. Normalmente demora menos de um minuto."
         },
         "steps": {
           "build": "A criar o software",
           "write": "A pôr no ecrã",
           "write_self": "Você põe no ecrã",
           "wifi": "A iniciar e a ligar ao seu Wi-Fi",
-          "ha": "A adicionar ao Home Assistant"
+          "ha": "A adicionar ao Home Assistant",
+          "build_quick": "A preparar o software"
         },
         "may_close": "pode fechar esta janela",
         "keep_open_title": "Mantenha o Tessera aberto",
@@ -4588,6 +4617,31 @@
           "wifi": "No seu Wi-Fi",
           "ha": "No Home Assistant",
           "actions": "Pode controlar a sua casa"
+        },
+        "way": {
+          "title": "Como o queres instalar?",
+          "lead": "O software para este ecrã está pronto. O início rápido é o melhor, a não ser que queiras já plugins ou tenhas o teu próprio YAML.",
+          "lead_build": "O software deste ecrã é primeiro criado para ti. Funciona igualmente bem, só demora mais.",
+          "quick": "Início rápido",
+          "quick_detail": "Software já pronto, no teu ecrã em poucos minutos.",
+          "recommended": "Recomendado",
+          "build": "Criar tu mesmo",
+          "build_detail": "Primeiro criado para este ecrã, depois instalado.",
+          "build_instead": "Criar mesmo assim",
+          "points": {
+            "ready": "Não há nada para criar, por isso instala-se muito depressa",
+            "own": "Recebe o nome, o Wi-Fi e o idioma do teu ecrã",
+            "camera": "Screen camera está incluído",
+            "later": "Podes adicionar plugins mais tarde, com uma atualização",
+            "plugins": "Escolhe plugins agora e ficam logo incluídos",
+            "override": "Necessário se usas o teu próprio YAML (override local)",
+            "slow": "Lento: muitas vezes 5 a 20 minutos antes de instalar"
+          },
+          "why": {
+            "building": "O GitHub ainda está a criar o início rápido desta versão. Pode demorar meia hora. Esta página vê quando estiver pronto, ou cria-o tu agora.",
+            "missing": "O início rápido não está disponível neste momento. Podes sempre criar o software tu mesmo.",
+            "language": "O início rápido não tem as letras do teu idioma, por isso este ecrã recebe software próprio."
+          }
         }
       },
       "no_usb": {
@@ -4611,6 +4665,27 @@
         "note": "Links de afiliado: paga o mesmo ou menos.",
         "code": "Para o desconto na {shop}, entre na sua conta lá e use o código {code} ao pagar.",
         "off": "{n}% de desconto"
+      },
+      "own": {
+        "tag": "Adicionada por si",
+        "add": "Adicionar uma placa com um link ou uma pasta",
+        "title": "Adicionar uma placa",
+        "lead": "Para um ecrã que o Tessera ainda não conhece, preparado por outra pessoa ou por si.",
+        "file": "Ficheiro",
+        "file_hint": "O zip que lhe enviaram",
+        "folder_hint": "Coloque a pasta da placa em {folder} no seu Home Assistant e ela aparece aqui.",
+        "read": "Ler a placa",
+        "warning": "Adicione apenas uma placa de alguém em quem confia: o software dela corre num dispositivo da sua rede.",
+        "made_by": "Feita por {maker}, versão {version}. O Tessera não testou esta placa.",
+        "page": "Sobre esta placa",
+        "works": "Funciona",
+        "does_not_work": "Não funciona",
+        "not_tested": "Ainda não testado",
+        "forget": "Esquecer esta placa",
+        "update": "Atualizar a placa para a versão {version}",
+        "helper_title": "O seu ecrã não está na lista?",
+        "helper_text": "Com o assistente de placas põe-no a funcionar com uma IA como o Claude Code. Descobre como a sua placa está ligada e testa-a consigo por USB. Use o resultado aqui ou envie-o a alguém.",
+        "helper_button": "Transferir o assistente de placas"
       }
     },
     "alerts": {
@@ -5701,6 +5776,43 @@
       "contrast_tiles": "Mosaicos também em contraste",
       "contrast_tiles_hint": "Toda a secção no outro aspeto, também os cartões dos mosaicos: cartões escuros num painel escuro de dia, claros no modo escuro."
     },
+    "places": {
+      "gear": "Configurar esta página",
+      "gear_aria": "Configurar a página {page}",
+      "console": "Consola",
+      "widgets": "Barra lateral",
+      "light": "Consola clara",
+      "bar_settings": "Definições da barra superior",
+      "pager_settings": "Dock e páginas",
+      "page_settings": "Definições da página",
+      "add": "Adicionar",
+      "inside": "Conteúdo",
+      "ground": "Fundo",
+      "ground_dark": "Escuro",
+      "ground_light": "Claro",
+      "takes_console": "Aquecimento, luzes, música, um aspirador, fechaduras e cortinas, cada um como um anel que se roda.",
+      "takes_widgets": "Informação para ler: a hora, o tempo, a agenda, uma lista de tarefas, sensores e widgets de plugins.",
+      "room_console": "{n} de {most} anéis usados",
+      "room_widgets": "{n} de {most} linhas usadas",
+      "remove_console": "Remover a consola",
+      "remove_widgets": "Remover a barra lateral",
+      "for_console": "Para a consola",
+      "for_widgets": "Para a barra lateral",
+      "show_all": "Mostrar tudo de novo",
+      "only_widgets": "Este widget só cabe na barra lateral.",
+      "turn_on_console": "Ligar a consola",
+      "turn_on_widgets": "Ligar a barra lateral",
+      "not_in_console": "Isso não cabe na consola. A biblioteca mostra agora o que cabe.",
+      "not_in_widgets": "Isso não cabe na barra lateral. A biblioteca mostra agora o que cabe.",
+      "no_glass": "Este ecrã é pequeno demais para isso.",
+      "page_full": "Já não há página para os mosaicos que têm de dar lugar.",
+      "there": "Esta página já tem uma.",
+      "console_full": "A consola está cheia. Arraste um mosaico para um anel para os trocar.",
+      "column_full": "A barra lateral está cheia. Torne primeiro um widget mais baixo.",
+      "moved_on": "Mosaicos movidos para a página {page}: {n}",
+      "off_with_widgets": "Barra lateral removida, com os widgets que só cabem lá: {n}",
+      "update_screen": "Este ecrã ainda não desenha isto. Atualize o firmware para o ver no vidro."
+    },
     "auto": {
       "groups": {
         "lights": "Luzes",
@@ -6018,16 +6130,28 @@
         "again": "Volta a encontrar estas ideias em Ideias, na barra lateral."
       },
       "ideas": {
+        "home": {
+          "label": "Consola",
+          "title": "Toda a sua casa num relance",
+          "text": "Anéis grandes para o aquecimento, um candeeiro, a sua música e o robô, que roda com um dedo. Ao lado, uma coluna calma com a hora, o tempo e os planos do dia.",
+          "needs": "A consola cabe em qualquer ecrã. A barra lateral é para ecrãs de 7 polegadas ou mais."
+        },
+        "door": {
+          "label": "Campainha e chamadas",
+          "title": "Abra a porta a partir de qualquer divisão",
+          "text": "Alguém toca e o ecrã mostra quem é, com teclas para falar e abrir a porta. Os ecrãs também ligam uns aos outros, com vídeo onde há uma câmara.",
+          "needs": "Configure a campainha em Eventos. A imagem em direto, o som e as chamadas precisam de um ecrã com um ESP32-P4."
+        },
         "energy": {
           "label": "Energia",
           "title": "Veja para onde vai a sua eletricidade",
-          "text": "O solar, a rede, a bateria e os seus maiores consumos numa imagem em direto, tirada do painel de Energia do Home Assistant. Toque num círculo para ver o seu dia.",
+          "text": "O solar, a rede, a bateria e os seus maiores consumos numa imagem em direto, tirada do painel de Energia do Home Assistant. Anéis, réguas e barras mostram qualquer outro sensor no seu intervalo.",
           "needs": "Precisa do painel de Energia configurado no Home Assistant."
         },
         "music": {
           "label": "Música",
           "title": "A capa do álbum, em grande",
-          "text": "Aumente o mosaico de um leitor e a capa enche-o de ponta a ponta, com a faixa e as teclas nos cantos.",
+          "text": "Aumente o mosaico de um leitor e a capa enche-o de ponta a ponta. Percorra as suas listas e álbuns no ecrã e toque-os em qualquer coluna da casa.",
           "needs": "A capa grande é para ecrãs de 7 polegadas ou mais."
         },
         "calendar": {
@@ -6066,18 +6190,6 @@
           "text": "Um mosaico do tempo mostra os próximos dias ou as próximas horas, com a chuva e a sua probabilidade.",
           "needs": "Funciona com qualquer entidade de tempo do Home Assistant."
         },
-        "meters": {
-          "label": "Indicadores",
-          "title": "Os sensores num relance",
-          "text": "Anéis, réguas e barras mostram onde um valor está no seu intervalo, com o seu dia por trás.",
-          "needs": "Para qualquer sensor com um número."
-        },
-        "albums": {
-          "label": "Biblioteca de música",
-          "title": "A sua música, pelas capas",
-          "text": "Percorra listas e álbuns no ecrã e toque-os em qualquer coluna da casa.",
-          "needs": "Precisa de um leitor cuja biblioteca o Home Assistant consiga percorrer, como o Spotify ou o Sonos."
-        },
         "clocks": {
           "label": "Proteção de ecrã",
           "title": "Um relógio enquanto o ecrã descansa",
@@ -6087,8 +6199,8 @@
         "events": {
           "label": "Eventos",
           "title": "Quando algo acontece, o ecrã diz",
-          "text": "Uma automação mostra um alerta com teclas para responder, uma campainha abre a sua câmara com uma tecla para falar, e os ecrãs ligam uns aos outros.",
-          "needs": "Configure-os em Eventos. As chamadas e a imagem em direto com som de uma campainha precisam de um ecrã com um ESP32-P4."
+          "text": "Uma automação mostra um alerta sobre a página, com teclas para responder: a garagem ainda está aberta, a máquina de lavar acabou.",
+          "needs": "Configure-os em Eventos."
         },
         "plugins": {
           "label": "Plugins",

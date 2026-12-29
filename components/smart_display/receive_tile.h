@@ -185,6 +185,8 @@ OWN_STACK void read_attributes(Tile &tile, Extra &next, JsonObject a) {
   tile.modes = list(a["supported_color_modes"]);
   read_light_colour(tile, a);
   next.tilt = number(a["current_tilt_position"]);
+  // The app sends it for the types whose keys follow it: a lock, a cover and a media player.
+  next.assumed = yes(a["assumed_state"]);
   next.media_title = string(a["media_title"], 80);
   next.hvac_action = string(a["hvac_action"], 24);
   next.hvac_modes = list(a["hvac_modes"]);

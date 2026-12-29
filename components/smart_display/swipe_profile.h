@@ -16,6 +16,7 @@
 #include <array>
 #include <cstdio>
 #include <string>
+#include "glyph_flash_font.h"
 #endif
 
 namespace swipe_profile {
@@ -69,6 +70,15 @@ inline void emit(const char *outcome) {
   ESP_LOGI("swipe_prof", "%s %d->%d fill=%.1f first=%.0f done=%.0f gap=%.0f frames=%s%s slots=%s parts=%s", outcome,
            s.from, s.to, ms(s.fill), s.first ? ms(s.first - s.t0) : -1.0, s.finished ? ms(s.finished - s.t0) : -1.0,
            ms(s.max_gap), frames.c_str(), s.dropped ? "+more" : "", slots.c_str(), parts.c_str());
+#ifdef SCREEN_GLYPHS_IN_FLASH
+  // What the page took from the flash (docs/FONTS_IN_FLASH.md), since the line before this one.
+  static glyph_flash::Counts was;
+  const auto g = glyph_flash::counts();
+  ESP_LOGI("swipe_prof", "glyphs read=%u in %.1f ms (longest %.1f), %u bytes, %u from memory",
+           (unsigned) (g.read - was.read), ms(g.micros - was.micros), ms(g.longest), (unsigned) (g.bytes - was.bytes),
+           (unsigned) (g.kept - was.kept));
+  was = g;
+#endif
   s.active = false;
 }
 

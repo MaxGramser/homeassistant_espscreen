@@ -9,6 +9,7 @@ import { answerDialogs } from "./helpers/dialogs";
 import { setMedia } from "./helpers/browser";
 import type { PageDocument, Screen } from "../src/types";
 import { useUiStore } from "../src/stores/ui";
+import { useInspectorStore } from "../src/stores/inspector";
 import { useScreenStore } from "../src/stores/screen";
 import { useSessionStore } from "../src/stores/session";
 import { useTopbarStore } from "../src/stores/topbar";
@@ -16,6 +17,8 @@ import { useInventoryStore } from "../src/stores/inventory";
 import { placeTile, removeTile, addTile } from "../src/editor/tiles";
 import { addPage, connectTile, movePage, setHomePage, setPageExcluded, setPageTitle } from "../src/editor/pages";
 import { useDocumentStore } from "../src/stores/document";
+import { acceptGridReview, reviewScreenGrid } from "../src/editor/grid";
+import { copyLayoutFrom, importLayout, layoutJson } from "../src/editor/layout-files";
 
 let doc: ReturnType<typeof useDocumentStore>;
 beforeEach(() => { doc = useDocumentStore(); });
@@ -150,6 +153,18 @@ describe("one draft in both editor modes", () => {
     addTile('sensor.overflow');
     expect(JSON.stringify(doc.document)).toBe(before);
   });
+  it('keeps the chosen cell chosen when a tile is refused there, and lets go of it when one is placed', async () => {
+    const insp = useInspectorStore(), slots = doc.editorLayout.grid.slots;
+    doc.selectedPageId = doc.document!.pages[1].id;
+    for (let i = 0; i < 5; i++) await addTile(`light.filling_${i}`);
+    insp.insert = { kind: 'cell', slot: slots * 2 - 1 };
+    await addTile('camera.door', { entity: 'camera.door', name: '', slot: 0, options: { size: 'full' } });
+    expect(doc.layout!.tiles.some((tile) => tile.entity === 'camera.door')).toBe(false);
+    expect(insp.insertAt).toBe(slots * 2 - 1);
+    await addTile('light.last');
+    expect(doc.layout!.tiles.find((tile) => tile.entity === 'light.last')!.slot).toBe(slots * 2 - 1);
+    expect(insp.insertAt).toBe(-1);
+  });
   it('offers a new page for a tile the selected page has no room for, and puts it there on a yes', async () => {
     doc.selectedPageId = doc.document!.pages[1].id;
     for (let i = 0; i < 6; i++) await addTile(`light.filling_${i}`);
@@ -213,12 +228,12 @@ describe("one draft in both editor modes", () => {
     const original = JSON.stringify(doc.document), revision = doc.documentRevision;
     Object.assign(useInventoryStore().inventory.screens[0].shape!, { columns: 1, rows: 4 });
     expect(doc.gridChanged).toBe(true);
-    doc.reviewScreenGrid();
+    reviewScreenGrid();
     expect(doc.gridReview?.target).toEqual({ columns: 1, rows: 4 });
     expect(doc.documentGrid).toEqual({ columns: 2, rows: 3 });
     expect(JSON.stringify(doc.document)).toBe(original);
     expect(doc.dirty).toBe(false);
-    doc.acceptGridReview();
+    acceptGridReview();
     expect(doc.documentGrid).toEqual({ columns: 1, rows: 4 });
     expect(doc.documentRevision).toBe(revision);
     expect(doc.dirty).toBe(true);
@@ -407,7 +422,7 @@ describe("revisions and portable layouts", () => {
     const source = screenFixture({ ...useInventoryStore().inventory.screens[0], id: 'source', name: 'Source' });
     (source.page_document as PageDocument).layout.title = 'Source title';
     useInventoryStore().inventory.screens.push(source);
-    doc.copyLayoutFrom('source');
+    copyLayoutFrom('source');
     expect(doc.document!.title).toBe('Destination');
     expect((source.page_document as PageDocument).layout.title).toBe('Source title');
   });
@@ -451,10 +466,10 @@ describe("revisions and portable layouts", () => {
     (useInventoryStore().inventory.screens[0] as any).api_key = "private-key-never-export";
     useInventoryStore().inventory.screens.push(screenFixture({ ...useInventoryStore().inventory.screens[0], id: "source", name: "Source" }));
     const source = useInventoryStore().inventory.screens[1].page_document as PageDocument;
-    doc.copyLayoutFrom("source");
-    const exported = JSON.parse(doc.layoutJson());
+    copyLayoutFrom("source");
+    const exported = JSON.parse(layoutJson());
     expect(Object.keys(exported).sort()).toEqual(["editor", "esp_screens_layout", "layout", "sourceGrid"]);
-    expect(doc.layoutJson()).not.toContain("private-key-never-export");
+    expect(layoutJson()).not.toContain("private-key-never-export");
     expect(doc.document!.pages[0].id).not.toBe(source.layout.pages[0].id);
     expect(doc.document!.pages[0].tiles[0].content).toEqual({ kind: "navigation", target: { kind: "page", pageId: doc.document!.pages[1].id } });
   });
@@ -466,20 +481,20 @@ describe("revisions and portable layouts", () => {
     first.sections = [{ id: "5ec7000000000001", title: "Lights", placement: block }];
     // This screen's board draws none (no `sections` in what the add-on says of it): the tiles come, the section does not.
     expect(useScreenStore().currentScreen?.sections).not.toBe(true);
-    doc.copyLayoutFrom("source");
+    copyLayoutFrom("source");
     expect(doc.document!.pages.some((page) => page.sections)).toBe(false);
     expect(doc.document!.pages[0].tiles.length).toBe(first.tiles.length);
     expect(doc.layout!.sections).toBeUndefined();
     // On a screen that draws them the same copy keeps its section.
     (useScreenStore().currentScreen as any).sections = true;
-    doc.copyLayoutFrom("source");
+    copyLayoutFrom("source");
     expect(doc.document!.pages[0].sections?.map((section) => section.title)).toEqual(["Lights"]);
   });
   it("does not apply an import response to a different screen opened while it was checked", async () => {
     let resolve!: (value: Response) => void;
     const imported = documentFixture({ title: "Imported", tiles: [] });
     vi.stubGlobal("fetch", vi.fn((url: string) => url.endsWith("/import") ? new Promise<Response>((done) => { resolve = done; }) : Promise.resolve(reply({}))));
-    const pending = doc.importLayout(JSON.stringify({ esp_screens_layout: 2, sourceGrid: imported.sourceGrid, layout: imported.layout }));
+    const pending = importLayout(JSON.stringify({ esp_screens_layout: 2, sourceGrid: imported.sourceGrid, layout: imported.layout }));
     useInventoryStore().inventory.screens.push(screenFixture({ ...useInventoryStore().inventory.screens[0], id: "other", name: "Other" }));
     useSessionStore().select("other"); const before = JSON.stringify(doc.document);
     resolve(reply(imported)); await pending;

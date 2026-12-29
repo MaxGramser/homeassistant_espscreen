@@ -10,7 +10,8 @@
 namespace runtime_tiles {
 inline const lv_font_t *watch_font = nullptr;
 inline const lv_font_t *mini_icon_font = nullptr;
-// The large icon font of a full-page card (firmware 0.2.62+): the domain icons only, so the flash stays free.
+// The large icons (firmware 0.2.62+): the domains' own, and every icon on a board with more than 4 MB of flash. Ask
+// large_icon_face (icon_centre_lvgl.h) for it, which knows whether it has the icon.
 inline const lv_font_t *big_icon_font = nullptr;
 inline const lv_font_t *watch_value_font = nullptr, *watch_icon_font = nullptr;
 // The title of a player's cover tile grown large (media_large.h), on a board whose glass has room for one

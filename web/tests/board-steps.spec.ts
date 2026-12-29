@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import BoardStepCard from "../src/components/BoardStepCard.vue";
 import BoardStepView from "../src/components/steps/BoardStepView.vue";
 import { t } from "../src/i18n";
-import { chipSupport, cobsDecode, cobsEncode, crc16, frame, HELLO, HELLO_BACK, isChipDrive, isChipPort, isUf2, readFrames, stepsLeft, stepsToDo,
+import { chipSupport, cobsDecode, cobsEncode, crc16, frame, HELLO, HELLO_BACK, isChipDrive, isChipPort, isUf2, readFrames, stepsToDo,
   versionOfHello } from "../src/model/board-steps";
 import type { ChipFirmwareStep, Screen } from "../src/types";
 
@@ -101,10 +101,9 @@ describe("the checks before anything is written", () => {
     expect(chipSupport({ isSecureContext: true, navigator: {}, showDirectoryPicker: () => 0 })).toBe("browser");
     expect(chipSupport({ isSecureContext: true, navigator: { serial: {} } })).toBe("browser");
   });
-  it("brings up what is open or newer, and lists what is put off too", () => {
+  it("brings up what is open or newer, not what is put off", () => {
     const steps = [step(), step({ id: "b", state: "later" }), step({ id: "c", state: "done" }), step({ id: "d", state: "update" })];
     expect(stepsToDo({ steps }).map((one) => one.id)).toEqual(["buzzer", "d"]);
-    expect(stepsLeft({ steps }).map((one) => one.id)).toEqual(["buzzer", "b", "d"]);
     expect(stepsToDo(null)).toEqual([]);
   });
 });

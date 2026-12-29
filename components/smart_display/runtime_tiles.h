@@ -91,6 +91,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "tile_memory.h"
 #include "tile_face.h"
 #include "wifi_status.h"
+#include "passport.h"
 #include "ota_status.h"
 #include "picture_store.h"
 #include "picture_loader.h"
@@ -116,6 +117,8 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "module_text_edit_view.h"
 #endif
 #include "meter_view.h"
+#include "spot_modes.h"
+#include "spot_view.h"
 #ifdef SD_MOD_SCENE_TILES
 #include "module_scene_tiles.h"
 #endif
@@ -144,6 +147,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "weather_chart.h"
 #include "climate_tile.h"
 #include "swipe_profile.h"
+#include "glyph_flash_font.h"
 #include "lvgl.h"
 #include <functional>
 #include <memory>

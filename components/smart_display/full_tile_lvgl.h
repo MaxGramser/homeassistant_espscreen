@@ -23,8 +23,9 @@ inline void full_plain(Widgets &w, const Tile &t, const std::string &value, int 
   const int top = std::max(0, (content_h - block) / 2), left = std::max(0, (content_w - circle) / 2);
   kit::place(w.circle, {left, top, circle, circle});
   tile_picture_place(w, t, circle, left, top);
-  // The big icon font carries the domain icons; another chosen icon keeps its usual size in the big circle.
-  full_icon(w, big_icon_font && font_has(big_icon_font, icon_for(t)) ? big_icon_font : w.icon_font);
+  // An icon the big font lacks keeps its usual size in the big circle.
+  const lv_font_t *const large = large_icon_face(icon_for(t));
+  full_icon(w, large ? large : w.icon_font);
   set_font(w.title, name_font);
   set_text_align(w.title, LV_TEXT_ALIGN_CENTER);
   set_text_align(w.value, LV_TEXT_ALIGN_CENTER);

@@ -1010,7 +1010,13 @@
         "build_ended": "Ta kompilacja już się zakończyła.",
         "log_gone": "Ten dziennik kompilacji nie jest już przechowywany.",
         "friendly_name_quote": "Nazwa ekranu nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
-        "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2."
+        "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2.",
+        "prebuilt": {
+          "building": "GitHub nadal tworzy szybki start tej wersji. Spróbuj później albo zbuduj samodzielnie.",
+          "missing": "Szybki start jest teraz niedostępny. Zbuduj samodzielnie.",
+          "language": "Szybki start nie ma liter twojego języka. Zbuduj samodzielnie.",
+          "revision": "Szybki start nie pasuje do układu na tej płytce. Zbuduj samodzielnie."
+        }
       },
       "updates": {
         "automatic": "Włącz lub wyłącz automatyczne aktualizacje.",
@@ -1113,6 +1119,7 @@
         "other_include": "YAML tego ekranu ma już inny include tessera_plugins.",
         "link_invalid": "To nie jest link do repozytorium GitHub (https://github.com/wlasciciel/repozytorium).",
         "link_not_found": "Nie znaleziono tam wtyczki: brak wydania lub brak pliku tessera-plugin.yaml w tym folderze.",
+        "link_no_branch": "To repozytorium nie ma gałęzi o nazwie {branch}.",
         "link_rate": "GitHub teraz nie odpowiada (za dużo zapytań w ciągu godziny). Spróbuj później.",
         "folder": "Folder {folder} w tessera-plugins nie jest jeszcze wtyczką: {why}",
         "manifest": "Opis wtyczki jest nieprawidłowy: {why}",
@@ -1224,6 +1231,18 @@
         "enough": "Dwa pliki są już w drodze. Spróbuj ponownie za chwilę.",
         "lost": "Ten plik przepadł, bo aplikacja uruchomiła się ponownie. Dodaj go jeszcze raz.",
         "unknown": "Firmware tego ekranu jeszcze tego nie potrafi."
+      },
+      "boards": {
+        "is_plugin": "To jest wtyczka, a nie płytka. Dodaj ją na stronie Wtyczki.",
+        "not_found": "Nie znaleziono tam płytki: brak pliku tessera-board.yaml w tym miejscu.",
+        "invalid": "Tej płytki nie można jeszcze użyć. Dla autora: {why}",
+        "taken": "Masz już inną płytkę z tym id: {name}. Najpierw ją zapomnij.",
+        "other_id": "Autor nadał tej płytce inne id. Dodaj ją ponownie jako nową płytkę.",
+        "no_folder": "W {folder} nie ma płytki.",
+        "zip": "To nie jest plik zip z jedną płytką.",
+        "slow": "Wczytywanie płytki trwało zbyt długo. Spróbuj ponownie.",
+        "in_use": "Te ekrany nadal używają tej płytki: {screens}.",
+        "unknown": "Tessera nie ma (już) tej płytki."
       }
     },
     "status": {
@@ -2967,7 +2986,7 @@
         "meter": "Wskaźnik",
         "sunpath": "Tor słońca",
         "live": "Obraz na żywo",
-        "live_needs_firmware": "Obraz na żywo wymaga firmware 0.2.77 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
+        "live_needs_firmware": "Obraz na żywo wymaga firmware 0.2.77 lub nowszego: po zapisaniu naciśnij „Aktualizuj” przy tym ekranie.",
         "live_card_hint": "Obraz wypełnia kafelek i odświeża się w tempie poniżej, dopóki strona jest na ekranie. Dotknięcie nadal otwiera go na pełnym ekranie.",
         "live_card_needs_firmware": "Obraz wypełniający kafelek wymaga firmware 0.3.7 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie. Do tego czasu ekran pokazuje mały obraz w miejscu ikony.",
         "cover": "Okładka albumu",
@@ -3139,6 +3158,13 @@
         "hold_history": "Przytrzymaj kafelek, aby zobaczyć jego historię.",
         "hold_timer": "Przytrzymaj kafelek, aby anulować minutnik.",
         "detail_no_toggle": "Dotknięcie otwiera kartę i już nie włącza ani nie wyłącza. Przy opcji {auto} dotknięcie włącza lub wyłącza, a przytrzymanie otwiera kartę."
+      },
+      "press": {
+        "custom": "Coś innego",
+        "hold": "Po przytrzymaniu",
+        "this_tile": "Ten kafelek",
+        "parts": "Przyciski i suwaki na kafelku działają nadal. To dotyczy reszty kafelka.",
+        "needs_firmware": "Oprogramowanie tego ekranu jeszcze tego nie potrafi: naciśnij Aktualizuj przy ekranie. Do tego czasu dotknięcie otwiera kartę kafelka, a przytrzymanie robi to, co zawsze."
       },
       "guard": {
         "label": "Odblokowanie tutaj",
@@ -3590,6 +3616,7 @@
         "icon_size_normal": "Normalny",
         "icon_size_large": "Duży",
         "kinds": {
+          "card": "Otwórz jego kartę",
           "none": "Nic",
           "page": "Przejdź do strony",
           "back": "Wstecz",
@@ -4363,7 +4390,7 @@
         "PANEL": "Panel wyświetlacza"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz drugi, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
+        "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz inny, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
         "FLASH_SIZE": "Większość tych płytek ma 16 MB. Wybierz 8 MB, gdy ekran po instalacji pozostaje czarny i ciągle uruchamia się od nowa.",
         "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny.",
         "PANEL": "GX jest prawie zawsze właściwy: Seeed montuje go od lipca 2025. Wybierz DX tylko wtedy, gdy z GX ekran nie reaguje na dotyk."
@@ -4561,14 +4588,16 @@
           "write_self": "Pobierz plik i wgraj go na ekran przez ESPHome Web. Ta strona zobaczy ekran, gdy tylko połączy się z Twoją siecią Wi-Fi.",
           "wifi": "Uruchamia się i łączy z Twoją siecią Wi-Fi. To zwykle trwa krócej niż minutę.",
           "wifi_calibrate": "Uruchamia się i łączy z Twoją siecią Wi-Fi. Najpierw poprosi Cię o dotknięcie kilku krzyżyków na ekranie: dzięki temu uczy się, gdzie jest Twój palec.",
-          "ha": "Tessera dodaje go do ESPHome w Home Assistant i pozwala mu sterować Twoim domem. Nie musisz nic robić."
+          "ha": "Tessera dodaje go do ESPHome w Home Assistant i pozwala mu sterować Twoim domem. Nie musisz nic robić.",
+          "build_quick": "Gotowe oprogramowanie jest pobierane i dostaje nazwę oraz Wi-Fi twojego ekranu. Zwykle trwa to mniej niż minutę."
         },
         "steps": {
           "build": "Tworzenie oprogramowania",
           "write": "Wgrywanie na ekran",
           "write_self": "Wgrywasz je na ekran",
           "wifi": "Uruchamianie i łączenie z Twoją siecią Wi-Fi",
-          "ha": "Dodawanie do Home Assistant"
+          "ha": "Dodawanie do Home Assistant",
+          "build_quick": "Przygotowanie oprogramowania"
         },
         "may_close": "możesz zamknąć to okno",
         "keep_open_title": "Nie zamykaj Tessery",
@@ -4588,6 +4617,31 @@
           "wifi": "W Twojej sieci Wi-Fi",
           "ha": "W Home Assistant",
           "actions": "Może sterować Twoim domem"
+        },
+        "way": {
+          "title": "Jak chcesz go zainstalować?",
+          "lead": "Oprogramowanie dla tego ekranu jest gotowe. Szybki start jest najlepszy, chyba że od razu chcesz wtyczek lub masz własny YAML.",
+          "lead_build": "Oprogramowanie tego ekranu zostanie najpierw dla ciebie zbudowane. Działa tak samo dobrze, tylko trwa dłużej.",
+          "quick": "Szybki start",
+          "quick_detail": "Gotowe oprogramowanie, na ekranie w kilka minut.",
+          "recommended": "Zalecane",
+          "build": "Zbuduj samodzielnie",
+          "build_detail": "Najpierw budowane dla tego ekranu, potem instalowane.",
+          "build_instead": "Zbuduj mimo to",
+          "points": {
+            "ready": "Nic nie trzeba budować, więc instalacja jest bardzo szybka",
+            "own": "Dostaje nazwę, Wi-Fi i język twojego ekranu",
+            "camera": "Screen camera jest w zestawie",
+            "later": "Wtyczki możesz dodać później, z aktualizacją",
+            "plugins": "Wybierz wtyczki teraz, a będą od razu",
+            "override": "Potrzebne, jeśli używasz własnego YAML (lokalny override)",
+            "slow": "Wolno: często 5 do 20 minut przed instalacją"
+          },
+          "why": {
+            "building": "GitHub nadal tworzy szybki start tej wersji. Może to potrwać pół godziny. Ta strona zobaczy, gdy będzie gotowy, albo zbuduj teraz samodzielnie.",
+            "missing": "Szybki start jest teraz niedostępny. Zawsze możesz zbudować oprogramowanie samodzielnie.",
+            "language": "Szybki start nie ma liter twojego języka, więc ten ekran dostaje własne oprogramowanie."
+          }
         }
       },
       "no_usb": {
@@ -4611,6 +4665,27 @@
         "note": "Linki partnerskie: płacisz tyle samo lub mniej.",
         "code": "Aby dostać zniżkę w {shop}, zaloguj się tam na swoje konto i użyj kodu {code} przy płatności.",
         "off": "{n}% zniżki"
+      },
+      "own": {
+        "tag": "Dodana przez ciebie",
+        "add": "Dodaj płytkę przez link lub folder",
+        "title": "Dodaj płytkę",
+        "lead": "Dla ekranu, którego Tessera jeszcze nie zna, przygotowanego przez kogoś innego lub przez ciebie.",
+        "file": "Plik",
+        "file_hint": "Plik zip, który ktoś ci przysłał",
+        "folder_hint": "Umieść folder płytki w {folder} w swoim Home Assistant, a pojawi się tutaj.",
+        "read": "Wczytaj płytkę",
+        "warning": "Dodawaj tylko płytki od osób, którym ufasz: ich oprogramowanie działa na urządzeniu w twojej sieci.",
+        "made_by": "Autor: {maker}, wersja {version}. Tessera nie testowała tej płytki.",
+        "page": "O tej płytce",
+        "works": "Działa",
+        "does_not_work": "Nie działa",
+        "not_tested": "Jeszcze nie sprawdzono",
+        "forget": "Zapomnij tę płytkę",
+        "update": "Zaktualizuj płytkę do wersji {version}",
+        "helper_title": "Nie ma twojego ekranu na liście?",
+        "helper_text": "Z pomocnikiem płytek uruchomisz go razem z AI, taką jak Claude Code. Ustali, jak połączona jest twoja płytka, i sprawdzi ją z tobą przez USB. Wynik użyjesz tutaj lub wyślesz komuś.",
+        "helper_button": "Pobierz pomocnika płytek"
       }
     },
     "alerts": {
@@ -5701,6 +5776,43 @@
       "contrast_tiles": "Kafelki też w kontraście",
       "contrast_tiles_hint": "Cała sekcja w drugim wyglądzie, również karty kafelków: ciemne karty na ciemnym panelu za dnia, jasne w trybie ciemnym."
     },
+    "places": {
+      "gear": "Ustaw tę stronę",
+      "gear_aria": "Ustaw stronę {page}",
+      "console": "Konsola",
+      "widgets": "Pasek boczny",
+      "light": "Jasna konsola",
+      "bar_settings": "Ustawienia górnego paska",
+      "pager_settings": "Dock i strony",
+      "page_settings": "Ustawienia strony",
+      "add": "Dodaj",
+      "inside": "Zawartość",
+      "ground": "Tło",
+      "ground_dark": "Ciemne",
+      "ground_light": "Jasne",
+      "takes_console": "Ogrzewanie, światła, muzyka, odkurzacz, zamki i zasłony, każde jako pierścień do obracania.",
+      "takes_widgets": "Informacje do czytania: godzina, pogoda, kalendarz, lista zadań, czujniki i widżety wtyczek.",
+      "room_console": "Użyte pierścienie: {n} z {most}",
+      "room_widgets": "Użyte wiersze: {n} z {most}",
+      "remove_console": "Usuń konsolę",
+      "remove_widgets": "Usuń pasek boczny",
+      "for_console": "Do konsoli",
+      "for_widgets": "Do paska bocznego",
+      "show_all": "Pokaż znowu wszystko",
+      "only_widgets": "Ten widżet pasuje tylko do paska bocznego.",
+      "turn_on_console": "Włącz konsolę",
+      "turn_on_widgets": "Włącz pasek boczny",
+      "not_in_console": "To nie pasuje do konsoli. Biblioteka pokazuje teraz, co pasuje.",
+      "not_in_widgets": "To nie pasuje do paska bocznego. Biblioteka pokazuje teraz, co pasuje.",
+      "no_glass": "Ten ekran jest na to za mały.",
+      "page_full": "Nie ma już wolnej strony na kafelki, które muszą zrobić miejsce.",
+      "there": "Ta strona już to ma.",
+      "console_full": "Konsola jest pełna. Przeciągnij kafelek na pierścień, aby je zamienić.",
+      "column_full": "Pasek boczny jest pełny. Najpierw obniż jeden z widżetów.",
+      "moved_on": "Kafelki przeniesione na stronę {page}: {n}",
+      "off_with_widgets": "Pasek boczny usunięty razem z widżetami, które pasują tylko tam: {n}",
+      "update_screen": "Ten ekran jeszcze tego nie rysuje. Zaktualizuj jego oprogramowanie, aby zobaczyć to na szkle."
+    },
     "auto": {
       "groups": {
         "lights": "Światła",
@@ -6018,16 +6130,28 @@
         "again": "Te pomysły znajdziesz ponownie w Pomysłach na pasku bocznym."
       },
       "ideas": {
+        "home": {
+          "label": "Konsola",
+          "title": "Cały dom w mgnieniu oka",
+          "text": "Duże pierścienie do ogrzewania, lampy, muzyki i robota, obracane palcem. Obok spokojna kolumna z godziną, pogodą i planem dnia.",
+          "needs": "Konsola mieści się na każdym ekranie. Pasek boczny jest dla ekranów od 7 cali."
+        },
+        "door": {
+          "label": "Dzwonek i połączenia",
+          "title": "Otwórz drzwi z każdego pokoju",
+          "text": "Ktoś dzwoni, a ekran pokazuje kto, z przyciskami do rozmowy i otwarcia drzwi. Ekrany dzwonią też do siebie, z obrazem tam, gdzie jest kamera.",
+          "needs": "Skonfiguruj dzwonek w Zdarzeniach. Obraz na żywo, dźwięk i połączenia wymagają ekranu z ESP32-P4."
+        },
         "energy": {
           "label": "Energia",
           "title": "Zobacz, dokąd płynie prąd",
-          "text": "Fotowoltaika, sieć, magazyn energii i największe odbiorniki na jednym obrazie na żywo, prosto z panelu Energia w Home Assistant. Dotknij koła, by zobaczyć jego dzień.",
+          "text": "Fotowoltaika, sieć, magazyn energii i największe odbiorniki na jednym obrazie na żywo, prosto z panelu Energia w Home Assistant. Pierścienie, skale i paski pokazują każdy inny czujnik w jego zakresie.",
           "needs": "Wymaga skonfigurowanego panelu Energia w Home Assistant."
         },
         "music": {
           "label": "Muzyka",
           "title": "Okładka albumu, w dużym formacie",
-          "text": "Powiększ kafelek odtwarzacza, a okładka wypełni go od krawędzi do krawędzi, z utworem i przyciskami w rogach.",
+          "text": "Powiększ kafelek odtwarzacza, a okładka wypełni go od krawędzi do krawędzi. Przeglądaj playlisty i albumy na ekranie i odtwarzaj je na dowolnym głośniku w domu.",
           "needs": "Duża okładka jest dla ekranów od 7 cali."
         },
         "calendar": {
@@ -6066,18 +6190,6 @@
           "text": "Kafelek pogody pokazuje nadchodzące dni lub godziny, z deszczem i jego prawdopodobieństwem.",
           "needs": "Działa z każdą encją pogody w Home Assistant."
         },
-        "meters": {
-          "label": "Wskaźniki",
-          "title": "Czujniki w mgnieniu oka",
-          "text": "Pierścienie, skale i paski pokazują, gdzie wartość leży w swoim zakresie, z jej dniem w tle.",
-          "needs": "Dla każdego czujnika z liczbą."
-        },
-        "albums": {
-          "label": "Biblioteka muzyki",
-          "title": "Twoja muzyka, po okładkach",
-          "text": "Przeglądaj playlisty i albumy na ekranie i odtwarzaj je na dowolnym głośniku w domu.",
-          "needs": "Wymaga odtwarzacza, którego bibliotekę Home Assistant może przeglądać, jak Spotify czy Sonos."
-        },
         "clocks": {
           "label": "Wygaszacz",
           "title": "Zegar, gdy ekran odpoczywa",
@@ -6087,8 +6199,8 @@
         "events": {
           "label": "Zdarzenia",
           "title": "Gdy coś się dzieje, ekran to mówi",
-          "text": "Automatyzacja pokazuje alert z przyciskami do odpowiedzi, dzwonek otwiera swoją kamerę z przyciskiem do rozmowy, a ekrany dzwonią do siebie.",
-          "needs": "Skonfiguruj je w Zdarzeniach. Połączenia i obraz na żywo z dźwiękiem z dzwonka wymagają ekranu z ESP32-P4."
+          "text": "Automatyzacja pokazuje alert nad stroną, z przyciskami do odpowiedzi: brama garażowa jest nadal otwarta, pranie gotowe.",
+          "needs": "Skonfiguruj je w Zdarzeniach."
         },
         "plugins": {
           "label": "Wtyczki",

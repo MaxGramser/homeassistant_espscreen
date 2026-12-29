@@ -49,7 +49,9 @@ the next board added gets one by itself. The glass's pixels and the grid are no 
 when a preview starts (`preview_init`).
 
 The editor asks for its board's profile (`profileOf` in `web/src/model/preview.ts`, from `web/src/wasm/renderer.json`). A
-glass without a board of its own (a preview screen sized by hand) takes the board that stands for its density.
+glass without a board of its own (a preview screen sized by hand) takes the board that stands for its density. A screen
+of another project's firmware (TECHO5 on an Echo Show) may have a density no board has, or say none; it is drawn at the
+nearest density the preview has in its look (`previewShapeOf`).
 
 The editor lays a page out (where a card lies, what a finger drags) with the same numbers, and
 `web/tests/firmware-geometry.spec.ts` asks the real preview for every board, lying down and standing up, with and without

@@ -62,6 +62,9 @@ forecast or a calendar; an alarm waits for neither, and a round that is sending 
 is made at the moment it goes, so a round that worked out "armed" a moment ago never takes "pending" back. And every
 screen has a round of its own (`Manager.start_pass`), so one that does not answer holds up nobody else: in one line
 behind a screen that had just gone, the keypad came after four seconds and more (2026-12-13).
+What makes that value is kept until the screen's next round (`page_values`), so it holds the manager and never the round
+(`page_service.Round.deliver`): while it held the round, each round kept the one before it, and the app grew by tens of
+megabytes an hour (GitHub #619, `tests/test_page_api.py`).
 `tests/test_screen_passes.py` holds all of it.
 
 **Nothing lies over this card** (firmware 0.78.0+). It claims the glass as the highest of everything that fills it by

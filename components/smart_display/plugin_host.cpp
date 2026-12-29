@@ -19,6 +19,8 @@
 #include "glass.h"
 #include "screen_motion.h"
 #include "pressure.h"
+#include "room_light.h"
+#include "screen_standby.h"
 #include "live_view.h"
 #include "volume_lift.h"
 #include "rolling_line.h"
@@ -505,6 +507,11 @@ void wake(const Plugin *plugin) {
   if (plugin_host::wake) plugin_host::wake(std::string("plugin ") + (plugin ? plugin->plugin_id() : "?"), true);
 }
 
+// The light in the room as a plugin measures it (0.37): the levels are room_light.h's, the glass the standby's.
+void backlight(const Plugin *plugin, int awake, int standby) {
+  if (plugin && room_light::ask(awake, standby)) screen_standby::the().room_light_changed();
+}
+
 // A plugin that uses the screen's own camera on the screen itself says so (0.17), watched or for sensing alone (0.20):
 // the core's dot shows while one does (capture_dot.h).
 void capturing(const Plugin *plugin, Capture what, bool on) {
@@ -665,7 +672,11 @@ struct Card : rt::FaceState, tessera::InPsram {  // PSRAM first, as the plugin's
   size_t state = 0;           // the data it was last given (a hash), 0 for none yet
   bool dark = false;          // the look it last coloured itself for
   theme::Face face;           // the colour the tile gave its card (0.26): a swatch, an instrument's face, or none
+  lv_obj_t *room = nullptr;   // the area the tile makes its parts in
+  lv_obj_t *line = nullptr;   // the hairline over it in the column of widgets (0.36)
   std::vector<Place> places;  // its places for pictures, in the order the tile made them
+  lv_obj_t *pager = nullptr;  // its pager (0.36) and what that shows, drawn again in another look
+  int page = 0, pages = 0;
 };
 
 // The plugin's tile on this card, or null.
@@ -686,7 +697,7 @@ static size_t made_from(const rt::Widgets &w, const rt::Tile &t, int width, int 
   size_t made = hash(t.entity);
   for (size_t part : {static_cast<size_t>(width), static_cast<size_t>(height), static_cast<size_t>(t.column_span()),
                       static_cast<size_t>(t.row_span()), hash(t.name), hash(extra.plugin_entity), w.index,
-                      hash(extra.plugin_options), static_cast<size_t>(t.full)})
+                      hash(extra.plugin_options), static_cast<size_t>(t.full), static_cast<size_t>(w.spot)})
     made = made * 1000003u ^ part;
   return made | 1;
 }
@@ -739,6 +750,17 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     ~Rendering() { rendering = false; }
   } in_render;
   rt::begin_extra(w, rt::Drawn::PLUGIN, width, height);
+  // In the column of widgets its room is the one Tessera's own have, under the same hairline (0.36).
+  const bool column = w.spot == spot_view::WIDGET;
+  spot_view::ColumnRoom in{};
+#ifdef SD_MOD_SECTIONS
+  if (column) {
+    in = spot_view::column_room(w, t, width, height);
+    kit::place(w.extra, {-in.left, -in.top, in.wide, in.tall});
+    width = in.w;
+    height = in.h;
+  }
+#endif
   const auto &extra = t.extra();
   const size_t made = made_from(w, t, width, height);
   Card *card = card_on(w);
@@ -758,7 +780,12 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     JsonDocument doc(&json_memory);
     if (extra.plugin_options.empty() || deserializeJson(doc, extra.plugin_options.data(), extra.plugin_options.size()))
       doc.to<JsonObject>();
-    tessera::TileContext context{w.extra,
+    card->room = w.extra;
+    if (column) {
+      card->room = kit::room(w.extra, {in.x, in.y, in.w, in.h});
+      if (in.line) card->line = kit::box(w.extra, {.at = {in.x, 0, in.w, 1}, .ground = theme::TICK});
+    }
+    tessera::TileContext context{card->room,
                                  width,
                                  height,
                                  static_cast<uint8_t>(t.column_span()),
@@ -767,7 +794,10 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
                                  extra.plugin_entity.c_str(),
                                  static_cast<int>(w.index),
                                  doc.as<JsonObjectConst>(),
-                                 t.full};
+                                 t.full,
+                                 column                         ? tessera::Place::COLUMN
+                                 : w.spot == spot_view::CONSOLE ? tessera::Place::CONSOLE
+                                                                : tessera::Place::GRID};
     Making call(card, &w);
     card->tile->create(context);
   }
@@ -783,7 +813,9 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   }
   if (card->dark != theme::dark) {
     card->dark = theme::dark;
+    if (card->line) rt::set_color(card->line, LV_STYLE_BG_COLOR, theme::color(theme::TICK));
     card->tile->on_theme();
+    if (card->pager) tessera::ui::set_pages(card->pager, card->page, card->pages);
     // The blocks under the pictures follow the look as every block does; the pictures themselves are asked again in
     // it (the look is in their key), with the card's ground of that look behind their corners.
     for (auto &p : card->places) rt::set_color(p.place, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
@@ -797,9 +829,9 @@ tessera::Point tapped;
 
 static void point_at(rt::Widgets &w, int x, int y) {
   tapped = {-1, -1};
-  if (x < 0 || y < 0 || !w.extra) return;
+  if (x < 0 || y < 0 || !card_on(w) || !card_on(w)->room) return;
   lv_area_t area;
-  lv_obj_get_coords(w.extra, &area);
+  lv_obj_get_coords(card_on(w)->room, &area);
   tapped = {x - area.x1, y - area.y1};
 }
 
@@ -910,7 +942,7 @@ bool picture_ask(const rt::Widgets &w, const rt::Tile &t, tile_picture::Ask &a) 
   if (parts.empty()) return false;
   // Behind the pictures' corners the card's own colour, as behind a tile's picture over its whole card.
   // The colour behind the pictures' corners: the card's own, which may be the tile's (0.26, ui::set_card_color).
-  const uint32_t ground = t.transparent ? rt::card_ground(w) : rt::card_surface(w);
+  const uint32_t ground = rt::card_behind(w, t.transparent);
   tile_picture::set_parts(a, std::move(parts), ground, rt::picture_cap());
   a.index = w.index;
   a.entity = t.entity;
@@ -1560,10 +1592,13 @@ struct PopupShape {
     const int glass_w = overlay_card::screen_width(), glass_h = overlay_card::screen_height();
     const auto alert = screen_alert::plain(glass_w, glass_h, 0, 0);
     const int edge = alert.button_inset, widest = std::max(0, glass_w - 2 * edge);
+    const bool page = wide == tessera::PopupWidth::PAGE;
     const int tallest =
-        std::max(0, std::min(glass_h - 2 * edge, std::max(::ui::px(large ? 480 : 300), glass_h * 3 / 5)));
-    this->card_w =
-        wide == tessera::PopupWidth::WIDE ? widest : std::min(std::max(alert.card_w, glass_w * 2 / 5), widest);
+        std::max(0, page ? glass_h - 2 * edge
+                         : std::min(glass_h - 2 * edge, std::max(::ui::px(large ? 480 : 300), glass_h * 3 / 5)));
+    this->card_w = page                                ? std::min(widest, std::max(::ui::mm(150), glass_w * 4 / 5))
+                   : wide == tessera::PopupWidth::WIDE ? widest
+                                                       : std::min(std::max(alert.card_w, glass_w * 2 / 5), widest);
     this->pad = ::ui::px(large ? 22 : 16);
     this->width = std::max(1, this->card_w - 2 * this->pad - 2);
     this->height = std::max(1, tallest - 2 * this->pad - 2);
@@ -2338,7 +2373,7 @@ void photo_picture_want() {
         continue;
       Card *card = card_on(w);
       rt::CardScope look(w);
-      const uint32_t ground = rt::model.tiles[w.index].transparent ? rt::card_ground(w) : rt::card_surface(w);
+      const uint32_t ground = rt::card_behind(w, rt::model.tiles[w.index].transparent);
       photos_want(card->places, ground, [&w, card](auto &&on) {
         Making making_it(card, &w);
         on(*card->tile);
@@ -2742,9 +2777,7 @@ lv_color_t card_color() {
   if (!card || plugin_host::placing != &card->places || card->index >= rt::model.count)
     return theme::color(theme::CARD);
   const rt::Tile &t = rt::model.tiles[card->index];
-  if (plugin_host::making_widgets)
-    return lv_color_hex(t.transparent ? rt::card_ground(*plugin_host::making_widgets)
-                                      : rt::card_surface(*plugin_host::making_widgets));
+  if (plugin_host::making_widgets) return lv_color_hex(rt::card_behind(*plugin_host::making_widgets, t.transparent));
   if (t.transparent) return theme::color(theme::PAGE);
   return lv_color_hex(
       theme::surface(card->face.kind != theme::Face::CARD ? card->face : theme::Face::of(t.background)));
@@ -2772,6 +2805,44 @@ static void key_touch(lv_event_t *event) {
       kit::tap(on);
       return;
     }
+}
+
+lv_obj_t *scroller(lv_obj_t *parent) { return kit::scroller(parent); }
+
+// Its three parts, in the order pager() makes them: back, the dots, forward.
+lv_obj_t *pager(lv_obj_t *parent) {
+  theme::LookOf look(parent);
+  auto *o = kit::room(parent, {0, 0, lv_pct(100), page_bar::height()});
+  page_bar::chevron_on(kit::room(o, {0, 0, lv_pct(50), lv_pct(100)}), true, 0);
+  kit::room(o, {0, 0, lv_pct(100), lv_pct(100)});
+  page_bar::chevron_on(kit::room(o, {lv_pct(50), 0, lv_pct(50), lv_pct(100)}), false, 0);
+  lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+  return o;
+}
+
+void set_pages(lv_obj_t *pager, int page, int pages) {
+  if (!pager || lv_obj_get_child_count(pager) != 3) return;
+  if (auto *card = plugin_host::making) {
+    card->pager = pager;
+    card->page = page;
+    card->pages = pages;
+  }
+  theme::LookOf look(pager);
+  if (pages > 1) lv_obj_remove_flag(pager, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(pager, LV_OBJ_FLAG_HIDDEN);
+  page_bar::show({lv_obj_get_child(pager, 0), lv_obj_get_child(pager, 1), lv_obj_get_child(pager, 2)}, page, pages);
+}
+
+int pager_step(lv_obj_t *pager) {
+  if (!pager || lv_obj_has_flag(pager, LV_OBJ_FLAG_HIDDEN) || lv_obj_get_child_count(pager) != 3) return 0;
+  // A finger beside or under it, in the tile's own margin, means it as well.
+  lv_area_t room, own;
+  lv_obj_get_coords(lv_obj_get_parent(pager), &room);
+  lv_obj_get_coords(pager, &own);
+  const int x = plugin_host::tapped.x + room.x1, y = plugin_host::tapped.y + room.y1;
+  if ((plugin_host::tapped.x == -1 && plugin_host::tapped.y == -1) || y < own.y1) return 0;
+  const bool back = x < (own.x1 + own.x2) / 2;
+  return lv_obj_has_state(lv_obj_get_child(pager, back ? 0 : 2), LV_STATE_DISABLED) ? 0 : back ? -1 : 1;
 }
 
 void takes_taps(lv_obj_t *part) {

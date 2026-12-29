@@ -33,6 +33,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | add a screen setting | docs/SETTINGS.md | `settings_screen.h`, `SETTING_RULES` in `screen_manager/app/core/settings.py` |
 | give a board a setting of its own (Extras: on the screen, in the app, in Home Assistant) | docs/SETTINGS.md, "A board's own settings" | `boards.yaml` `settings`, the board's `BOOT_BOARD_SETTINGS`, `entity_settings.py` |
 | add a board | docs/ADDING_A_BOARD.md, then docs/BOARD_RELEASES.md | `boards.yaml`, `packages/boards/<file>.yaml` |
+| change how someone adds a board of their own (a link, a folder, a zip), or the package they make one with | docs/OWN_BOARDS.md | `screen_manager/app/board_file.py`, `own_boards.py`, `tools/own_board.py`, `board_helper/`; after a change to `packages/`, `boards.yaml` or these tools: `tools/generate_board_kit.py` |
 | change sections on a page (titled groups of tiles) | docs/PAGES.md, "Sections" | `section_layout.h`, `module_sections.h`, `page_layout.py` (`sections_of`), `web/src/model/sections.ts` |
 | change the first layout the editor makes from a home (Auto layout), or how groups of tiles are placed on pages | docs/AUTO_LAYOUT.md | `web/src/model/auto-layout.ts`, `web/src/model/placement.ts`, `screen_manager/app/home_facts.py` |
 | add a part of the UI that only the larger boards get | docs/MODULES.md | `components/smart_display/modules.py`, `module_<name>.h` |
@@ -48,7 +49,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change the picture engine, the glass or a live stream's spot, or add a chip or panel kind | docs/PICTURE_ARCHITECTURE.md | `picture_engine.h`, `glass.h`, `glass_dsi_refresh.cpp`, `live_spots.h`, `p4_build.py`, `live_view.cpp` |
 | change how a screen joins Home Assistant | docs/EASY_SETUP.md, chapter 3 | `screen_manager/app/ha_pairing.py`, Home Assistant's esphome config flow |
 | add an icon to the fixed set, or change how a screen gets icons of its own | docs/ICONS.md | `screen_manager/app/tile_icons.py`, `screen_manager/app/screen_icons.py` |
-| change the button tile, what a press can do, or how a key looks and sinks | docs/BUTTON.md | `button.py`, `button_press.h`, `button_view.cpp`, `cap` in `theme_lit.h` |
+| change the button tile, what a press can do (on a button or any other tile), or how a key looks and sinks | docs/BUTTON.md | `button.py`, `button_press.h`, `button_view.cpp`, `cap` in `theme_lit.h` |
 | change a colour | docs/THEME.md | `components/smart_display/theme.h` |
 | change who draws the editor's tiles (this browser, or the app for one that cannot), or how the app draws them | docs/EMULATOR_ARCHITECTURE.md, "Who draws" | `web/src/stores/who-draws.ts`, `web/src/components/AppPreview.vue`, `screen_manager/app/face_drawer.py`, `screen_manager/app/drawer/draw.mjs`, `screen_manager/app/node_runtime.py` |
 | change what the app draws ahead while nobody uses the editor, or when | docs/EMULATOR_ARCHITECTURE.md, "Drawn ahead" | `screen_manager/app/faces_ahead.py`, `web/src/composables/useLibraryAhead.ts` |
@@ -56,6 +57,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change how pages are kept or prepared | docs/KEPT_PAGES.md, docs/PAGES.md | `kept_pages.h`, `page_protocol.h` |
 | give a part of the UI a keyboard, or add a keyboard layout | docs/KEYBOARD.md | `keyboard.h`, `keyboard_lvgl.h` |
 | change when a screen goes to standby, what wakes it, or Back to page 1 | docs/ARCHITECTURE.md, "The standby" | `screen_standby.h`, `tests/test_screen_standby.cpp` |
+| change how bright the glass is, or have it follow the light in the room | docs/ARCHITECTURE.md, "The standby" | `room_light.h`, `tests/test_room_light.cpp` |
 | change which of the alarm's keypad, a doorbell, a call, an alert and a popup has the glass, or add something that fills it by itself | docs/ARCHITECTURE.md, "Who has the glass" | `glass_owner.h`, `glass_views_lvgl.h`, `tests/test_glass_owner.cpp` |
 | change when an alert shows, what ends it, its blinks or what Home Assistant hears of it | docs/ARCHITECTURE.md, "An alert's life" | `alert_life.h`, `tests/test_alert_life.cpp` |
 | change the line a screen leaves in Home Assistant's logbook for an action (which screen, page and tile) | docs/ARCHITECTURE.md, "An action's line in the logbook" | `action_log.h`, `tests/test_action_log.cpp` |
@@ -81,6 +83,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | give a board's SD slot to plugins, or change what a plugin reads of a card | docs/SD_CARD.md | `components/sd_card/`, `sd_files.h`, `tests/test_sd_files.cpp`, `tests/test_photo_fit.cpp` |
 | change what a plugin can do, or how plugins reach a screen | docs/PLUGINS.md, then the tessera-plugins repository's docs | `plugin_api.h`, `plugin_host.cpp`, `screen_manager/app/plugins/`, `plugin_manifest.py` |
 | build for a chip's silicon revision, or add a rule when a chip changes its silicon (the ESP32-P4 before and from v3) | docs/CHIP_REVISIONS.md | `CHIP_REVISION` in `packages/hardware/esp32p4-core.yaml`, `screen_manager/app/chip_revision.py` |
+| change the quick start, the firmware GitHub builds ahead, or a screen's passport | docs/PREBUILT.md | `tools/prebuilt.py`, `.github/workflows/prebuilt.yml`, `components/smart_display/passport.*`, `screen_manager/app/passport.py`, `prebuilt.py` |
 | touch the flash of a board with 4 MB | docs/FLASH_LAYOUT.md | `components/flash_layout/`, `packages/hardware/flash-4mb.yaml` |
 | change how a build waits its turn (updates, plugins, New screen, Firmware & USB) | docs/BUILDS.md | `screen_manager/app/build_queue.py`, `web/src/stores/builds.ts` |
 | change how a build is sent to a build server (ESPHome's remote build) | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server/`, `web/src/components/BuildServerCard.vue` |

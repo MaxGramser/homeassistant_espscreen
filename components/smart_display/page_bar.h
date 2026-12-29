@@ -225,26 +225,32 @@ inline void key_event(lv_event_t *e) {
   if (auto step = reinterpret_cast<Step>(lv_event_get_user_data(e))) step(direction);
 }
 
-// One half: the whole half takes touches.
-inline lv_obj_t *half(lv_obj_t *parent, int x, int y, int w, int h, bool left, int inset, Step step) {
-  auto *key = kit::room(parent, {x, y, w, h});
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_user_data(key, (void *) (intptr_t) (left ? -1 : 1));
+// The chevron of one half, its ink `inset` from the half's outer side.
+inline void chevron_on(lv_obj_t *key, bool left, int inset) {
   auto *chevron = lv_label_create(key);
   lv_obj_remove_flag(chevron, LV_OBJ_FLAG_CLICKABLE);
   if (icon_font) lv_obj_set_style_text_font(chevron, icon_font, 0);
   lv_obj_add_style(chevron, theme::style(theme::Paint::ink), 0);
   lv_label_set_text(chevron, left ? "\U000F0141" : "\U000F0142");
   lv_obj_align(chevron, left ? LV_ALIGN_LEFT_MID : LV_ALIGN_RIGHT_MID, 0, 0);
-  patch(key);
   align(key, left, inset);
+}
+
+// One half: the whole half takes touches.
+inline lv_obj_t *half(lv_obj_t *parent, int x, int y, int w, int h, bool left, int inset, Step step) {
+  auto *key = kit::room(parent, {x, y, w, h});
+  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_user_data(key, (void *) (intptr_t) (left ? -1 : 1));
+  chevron_on(key, left, inset);
+  patch(key);
   overlay_card::touchable(key, h);  // a bar a card makes low still takes a finger
   kit::taps(key, key_event, reinterpret_cast<void *>(step));
   return key;
 }
 
 // The bar in an area of `parent` (its coordinates), the chevrons' ink `inset` from the area's sides; only the bar
-// across the foot of the glass below is made of it, so no page has a pager anywhere else.
+// across the foot of the glass below is made of it, so no page has a pager anywhere else; a widget that holds more than
+// its own room shows (tessera::ui::pager) has the same chevrons and dots at its foot, and takes its tile's taps.
 inline Bar make_in(lv_obj_t *parent, int x, int y, int w, int h, Step step, int inset) {
   Bar bar;
   bar.prev = half(parent, x, y, w / 2, h, true, inset, step);

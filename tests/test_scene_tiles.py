@@ -46,6 +46,26 @@ class TheScreens(unittest.TestCase):
         for name in ('light_glow.h', 'weather_sky.h', 'weather_mood.h', 'module_scene_tiles.h', 'module_scene_tiles.cpp'):
             self.assertFalse(re.findall(r'0x[0-9A-Fa-f]{6}\b(?!u?\s*\))', (ROOT / 'components/smart_display' / name).read_text()), name)
 
+    def test_a_sky_is_made_in_psram(self):
+        """Its pixels are tests/test_scene_memory.cpp's; the object is this module's own (GitHub #631)."""
+        text = (ROOT / 'components/smart_display/module_scene_tiles.cpp').read_text()
+        self.assertIn('struct Weather : roomy::InPsram {', text)
+
+    def test_what_grows_with_a_card_while_it_is_drawn_is_in_psram(self):
+        """A weather chart keeps a height and a colour per pixel, a painted card what stands under its corners. As plain
+        lists they grew by doubling in the memory inside the chip, in the middle of a draw: past 512 pixels a chart asked
+        for 4096 bytes in one piece, and a screen short of it restarted."""
+        chart = (ROOT / 'components/smart_display/weather_chart.h').read_text()
+        for name, item in (('Heights', 'float'), ('Colors', 'uint32_t'), ('Conditions', 'std::string')):
+            self.assertIn(f'using {name} = roomy::List<{item}>;', chart)
+        for drawn in re.split(r'\ninline void (?=draw_week|draw_hours)', chart)[1:]:
+            body = drawn.split('\n}\n')[0]
+            self.assertNotRegex(body, r'std::vector<(float|uint32_t|std::string)> (ys|colors|conds)')
+            for name in ('ys', 'colors'):
+                self.assertLess(body.index(f'{name}.reserve('), body.index(f'{name}.push_back('))
+        corners = (ROOT / 'components/smart_display/straight_paint.h').read_text().split('struct Corners {')[1]
+        self.assertNotIn('std::vector', corners)
+
     def test_every_condition_of_home_assistant_is_drawn(self):
         """The fifteen of homeassistant/components/weather/const.py, by name in weather_mood.h."""
         text = (ROOT / 'components/smart_display/weather_mood.h').read_text()

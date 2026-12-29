@@ -24,6 +24,9 @@ class Firmware:
     async def clean_build(self, name):
         self.calls.append((name, 'clean'))
 
+    def takes_prebuilt(self, data):
+        return data.get('prebuilt') is True
+
     def check(self, data):
         if data.get('file') == 'missing.yaml':
             raise ValueError('Choose a profile.')

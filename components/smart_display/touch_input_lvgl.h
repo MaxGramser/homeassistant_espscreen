@@ -16,14 +16,25 @@ SD_GLOBAL std::function<void(int &x, int &y)> to_screen;
 // Why no edge swipe may do anything now, or nullptr when one may. Reads what only the YAML knows (a dimmed screen, a
 // calibration, an alert).
 SD_GLOBAL std::function<const char *()> swipe_blocked;
-// Whether a card is open (what only the YAML knows): a page stays where it is under it.
-SD_GLOBAL std::function<bool()> card_open;
+// What lies over the tiles, or nullptr when they are seen: a page stays where it is under it. Whatever counts as away
+// from page 1 (screen_hooks::away) counts here too: a plugin's card, and what a feature brings next.
+inline const char *covered() {
+  return camera_visible()                                        ? "camera open"
+         : settings_screen::visible()                            ? "settings page open"
+         : runtime_tiles::card_open() || screen_hooks::is_away() ? "card open"
+                                                                 : nullptr;
+}
+
 // One page further or back, and draw it.
 SD_GLOBAL std::function<void(int target)> turn_page;
-// Both capacitive edge swipes and resistive LVGL gestures resolve one target
-// here. An edge or excluded page neither glows nor logs a move that did not run.
+// Capacitive edge swipes, resistive LVGL gestures and a board's page keys resolve one target
+// here. An edge or excluded page neither glows nor logs a move that did not run, and nothing turns out of sight.
 inline bool step_page(int step) {
   if (!navigation_ready() || !shown_page || !turn_page) return false;
+  if (const char *what = covered()) {
+    ESP_LOGI("touch", "page swipe ignored: %s", what);
+    return false;
+  }
   const int target = sequential_page(*shown_page, step);
   if (target == *shown_page) return false;
   ESP_LOGI("touch", "page swipe: page %d -> %d", *shown_page, target);
@@ -37,8 +48,8 @@ inline void screen_point(int &x, int &y) {
   if (to_screen) to_screen(x, y);
 }
 
-// How far a finger that only rests may wander before its lift is no tap.
-constexpr int SLOW_PRESS_SLACK_MM = 5;
+// How far a finger that only rests may wander before its lift is no tap, quick or slow.
+constexpr int TAP_SLACK_MM = 5;
 
 // Whether the finger came down on a slider or a dial: a drag that starts there is that control's, also in the band
 // along an edge (on small glass a lamp's brightness bar reaches down into the bottom one). The camera and other
@@ -78,7 +89,7 @@ inline void slow_press_event(lv_event_t *e) {
   if (code == LV_EVENT_PRESSED) return press.down(at.x, at.y);
   if (code == LV_EVENT_LONG_PRESSED) return press.rests();
   using Lift = screen_input::SlowPress::Lift;
-  const auto lift = press.lifts(at.x, at.y, lv_obj_hit_test(part, &at), ui::mm(SLOW_PRESS_SLACK_MM));
+  const auto lift = press.lifts(at.x, at.y, lv_obj_hit_test(part, &at), ui::mm(TAP_SLACK_MM));
   if (lift == Lift::TAP) return;
   lv_indev_stop_processing(input);
   if (lift == Lift::SHORT_TAP) lv_obj_send_event(part, LV_EVENT_SHORT_CLICKED, input);
@@ -89,7 +100,7 @@ inline void listen() {
   for (auto *input = lv_indev_get_next(nullptr); input; input = lv_indev_get_next(input)) {
     if (lv_indev_get_type(input) != LV_INDEV_TYPE_POINTER) continue;
     lv_indev_remove_event_cb_with_user_data(input, slow_press_event, nullptr);
-    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_LONG_PRESSED, LV_EVENT_CLICKED})
+    for (auto code : {LV_EVENT_PRESSED, LV_EVENT_LONG_PRESSED, LV_EVENT_SHORT_CLICKED, LV_EVENT_CLICKED})
       lv_indev_add_event_cb(input, slow_press_event, code, nullptr);
   }
 }

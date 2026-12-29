@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// What one press of a button does (docs/BUTTON.md), set one question at a time so the many actions of Home Assistant
+// What one press of a button, or of any other tile (TilePresses.vue), does (docs/BUTTON.md), set one question at a time so the many actions of Home Assistant
 // never stand in the way: what kind of thing (a device, a scene, a script, an automation, a button entity, or the
 // screen's own: a page, back, page 1, the settings, standby), then which one (the house's entities by room, searchable,
 // or a page), then for a device what to do with it (the actions Home Assistant offers for that entity, under its own
 // names: the usual ones first, a value only when asked for), and last, after an action, where the screen goes. Closed,
 // it says in two lines what the press does. What it stores is what button.validate (the add-on) keeps.
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { t } from "../../i18n";
-import type { ButtonPress, EntityAction } from "../../types";
+import type { ButtonLocal, ButtonPress, EntityAction } from "../../types";
 import { kindOf } from "../../model/button";
 import { domainInfo } from "../../model/layout";
 import type { IconName } from "../../model/ui-icons";
@@ -17,17 +17,19 @@ import UiSelect from "../ui/UiSelect.vue";
 import { useEntitiesStore } from "../../stores/entities";
 import { useInventoryStore } from "../../stores/inventory";
 
-const props = defineProps<{ modelValue?: ButtonPress; which: "tap" | "hold"; pages: [string, string][] }>();
-const emit = defineEmits<{ "update:modelValue": [press: ButtonPress | undefined] }>();
+// `own`: what a press may do that is the tile's own (its card, its On / off, nothing), on a tile that is no button.
+// `asking`: open at once, on its first question.
+const props = defineProps<{ modelValue?: ButtonPress; which: "tap" | "hold"; pages: [string, string][]; own?: ButtonLocal[]; asking?: boolean }>();
+const emit = defineEmits<{ "update:modelValue": [press: ButtonPress | undefined]; close: [] }>();
 const entities = useEntitiesStore();
 const inv = useInventoryStore();
 
 // ---- The kinds, as a person thinks of them ----
-type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "custom" | "none";
+type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "card" | "toggle" | "custom" | "none";
 const HOUSE: Kind[] = ["device", "scene", "script", "automation", "press"];
 const SCREEN: Kind[] = ["page", "back", "home", "settings", "standby"];
 const ICONS: Record<Kind, IconName> = { device: "tune-variant", scene: "auto-fix", script: "play", automation: "flash", press: "gesture-tap",
-  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", custom: "hammer-wrench", none: "close" };
+  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", card: "eye-outline", toggle: "swap-horizontal", custom: "hammer-wrench", none: "close" };
 // The entities each kind offers. A device is anything with actions of its own that a key would sensibly run.
 const DOMAINS: Partial<Record<Kind, string[]>> = {
   device: ["light", "switch", "fan", "cover", "media_player", "climate", "lock", "vacuum", "lawn_mower", "valve", "siren", "humidifier", "water_heater",
@@ -83,13 +85,15 @@ function start() {
   open.value = true; step.value = "kind"; kind.value = null; entity.value = ""; action.value = null; data.value = {}; shown.value = [];
   search.value = ""; pending.value = null; moreActions.value = false;
 }
-function close() { open.value = false; }
+function close() { open.value = false; emit("close"); }
+onMounted(() => { if (props.asking) start(); });
 function go(next: Step) {
   step.value = next;
   if (next === "entity") void nextTick(() => searchInput.value?.focus());
 }
 function pickKind(next: Kind) {
   kind.value = next; search.value = "";
+  if (props.own?.includes(next as ButtonLocal)) { emit("update:modelValue", { local: next as ButtonLocal }); return close(); }
   if (next === "none") { emit("update:modelValue", undefined); return close(); }
   if (next === "back" || next === "home" || next === "settings" || next === "standby") { emit("update:modelValue", { local: next }); return close(); }
   if (next === "page") return go("page");
@@ -232,11 +236,17 @@ function confirmAdvanced() {
   } catch { wrong.value = true; }
 }
 
-// After an action: stay, or go to a page.
-function finishAction(press: ButtonPress) { pending.value = press; go("then"); }
+// After an action: stay, or go to a page. The action is stored as soon as it is known, so the last question is only an
+// extra: whoever leaves it open has an action that works. The same action chosen again keeps the page it went to.
+function finishAction(press: ButtonPress) {
+  const was = props.modelValue;
+  const page = was && was.action === press.action && was.target === press.target ? was.page : undefined;
+  pending.value = press;
+  emit("update:modelValue", { ...press, ...(page ? { page } : {}) });
+  go("then");
+}
 function finish(page?: string) {
-  if (!pending.value) return;
-  emit("update:modelValue", { ...pending.value, ...(page ? { page } : {}) });
+  if (pending.value && page !== props.modelValue?.page) emit("update:modelValue", { ...pending.value, ...(page ? { page } : {}) });
   close();
 }
 function back() {
@@ -276,11 +286,19 @@ const title = computed(() => {
         <button v-if="step !== 'kind'" type="button" class="wiz-icon" :aria-label="t('editor.tile.button.wizard.back')" @click="back"><Icon name="chevron-left" /></button>
         <b class="wiz-title">{{ title }}</b>
         <span class="wiz-dots" aria-hidden="true"><i v-for="n in steps" :key="n" :class="{ on: n <= place }"></i></span>
-        <button type="button" class="wiz-icon" :aria-label="t('editor.tile.button.wizard.cancel')" @click="close"><Icon name="close" /></button>
+        <button type="button" class="wiz-icon" :aria-label="t(step === 'then' ? 'editor.common.done' : 'editor.tile.button.wizard.cancel')" @click="close"><Icon name="close" /></button>
       </div>
 
       <!-- 1 · What kind of thing -->
       <template v-if="step === 'kind'">
+        <template v-if="own?.length">
+          <small class="wiz-group">{{ t("editor.tile.press.this_tile") }}</small>
+          <div class="wiz-cards">
+            <button v-for="k in own" :key="k" type="button" class="wiz-card small" :class="`wiz-kind-${k}`" @click="pickKind(k)">
+              <Icon :name="ICONS[k]" /><b>{{ t(`editor.tile.button.kinds.${k}`) }}</b>
+            </button>
+          </div>
+        </template>
         <small class="wiz-group">{{ t("editor.tile.button.wizard.in_house") }}</small>
         <div class="wiz-cards one">
           <button v-for="k in HOUSE" :key="k" type="button" class="wiz-card" :class="`wiz-kind-${k}`" @click="pickKind(k)">
@@ -292,7 +310,7 @@ const title = computed(() => {
           <button v-for="k in SCREEN" :key="k" type="button" class="wiz-card small" :class="`wiz-kind-${k}`" @click="pickKind(k)">
             <Icon :name="ICONS[k]" /><b>{{ t(`editor.tile.button.kinds.${k}`) }}</b>
           </button>
-          <button v-if="which === 'hold'" type="button" class="wiz-card small wiz-kind-none" @click="pickKind('none')">
+          <button v-if="which === 'hold' && !own" type="button" class="wiz-card small wiz-kind-none" @click="pickKind('none')">
             <Icon name="close" /><b>{{ t("editor.tile.button.kinds.none") }}</b>
           </button>
         </div>
@@ -391,9 +409,9 @@ const title = computed(() => {
 
       <!-- 4 · And then -->
       <div v-else-if="step === 'then'" class="wiz-list">
-        <button type="button" class="wiz-row wiz-stay" @click="finish()"><Icon name="check" /><span class="wiz-name">{{ t("editor.tile.button.stay") }}</span></button>
+        <button type="button" class="wiz-row wiz-stay" :aria-pressed="!modelValue?.page" @click="finish()"><Icon name="check" :class="{ 'wiz-off': modelValue?.page }" /><span class="wiz-name">{{ t("editor.tile.button.stay") }}</span></button>
         <small class="wiz-room">{{ t("editor.tile.button.wizard.then_go") }}</small>
-        <button v-for="[id, name] in pages" :key="id" type="button" class="wiz-row" @click="finish(id)"><Icon name="view-column-outline" /><span class="wiz-name">{{ name }}</span></button>
+        <button v-for="[id, name] in pages" :key="id" type="button" class="wiz-row" :aria-pressed="modelValue?.page === id" @click="finish(id)"><Icon :name="modelValue?.page === id ? 'check' : 'view-column-outline'" /><span class="wiz-name">{{ name }}</span></button>
       </div>
     </div>
   </div>
@@ -441,6 +459,7 @@ const title = computed(() => {
 .wiz-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; font: inherit; font-size: 13px; color: inherit; }
 .wiz-row:hover { background: var(--hover, rgba(0, 0, 0, 0.05)); }
 .wiz-row[aria-pressed="true"] { background: var(--accent-soft, rgba(33, 150, 243, 0.12)); }
+.wiz-off { visibility: hidden; }
 .wiz-row.tall { flex-direction: column; align-items: stretch; gap: 1px; }
 .wiz-row small { font-size: 11px; line-height: 1.3; color: var(--muted); }
 .wiz-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

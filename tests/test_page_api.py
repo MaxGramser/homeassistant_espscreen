@@ -430,6 +430,115 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(bars.call_count, 2)
             self.assertEqual(tiles.call_count, 1)
 
+    ALARM = 'alarm_control_panel.home'
+
+    async def alarm_rounds(self):
+        """A layout with a lamp and an alarm, sent once to a wire-level screen: a function for one more round."""
+        from page_layout import new_id
+        from test_page_delivery import Screen
+        self.manager.ha.states[self.ALARM] = {'state': 'disarmed', 'attributes': {}}
+        document = deepcopy(self.record()['layout'])
+        lamp = document['pages'][0]['tiles'][0]
+        alarm = {**deepcopy(lamp), 'id': new_id()}
+        alarm['content']['entityId'] = self.ALARM
+        alarm['placement']['column'] = 1 - lamp['placement']['column']
+        document['pages'][0]['tiles'].append(alarm)
+        record = self.manager.store.save('text.screen', document, self.record()['revision'])
+        screen = self.manager.screen('text.screen')
+        self.manager.page_sender('text.screen', screen).send = Screen().send
+
+        async def again(**how):
+            return await self.manager.sync_pages('text.screen', record, screen, **how)
+        await again()
+        self.assertEqual(self.manager.status['text.screen'], 'Applied')
+        return again
+
+    async def test_a_screen_without_memory_for_its_answer_gets_the_layout_the_next_round(self):
+        # The screen took the message and has no memory for the answer, so it says nothing (app_answer.h). Through the
+        # app's own pass, at every message of a layout and at a ping: silent once, the same packet goes again and the
+        # round goes on (a hello never goes twice); silent twice, the next round brings the layout.
+        from test_page_delivery import Screen
+        screen, manager = self.manager.screen('text.screen'), self.manager
+        manager.breathe = AsyncMock()
+
+        async def one_round(ping=False):
+            manager.pinged['text.screen'] = float('-inf') if ping else float('inf')
+            await manager.screen_pass(screen, None)
+        with patch.object(manager, 'answers', return_value=True), patch.object(manager, 'supports_ping', return_value=True):
+            for op in ('hello', 'begin', 'page', 'tile', 'commit', 'state', 'bar', 'ping'):
+                for times in (1, 2):
+                    if (op, times) == ('hello', 2):
+                        continue
+                    with self.subTest(op=op, times=times):
+                        manager.page_senders.clear(); manager.sent.clear(); manager.last.clear()
+                        wire, silent = Screen(), []
+
+                        async def send(message):
+                            answer = await wire.send(message)
+                            if message['op'] == op and len(silent) < times:
+                                silent.append(message)
+                                raise TimeoutError
+                            return answer
+                        sender = manager.page_sender('text.screen', screen)
+                        sender.send = send
+                        if op == 'ping':
+                            await one_round()
+                        if op != 'hello' and times == 1:
+                            await one_round(ping=op == 'ping')
+                        else:
+                            with self.assertLogs('screen_manager', 'WARNING') as logs:
+                                await one_round(ping=op == 'ping')
+                            self.assertIn('Retrying screen sync (TimeoutError)', logs.output[-1])
+                            self.assertIsNone(sender.confirmed)
+                            await one_round()
+                        self.assertEqual(len(silent), times)
+                        self.assertEqual(silent[0], silent[-1], 'the same packet to the byte')
+                        self.assertIsNone(sender.failed_revision, 'not a layout this screen refused')
+                        self.assertTrue(wire.active)
+                        self.assertEqual(wire.revision, sender.confirmed)
+                        self.assertEqual((sender.phase, manager.status['text.screen']), ('applied', 'Applied'))
+
+    async def test_a_round_is_freed_once_it_is_over(self):
+        # With an alarm on a layout each round held the one before it, back to the first since the app started: 40 to
+        # 50 MiB an hour on two screens (GitHub #619). Every kind of round: nothing new, a value, the alarm, all of it.
+        import gc
+        import weakref
+        import page_service
+        made, begin = [], page_service.Round.__init__
+
+        def counted(one, *args):
+            made.append(weakref.ref(one))
+            begin(one, *args)
+        with patch.object(page_service.Round, '__init__', counted):
+            again = await self.alarm_rounds()
+            for n in range(5):
+                self.manager.ha.states['light.a']['state'] = 'on' if n % 2 else 'off'
+                self.manager.ha.states[self.ALARM]['state'] = 'armed_away' if n % 2 else 'disarmed'
+                for how in ({'dirty': set()}, {'dirty': {'light.a'}}, {'dirty': {self.ALARM}}, {'force': True}):
+                    await again(**how)
+        gc.collect()
+        self.assertEqual(len(made), 21)
+        self.assertEqual([n for n, one in enumerate(made) if one() is not None], [], 'rounds still in memory')
+        self.assertTrue(self.manager.page_values['text.screen']['urgent'], 'the alarm is kept, for the moment it goes off')
+
+    async def test_a_kept_alarm_is_drawn_as_it_is_now_for_its_own_screen(self):
+        # What a round keeps of an alarm makes its message when the alarm changes, long after that round, and as that
+        # round would have: for what this screen's hello said it takes.
+        again = await self.alarm_rounds()
+        sender = self.manager.page_senders['text.screen']
+        sender.features, sender.group_lamps = frozenset({'a_feature'}), True
+        await again(dirty=set())
+        (index, (tile, value)), = self.manager.page_values['text.screen']['urgent'].items()
+        self.assertEqual(tile['entity'], self.ALARM)
+        self.manager.ha.states[self.ALARM]['state'] = 'triggered'
+        self.assertEqual((await value())['state'], 'triggered')
+        with patch.object(type(self.manager), 'tile_message', autospec=True, wraps=type(self.manager).tile_message) as made:
+            await again(dirty={'light.a'})
+            made.reset_mock()
+            (index, (tile, value)), = self.manager.page_values['text.screen']['urgent'].items()
+            await value()
+        made.assert_called_once_with(self.manager, index, tile, lamps=True, features=frozenset({'a_feature'}), inbox='text.screen')
+
     async def asyncSetUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

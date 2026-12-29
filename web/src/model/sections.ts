@@ -56,7 +56,7 @@ const cellOf = (slot: number, grid: PageGrid): Cell => {
 };
 const slotOf = (page: number, row: number, column: number, grid: PageGrid) => page * grid.columns * grid.rows + row * grid.columns + column;
 const sizeIn = (tile: Tile, grid: PageGrid) => dimensions(sizeOf(tile), grid);
-const inBlock = (b: { row: number; column: number; columns: number; rows: number }, row: number, column: number) =>
+export const inBlock = (b: { row: number; column: number; columns: number; rows: number }, row: number, column: number) =>
   row >= b.row && row < b.row + b.rows && column >= b.column && column < b.column + b.columns;
 /** The section a tile stands in, by its cell. */
 export function blockOf(layout: Layout, tile: Tile, grid: PageGrid): SectionBlock | undefined {
@@ -196,7 +196,7 @@ function blockCovers(block: Cell & { columns: number; rows: number }, tile: Tile
  * section alike. Refused only where the page has no rows left for it, or another section stands in the way. */
 export function insertIntoSection(layout: Layout, grid: PageGrid, moving: Tile, id: string, target: number): SectionEdit {
   const block = (layout.sections ?? []).find((b) => b.id === id);
-  if (!block || sizeOf(moving) === "full") return { refused: "editor.sections.no_room" };
+  if (!block || block.place || sizeOf(moving) === "full") return { refused: "editor.sections.no_room" };
   const page = block.page;
   const same = (tile: Tile) => tile === moving || (Boolean(moving.id) && tile.id === moving.id);
   const inside = layout.tiles.filter((tile) => !same(tile) && !isKey(tile) && blockOf(layout, tile, grid)?.id === id).sort((a, b) => a.slot - b.slot);
@@ -267,7 +267,7 @@ export function movedSection(layout: Layout, grid: PageGrid, id: string, arrange
 /** Loose tiles that stand beside a section in its rows, on a page whose sections could have them in a row of their own
  * (the hint "Put loose tiles in a row of their own"). */
 export function looseBeside(layout: Layout, grid: PageGrid, page: number): Tile[] {
-  const blocks = (layout.sections ?? []).filter((b) => b.page === page);
+  const blocks = (layout.sections ?? []).filter((b) => b.page === page && !b.place);
   if (!blocks.length) return [];
   return layout.tiles.filter((tile) => {
     if (isKey(tile) || pageOf(tile.slot, grid) !== page || blockOf(layout, tile, grid)) return false;
@@ -280,7 +280,7 @@ export function looseBeside(layout: Layout, grid: PageGrid, page: number): Tile[
 export function looseRowAbove(layout: Layout, grid: PageGrid, page: number): SectionEdit {
   const blocks = (layout.sections ?? []).filter((b) => b.page === page);
   const loose = layout.tiles.filter((tile) => !isKey(tile) && pageOf(tile.slot, grid) === page && !blockOf(layout, tile, grid)).sort((a, b) => a.slot - b.slot);
-  if (!blocks.length || !loose.length) return { refused: "editor.sections.no_room" };
+  if (!blocks.length || !loose.length || blocks.some((b) => b.place)) return { refused: "editor.sections.no_room" };
   const packed = packTiles(loose, grid.columns, grid);
   const top = Math.min(...blocks.map((b) => b.row)), height = Math.max(...blocks.map((b) => b.row + b.rows)) - top;
   if (packed.rows + height > grid.rows) return { refused: "editor.sections.no_room" };

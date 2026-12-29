@@ -152,7 +152,8 @@ inline void paint_bar(lv_layer_t *layer, const Look &v, int ox, int oy) {
 }
 
 // The last day as Home Assistant's mini graph: a smooth line through the samples and a soft fill under it.
-inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy) {
+// `under_it`: with the breath of its colour under the line.
+inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy, bool under_it = true) {
   const auto &p = v.plan;
   std::vector<float> s;
   for (float x : v.history)
@@ -184,7 +185,7 @@ inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy) {
   }
   const theme::Dress under = theme::area(c);
   const lv_value_precise_t base = b.bottom();
-  for (int k = 0; k + 1 < POINTS; ++k) {
+  for (int k = 0; under_it && k + 1 < POINTS; ++k) {
     const auto &a = pts[k], &e = pts[k + 1];
     theme::area_under(layer, lv_color_hex(under.ground), under.opa, lv_color_hex(v.ground), a.x, a.y, e.x, e.y, base);
   }

@@ -345,7 +345,8 @@ inline void card_picture_wants() {
     if (!w.tile || w.index >= model.count) return;
     const auto &t = model.tiles[w.index];
     // A plugin tile with places that have an address shows pictures too (plugin API 0.10).
-    const bool pictured = t.pictured() || (w.drawn == Drawn::PLUGIN && plugin_host::pictured(w));
+    const bool pictured =
+        (w.spot ? spot_cover(w, t) : t.pictured()) || (w.drawn == Drawn::PLUGIN && plugin_host::pictured(w));
     // A tile that shows no picture any more (a track without one, a player turned off): its last one goes once nothing
     // draws it, not when the store happens to need the room.
     if (tiles && !pictured && !w.art_key.empty()) {

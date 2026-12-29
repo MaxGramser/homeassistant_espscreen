@@ -26,7 +26,7 @@ class Doorbells:
             view = doorbell.FEATURE in (getattr(sender, 'features', None) or ())
         else:
             view = has_module(screen, 'doorbell') and self.live_camera(screen)
-        return 'view' if view else 'picture' if board_of(screen) in picture_question.BOXES else 'plain'
+        return 'view' if view else 'picture' if picture_question.board_boxes(board_of(screen)) else 'plain'
 
     def doorbell_screens(self):
         """The screens a ring goes to: online, reachable, and their hello said `doorbell` (module doorbell, a P4)."""

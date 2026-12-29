@@ -36,6 +36,7 @@ on those, and say how it goes.
 | Waveshare, 7 inch 7B (experimental) | ESP32-S3-Touch-LCD-7B, 1024×600, RGB and GT911 ([details](WAVESHARE7B.md)) |
 | Waveshare P4, 7 inch 7B (experimental) | ESP32-P4-WIFI6-Touch-LCD-7B (not the ESP32-S3-Touch-LCD-7B), 1024×600, EK79007 MIPI-DSI and GT911, rev3 ESP32-P4 ([details](WAVESHAREP47B.md)) |
 | Waveshare P4, 7 inch (experimental) | ESP32-P4-WIFI6-Touch-LCD-7 (not the 7B), 1280×720, ILI9881C MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](WAVESHAREP47.md)) |
+| Waveshare P4, 4.3 inch (experimental) | ESP32-P4-WIFI6-Touch-LCD-4.3 (not the ESP32-S3 one), 800×480, ST7701 MIPI-DSI and GT911, ESP32-P4 ([details](WAVESHAREP443.md)) |
 | Sunton, 7 inch (experimental) | ESP32-8048S070, 800×480, RGB and GT911 ([details](SUNTON8048S070.md)) |
 | Waveshare 4B, 4 inch (experimental) | ESP32-S3-Touch-LCD-4B, 480×480, ST7701S and GT911 ([details](WAVESHARE4B.md)) |
 | Waveshare, 4 inch V4.0 (experimental) | ESP32-S3-Touch-LCD-4 revision 4.0 (not the 4B, not earlier revisions), 480×480, ST7701S and GT911 ([details](WAVESHARE4V4.md)) |
@@ -52,7 +53,7 @@ on those, and say how it goes.
 | Waveshare P4, 4 inch (experimental) | ESP32-P4-86-Panel-ETH-2RO, 720×720, ST7703 MIPI-DSI and GT911, ESP32-P4 ([details](WAVESHAREP4.md)) |
 | Guition, 4.3 inch | JC4880P443, 480×800, ST7701 MIPI-DSI and GT911, ESP32-P4 (pre-v3 and rev3) ([details](JC4880P443.md)) |
 | CrowPanel, 10.1 inch (experimental) | Elecrow CrowPanel Advanced 10.1 ESP32-P4 (DHE04310D, V1.1 or V1.2), 1024×600, EK79007 MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](CROWPANEL101.md)) |
-| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, ST7121 or ST7123 MIPI-DSI and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
+| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, MIPI-DSI ST7121, ST7123 or ILI9881C and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
 
 Other screens with roughly the same name can have different pins. Use
 the board profile that matches the hardware. Use a USB cable that supports data.
@@ -106,7 +107,11 @@ Use the GitHub version for updates; a local test add-on is a separate app.
    - **How will it hang?** Only for glass that is not square: lying down or standing up, each drawn with the tiles
      of its page. The grid and the way it hangs can be changed later in the editor, beside the pages, without a new
      build.
-   - **This screen can do more.** Only for a board with hardware a plugin makes work, such as a camera (see
+   - **How do you want to install it?** Only for the recommended boards. The **quick start** puts on software that GitHub
+     made ahead, and is chosen when it is there: nothing is built, so it installs very fast. **Build it yourself** makes
+     the software for this screen first, often 5 to 20 minutes; you need it to start with plugins or with a local
+     override. When the quick start is not there, the page says why ([PREBUILT.md](PREBUILT.md)).
+   - **This screen can do more.** Not with the quick start, which has its own. Only for a board with hardware a plugin makes work, such as a camera (see
      [PLUGINS.md](PLUGINS.md)): each plugin with a switch, on to begin with.
    - **Which Wi-Fi will it join?** Only when `wifi_ssid` and `wifi_password` are not in the ESPHome `secrets.yaml`
      yet, or the file doesn't exist. Tessera only adds the missing lines to `secrets.yaml`; comments and other
@@ -477,7 +482,7 @@ that screen and says where it is set.
 
 | Substitution | Boards | What it changes |
 |---|---|---|
-| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
+| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121`, `ST7123` or `ILI9881C` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |
@@ -563,6 +568,9 @@ Assistant ignores says "No response" after ten seconds and, the first time, show
     screen's name (`<screen name> Setup` on a screen made before app 0.4.63, until its next update). The screen shows
     the hotspot's name, its password and a QR code: point a phone's camera at the code to join, or use the password
     under `wifi:` → `ap:` in the screen's own YAML. Pick the new network on the page that opens.
+    The screen keeps that network over its updates, until you change `wifi_ssid` or `wifi_password` in ESPHome's
+    `secrets.yaml`: then those win. The hotspot takes no firmware: that comes from the app or over USB. (Older firmware forgot it with every update, so the first update to this one may ask
+    for it once more.)
   - A CYD and the other boards with 4 MB of flash have no hotspot (app 0.4.5+): it would take
     some 90 KB of their update slot. Connect the screen to a computer over USB and install its own
     profile again under **Firmware & USB**. The name, the keys and the calibration stay.

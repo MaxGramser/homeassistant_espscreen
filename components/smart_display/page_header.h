@@ -183,6 +183,7 @@ class Renderer {
   }
   // `live`: Home Assistant's values may show; without its link or the manager's feed only clocks stay.
  public:
+  lv_obj_t *root() const { return header_root; }
   lv_obj_t *leading_target() const { return header_home_tap; }
   void on_status(void (*action)()) { status_action = action; }
   void on_leading_hold(bool (*action)()) { leading_hold = action; }

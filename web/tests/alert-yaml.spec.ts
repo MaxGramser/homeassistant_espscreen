@@ -1,8 +1,8 @@
 // The YAML Alerts hands out to copy (model/alert-yaml.ts), from what the add-on says of an alert's fields: kept as it
 // stands by its snapshots, so a change to what someone pastes into Home Assistant is a change someone reads.
 import { describe, expect, it } from "vitest";
-import { actionYaml, allScreensYaml, choiceYaml, fieldValue, limitText, oneScreenYaml, screenValue, waitYaml, yamlName, yamlString,
-  type AlertReference } from "../src/model/alert-yaml";
+import { actionYaml, allScreensYaml, choiceYaml, fieldValue, limitText, oneScreenYaml, screenValue, waitYaml, type AlertReference } from "../src/model/alert-yaml";
+import { yamlName, yamlString } from "../src/model/yaml-text";
 
 // What the add-on says of alerts (alert_reference), its fields as it names them, with generic boards.
 const reference: AlertReference = {

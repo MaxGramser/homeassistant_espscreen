@@ -101,9 +101,7 @@ inline void tap_call(const Tile &t) {
 // The screen's own tiles, which need nothing from Home Assistant and answer with the link down too (firmware 0.2.49+).
 inline void tap_builtin(Widgets &w, const Tile &t, bool held) {
   const bool silent = t.tap == "none";  // a tile set to do nothing on a tap
-  if (t.is_button()) {
-    button_view::pressed(w.index, held);
-  } else if (t.is_page()) {
+  if (t.is_page()) {
     if (!held && !silent && t.page_target() >= 1 && take_tap(w, t)) go_to_page(t.page_target() - 1);
   } else if (t.is_map()) {
     // Full screen, as any map (firmware 0.21.0+); its name comes with its state ("Map").
@@ -252,11 +250,28 @@ inline bool slid_off(const Widgets &w, const Tile &t, bool held) {
 // (screen_input::SlowPress).
 inline bool holds(const Tile &t) {
   if (t.is_plugin() || t.is_page() || t.is_call() || (t.builtin() && t.is_map())) return false;
-  if (t.is_button()) return t.button && t.button->hold.any();
+  if (t.is_button()) return false;  // but for the hold someone chose (own_press)
 #ifndef SD_MOD_ENERGY_HISTORY
   if (t.is_energy()) return false;
 #endif
   return true;
+}
+
+// The press someone chose for this tap or hold (docs/BUTTON.md), or null for the tile's own. What the finger is on goes
+// first: a key, a slider and a robot's rooms are objects of their own and never come here, a drawn part (a to-do item,
+// a calendar's booking key, an energy card's circle) keeps its tap, and so does a key of a plugin's tile that repeats.
+inline const Tile::Press *own_press(Widgets &w, const Tile &t, bool held) {
+  if (!t.button) return nullptr;
+  const auto &press = held ? t.button->hold : t.button->tap;
+  if (!press.any()) return nullptr;
+  if (held || t.is_button()) return &press;
+  lv_point_t at;
+  lv_area_t part;
+  int radius = 0;
+  if (!finger_at(at)) return &press;
+  if (drawn_part(w, t, at, part, radius)) return nullptr;
+  if (t.is_plugin() && w.drawn == Drawn::PLUGIN && plugin_host::tap_repeats(w, at.x, at.y)) return nullptr;
+  return &press;
 }
 
 // A tap or a hold on a tile's card, from LVGL.
@@ -268,9 +283,13 @@ inline void event(lv_event_t *event) {
   if (code != LV_EVENT_SHORT_CLICKED && code != LV_EVENT_LONG_PRESSED) return;
   const bool held = code == LV_EVENT_LONG_PRESSED;
   auto &tile = model.tiles[w.index];
-  if (held && !holds(tile)) return screen_input::slow_press.nothing_held();
+  const auto *own = own_press(w, tile, held);
+  // A hold set to nothing is no hold: the slow finger taps, as on a tile that has none.
+  if (held && (own ? own->local == button_press::NOTHING && !own->event : !holds(tile)))
+    return screen_input::slow_press.nothing_held();
   if (slid_off(w, tile, held)) return;
-  if (tile.builtin()) tap_builtin(w, tile, held);
+  if (own) button_view::pressed(w.index, held);
+  else if (tile.builtin()) tap_builtin(w, tile, held);
   else if (tile.is_plugin()) tap_plugin(w, tile, held);
   else tap_entity(w, tile, held);
 }
@@ -289,6 +308,8 @@ inline bool wake_tap() {
     return false;
   const auto &t = model.tiles[w.index];
   const auto route = tile_controls::tap_route(t, false);
+  // A tap someone chose is aimed at a lit glass: a page or a scene is no light switch in the dark.
+  if (t.button && t.button->tap.any()) return false;
   if (t.builtin() || route.route != tile_controls::TapRoute::ACTION || route.service != t.service("toggle"))
     return false;
   lv_point_t point;

@@ -1010,7 +1010,13 @@
         "build_ended": "Ez a fordítás már befejeződött.",
         "log_gone": "Ezt a fordítási naplót már nem őrizzük.",
         "friendly_name_quote": "A kijelző neve nem tartalmazhat \" vagy \\ jelet. A 4 hüvelyket írd például 4in-nek.",
-        "chip_revision": "A chip revíziója egész szám legyen, például 302 a v3.2-hez."
+        "chip_revision": "A chip revíziója egész szám legyen, például 302 a v3.2-hez.",
+        "prebuilt": {
+          "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Próbáld később, vagy készítsd el magad.",
+          "missing": "A gyors kezdés most nem érhető el. Készítsd el magad.",
+          "language": "A gyors kezdésben nincsenek meg a nyelved betűi. Készítsd el magad.",
+          "revision": "A gyors kezdés nem illik az ezen a panelen lévő chiphez. Készítsd el magad."
+        }
       },
       "updates": {
         "automatic": "Kapcsold be vagy ki az automatikus frissítéseket.",
@@ -1113,6 +1119,7 @@
         "other_include": "Ennek a kijelzőnek a YAML-jében már van egy másik tessera_plugins include.",
         "link_invalid": "Ez nem egy GitHub-tárolóra mutató hivatkozás (https://github.com/tulajdonos/tarolo).",
         "link_not_found": "Ott nem található bővítmény: nincs kiadás, vagy nincs tessera-plugin.yaml abban a mappában.",
+        "link_no_branch": "Ebben a repositoryban nincs {branch} nevű branch.",
         "link_rate": "A GitHub most nem válaszol (túl sok kérés egy órán belül). Próbáld újra később.",
         "folder": "A tessera-plugins {folder} mappája még nem bővítmény: {why}",
         "manifest": "A bővítmény leírása érvénytelen: {why}",
@@ -1224,6 +1231,18 @@
         "enough": "Már két fájl úton van. Próbáld újra egy pillanat múlva.",
         "lost": "Ez a fájl elveszett, mert az alkalmazás újraindult. Add hozzá újra.",
         "unknown": "Ennek a kijelzőnek a firmware-e ezt még nem tudja."
+      },
+      "boards": {
+        "is_plugin": "Ez bővítmény, nem panel. A Bővítmények oldalon add hozzá.",
+        "not_found": "Ott nem található panel: nincs ott tessera-board.yaml.",
+        "invalid": "Ez a panel még nem használható. A készítőjének: {why}",
+        "taken": "Már van egy másik paneled ezzel az azonosítóval: {name}. Előbb azt felejtsd el.",
+        "other_id": "A készítő más azonosítót adott ennek a panelnek. Add hozzá újra, új panelként.",
+        "no_folder": "Nincs panel itt: {folder}.",
+        "zip": "Ez nem olyan zip, amelyben egyetlen panel van.",
+        "slow": "A panel beolvasása túl sokáig tartott. Próbáld újra.",
+        "in_use": "Ezek a képernyők még használják ezt a panelt: {screens}.",
+        "unknown": "A Tesserában nincs (már) meg ez a panel."
       }
     },
     "status": {
@@ -3140,6 +3159,13 @@
         "hold_timer": "Tartsd nyomva a csempét az időzítő megszakításához.",
         "detail_no_toggle": "Egy koppintás megnyitja a kártyát, és már nem kapcsol be vagy ki. {auto} beállítással egy koppintás be- vagy kikapcsol, a nyomva tartás pedig megnyitja a kártyát."
       },
+      "press": {
+        "custom": "Valami más",
+        "hold": "Nyomva tartáskor",
+        "this_tile": "Ez a csempe",
+        "parts": "A csempén lévő gombok és csúszkák továbbra is működnek. Ez a csempe többi részére vonatkozik.",
+        "needs_firmware": "Ennek a kijelzőnek a firmware-e ezt még nem tudja: nyomd meg a Frissítés gombot a kijelzőnél. Addig egy koppintás a csempe kártyáját nyitja meg, a nyomva tartás pedig azt teszi, amit eddig."
+      },
       "guard": {
         "label": "Kinyitás innen",
         "confirm": "Megerősítés után",
@@ -3590,6 +3616,7 @@
         "icon_size_normal": "Normál",
         "icon_size_large": "Nagy",
         "kinds": {
+          "card": "A kártyájának megnyitása",
           "none": "Semmi",
           "page": "Ugrás egy oldalra",
           "back": "Vissza",
@@ -4363,7 +4390,7 @@
         "PANEL": "Kijelzőpanel"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válaszd a másikat.",
+        "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válassz egy másikat.",
         "FLASH_SIZE": "A legtöbb ilyen panelen 16 MB van. Válaszd a 8 MB-ot, ha a kijelző a telepítés után fekete marad és újra meg újra elindul.",
         "BOARD_VARIANT": "Válaszd azt, amelyik nálad van. A sárga, ház nélküli panelen a bal felső koppintás különben a jobb alsó sarokba kerülne.",
         "PANEL": "Szinte mindig a GX a jó: a Seeed 2025 júliusa óta ezzel építi. Csak akkor válaszd a DX-et, ha a képernyő GX-szel nem reagál az érintésre."
@@ -4561,14 +4588,16 @@
           "write_self": "Töltsd le a fájlt, és told fel a kijelzőre az ESPHome Weben keresztül. Ez az oldal akkor látja a kijelzőt, amint csatlakozik a Wi-Fi-dhez.",
           "wifi": "Elindul, és csatlakozik a Wi-Fi-dhez. Ez általában egy percnél is rövidebb ideig tart.",
           "wifi_calibrate": "Elindul, és csatlakozik a Wi-Fi-dhez. Először megkér, hogy koppints néhány célkeresztre a kijelzőn: így tanulja meg, hol van az ujjad.",
-          "ha": "A Tessera hozzáadja az ESPHome-hoz a Home Assistantban, és engedélyezi neki az otthonod vezérlését. Neked nincs teendőd."
+          "ha": "A Tessera hozzáadja az ESPHome-hoz a Home Assistantban, és engedélyezi neki az otthonod vezérlését. Neked nincs teendőd.",
+          "build_quick": "A kész szoftver letöltődik, és megkapja a kijelző nevét és Wi-Fi-jét. Ez általában egy percnél rövidebb."
         },
         "steps": {
           "build": "Szoftver készítése",
           "write": "Feltöltés a kijelzőre",
           "write_self": "Te tolod fel a kijelzőre",
           "wifi": "Indulás és csatlakozás a Wi-Fi-dhez",
-          "ha": "Hozzáadás a Home Assistanthoz"
+          "ha": "Hozzáadás a Home Assistanthoz",
+          "build_quick": "A szoftver előkészítése"
         },
         "may_close": "bezárhatod ezt az ablakot",
         "keep_open_title": "Hagyd nyitva a Tesserát",
@@ -4588,6 +4617,31 @@
           "wifi": "A Wi-Fi-hálózatodon",
           "ha": "A Home Assistantben",
           "actions": "Vezérelheti az otthonodat"
+        },
+        "way": {
+          "title": "Hogyan szeretnéd telepíteni?",
+          "lead": "A kijelző szoftvere készen áll. A gyors kezdés a legjobb, hacsak nem szeretnél rögtön bővítményeket, vagy nincs saját YAML-od.",
+          "lead_build": "A kijelző szoftvere először elkészül neked. Ugyanolyan jól működik, csak tovább tart.",
+          "quick": "Gyors kezdés",
+          "quick_detail": "Kész szoftver, néhány perc alatt a kijelzőn.",
+          "recommended": "Ajánlott",
+          "build": "Saját készítés",
+          "build_detail": "Először elkészül ehhez a kijelzőhöz, aztán települ.",
+          "build_instead": "Mégis saját készítés",
+          "points": {
+            "ready": "Semmit sem kell elkészíteni, ezért nagyon gyorsan települ",
+            "own": "Megkapja a kijelző nevét, Wi-Fi-jét és nyelvét",
+            "camera": "A Screen camera benne van",
+            "later": "Bővítményeket később is hozzáadhatsz, egy frissítéssel",
+            "plugins": "Válassz most bővítményeket, és rögtön benne lesznek",
+            "override": "Saját YAML-hoz (helyi override) ez kell",
+            "slow": "Lassú: gyakran 5–20 perc, mire települhet"
+          },
+          "why": {
+            "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Ez fél óráig is tarthat. Ez az oldal észreveszi, ha kész, vagy készítsd el most magad.",
+            "missing": "A gyors kezdés most nem érhető el. Saját készítés mindig lehetséges.",
+            "language": "A gyors kezdésben nincsenek meg a nyelved betűi, ezért ez a kijelző saját szoftvert kap."
+          }
         }
       },
       "no_usb": {
@@ -4611,6 +4665,27 @@
         "note": "Partnerlinkek: ugyanannyit vagy kevesebbet fizetsz.",
         "code": "A(z) {shop} kedvezményéhez jelentkezz be ott a fiókodba, és fizetéskor használd a(z) {code} kódot.",
         "off": "{n}% kedvezmény"
+      },
+      "own": {
+        "tag": "Te adtad hozzá",
+        "add": "Panel hozzáadása linkkel vagy mappából",
+        "title": "Panel hozzáadása",
+        "lead": "Olyan képernyőhöz, amelyet a Tessera még nem ismer, és amelyet valaki más vagy te készítettél elő.",
+        "file": "Fájl",
+        "file_hint": "A zip, amelyet valaki küldött neked",
+        "folder_hint": "Tedd a panel mappáját ide a Home Assistantodon: {folder}, és megjelenik itt.",
+        "read": "Panel beolvasása",
+        "warning": "Csak olyantól adj hozzá panelt, akiben megbízol: a szoftvere a hálózatod egyik eszközén fut.",
+        "made_by": "Készítette: {maker}, verzió: {version}. A Tessera nem tesztelte ezt a panelt.",
+        "page": "A panelről",
+        "works": "Működik",
+        "does_not_work": "Nem működik",
+        "not_tested": "Még nincs tesztelve",
+        "forget": "Panel elfelejtése",
+        "update": "Panel frissítése erre a verzióra: {version}",
+        "helper_title": "Nincs a listában a képernyőd?",
+        "helper_text": "A panelsegéddel egy MI-vel, például a Claude Code-dal együtt működésre bírhatod. Kideríti, hogyan van bekötve a paneled, és USB-n keresztül veled együtt teszteli. Az eredményt itt használhatod, vagy elküldheted valakinek.",
+        "helper_button": "Panelsegéd letöltése"
       }
     },
     "alerts": {
@@ -5701,6 +5776,43 @@
       "contrast_tiles": "A csempék is kontrasztban",
       "contrast_tiles_hint": "Az egész szakasz a másik megjelenésben, a csempék kártyái is: nappal sötét kártyák sötét panelen, sötét módban világosak."
     },
+    "places": {
+      "gear": "Az oldal beállítása",
+      "gear_aria": "A(z) {page}. oldal beállítása",
+      "console": "Konzol",
+      "widgets": "Oldalsáv",
+      "light": "Világos konzol",
+      "bar_settings": "A felső sáv beállításai",
+      "pager_settings": "Dokk és oldalak",
+      "page_settings": "Az oldal beállításai",
+      "add": "Hozzáadás",
+      "inside": "Tartalma",
+      "ground": "Háttér",
+      "ground_dark": "Sötét",
+      "ground_light": "Világos",
+      "takes_console": "Fűtés, lámpák, zene, porszívó, zárak és függönyök, mindegyik elforgatható gyűrűként.",
+      "takes_widgets": "Olvasnivaló: az idő, az időjárás, a naptár, egy teendőlista, érzékelők és bővítmények widgetjei.",
+      "room_console": "{n} gyűrű foglalt ennyiből: {most}",
+      "room_widgets": "{n} sor foglalt ennyiből: {most}",
+      "remove_console": "Konzol eltávolítása",
+      "remove_widgets": "Oldalsáv eltávolítása",
+      "for_console": "A konzolhoz",
+      "for_widgets": "Az oldalsávhoz",
+      "show_all": "Minden mutatása újra",
+      "only_widgets": "Ez a widget csak az oldalsávba illik.",
+      "turn_on_console": "Konzol bekapcsolása",
+      "turn_on_widgets": "Oldalsáv bekapcsolása",
+      "not_in_console": "Ez nem illik a konzolba. A könyvtár most azt mutatja, ami igen.",
+      "not_in_widgets": "Ez nem illik az oldalsávba. A könyvtár most azt mutatja, ami igen.",
+      "no_glass": "Ez a kijelző ehhez túl kicsi.",
+      "page_full": "Nem maradt oldal azoknak a csempéknek, amelyeknek helyet kell adniuk.",
+      "there": "Ezen az oldalon már van ilyen.",
+      "console_full": "A konzol megtelt. Húzz egy csempét egy gyűrűre a cseréhez.",
+      "column_full": "Az oldalsáv megtelt. Előbb tégy alacsonyabbá egy widgetet.",
+      "moved_on": "Csempék áthelyezve a(z) {page}. oldalra: {n}",
+      "off_with_widgets": "Oldalsáv eltávolítva a csak oda illő widgetekkel együtt: {n}",
+      "update_screen": "Ez a kijelző ezt még nem rajzolja ki. Frissítsd a firmware-ét, hogy az üvegen lásd."
+    },
     "auto": {
       "groups": {
         "lights": "Lámpák",
@@ -6018,16 +6130,28 @@
         "again": "Ezeket az ötleteket újra megtalálod az Ötletek alatt az oldalsávban."
       },
       "ideas": {
+        "home": {
+          "label": "Konzol",
+          "title": "Az egész otthonod egy pillantással",
+          "text": "Nagy gyűrűk a fűtéshez, egy lámpához, a zenédhez és a robothoz, egy ujjal forgatva. Mellettük nyugodt oszlop az idővel, az időjárással és a napi programmal.",
+          "needs": "A konzol minden kijelzőn elfér. Az oldalsáv 7 hüvelykes és nagyobb kijelzőkre való."
+        },
+        "door": {
+          "label": "Kapucsengő és hívások",
+          "title": "Nyiss ajtót bármelyik szobából",
+          "text": "Valaki csenget, és a kijelző megmutatja, ki az, gombokkal a beszédhez és az ajtónyitáshoz. A kijelzők egymást is hívják, videóval, ahol van kamera.",
+          "needs": "A kapucsengőt az Események alatt állíthatod be. Az élő képhez, a hanghoz és a hívásokhoz ESP32-P4-es kijelző kell."
+        },
         "energy": {
           "label": "Energia",
           "title": "Lásd, hová megy az áram",
-          "text": "A napelem, a hálózat, az akkumulátor és a legnagyobb fogyasztóid egy élő képen, egyenesen a Home Assistant Energia irányítópultjáról. Koppints egy körre a napjáért.",
+          "text": "A napelem, a hálózat, az akkumulátor és a legnagyobb fogyasztóid egy élő képen, egyenesen a Home Assistant Energia irányítópultjáról. Gyűrűk, skálák és sávok mutatják bármely más érzékelőt a tartományában.",
           "needs": "A Home Assistant Energia irányítópultjának beállítása kell hozzá."
         },
         "music": {
           "label": "Zene",
           "title": "Az albumborító, nagyban",
-          "text": "Nagyítsd meg egy lejátszó csempéjét, és a borító szélétől széléig kitölti, a számmal és a gombokkal a sarkokban.",
+          "text": "Nagyítsd meg egy lejátszó csempéjét, és a borító szélétől széléig kitölti. Böngéssz a lejátszási listáid és albumaid között a kijelzőn, és játszd le őket bármelyik hangszórón a házban.",
           "needs": "A nagy borító 7 hüvelykes és nagyobb kijelzőkre való."
         },
         "calendar": {
@@ -6066,18 +6190,6 @@
           "text": "Egy időjárás-csempe a következő napokat vagy órákat mutatja, az esővel és annak esélyével.",
           "needs": "Bármely Home Assistant időjárás-entitással működik."
         },
-        "meters": {
-          "label": "Műszerek",
-          "title": "Érzékelők egy pillantással",
-          "text": "Gyűrűk, skálák és sávok mutatják, hol áll egy érték a tartományában, mögötte a napjával.",
-          "needs": "Bármely számot adó érzékelőhöz."
-        },
-        "albums": {
-          "label": "Zenetár",
-          "title": "A zenéd, a borítók szerint",
-          "text": "Böngéssz lejátszási listák és albumok között a kijelzőn, és játszd le őket bármelyik hangszórón a házban.",
-          "needs": "Olyan lejátszó kell hozzá, amelynek tárát a Home Assistant böngészni tudja, például Spotify vagy Sonos."
-        },
         "clocks": {
           "label": "Képernyővédő",
           "title": "Egy óra, amíg a kijelző pihen",
@@ -6087,8 +6199,8 @@
         "events": {
           "label": "Események",
           "title": "Ha valami történik, a kijelző szól",
-          "text": "Egy automatizálás figyelmeztetést mutat válaszgombokkal, egy kapucsengő megnyitja a kameráját egy beszélgombbal, és a kijelzők felhívják egymást.",
-          "needs": "Az Események alatt állíthatod be őket. A hívásokhoz és a kapucsengő hangos élő képéhez ESP32-P4-es kijelző kell."
+          "text": "Egy automatizálás figyelmeztetést mutat az oldal fölött, válaszgombokkal: nyitva maradt a garázskapu, kész a mosás.",
+          "needs": "Az Események alatt állíthatod be őket."
         },
         "plugins": {
           "label": "Bővítmények",

@@ -1,0 +1,54 @@
+# The display and the touch alone (AGENTS.md, step 4). Copy it to work/ and replace the blocks from `spi:` down with your
+# board's; what stands there is a Guition ESP32-S3-4848S040, as an example.
+esphome:
+  name: board-panel
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: DEBUG
+
+spi:
+  id: lcd
+  clk_pin: GPIO48
+  mosi_pin: GPIO47
+
+i2c:
+  id: touch_bus
+  sda: GPIO19
+  scl: GPIO45
+
+output:
+  - platform: ledc
+    pin: GPIO38
+    id: gpio_backlight_pwm
+
+light:
+  - platform: monochromatic
+    id: back_light
+    output: gpio_backlight_pwm
+    restore_mode: ALWAYS_ON
+
+display:
+  - platform: mipi_rgb
+    model: GUITION-4848S040
+    id: my_display
+    spi_id: lcd
+    update_interval: never
+    show_test_card: true      # the letters R, G and B on their own colours, and a line along each edge
+
+touchscreen:
+  - platform: gt911
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    on_touch:
+      - lambda: 'ESP_LOGI("touch", "x=%d y=%d (raw %d, %d)", touch.x, touch.y, touch.x_raw, touch.y_raw);'
