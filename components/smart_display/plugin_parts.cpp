@@ -516,13 +516,16 @@ Font unit_font(Font f) {
     default: return Font::BODY;
   }
 }
+// Between a number and its unit. It grows with the number, but no further than a third of the unit's height: the unit
+// stops growing at VALUE, and beside the digits of a page a gap of their size reads as two things.
+int unit_gap(Font f) { return std::clamp(cap_height(unit_font(f)) / 3, 2, std::max(2, cap_height(f) / 9)); }
 
 void lay_value(lv_obj_t *o, ValuePart &v) {
   const lv_font_t *big = font(v.face), *small = font(unit_font(v.face));
   const Cap cap = cap_of(big), low = cap_of(small);
   const std::string number = lv_label_get_text(v.number), unit = lv_label_get_text(v.unit);
   const int wide = rt::text_width(number, big), more = unit.empty() ? 0 : rt::text_width(unit, small);
-  const int gap = unit.empty() ? 0 : std::max(2, cap.height / 9);
+  const int gap = unit.empty() ? 0 : unit_gap(v.face);
   // A currency stands at the number's top, a unit behind it on its foot.
   lv_obj_set_pos(v.number, v.before ? more + gap : 0, -cap.above);
   lv_obj_set_pos(v.unit, v.before ? 0 : wide + gap, v.before ? -low.above : cap.height - low.height - low.above);
@@ -684,7 +687,7 @@ void set_value_font(lv_obj_t *o, Font f) {
 }
 
 int value_width(const std::string &number, const std::string &unit, Font f) {
-  const int gap = unit.empty() ? 0 : std::max(2, cap_height(f) / 9);
+  const int gap = unit.empty() ? 0 : unit_gap(f);
   return text_width(number, f) + gap + (unit.empty() ? 0 : text_width(unit, unit_font(f)));
 }
 
