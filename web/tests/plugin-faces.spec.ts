@@ -537,6 +537,17 @@ describe("the firmware behind the editor", () => {
     expect(wrapper.find("i").text()).toBe("drawn 200x100");
   });
 
+  it("keeps cards of round glass apart from cards of rectangular glass", async () => {
+    wrapper = open();
+    await settle(1000);
+    const faces = useFacesStore(), before = faces.glass;
+    const inventory = useInventoryStore();
+    inventory.inventory = { ...inventory.inventory, screens: inventory.inventory.screens.map((screen) => ({ ...screen, shape: { ...screen.shape!, form: "round" } })) };
+    await settle(1000);
+    expect(faces.glass).not.toBe(before);
+    expect(faces.glass).toContain(":round");
+  });
+
   it("keeps no message over the pages when the app refuses the layout each time it is asked, and draws once it takes it", async () => {
     vi.mocked(send).mockRejectedValue(new Error("Two tiles stand in one place"));
     const first = useFirstDrawingStore(), ui = useUiStore();

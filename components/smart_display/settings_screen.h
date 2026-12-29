@@ -1014,9 +1014,18 @@ inline Metrics metrics() {
   // The look decides the class (ui::large), never the width: a 480 px compact panel keeps the small rows.
   m.large = ui::large();
   m.one_line = !m.large;
-  m.side = detail_bar::metrics().bar_x;
-  m.gap = ui::px(m.large ? 12 : 6);
-  m.top = detail_bar::bottom() + m.gap;
+  if (ui::round()) {
+    m.gap = ui::px(m.large ? 8 : 4);
+    m.top = detail_bar::bottom() + m.gap;
+    const auto round_foot = display_shape::footer(m.width, m.height, overlay_card::round_edge(), page_bar::height());
+    const auto round_band =
+        display_shape::band(m.width, m.height, overlay_card::round_edge(), m.top, round_foot.y - m.gap);
+    m.side = std::max(ui::px(8), round_band.x);
+  } else {
+    m.side = detail_bar::metrics().bar_x;
+    m.gap = ui::px(m.large ? 12 : 6);
+    m.top = detail_bar::bottom() + m.gap;
+  }
   m.row_h = ui::large_glass() ? ui::mm(11) : std::max(ui::px(m.large ? 52 : 40), ui::touch_min());
   // A part's two lines, its name and its summary, with room above and below them; never lower than a row.
   const lv_font_t *said = sub_font ? sub_font : row_font;
@@ -1052,8 +1061,14 @@ inline Room room_of(const Metrics &m, int row) {
   r.title = m.title_h;
   r.gap = m.gap;
   r.line = theme::hairline();
-  r.whole = m.height - m.top - m.side;
-  r.paged = m.height - m.top - page_bar::height() - m.gap / 2;
+  if (ui::round()) {
+    const auto round_foot = display_shape::footer(m.width, m.height, overlay_card::round_edge(), page_bar::height());
+    r.whole = std::max(row, overlay_card::content_height() - m.top);
+    r.paged = std::max(row, round_foot.y - m.top - m.gap);
+  } else {
+    r.whole = m.height - m.top - m.side;
+    r.paged = m.height - m.top - page_bar::height() - m.gap / 2;
+  }
   return r;
 }
 

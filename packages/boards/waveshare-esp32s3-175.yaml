@@ -1,0 +1,225 @@
+# ESP Screens - Waveshare ESP32-S3-Touch-AMOLED-1.75: a round 1.75-inch
+# 466 x 466 AMOLED (CO5300 over QSPI, ESPHome's mipi_spi model
+# WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.75) with CST9217 capacitive touch over
+# I2C, on an ESP32-S3R8 with 16 MB flash and 8 MB octal PSRAM.
+#
+# Pins follow Waveshare's schematic, pin_config.h, hardware reference and
+# BSP (docs/WAVESHARE175.md). The round layout follows the circular frame of
+# kegelmeier's pull request 435 for the same CO5300 panel.
+#
+# A board file is the board's hardware, the facts the shared tree takes from
+# it (its glass and its grid), and the features it has; docs/PROFILES.md
+# says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a
+# board is added. Two entry files include this one:
+# checkout/waveshare175.yaml and packages/waveshare175.yaml.
+packages:
+  chip: !include ../hardware/esp32s3.yaml
+  look: !include ../looks/compact.yaml
+  large_icons: !include ../features/large-icons.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+  snapshot: !include ../features/snapshot.yaml
+  # The BOOT key, GPIO0, as the standby key.
+  standby_key: !include ../features/standby-key.yaml
+  # The QMI8658 wakes the screen when the board is picked up.
+  wake_when_moved: !include ../features/wake-when-moved.yaml
+  # The two microphones (an ES7210) and the loudspeaker (an ES8311) as the screen's audio: parts,
+  # with their wiring below (docs/PROFILES.md, "Parts").
+  microphones: !include ../hardware/parts/es7210.yaml
+  speaker: !include ../hardware/parts/es8311.yaml
+
+substitutions:
+  BOARD_ID: "waveshare175"
+  DEVICE_NAME: "waveshare175-new"
+  DEVICE_FRIENDLY_NAME: "My Waveshare 1.75"
+  STANDBY_KEY_PIN: GPIO0
+  WAKE_WHEN_MOVED_AT_FIRST: RESTORE_DEFAULT_ON
+
+  # The audio: the ES8311 that drives the speaker and the ES7210 that reads the two microphones share
+  # touch_bus (0x18 and 0x40) and one I2S bus. Pins from Waveshare's schematic, hardware reference and BSP.
+  # The NS4150B amplifier enable is GPIO46, active high, declared as board_speaker_amp below.
+  AUDIO_I2C: touch_bus
+  AUDIO_MCLK_PIN: GPIO42
+  AUDIO_BCLK_PIN: GPIO9
+  AUDIO_LRCLK_PIN: GPIO45
+  AUDIO_DOUT_PIN: GPIO8
+  AUDIO_DIN_PIN: GPIO10
+  # MIC3 is the ES8311 playback reference, through the schematic's AEC attenuator
+  # (R37/R44 2.2k, R38/R45 10k, R39/R46 20k, R40 4.3k). 24 dB is the gain the other
+  # Waveshare ES8311 + ES7210 boards use for an attenuated reference; not measured here.
+  AUDIO_REFERENCE_GAIN: "24dB"
+
+  # An AMOLED wears where it stays lit: keep standby and night dark.
+  DIM_BRIGHTNESS: "0"
+  NIGHT_DIM_BRIGHTNESS: "0"
+
+  # The glass: 466 x 466. The 1.75 inches are the diameter of the circle,
+  # so the density is 466 / 1.75, not the square canvas diagonal.
+  PANEL_W: "466"
+  PANEL_H: "466"
+  DISPLAY_DPI: "266.286"
+  DISPLAY_SHAPE: "round"
+  TOUCH_CONTROLLER: "CST9217"
+  # The CST9217 is mounted a half turn against the glass, as Waveshare's
+  # BSP sets mirror_x and mirror_y.
+  TOUCH_MIRROR_X: "true"
+  TOUCH_MIRROR_Y: "true"
+  GRID_COLS: "2"
+  GRID_ROWS: "2"
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+  LVGL_BUFFER_SIZE: "12%"
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esp32:
+  flash_size: 16MB
+
+logger:
+  # The USB-C port is the chip's own USB, used for power, flashing and the
+  # log.
+  hardware_uart: USB_SERIAL_JTAG
+
+# The panel's bus: four data lines. Chip select and reset come with
+# ESPHome's model (GPIO12 and GPIO39).
+spi:
+  id: lcd
+  type: quad
+  clk_pin: GPIO38
+  data_pins: [GPIO4, GPIO5, GPIO6, GPIO7]
+
+# Touch, the IMU and the other onboard chips share this bus.
+i2c:
+  id: touch_bus
+  sda: GPIO15
+  scl: GPIO14
+  frequency: 400kHz
+
+# The QMI8658, read ten times a second for Wake when moved.
+motion:
+  - platform: qmi8658
+    id: board_motion
+    i2c_id: touch_bus
+    address: 0x6B
+    update_interval: 100ms
+    accelerometer_odr: 125HZ
+    gyroscope_odr: 125HZ
+    gyroscope_range: 256DPS
+
+# An AMOLED has no backlight: the brightness is a command to the panel.
+# The light's default gamma is for a PWM LED and would leave standby too
+# dim, so the level maps straight to the CO5300.
+light:
+  - id: !extend back_light
+    gamma_correct: 1.0
+
+output:
+  - platform: template
+    id: gpio_backlight_pwm
+    type: float
+    write_action:
+      - lambda: 'id(my_display).set_brightness((uint8_t) (state * 255.0f));'
+
+touchscreen:
+  - platform: cst9220
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    interrupt_pin: GPIO11
+    reset_pin: GPIO40
+    update_interval: 20ms
+
+# ESPHome's model carries the init sequence, the size, the six-column gap,
+# chip select and reset.
+display:
+  - platform: mipi_spi
+    id: my_display
+    model: WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.75
+    spi_id: lcd
+    # The model leaves the rate at ESPHome's 10 MHz default. 40 MHz is the
+    # QSPI clock Waveshare's board notes and the community configs use.
+    data_rate: 40MHz
+    update_interval: never
+    auto_clear_enabled: false
+
+# The AXP2101 PMIC at 0x34 on touch_bus monitors the 3.7 V LiPo cell (docs/BATTERY.md).
+# Only the fuel-gauge, battery-detection and VBAT-ADC bits are enabled once on the
+# first poll (registers 0x18 bit 3, 0x68 bit 0, 0x30 bit 0; X-Powers AXP2101
+# datasheet / Zephyr fuel_gauge_axp2101 / XPowersLib). Power-rail registers are
+# never touched, and we deliberately do not add esphome: on_boot: here because
+# ESPHome package merging replaces core.yaml's on_boot list instead of appending.
+sensor:
+  - platform: template
+    id: board_battery_level
+    name: "Battery Level"
+    device_class: battery
+    state_class: measurement
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 15s
+    lambda: |-
+      auto read_reg = [](uint8_t reg, uint8_t *buf, size_t len) {
+        return id(touch_bus).write_readv(0x34, &reg, 1, buf, len) == esphome::i2c::ERROR_OK;
+      };
+      static bool axp_inited = false;
+      if (!axp_inited) {
+        auto set_bit = [&](uint8_t reg, uint8_t mask) {
+          uint8_t val = 0;
+          if (!read_reg(reg, &val, 1)) return false;
+          uint8_t pkt[2] = {reg, static_cast<uint8_t>(val | mask)};
+          return id(touch_bus).write(0x34, pkt, 2) == esphome::i2c::ERROR_OK;
+        };
+        axp_inited = set_bit(0x18, 0x08) &&  // CHARGE_GAUGE_WDT_CTRL: enable fuel gauge
+                     set_bit(0x68, 0x01) &&  // BAT_DET_CTRL: enable battery detection
+                     set_bit(0x30, 0x01);    // ADC_CHANNEL_CTRL: enable VBAT ADC
+      }
+      uint8_t status1 = 0, status2 = 0, soc = 0;
+      if (!read_reg(0x00, &status1, 1)) return {};
+      if (read_reg(0x01, &status2, 1)) {
+        // STATUS2 bits 6:5 = 01 while charging (AXP2101 datasheet / XPowersLib isCharging).
+        id(board_battery_charging).publish_state(((status2 >> 5) & 0x03) == 0x01);
+      }
+      // STATUS1 bit 3 = battery present.
+      if ((status1 & 0x08) == 0) return {};
+      if (!read_reg(0xA4, &soc, 1) || soc > 100) return {};
+      return static_cast<float>(soc);
+
+  - platform: template
+    id: board_battery_voltage
+    name: "Battery Voltage"
+    device_class: voltage
+    state_class: measurement
+    unit_of_measurement: "V"
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    update_interval: 15s
+    lambda: |-
+      auto read_reg = [](uint8_t reg, uint8_t *buf, size_t len) {
+        return id(touch_bus).write_readv(0x34, &reg, 1, buf, len) == esphome::i2c::ERROR_OK;
+      };
+      uint8_t status1 = 0, buf[2] = {0, 0};
+      if (!read_reg(0x00, &status1, 1)) return {};
+      if ((status1 & 0x08) == 0) return {};
+      if (!read_reg(0x34, buf, 2)) return {};
+      uint16_t mv = (static_cast<uint16_t>(buf[0] & 0x1F) << 8) | buf[1];
+      return mv * 0.001f;
+
+binary_sensor:
+  - platform: template
+    id: board_battery_charging
+    name: "Battery Charging"
+    device_class: battery_charging
+
+# The NS4150B speaker amplifier enable, GPIO46, high for on (Waveshare schematic and BSP PA_CTRL).
+# Kept on: the default echo-cancelling transport runs the speaker bus all the time.
+switch:
+  - platform: gpio
+    id: board_speaker_amp
+    internal: true
+    pin: GPIO46
+    restore_mode: ALWAYS_ON

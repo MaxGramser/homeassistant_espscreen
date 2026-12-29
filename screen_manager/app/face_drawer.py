@@ -85,7 +85,11 @@ def glass_of(given):
     profile = given.get('profile')
     if not isinstance(profile, str) or not re.fullmatch(r'[a-z0-9_]{1,40}', profile):
         raise ValueError('Invalid preview glass.')
-    return {**glass, 'profile': profile, 'pictures': given.get('pictures') is True, 'dark': given.get('dark') is True}
+    form = given.get('form', 'rectangle')
+    if form not in ('rectangle', 'round'):
+        raise ValueError('Invalid preview glass.')
+    return {**glass, 'profile': profile, 'pictures': given.get('pictures') is True, 'dark': given.get('dark') is True,
+            **({'form': form} if 'form' in given else {})}
 
 
 class FaceDrawer:

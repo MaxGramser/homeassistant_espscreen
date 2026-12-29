@@ -11,7 +11,7 @@ import createFirmware from "../wasm/firmware.mjs";
 // @ts-expect-error As above.
 import { configure, connection } from "../wasm/test_protocol.mjs";
 
-type Board = { board: string; width: number; height: number; dpi?: number; look?: string; columns: number; rows: number; spacing?: unknown };
+type Board = { board: string; width: number; height: number; dpi?: number; look?: string; form?: "round" | "rectangle"; columns: number; rows: number; spacing?: unknown };
 const boards = JSON.parse(readFileSync("../screen_manager/app/boards.json", "utf8")) as Record<string, any>;
 const shapes = new Map<string, Board>();
 for (const entry of Object.values(boards)) {
@@ -23,6 +23,7 @@ for (const entry of Object.values(boards)) {
 
 async function cardsOf(shape: Board, pages: number) {
   const module = await createFirmware({ board: shape.board });
+  module._preview_shape(shape.form === "round" ? 1 : 0);
   expect(module._preview_init(shape.width, shape.height, shape.dpi ?? 170, shape.columns, shape.rows)).toBe(1);
   const cells = shape.columns * shape.rows;
   configure(connection(module), "Board", pages, Array.from({ length: cells }, (_, slot) => ({ entity: `light.l${slot}`, name: `L${slot}`, state: "on", a: {}, slot })));

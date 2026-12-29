@@ -419,9 +419,16 @@ inline void full_player_square(const FullPlayer &p) {
     lv_obj_remove_flag(icon, LV_OBJ_FLAG_CLICKABLE);
   }
   const std::string glyph = icon_for(p.t);
-  // The big icon where the square holds it (a cover that shrank for the volume row may not), else the tile's icon.
-  const lv_font_t *const large = large_icon_face(glyph);
-  set_font(icon, large && lv_font_get_line_height(large) <= p.l.art.h ? large : w.icon_font);
+  const lv_font_t *font = nullptr;
+  for (const auto *step : {large_icon_face(glyph), w.icon_font, mini_icon_font, watch_icon_font})
+    if (step && lv_font_get_line_height(step) <= p.l.art.h && text_width(glyph, step) <= p.l.art.w &&
+        face_covers(step, glyph)) {
+      font = step;
+      break;
+    }
+  set_hidden(icon, !font);
+  if (!font) return;
+  set_font(icon, font);
   set_color(icon, LV_STYLE_TEXT_COLOR, theme::rgb(theme::icon(theme::ha::LIGHT_BLUE)));
   label(icon, glyph);
   lv_obj_center(icon);

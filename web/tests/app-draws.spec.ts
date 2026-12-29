@@ -111,6 +111,13 @@ describe("a layout drawn by the app", () => {
     expect(wrapper.emitted("synced")).toHaveLength(1);
   });
 
+  it("asks the app to draw a round glass with its shape", async () => {
+    vi.mocked(send).mockResolvedValue(drawn([100]));
+    wrapper = preview({ glass: glassWith({ form: "round" }) });
+    await pass(50);
+    expect(asked()[0]).toMatchObject({ glass: { form: "round" } });
+  });
+
   it("is asked again for what its tiles read now, and only what changed is sent", async () => {
     vi.mocked(send).mockResolvedValueOnce(drawn([100], [200])).mockResolvedValue(drawn([101], [200, [], false]));
     wrapper = preview();

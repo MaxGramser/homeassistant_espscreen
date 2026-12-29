@@ -46,22 +46,24 @@ class OneRule(unittest.TestCase):
         compiler = shutil.which(os.environ.get('CXX', 'clang++')) or shutil.which('g++')
         if not compiler:
             self.skipTest('no C++ compiler')
-        cases = [(look, dpi, w, h, shape) for look in LOOKS for dpi in DPIS for w in SIDES for h in SIDES
+        cases = [(look, dpi, w, h, shape, 'rect') for look in LOOKS for dpi in DPIS for w in SIDES for h in SIDES
                  for shape in SHAPES]
-        rows = ',\n'.join(f'  {{"{look}", {dpi}, {w}, {h}, {shape[0]}, {shape[1]}, {title_line(look, dpi)}, {line(look, dpi)}}}'
-                          for look, dpi, w, h, shape in cases)
+        cases += [('compact', 266, 466, 466, shape, 'round') for shape in SHAPES]
+        rows = ',\n'.join(f'  {{"{look}", {dpi}, {w}, {h}, {shape[0]}, {shape[1]}, {title_line(look, dpi)}, '
+                          f'{line(look, dpi)}, {str(form == "round").lower()}}}'
+                          for look, dpi, w, h, shape, form in cases)
         fields = ', '.join(f'l.{name}' for name in FIELDS)
         source = f'''#include "screen_text_en.h"
 #define THEME_TEST
 #include "components/smart_display/alert_overlay.h"
 #include <cstdio>
-struct Case {{ const char *look; int dpi, w, h, aw, ah, title, line; }};
+struct Case {{ const char *look; int dpi, w, h, aw, ah, title, line; bool round; }};
 static const Case CASES[] = {{
 {rows}
 }};
 int main() {{
   for (const auto &c : CASES) {{
-    ui::configure(c.dpi, c.look);
+    ui::configure(c.dpi, c.look, c.w, c.h, c.round ? "round" : "rect");
     const auto l = screen_alert::layout(c.w, c.h, c.title, c.line, c.aw > 0, c.aw, c.ah);
     std::printf("{' '.join(['%d'] * len(FIELDS))}\\n", {fields});
   }}
@@ -74,8 +76,8 @@ int main() {{
                            check=True)
             out = subprocess.run([str(Path(tmp) / 'layout')], check=True, capture_output=True, text=True).stdout.split('\n')
         self.assertEqual(len([row for row in out if row]), len(cases))
-        for (look, dpi, w, h, (aw, ah)), row in zip(cases, out):
-            mine = alert_layout.layout(w, h, title_line(look, dpi), line(look, dpi), aw > 0, dpi, look, aw, ah)
+        for (look, dpi, w, h, (aw, ah), form), row in zip(cases, out):
+            mine = alert_layout.layout(w, h, title_line(look, dpi), line(look, dpi), aw > 0, dpi, look, aw, ah, form)
             self.assertEqual([getattr(mine, name) for name in FIELDS], [int(value) for value in row.split()],
                              f'{look} {dpi} dpi {w} x {h} picture {aw}:{ah}')
 
@@ -92,9 +94,10 @@ int main() {{
             sub = font_metrics.line_height(ROOT / font_metrics.font_file(core, 'sublabel_big', values), int(values['FONT_SUBLABEL_BIG_SIZE']))
             for way, side in shape['orientations'].items():
                 card = alert_layout.layout(side['width'], side['height'], title, sub, True,
-                                           round(float(values['DISPLAY_DPI'])), values['LOOK'])
+                                           round(float(values['DISPLAY_DPI'])), values['LOOK'], form=shape.get('form', 'rect'))
                 self.assertEqual(side['camera']['full'], [side['width'], side['height']], f'{board} {way}')
-                self.assertEqual(side['camera'].get('thumb'), [card.image_w, card.image_h], f'{board} {way}')
+                thumb = [card.image_w, card.image_h] if card.image_w > 0 and card.image_h > 0 else None
+                self.assertEqual(side['camera'].get('thumb'), thumb, f'{board} {way}')
                 # The picture fits the card it lands on, and the card the glass.
                 self.assertLessEqual(card.image_x + card.image_w, card.card_w, f'{board} {way}')
                 self.assertLessEqual(card.card_h, side['height'], f'{board} {way}')
@@ -137,8 +140,12 @@ int main() {{
             for way, side in shape['orientations'].items():
                 for aw, ah in ((16, 9), (1, 1), (3, 4)):
                     card = alert_layout.layout(side['width'], side['height'], shape['alert']['title_line'],
-                                               shape['alert']['line'], True, shape['dpi'], shape['look'], aw, ah)
+                                               shape['alert']['line'], True, shape['dpi'], shape['look'], aw, ah,
+                                               form=shape.get('form', 'rect'))
                     self.assertEqual(card.button_x + card.button_w + card.button_inset, card.card_w, (board, way, aw, ah))
+                    if 'thumb' not in side['camera']:
+                        self.assertEqual((card.image_w, card.image_h), (0, 0), (board, way, aw, ah))
+                        continue
                     self.assertGreater(card.image_w, 0, (board, way, aw, ah))
                     # The frame has the picture's own proportions, to within the rounding of a pixel.
                     self.assertAlmostEqual(card.image_w / card.image_h, aw / ah, delta=0.02 * aw / ah + 1 / card.image_h,
@@ -157,6 +164,19 @@ int main() {{
         card = alert_layout.layout(480, 240, 32, 25, True, 170, 'standard')
         self.assertEqual((card.image_w, card.image_h), (0, 0))
         self.assertEqual(card, alert_layout.layout(480, 240, 32, 25, False, 170, 'standard'))
+
+    def test_round_alerts_keep_the_whole_card_inside_the_circle(self):
+        for size in (320, 466, 600):
+            for dpi in (143, 266):
+                for aw, ah in SHAPES[1:]:
+                    with self.subTest(size=size, dpi=dpi, picture=(aw, ah)):
+                        card = alert_layout.layout(size, size, *alert_layout.lines(dpi, 'compact'), True,
+                                                   dpi, 'compact', aw, ah, 'round')
+                        side = alert_layout.workspace_side(size, size)
+                        self.assertLessEqual(card.card_w, side)
+                        self.assertLessEqual(card.card_h, side)
+        card = alert_layout.layout(466, 466, *alert_layout.lines(266, 'compact'), True, 266, 'compact', form='round')
+        self.assertEqual((card.image_w, card.image_h), (0, 0))
 
 
 if __name__ == '__main__':

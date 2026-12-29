@@ -141,7 +141,7 @@ async function onKey(e: KeyboardEvent) {
     <Transition name="page-updating">
       <span v-if="updating" class="page-updating" role="status" :title="t('editor.page.updating_hint')"><span class="spin small" aria-hidden="true"></span>{{ t("editor.page.updating") }}</span>
     </Transition>
-    <div class="device" :class="{ paged: canvas.pageBarShown }">
+    <div class="device" :class="{ paged: canvas.pageBarShown, round: doc.screenShape.form === 'round' }">
       <PageGlass v-if="owned" :page-id="owned.id" class="glass" />
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
         @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
@@ -189,6 +189,7 @@ async function onKey(e: KeyboardEvent) {
    against its page as the screen draws it. */
 .device { position: relative; padding: 0 var(--frame-side, 10px) var(--frame-bottom, 10px); gap: 0; grid-template-rows: var(--frame-top, 48px) minmax(0, 1fr); }
 .device.paged { grid-template-rows: var(--frame-top, 48px) minmax(0, 1fr) var(--frame-bar, 32px); }
+.device.round { border-radius: 50%; overflow: hidden; }
 .tiles { gap: var(--frame-gap-y, 8px) var(--frame-gap-x, 8px); }
 .glass { position: absolute; inset: 0; border-radius: inherit; }
 .bar-wrap, .foot-wrap { position: relative; min-height: 0; }

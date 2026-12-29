@@ -61,7 +61,7 @@ export const useCanvasStore = defineStore("canvas", () => {
       "--glass": String(glass),
       "--frame-top": g(frame.top),
       "--frame-side": g(frame.margin),
-      "--frame-bottom": g(paged ? 0 : frame.margin),
+      "--frame-bottom": g(paged ? 0 : frame.bottom),
       "--frame-bar": g(frame.page_bar),
       "--frame-gap-x": g(frame.gap),
       "--frame-gap-y": g(frame.gap_y),

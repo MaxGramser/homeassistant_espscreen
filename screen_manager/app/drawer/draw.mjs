@@ -8,7 +8,7 @@
 // file but the build's, knows no address and no entity, and asks nobody anything: what the firmware wants (a picture, a
 // plugin's answer) goes back with the answer, and whoever asks brings it along with the next question.
 //
-// A question: `glass` (width, height, dpi, columns, rows, inks, pictures, dark, profile), `language`, `settings`, `plugins`
+// A question: `glass` (width, height, dpi, columns, rows, inks, pictures, dark, profile, form), `language`, `settings`, `plugins`
 // ([{key, id, module?}], a module as base64 the first time its key is named), `bundle` (what api/firmware-preview answers
 // for a layout: revision, configuration, values), `have` (per page what its picture looked like, so one that did not change is
 // not sent again), `offset` (the browser's seconds from UTC).
@@ -70,8 +70,8 @@ const modules = new Map();
 const KEEP = 2;
 const ready = new Map();
 async function firmwareFor({ glass, language, plugins = [] }) {
-  const { width, height, dpi, columns, rows, inks, pictures, profile } = glass;
-  const key = JSON.stringify([width, height, dpi, columns, rows, inks, pictures, profile, language, plugins.map((plugin) => plugin.key)]);
+  const { width, height, dpi, columns, rows, inks, pictures, profile, form } = glass;
+  const key = JSON.stringify([width, height, dpi, columns, rows, inks, pictures, profile, form, language, plugins.map((plugin) => plugin.key)]);
   for (const plugin of plugins) if (plugin.module) modules.set(plugin.key, Buffer.from(plugin.module, 'base64'));
   const had = ready.get(key);
   if (had) { ready.delete(key); ready.set(key, had); return had; }
@@ -97,6 +97,7 @@ async function firmwareFor({ glass, language, plugins = [] }) {
     }
   }
   module._preview_inks(inks);
+  module._preview_shape(form === 'round' ? 1 : 0);
   if (!module._preview_init(width, height, dpi, columns, rows)) throw new Error('no such glass');
   for (const [path, id] of own) module.ccall('preview_plugin', 'number', ['string', 'string', 'string'], [path, id, language]);
   module._preview_pictures(pictures ? 1 : 0);

@@ -287,7 +287,8 @@ def alert_box(screen, picture):
         title_line, line = lines['title_line'], lines['line']
     else:
         title_line, line = alert_layout.lines(dpi, look)
-    card = alert_layout.layout(shape['width'], shape['height'], title_line, line, True, dpi, look, picture[0], picture[1])
+    card = alert_layout.layout(shape['width'], shape['height'], title_line, line, True, dpi, look, picture[0], picture[1],
+                               form=board.get('form', 'rect'))
     return capped((card.image_w, card.image_h), box(screen, 'full')) if card.image_w > 0 and card.image_h > 0 else default
 
 

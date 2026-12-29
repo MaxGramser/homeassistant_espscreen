@@ -6,6 +6,7 @@
 #include "tile_icon.h"
 #include "tile_icon_names.h"
 #include "tile_palette.h"
+#include "display_shape.h"
 #include "ui_scale.h"
 #include <algorithm>
 
@@ -146,8 +147,14 @@ inline Layout plain(int canvas_w, int canvas_h, int title_line, int line) {
   const bool big = ui::large();
   Layout l;
   const int inset = ui::px(big ? 22 : 14);  // the card from the edge of the glass, and the button from the card's
-  l.card_w = std::max(0, std::min(ui::px(big ? 420 : 292), canvas_w - 2 * inset));
-  l.card_h = std::max(0, std::min(ui::px(big ? 320 : 196), canvas_h - 2 * inset));
+  if (ui::round()) {
+    const auto box = display_shape::workspace(canvas_w, canvas_h, std::max(8, std::min(canvas_w, canvas_h) / 46));
+    l.card_w = std::max(0, std::min(ui::px(big ? 420 : 292), box.w));
+    l.card_h = std::max(0, std::min(ui::px(big ? 320 : 196), box.h));
+  } else {
+    l.card_w = std::max(0, std::min(ui::px(big ? 420 : 292), canvas_w - 2 * inset));
+    l.card_h = std::max(0, std::min(ui::px(big ? 320 : 196), canvas_h - 2 * inset));
+  }
   l.icon_x = ui::px(big ? 26 : 18);
   l.icon_y = ui::px(big ? 22 : 16);
   l.text_x = ui::px(big ? 90 : 62);
@@ -181,7 +188,10 @@ inline Layout above(int canvas_w, int canvas_h, int title_line, int line, int aw
     return l.image_h + image_gap + ui::px(big ? 26 : 16) + title_line + ui::px(big ? 10 : 7) + subtitle + button_gap +
            l.button_h + l.button_inset;
   };
-  const int over = height() - (canvas_h - 2 * image_inset);
+  const int room = ui::round()
+                       ? display_shape::workspace(canvas_w, canvas_h, std::max(8, std::min(canvas_w, canvas_h) / 46)).h
+                       : canvas_h - 2 * image_inset;
+  const int over = height() - room;
   if (over > 0 &&
       ui::shrink({{&subtitle, std::min(subtitle, line)}, {&l.image_h, std::min(l.image_h, ui::px(96))}}, over) > 0)
     return plain(canvas_w, canvas_h, title_line, line);
@@ -189,7 +199,7 @@ inline Layout above(int canvas_w, int canvas_h, int title_line, int line, int aw
   l.image_x = (l.card_w - l.image_w) / 2;
   l.image_y = image_inset;
   const int shift = l.image_h + image_gap;
-  l.card_h = std::max(0, std::min(height(), canvas_h - 2 * image_inset));
+  l.card_h = std::max(0, std::min(height(), room));
   l.icon_y += shift;
   l.title_y += shift;
   l.subtitle_y += shift;
@@ -206,8 +216,10 @@ inline Layout beside(int canvas_w, int canvas_h, int title_line, int line, int a
   const bool big = ui::large();
   Layout l = plain(canvas_w, canvas_h, title_line, line);
   const int image_inset = ui::px(big ? 14 : 10);
-  const int room = canvas_w - 2 * l.button_inset;
-  const int tallest = std::max(0, std::min(canvas_h - 4 * image_inset, ui::px(PICTURE_MAX_H)));
+  const auto box = display_shape::workspace(canvas_w, canvas_h, std::max(8, std::min(canvas_w, canvas_h) / 46));
+  const int room = ui::round() ? box.w : canvas_w - 2 * l.button_inset;
+  const int tallest =
+      std::max(0, std::min(ui::round() ? box.h - 2 * image_inset : canvas_h - 4 * image_inset, ui::px(PICTURE_MAX_H)));
   const int narrowest = std::min(l.card_w, ui::px(big ? 300 : 210));
   const int column = std::max(narrowest, std::min(l.card_w, room - image_inset - tallest * aw / ah));
   l.image_h = std::max(0, std::min(tallest, std::min(room - column - image_inset, ui::px(PICTURE_MAX_W)) * ah / aw));

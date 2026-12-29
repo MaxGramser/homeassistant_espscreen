@@ -4,7 +4,7 @@
   edge a kind closes from, the first one the one it does by itself; the cloths are colours theme.h has.
 - What a tile does by itself is never stored, and no other tile has the choices.
 - The module cover_window is on every board but the lite ones (4 MB), which draw a cover flat. The editor's preview is
-  built with every module and stands in for every board, so it goes by the look: compact is the look of those boards.
+  built for each tier with its modules; a compact look on a full board keeps its drawn covers.
 """
 import json
 import re
@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import catalogue  # noqa: E402
 import core  # noqa: E402
 import page_layout  # noqa: E402
+sys.path.insert(0, str(ROOT / 'web/wasm'))
+import toolchain  # noqa: E402
 
 DRAWN = catalogue.of_type('cover')['drawn']
 BOARDS = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
@@ -94,14 +96,17 @@ class TheBoards(unittest.TestCase):
             with self.subTest(board=key):
                 self.assertEqual('cover_window' in shape['modules'], shape['tier'] != 'lite')
 
-    def test_the_compact_look_is_the_look_of_the_lite_boards(self):
-        """cover_view.cpp glass(): the preview has every module and goes by the look."""
-        self.assertIn('g.pictures = ui::large();', (ROOT / 'components/smart_display/cover_view.cpp').read_text())
+    def test_the_preview_has_the_boards_cover_module_whatever_its_look(self):
+        """The preview tier, including a full compact board, has the physical board's module."""
+        glass = (ROOT / 'components/smart_display/cover_view.cpp').read_text().split('Glass glass() {', 1)[1].split('return g;', 1)[0]
+        self.assertIn('#ifdef SD_MOD_COVER_WINDOW', glass)
+        self.assertIn('g.pictures = true;', glass)
+        self.assertNotIn('ui::large()', glass)
         for key, shape in BOARDS.items():
-            if not isinstance(shape, dict) or 'modules' not in shape or shape.get('inks'):
+            if not isinstance(shape, dict) or 'modules' not in shape:
                 continue
             with self.subTest(board=key):
-                self.assertEqual(shape['look'] == 'compact', shape['tier'] == 'lite')
+                self.assertEqual('cover_window' in toolchain.preview_modules(shape['tier']), 'cover_window' in shape['modules'])
 
     def test_no_colour_is_written_outside_the_theme(self):
         for name in ('cover_scene.h', 'cover_view_lvgl.h', 'cover_view.cpp', 'module_cover_window.cpp', 'module_cover_window.h', 'cover_look.h', 'cover_motion.h'):

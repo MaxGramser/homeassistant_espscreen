@@ -139,7 +139,9 @@ inline BootLook boot_look(lv_obj_t *page) {
   k.gap = ui::px(large ? 24 : 16);
   k.line_gap = ui::px(large ? 8 : 4);
   k.foot = ui::px(large ? 16 : 8);
-  k.text_width = k.width - 2 * lv_obj_get_style_x(room_label, LV_PART_MAIN);
+  k.text_width = ui::round()
+                     ? display_shape::workspace(k.width, k.height, std::max(8, std::min(k.width, k.height) / 46)).w
+                     : k.width - 2 * lv_obj_get_style_x(room_label, LV_PART_MAIN);
   k.font = watch_font ? watch_font : lv_obj_get_style_text_font(room_label, LV_PART_MAIN);
   k.note_font = small_font ? small_font : k.font;
   return k;

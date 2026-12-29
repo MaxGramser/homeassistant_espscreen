@@ -1,12 +1,12 @@
 // The firmware's sizes the editor works out itself (app 0.4.32): ui_scale.h's px() and the room LVGL's grid gives a card,
 // from the board's density, look and grid, for the page it lays out and the library's samples. What is inside a card is the
 // firmware's own drawing.
-export type Shape = { width?: number; height?: number; dpi?: number; look?: string; spacing?: Spacing;
+export type Shape = { width?: number; height?: number; dpi?: number; look?: string; form?: "rectangle" | "round"; spacing?: Spacing;
   fonts?: { label?: number; sublabel?: number; icon_mini?: number } };
 // The glass's grid (boards.json "spacing"): its margin, the gaps between columns and between rows, a card's padding, where
-// the tile area starts under the top bar (SCROLL_Y), the page bar's height (PAGE_BAR_H) and a card's corner
+// the tile area starts under the top bar (SCROLL_Y), the bottom inset with a page bar and a card's corner
 // (TILE_RADIUS).
-type Spacing = { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; radius?: number };
+type Spacing = { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; bottom?: number; radius?: number };
 
 /** ui::configure and ui::px: a size of the reference look (170 dpi standard, 143 dpi compact) in this board's pixels. */
 export function uiScale(shape: Shape) {
@@ -25,16 +25,17 @@ export function frameOf(shape: Shape): Required<Spacing> {
   const s = spacingOf(shape), { compact, px } = uiScale(shape), dpi = shape.dpi || (compact ? 143 : 170);
   return { ...s, gap_y: s.gap_y ?? Math.min(px(compact ? 6 : 12), compact ? 4 : 12), top: s.top ?? px(compact ? 37 : 56),
     page_bar: s.page_bar ?? Math.min(px(compact ? 36 : 60), Math.round((dpi * 7) / 25.4)),
+    bottom: s.bottom ?? s.margin,
     radius: s.radius ?? px(compact ? 18 : 22) };
 }
 
 /** A card's height in glass pixels, its padding and border included: `rows` of the page's `down` rows from row `start`,
  * as LVGL's grid shares the tile area between its rows (one fr each, as cardContent shares the columns), with the gaps
  * between them. The area runs from under the top bar to the page bar where the layout has one (more than one page,
- * page_protocol.h footer), else to the margin (runtime_tiles place_page). */
+ * page_protocol.h footer), else to the bottom inset (runtime_tiles place_page). */
 export function cardHeight(shape: Shape, down: number, rows: number, start = 0, paged = false) {
   const s = frameOf(shape), n = Math.max(1, down);
-  let free = Math.max(0, (shape.height ?? 240) - s.top - (paged ? s.page_bar : s.margin) - (n - 1) * s.gap_y), height = 0;
+  let free = Math.max(0, (shape.height ?? 240) - s.top - (paged ? s.page_bar : s.bottom) - (n - 1) * s.gap_y), height = 0;
   for (let i = 0, left = n; i < n; ++i, --left) {
     const track = Math.floor((free + Math.floor(left / 2)) / left);
     free -= track;

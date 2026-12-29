@@ -21,6 +21,7 @@ inline unsigned bedside_key_room() {
 
 struct BedsideLayout {
   enum Mode : uint8_t { ROW, COLUMN, STACK } mode = ROW;
+  const lv_font_t *font = nullptr;
   int digits_y = 0, digits_x = 0, digits_w = 0, digit_h = 0, line_gap = 0;  // content coordinates of the card
   int key = 0;
   unsigned keys = 0;
@@ -31,9 +32,10 @@ struct BedsideLayout {
 };
 
 // `pad`: the card's own padding, so the room above the time counts from the card's edge as it looks.
-inline BedsideLayout bedside_layout(int w, int h, int pad, const std::vector<std::string> &names_in) {
+inline BedsideLayout bedside_layout_at(int w, int h, int pad, const std::vector<std::string> &names_in,
+                                       const lv_font_t *font) {
   BedsideLayout l;
-  const lv_font_t *font = bedside_digits();
+  l.font = font;
   const lv_font_t *small = small_font ? small_font : font;
   int top;
   digit_box(font, top, l.digit_h);
@@ -59,20 +61,19 @@ inline BedsideLayout bedside_layout(int w, int h, int pad, const std::vector<std
   int kg = std::max({ui::px(16), d / 2, l.names ? name_w - d + ui::px(12) : 0});
   if (l.keys && (int) l.keys * d + ((int) l.keys - 1) * kg > w)
     d = std::max(touch, (w - ((int) l.keys - 1) * kg) / (int) l.keys);
+  const bool keys_fit = !l.keys || (int) l.keys * d + ((int) l.keys - 1) * kg <= w;
   const int band = l.keys ? d + l.name_gap + l.name_h : 0;
-  const bool row = time_w <= w && l.digit_h + band + (l.keys ? 3 : 2) * least <= card_h;
+  const bool row = keys_fit && time_w <= w && l.digit_h + band + (l.keys ? 3 : 2) * least <= card_h;
   const int vg = ui::px(12), col_d = std::max(touch, std::min(d, (h - 2 * vg) / 3));
   const int col_w = col_d + (l.names ? ui::px(12) + name_w : 0);
-  const bool column =
-      !row && l.keys && time_w <= w - col_w - ui::px(28) && (int) l.keys * col_d + ((int) l.keys - 1) * vg <= h;
-  const bool stack =
-      !row && !column && pair_w <= w && 2 * l.digit_h + l.line_gap + band + (l.keys ? 3 : 2) * least <= card_h;
+  const bool column = !row && l.keys && l.digit_h <= h && time_w <= w - col_w - ui::px(28) &&
+                      (int) l.keys * col_d + ((int) l.keys - 1) * vg <= h;
+  const bool stack = !row && !column && keys_fit && pair_w <= w &&
+                     2 * l.digit_h + l.line_gap + band + (l.keys ? 3 : 2) * least <= card_h;
   l.mode = row      ? BedsideLayout::ROW
            : column ? BedsideLayout::COLUMN
            : stack  ? BedsideLayout::STACK
                     : BedsideLayout::ROW;
-  // The board's digits (bedside_digits, looks/shared/digits.yaml) are sized for one of the three to fit; the self test
-  // fails a board where none does, instead of the time running into its keys.
   l.fits = row || column || stack;
   if (l.mode == BedsideLayout::COLUMN) {
     l.key = col_d;
@@ -111,6 +112,17 @@ inline BedsideLayout bedside_layout(int w, int h, int pad, const std::vector<std
   return l;
 }
 
+inline BedsideLayout bedside_layout(int w, int h, int pad, const std::vector<std::string> &names) {
+  auto l = bedside_layout_at(w, h, pad, names, bedside_digits());
+  if (l.fits) return l;
+  for (const auto *font : digit_steps()) {
+    if (!font) continue;
+    l = bedside_layout_at(w, h, pad, names, font);
+    if (l.fits) return l;
+  }
+  return l;
+}
+
 // The names of a bedside clock's keys, in their order (the tiles that name `index` as their clock).
 inline std::vector<std::string> bedside_names(size_t index) {
   std::vector<std::string> names;
@@ -133,7 +145,7 @@ inline void render_bedside(Widgets &w, const Tile &t, int width, int height) {
   const int pad = lv_obj_get_style_space_top(w.tile, LV_PART_MAIN);
   const auto names = bedside_names(w.index);
   const auto l = bedside_layout(width, height, pad, names);
-  const lv_font_t *font = bedside_digits(), *small = small_font ? small_font : w.value_font;
+  const lv_font_t *font = l.font, *small = small_font ? small_font : w.value_font;
   const std::string time = time_text(now), ampm = am_pm(now);
   const auto ink = theme::color(theme::BEDSIDE), muted = theme::color(theme::MUTED);
   if (l.mode == BedsideLayout::STACK) {

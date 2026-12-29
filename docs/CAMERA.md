@@ -23,6 +23,10 @@ The CYD, the Waveshare 3.5-inch and the Hosyond 4-inch cannot (see below). Which
   the picture arrives the card shows a camera icon where a 16:9 picture would go, and then takes
   the picture's shape. The picture keeps one size in millimetres on every board, at most about
   58 x 45 mm, so a big screen shows it as a phone-sized picture, not a poster.
+  The whole card stays within the usable glass, including the inscribed workspace on a round display.
+  If that leaves too little room for a picture, the alert keeps its words and buttons without a thumbnail;
+  the screen can still show camera pictures in its full view and tiles. At 466 x 466 and 266 dpi, the
+  compact round Waveshare 1.75 has no alert thumbnail (`tests/test_alert_layout.py`).
 - **How the picture travels.** The app fetches the camera's snapshot once for all screens, reads its
   size from the file's header (turned the way its EXIF says), works out for each screen the frame
   its card makes for those proportions (the same rule as the firmware, `screen_manager/app/

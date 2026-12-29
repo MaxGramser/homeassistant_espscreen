@@ -540,11 +540,12 @@ static void flip_small(const Flip &f, const Tile &t) {
     set_hidden(w.parts[clock_part::TIME], false);
     set_hidden(w.parts[clock_part::DATE], false);
   } else {
-    const bool under = stacked && flaps_h + gap + f.small_h <= f.height && text_width(date, f.small) <= f.width;
+    const int date_line = lv_font_get_line_height(f.small);
+    const bool under = stacked && flaps_h + gap + date_line <= f.height && text_width(date, f.small) <= f.width;
     x = (f.width - group_w) / 2;
-    y = (f.height - (flaps_h + (under ? gap + f.small_h : 0))) / 2;
+    y = (f.height - (flaps_h + (under ? gap + date_line : 0))) / 2;
     if (under) {
-      digit_label(w, clock_part::DATE, f.small, 0, y + flaps_h + gap, f.width, LV_TEXT_ALIGN_CENTER, date);
+      part_label(w, clock_part::DATE, f.small, 0, y + flaps_h + gap, f.width, LV_TEXT_ALIGN_CENTER, date);
       set_hidden(w.parts[clock_part::DATE], false);
     } else show_part(w, clock_part::DATE, false);
     show_part(w, clock_part::TIME, false);

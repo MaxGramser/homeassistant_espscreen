@@ -79,8 +79,8 @@ const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.ca
       <div v-for="{ screen, view, live, layout } in views" :key="screen.id" role="button" tabindex="0" class="home-card" :class="{ away: !screen.online && !builds.isBuilding(screen) }"
         :aria-label="t('editor.home.open', { name: screen.name })" @click="session.select(screen.id)" @keydown.enter.prevent="session.select(screen.id)" @keydown.space.prevent="session.select(screen.id)">
         <span class="home-stage">
-          <span v-if="live && layout && !failed.has(screen.id)" class="home-live" :style="{ width: liveWidth(live) }" aria-hidden="true">
-            <ScreenPicture :key="`${screen.id}:${live.board}:${live.width}x${live.height}:${live.columns}x${live.rows}:${live.inks}`" :glass="live" :layout="layout"
+          <span v-if="live && layout && !failed.has(screen.id)" class="home-live" :class="{ round: live.form === 'round' }" :style="{ width: liveWidth(live) }" aria-hidden="true">
+            <ScreenPicture :key="`${screen.id}:${live.board}:${live.width}x${live.height}:${live.columns}x${live.rows}:${live.inks}:${live.form ?? ''}`" :glass="live" :layout="layout"
               @failed="(_message: string, final: boolean) => stopped(screen.id, final)" />
           </span>
           <span v-if="view && live && layout && failed.has(screen.id)" class="home-empty"><Icon name="alert-circle-outline" />{{ t("editor.preview.loading.failed") }}</span>
@@ -123,6 +123,7 @@ const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.ca
 /* The live screen and the mockup it replaces share one place, the live one on top. */
 .home-stage > * { grid-area: 1 / 1; }
 .home-live { display: block; z-index: 1; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 2px rgba(20, 24, 40, 0.1); }
+.home-live.round { border-radius: 50%; }
 .home-card.away .home-live { opacity: 0.55; filter: grayscale(0.6); }
 /* The mockup at the editor's own size, drawn smaller as a whole: its type and spacing stay the screen's. */
 .home-empty { display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }

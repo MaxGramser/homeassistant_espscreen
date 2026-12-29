@@ -75,6 +75,9 @@ substitutions:
   # four greys); 0 is a glass that is lit and shows colours. On paper LVGL draws only while the panel is not
   # refreshing, and the letters are built without soft edges, which a panel of two inks cannot show.
   PAPER_INKS: "0"
+  # "round" on circular glass: the tile area, the top bar and the page bar stay
+  # inside the circle (display_shape.h). Rectangular glass leaves this "rect".
+  DISPLAY_SHAPE: "rect"
   # The panel refreshes only what changed between whole refreshes; "false" for a panel without a partial refresh, or
   # one whose greys only a whole refresh shows: every print is then whole, after a longer quiet (docs/PAPER.md).
   PAPER_PARTIAL: "true"
@@ -162,6 +165,7 @@ esphome:
       - -DSCREEN_MAX_TILES=${SCREEN_MAX_TILES}
       - -DSCREEN_MAX_PAGES=${SCREEN_MAX_PAGES}
       - -DSCREEN_MAX_BAR_ITEMS=${SCREEN_MAX_BAR_ITEMS}
+      - -DSCREEN_ROUND=${1 if DISPLAY_SHAPE == "round" else 0}
   includes:
     - <esphome/components/smart_display/screen_input.h>
     - <esphome/components/smart_display/touch_retry.h>
@@ -496,6 +500,7 @@ esphome:
           // whole number, the look took the exact one for its sizes.
           ui::configure(atoi("${ (DISPLAY_DPI | float) | round | int }"), "${LOOK}", ${PANEL_W}, ${PANEL_H});
           runtime_tiles::grid_bind(id(tile_scroll), atoi("${GRID_MARGIN}"), atoi("${PAGE_BAR_H}"));
+          runtime_tiles::round_header(id(lbl_room), id(lbl_time));
           // Full: a tap on the page dots opens the Dock, the chevrons keep the bar's outer parts (the dock module).
           runtime_tiles::page_dots_open(id(page_number));
           // The alert card, laid out on the glass it landed on (firmware 0.2.103+): screen_alert::layout works every

@@ -22,7 +22,8 @@ struct CardPage {
   int columns, width, height;  // how many columns stand in `width`, which overlay_card::frame gave the card
   detail_bar::Bar bar;
   int pad = overlay_card::pad();
-  int top = ui::px(ui::large() ? 100 : 62);  // where the content starts under a state line of its own
+  int top = ui::round() ? std::max(ui::px(ui::large() ? 100 : 62), detail_bar::bottom() + ui::px(ui::large() ? 10 : 6))
+                        : ui::px(ui::large() ? 100 : 62);  // where the content starts under a state line of its own
 };
 
 struct CardKind {

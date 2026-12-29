@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { emptyLayout } from "../src/model/pages";
-import { customPreview, previewGrids, previewShapeOf, usablePreview } from "../src/model/preview";
+import { customPreview, previewGrids, previewProfiles, previewShapeOf, usablePreview } from "../src/model/preview";
+import type { BoardChoice } from "../src/types";
 
 describe("previewShapeOf", () => {
   const shape = { width: 480, height: 480, columns: 2, rows: 3, dpi: 170, look: "standard" };
   it("takes a screen's canvas and density on the grid of its layout", () => {
     expect(previewShapeOf({ shape }, { columns: 3, rows: 3 })).toEqual({ ...shape, columns: 3, rows: 3 });
     expect(previewShapeOf({ shape })).toEqual(shape);
+  });
+  it("keeps a board's round form and spacing when creating a preview screen", () => {
+    const spacing = { margin: 35, gap: 11, tile_pad: 15, top: 134, bottom: 134 };
+    const board: BoardChoice = { order: 0, name: "Round", model: "Round", status: "experimental", inch: 1.75, touch: "touch",
+      calibrate: false, choices: {}, width: 466, height: 466, camera: false, dimmable: true, can_standby: true,
+      form: "round", square: true, dpi: 266, look: "compact", spacing,
+      orientations: { landscape: { width: 466, height: 466, columns: 2, rows: 2, rotation: 0, min: [1, 1], max: [2, 2] } } };
+    const profile = previewProfiles({ round: board })[0]!;
+    expect(profile.shape).toMatchObject({ width: 466, height: 466, form: "round", spacing });
+    expect(previewShapeOf({ shape: profile.shape })).toMatchObject({ form: "round" });
   });
   it("draws a density the preview has no letters for at the nearest it has, in the same look", () => {
     // An Echo Show 5 with TECHO5: "960x480 4x2 standard" says no density, so the app fills in the CYD's 143, which is

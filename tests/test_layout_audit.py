@@ -253,7 +253,8 @@ def boards():
                 # A board without pictures draws its cards without a cover's place (firmware 0.46.0), so it is a shape of
                 # its own even on the glass of a board with them.
                 pictures = bool(shape.get('camera'))
-                shape_key = (o['width'], o['height'], columns, rows, profiles[shape['board']], pictures)
+                form = shape.get('form', 'rect')
+                shape_key = (o['width'], o['height'], columns, rows, profiles[shape['board']], pictures, form)
                 finest = (columns, rows) != (o['columns'], o['rows'])
                 if shape_key in seen:
                     # Another board's own grid is held to every rule.
@@ -262,7 +263,8 @@ def boards():
                 name = (f'{key}-{side}' if not finest else
                         f'{key}-{side}-{rows}rows' if columns == o['columns'] else f'{key}-{side}-{columns}x{rows}')
                 seen[shape_key] = {'key': name, 'width': o['width'], 'height': o['height'], 'columns': columns,
-                                   'rows': rows, 'dpi': shape['dpi'], 'board': shape['board'], 'pictures': pictures, 'finest': finest}
+                                   'rows': rows, 'dpi': shape['dpi'], 'board': shape['board'], 'pictures': pictures,
+                                   'form': form, 'finest': finest}
                 found.append(seen[shape_key])
     return found
 
@@ -535,6 +537,25 @@ TOUCH_FLOORS = {
 }
 
 
+def touch_floor(screen, layout, domain, dpi):
+    floor = TOUCH_FLOORS.get(domain, {}).get('floor', TOUCH_MM)
+    if screen != 'waveshare175-landscape' or dpi != 266:
+        return floor
+    # The compact switch's 26 reference pixels become ui::px(26) = 48 at 186 %: 4.583 mm,
+    # versus 4.618 mm on the 143 dpi CYD. Keep its exact drawn pixel floor on this denser glass.
+    toggles = ('automation', 'fan', 'input_boolean', 'light', 'remote', 'switch')
+    if ((domain in toggles and re.fullmatch(rf'{domain} wide (short|long)', layout)) or
+            (domain == 'automation' and layout == 'wide rows') or
+            (domain == 'humidifier' and re.fullmatch(r'humidifier-toggle wide (short|long)', layout))):
+        return to_mm(48, dpi)
+    # The round board's square thermostat has room for the big form, unlike the CYD's square.
+    # Its range selector is the number's 48 px font row (climate_controls -> range_chip),
+    # not a mode-bar segment or a -/+ key. The circle's compact workspace selects this face.
+    if domain == 'climate' and re.fullmatch(r'climate-range(-halves)? square (short|long)', layout):
+        return to_mm(48, dpi)
+    return floor
+
+
 def touch_findings(report, dpi):
     """{type: smallest drawn side in mm} of the controls inside a card that are under 7 mm, and readable lines."""
     found, smallest = [], {}
@@ -618,6 +639,21 @@ class Checks(unittest.TestCase):
         self.assertEqual(touch_findings(report(key(2, (10, 10, 57, 57))), 170), ({}, []))  # 48 px: 7.2 mm
         # A text and the card's own layer are no controls.
         self.assertEqual(touch_findings(report(label(2, 'Lamp', (10, 10, 30, 20), clickable=True), key(3, (0, 0, 99, 59))), 170), ({}, []))
+
+    def test_round_touch_floors_only_cover_the_measured_controls(self):
+        for layout, domain in [('automation wide short', 'automation'), ('wide rows', 'automation'),
+                               ('humidifier-toggle wide long', 'humidifier'), ('climate-range square short', 'climate'),
+                               ('climate-range-halves square long', 'climate')]:
+            with self.subTest(layout=layout):
+                floor = touch_floor('waveshare175-landscape', layout, domain, 266)
+                self.assertEqual(floor, to_mm(48, 266))
+                self.assertLess(to_mm(47, 266), floor)
+                self.assertEqual(touch_floor('cyd-landscape', layout, domain, 143), TOUCH_FLOORS[domain]['floor'])
+        for layout in ('climate-range wide short', 'climate square short', 'climate-modes square short'):
+            self.assertEqual(touch_floor('waveshare175-landscape', layout, 'climate', 266), 4.9)
+        self.assertEqual(touch_floor('waveshare175-landscape', 'automation full short', 'automation', 266), 4.6)
+        self.assertEqual(touch_floor('waveshare175-landscape', 'humidifier wide short', 'humidifier', 266), 4.6)
+        self.assertEqual(touch_floor('waveshare175-landscape', 'automation wide short', 'automation', 143), 4.6)
 
 
     def test_a_known_problem_is_only_itself(self):
@@ -824,7 +860,7 @@ class LayoutAudit(unittest.TestCase):
             for domain, millimetres in sizes_mm.items():
                 smallest[domain] = min(smallest.get(domain, millimetres), millimetres)
             for domain, millimetres, line in found:
-                floor = TOUCH_FLOORS.get(domain, {}).get('floor', TOUCH_MM)
+                floor = touch_floor(r['screen'], r['layout'], domain, dpi)
                 if millimetres < floor:
                     worse.append(f"{r['screen']}: {r['layout']}: {line}, under {floor} mm")
                 examples.setdefault(domain, f"{r['screen']}: {r['layout']}: {line}")

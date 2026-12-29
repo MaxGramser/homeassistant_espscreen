@@ -60,6 +60,24 @@ describe("the inventory", () => {
     expect(() => inventory.createVirtualScreen("  ", customPreview)).toThrow();
   });
 
+  it("reads stored previews with their board's current form and spacing", async () => {
+    const spacing = { margin: 50, top: 119, bottom: 119, gap: 11, tile_pad: 15 };
+    fakeApi({ "GET inventory": full({ boards: { waveshare175: { form: "round", spacing } } }) });
+    const inventory = useInventoryStore();
+    const preview = inventory.createVirtualScreen("Round preview", { ...customPreview, board: "waveshare175",
+      shape: { width: 466, height: 466, columns: 1, rows: 2, board: "waveshare175", dpi: 266, look: "compact",
+        spacing: { ...spacing, margin: 35, top: 134, bottom: 134 } } });
+    const custom = inventory.createVirtualScreen("Custom preview", customPreview);
+    const kept = JSON.stringify(preview.page_document);
+    await inventory.refresh();
+    const loaded = inventory.inventory.screens.find((screen) => screen.id === preview.id)!;
+    expect(loaded.shape).toMatchObject({ width: 466, height: 466, columns: 1, rows: 2, form: "round", spacing });
+    expect(JSON.stringify(loaded.page_document)).toBe(kept);
+    expect(inventory.inventory.screens.find((screen) => screen.id === custom.id)?.shape).toEqual(custom.shape);
+    inventory.applyLive({ screens: [] });
+    expect(inventory.inventory.screens.find((screen) => screen.id === preview.id)?.shape).toMatchObject({ form: "round", spacing });
+  });
+
   it("finds an entity by its id, the first of that id, and follows the list as it changes", () => {
     const inventory = useInventoryStore();
     inventory.inventory = full({ entities: [{ id: "light.a", name: "Lamp", state: "on" }, { id: "light.a", name: "Twice", state: "off" }] as any });

@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager' / 'app'))
 import alert_layout  # noqa: E402
 import board_steps  # noqa: E402
+import display_shape  # noqa: E402
 import font_metrics  # noqa: E402
 import profiles  # noqa: E402
 
@@ -129,7 +130,9 @@ def catalog_of(board, values, lying):
         raise SystemExit(f'boards.yaml: {board}: {error}') from None
     return {'order': list(profiles.CATALOG).index(board), 'name': entry['name'].strip(), 'model': entry['model'].strip(),
             'status': entry['status'], 'recommended': recommended,
-            'inch': round(math.hypot(lying['width'], lying['height']) / float(values['DISPLAY_DPI']), 1),
+            'inch': (round(max(lying['width'], lying['height']) / float(values['DISPLAY_DPI']), 2)
+                     if values.get('DISPLAY_SHAPE', 'rect').strip('"') == 'round' else
+                     round(math.hypot(lying['width'], lying['height']) / float(values['DISPLAY_DPI']), 1)),
             # A controller can use a driver's protocol under another platform name (ST7121 on st7123).
             'touch': values.get('TOUCH_CONTROLLER', touch[1].split('_')[0].upper() if touch else '').strip('"'),
             'calibrate': any(path.name == 'resistive-touch.yaml' for path in chain),
@@ -164,7 +167,8 @@ def camera_of(values, side):
     """
     lines = alert_lines(values)
     card = alert_layout.layout(side['width'], side['height'], lines['title_line'], lines['line'], True,
-                               round(float(values['DISPLAY_DPI'])), values['LOOK'].strip('"'))
+                               round(float(values['DISPLAY_DPI'])), values['LOOK'].strip('"'),
+                               form=values.get('DISPLAY_SHAPE', 'rect').strip('"'))
     boxes = {'full': [side['width'], side['height']]}
     # Glass too low for a picture in the alert leaves it out there, and ESP Screens then sends none (picture_question.box).
     if card.image_w > 0 and card.image_h > 0:
@@ -296,6 +300,16 @@ def shape_of(board):
              # a fix for this board alone went out after it (docs/BOARD_RELEASES.md). The
              # update offer goes by it, so a fix for one board is not an update for every other one.
              'firmware': values['SCREEN_FIRMWARE_VERSION'].strip('"')}
+    if values.get('DISPLAY_SHAPE', '').strip('"') == 'round':
+        if lying['width'] != lying['height']:
+            raise SystemExit(f'{board}: round glass needs a square canvas')
+        frame = display_shape.board_frame(values)
+        shape['form'] = 'round'
+        shape['round_frame'] = frame
+        # grid_bind retains the container's side padding; place_page uses the footer's x as its unpaged bottom inset.
+        shape['spacing'].update(margin=frame['grid']['x'] + int(values['GRID_MARGIN']), top=frame['grid']['y'],
+                                page_bar=lying['height'] - frame['grid']['y'] - frame['grid']['h'],
+                                bottom=max(int(values['GRID_MARGIN']), frame['footer']['x']))
     # A board that draws camera pictures includes features/camera.yaml, which states the canvas they fill
     # (CAMERA_FULL_*). Without it the board has no camera at all, like the CYD: the manager then refuses a camera
     # tile instead of sending a picture that never arrives.

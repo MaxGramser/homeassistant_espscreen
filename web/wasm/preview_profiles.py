@@ -116,8 +116,10 @@ def _boot(core, values):
                        values.get('BOOT_TOUCH', ''))
     # The styles get their colours after the widgets wear them, which LVGL has to be told once (packages/core.yaml's boot
     # says why): without it the page keys stood in LVGL's own grey, dark on dark in the dark look.
+    round_header = re.search(r'runtime_tiles::round_header\([^;]+;', core)
     return (paints, 'theme::paints();', 'lv_obj_report_style_change(nullptr);', *bindings, text_icons, *touch, *limits, hold,
-            f'runtime_tiles::grid_bind(tile_scroll, {values["GRID_MARGIN"]}, {values["PAGE_BAR_H"]});')
+            f'runtime_tiles::grid_bind(tile_scroll, {values["GRID_MARGIN"]}, {values["PAGE_BAR_H"]});',
+            *([round_header[0]] if round_header else ()))
 
 
 @dataclass(frozen=True)

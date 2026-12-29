@@ -39,7 +39,7 @@ std::vector<uint32_t> font_pack;  // words, so every array in it stands as it di
 std::vector<uint32_t> draw_buffer, framebuffer;
 int width{}, height{}, page{};
 lv_point_t position{};
-bool pressed = false, dirty = true;
+bool pressed = false, dirty = true, circular = false;
 uint32_t epoch = 0, epoch_at = 1000;
 std::string last_result, diagnostics, outgoing_action;
 // The passes in which the plugins get their moments ahead of time: the second of their cards on the glass
@@ -182,6 +182,10 @@ int preview_inks(int inks) {
   paper::inks() = inks == 2 || inks == 4 ? uint8_t(inks) : 0;
   return 1;
 }
+// Circular glass (display_shape.h): set before preview_init, independent of the compiled density/font profile.
+void preview_shape(int round) {
+  if (!display) circular = round != 0;
+}
 // Whether the previewed board draws pictures (firmware 0.46.0): a board without PSRAM, such as the CYD, has no camera
 // hooks, so its media card keeps no square for a cover; the preview drops them the same way after preview_init.
 void preview_pictures(int on) {
@@ -226,7 +230,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   profile->take_fonts(reinterpret_cast<const uint8_t *>(font_pack.data()));
   firmware = profile->setup(lv_screen_active());
   runtime_tiles::grid = {size_t(columns), size_t(rows)};
-  ui::configure(display_dpi, profile->look, width, height);
+  ui::configure(display_dpi, profile->look, width, height, circular ? "round" : "rectangle");
   firmware.bind();
   preview_images::bind();
   firmware.cells();

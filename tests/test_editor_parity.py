@@ -69,7 +69,7 @@ def shapes():
             continue
         for way in board['orientations']:
             shape = core.board_shape(board, way)
-            ident = json.dumps({k: shape.get(k) for k in ('width', 'height', 'columns', 'rows', 'dpi', 'look', 'fonts', 'spacing')},
+            ident = json.dumps({k: shape.get(k) for k in ('width', 'height', 'columns', 'rows', 'dpi', 'look', 'fonts', 'spacing', 'form')},
                                sort_keys=True)
             if ident not in seen:
                 seen.add(ident)
@@ -167,7 +167,8 @@ class Grid(unittest.TestCase):
                                    'o': core.screen_options({'entity': 'switch.parity', 'options': {'size': size}}, {}, 'on') or {}}]
             sizes = ['single', 'full'] + (['wide'] if shape['columns'] >= 2 else [])
             screens.append({'key': key, 'width': shape['width'], 'height': shape['height'], 'columns': shape['columns'],
-                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'layouts': [{'key': size, 'tiles': tiles(size)} for size in sizes]})
+                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'form': shape.get('form'),
+                            'layouts': [{'key': size, 'tiles': tiles(size)} for size in sizes]})
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'screens.json'
             path.write_text(json.dumps(screens))
@@ -220,7 +221,7 @@ class Sections(unittest.TestCase):
             if shape['rows'] >= 2:
                 layouts.append({'key': 'rows2', 'tiles': tile, 'sections': [[0, 0, 2, 2, '', 'Lights', '', 0]]})
             screens.append({'key': key, 'width': shape['width'], 'height': shape['height'], 'columns': shape['columns'],
-                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'layouts': layouts})
+                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'form': shape.get('form'), 'layouts': layouts})
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'screens.json'
             path.write_text(json.dumps(screens))
@@ -268,6 +269,7 @@ class TopBar(unittest.TestCase):
         compiler(), node()
         cls.boards = [(f'{key}-{way}', key, core.board_shape(board, way)) for key, board in core.SHAPES.items() if '/' not in key
                       for way in board['orientations']]
+        cls.values = {board: profiles.board_values(board) for board in dict.fromkeys(board for _, board, _ in cls.boards)}
         texts = ['21.5 °C', 'Away', '7:12 PM', 'Sa 19 Sep', '1,249 W', 'A long text that runs on', '5 min ago', '']
         scenarios = []
         for i, (key, _, shape) in enumerate(cls.boards):
@@ -300,14 +302,27 @@ const places = DATA.scenarios.map((s: any) => {
 console.log(JSON.stringify({ metrics, gaps, places }));''', {'shapes': [s for _, _, s in cls.boards], 'scenarios': scenarios}, tmp)
             rows = ',\n'.join(f'  {{{p["cap"]}, {p["width"]}, {p["natural"]}, {len(p["widths"])}, {{{", ".join(map(str, p["widths"])) or "0"}}}}}'
                               for p in cls.ts['places'])
+            frames = []
+            for _, board, shape in cls.boards:
+                values = cls.values[board]
+                frames.append('{' + ', '.join(map(str, (shape['width'], shape['height'], int(values['GRID_MARGIN']),
+                                                        int(values['PAGE_BAR_H'])))) + '}')
             cls.cpp = build_and_run(f'''#include "screen_text_en.h"
 #include "components/smart_display/header_bar.h"
+#include "components/smart_display/display_shape.h"
 #include <cstdio>
 struct Case {{ int cap, width, natural; size_t count; int widths[6]; }};
 static const Case CASES[] = {{
 {rows}
 }};
+struct Frame {{ int width, height, edge, page_bar; }};
+static const Frame FRAMES[] = {{{', '.join(frames)}}};
 int main() {{
+  for (const auto &f : FRAMES) {{
+    const int edge = f.edge ? f.edge : 8, touch = std::max(f.page_bar, edge * 4), line = std::max(16, f.page_bar / 2);
+    const auto frame = display_shape::home(f.width, f.height, edge, touch, line, line, edge, edge);
+    std::printf("inset %d\\n", frame.grid.x + f.edge);
+  }}
   for (int cap = 0; cap <= 120; ++cap) {{ const auto g = header_bar::gaps(cap); std::printf("gaps %d %d %d\\n", g.icon, g.item, g.name); }}
   for (const auto &c : CASES) {{
     const auto p = header_bar::place(c.widths, c.count, header_bar::gaps(c.cap), c.width, c.natural);
@@ -322,10 +337,11 @@ int main() {{
         # barMetricsFor scales the look's sizes by the density in the editor; the build works each board's own out in
         # packages/looks/ from DISPLAY_DPI (FONT_HEADLINE_SIZE, FONT_SUBLABEL_BIG_SIZE, FONT_ICON_MINI_SIZE, HEADER_INSET,
         # and the Tessera mark at 17/24 of FONT_ICON_HOME_SIZE, as packages/core.yaml resizes it).
-        values = {}
-        for (key, board, shape), bar in zip(self.boards, self.ts['metrics']):
-            v = values.setdefault(board, profiles.board_values(board))
-            inset = int(v['HEADER_INSET'])
+        round_insets = [int(line.split()[1]) for line in self.cpp.splitlines() if line.startswith('inset ')]
+        self.assertEqual(len(round_insets), len(self.boards))
+        for (key, board, shape), bar, round_inset in zip(self.boards, self.ts['metrics'], round_insets):
+            v = self.values[board]
+            inset = round_inset if shape.get('form') == 'round' else int(v['HEADER_INSET'])
             wanted = {'name': int(v['FONT_HEADLINE_SIZE']), 'text': int(v['FONT_SUBLABEL_BIG_SIZE']), 'icon': int(v['FONT_ICON_MINI_SIZE']),
                       'inset': inset, 'mark': round(int(v['FONT_ICON_HOME_SIZE']) * 17 / 24), 'width': shape['width'] - 2 * inset}
             self.assertEqual({k: bar[k] for k in wanted}, wanted, key)

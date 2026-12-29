@@ -270,7 +270,7 @@ struct TileCheck {
       // px face is taller than the card's padding, and nothing is drawn there.
       if (w.drawn == Drawn::BEDSIDE && (p == w.parts[0] || p == w.parts[1])) {
         int top, h;
-        digit_box(bedside_digits(), top, h);
+        digit_box(lv_obj_get_style_text_font(p, LV_PART_MAIN), top, h);
         part.y1 += top;
         part.y2 = part.y1 + h - 1;
       }

@@ -287,6 +287,7 @@ settings_screen::tap_limit = 0;
 settings_screen::attach_hold(lv_screen_active(), 25, 0,
             overlay_card::screen_width() - 25 * 2, 43);
 runtime_tiles::grid_bind(tile_scroll, 13, 37);
+runtime_tiles::round_header(lbl_room, lbl_time);
 lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_CLICKABLE);
 lv_obj_remove_flag(tile_scroll, LV_OBJ_FLAG_CLICKABLE);
 }

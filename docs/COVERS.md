@@ -50,6 +50,12 @@ with neither a position nor a tilt position has its keys alone, and the editor s
 
 A glass of ink draws no window: a slider there is a level and nothing moves by itself (docs/PAPER.md).
 
+The preview's full and lite builds use the board's module tier for drawn covers, independently of its look.
+A compact board with PSRAM and the `cover_window` module, such as the Waveshare 1.75, keeps the full build's
+drawn styles. `tests/test_cover_window.py` checks the preview's module against every board's;
+`web/wasm/test_cover_window.mjs` runs the CYD's lite binary and the Waveshare 1.75's full binary for their styles
+and a blind's slats alone.
+
 ## Where it is drawn
 
 - **On a tile** with its position as a control, or with its keys on a tile of two rows, as large as the card has room (`cover_tile::window_layout`,

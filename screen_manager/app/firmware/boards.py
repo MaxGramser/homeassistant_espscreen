@@ -24,6 +24,7 @@ def _board_choice(shape):
             # Its fonts and its grid's sizes (boards.json): a preview screen made of it draws its mockup with them, as
             # the editor draws a real screen of the board (app 0.4.74).
             'fonts': shape.get('fonts', {}), 'spacing': shape.get('spacing', {}),
+            **({'form': shape['form']} if 'form' in shape else {}),
             # The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, 0 for a
             # glass that is lit. A preview screen made of it shows its Preview as that glass prints it
             # (web/src/stores/screen.ts inksOf).

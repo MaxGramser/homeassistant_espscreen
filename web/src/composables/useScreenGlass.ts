@@ -9,7 +9,7 @@ import { useDocumentStore } from "../stores/document";
 import { drawsPictures, inksOf, useScreenStore } from "../stores/screen";
 import type { PageGrid, Screen, ScreenShape } from "../types";
 
-export type Glass = Pick<ScreenShape, "width" | "height" | "columns" | "rows" | "board" | "look"> & {
+export type Glass = Pick<ScreenShape, "width" | "height" | "columns" | "rows" | "board" | "look" | "form"> & {
   dpi: number; pictures: boolean; inks: number; dark: boolean; pluginsOf: Screen; values: Record<string, unknown> };
 
 /** A screen's glass, its layout on `grid`; null for a board this preview does not know. */

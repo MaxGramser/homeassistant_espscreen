@@ -8,6 +8,7 @@ from the screen's canvas and what boards.json says of its board (tools/generate_
 Change one, change the other.
 """
 from dataclasses import dataclass
+import math
 
 
 def configure(display_dpi, look):
@@ -99,12 +100,22 @@ def picture_area(w, h, aw, ah):
     return min(w, h * aw // ah) * min(h, w * ah // aw)
 
 
-def plain(canvas_w, canvas_h, title_line, line, scale, big):
+def workspace_side(canvas_w, canvas_h):
+    """The side of display_shape::workspace, including the alert's margin from circular glass."""
+    edge = max(8, min(canvas_w, canvas_h) // 46)
+    return 2 * math.floor(max(0, min(canvas_w, canvas_h) // 2 - edge) / math.sqrt(2))
+
+
+def plain(canvas_w, canvas_h, title_line, line, scale, big, form='rect'):
     p = lambda n: px(n, scale)  # noqa: E731
     l = Layout()
     inset = p(22 if big else 14)
     l.card_w = max(0, min(p(420 if big else 292), canvas_w - 2 * inset))
     l.card_h = max(0, min(p(320 if big else 196), canvas_h - 2 * inset))
+    if form == 'round':
+        side = workspace_side(canvas_w, canvas_h)
+        l.card_w = max(0, min(p(420 if big else 292), side))
+        l.card_h = max(0, min(p(320 if big else 196), side))
     l.icon_x = p(26 if big else 18)
     l.icon_y = p(22 if big else 16)
     l.text_x = p(90 if big else 62)
@@ -121,9 +132,9 @@ def plain(canvas_w, canvas_h, title_line, line, scale, big):
     return l
 
 
-def above(canvas_w, canvas_h, title_line, line, scale, big, aw, ah):
+def above(canvas_w, canvas_h, title_line, line, scale, big, aw, ah, form='rect'):
     p = lambda n: px(n, scale)  # noqa: E731
-    l = plain(canvas_w, canvas_h, title_line, line, scale, big)
+    l = plain(canvas_w, canvas_h, title_line, line, scale, big, form)
     image_inset = p(14 if big else 10)
     widest = max(0, min(l.card_w - 2 * image_inset, p(PICTURE_MAX_W)))
     image_h = [min(widest * ah // aw, p(PICTURE_MAX_H)), 0]
@@ -133,13 +144,13 @@ def above(canvas_w, canvas_h, title_line, line, scale, big, aw, ah):
     def height():
         return (image_h[0] + image_gap + p(26 if big else 16) + title_line + p(10 if big else 7) + subtitle[0] + button_gap
                 + l.button_h + l.button_inset)
-    room = canvas_h - 2 * image_inset
+    room = workspace_side(canvas_w, canvas_h) if form == 'round' else canvas_h - 2 * image_inset
     over = height() - room
     if over > 0:
         subtitle[1] = min(subtitle[0], line)
         image_h[1] = min(image_h[0], p(96))
         if shrink([subtitle, image_h], over) > 0:
-            return plain(canvas_w, canvas_h, title_line, line, scale, big)
+            return plain(canvas_w, canvas_h, title_line, line, scale, big, form)
     l.image_h = image_h[0]
     l.image_w = min(widest, l.image_h * aw // ah)
     l.image_x = (l.card_w - l.image_w) // 2
@@ -154,18 +165,19 @@ def above(canvas_w, canvas_h, title_line, line, scale, big, aw, ah):
     return l
 
 
-def beside(canvas_w, canvas_h, title_line, line, scale, big, aw, ah):
+def beside(canvas_w, canvas_h, title_line, line, scale, big, aw, ah, form='rect'):
     p = lambda n: px(n, scale)  # noqa: E731
-    l = plain(canvas_w, canvas_h, title_line, line, scale, big)
+    l = plain(canvas_w, canvas_h, title_line, line, scale, big, form)
     image_inset = p(14 if big else 10)
-    room = canvas_w - 2 * l.button_inset
-    tallest = max(0, min(canvas_h - 4 * image_inset, p(PICTURE_MAX_H)))
+    side = workspace_side(canvas_w, canvas_h)
+    room = side if form == 'round' else canvas_w - 2 * l.button_inset
+    tallest = max(0, min(side - 2 * image_inset if form == 'round' else canvas_h - 4 * image_inset, p(PICTURE_MAX_H)))
     narrowest = min(l.card_w, p(300 if big else 210))
     column = max(narrowest, min(l.card_w, room - image_inset - tallest * aw // ah))
     l.image_h = max(0, min(tallest, min(room - column - image_inset, p(PICTURE_MAX_W)) * ah // aw))
     l.image_w = l.image_h * aw // ah
     if l.image_h < min(tallest, p(96)):
-        return plain(canvas_w, canvas_h, title_line, line, scale, big)
+        return plain(canvas_w, canvas_h, title_line, line, scale, big, form)
     l.card_h = max(l.card_h, l.image_h + 2 * image_inset)
     l.button_y = l.card_h - l.button_inset - l.button_h
     shift = image_inset + l.image_w
@@ -180,14 +192,14 @@ def beside(canvas_w, canvas_h, title_line, line, scale, big, aw, ah):
     return l
 
 
-def layout(canvas_w, canvas_h, title_line, line, image, display_dpi, look, aw=PICTURE_W, ah=PICTURE_H):
+def layout(canvas_w, canvas_h, title_line, line, image, display_dpi, look, aw=PICTURE_W, ah=PICTURE_H, form='rect'):
     """screen_alert::layout, number for number."""
     compact, scale = configure(display_dpi, look)
     big = not compact
     if not image:
-        return plain(canvas_w, canvas_h, title_line, line, scale, big)
+        return plain(canvas_w, canvas_h, title_line, line, scale, big, form)
     if aw <= 0 or ah <= 0:
         aw, ah = PICTURE_W, PICTURE_H
-    top = above(canvas_w, canvas_h, title_line, line, scale, big, aw, ah)
-    side = beside(canvas_w, canvas_h, title_line, line, scale, big, aw, ah)
+    top = above(canvas_w, canvas_h, title_line, line, scale, big, aw, ah, form)
+    side = beside(canvas_w, canvas_h, title_line, line, scale, big, aw, ah, form)
     return side if picture_area(side.image_w, side.image_h, aw, ah) > picture_area(top.image_w, top.image_h, aw, ah) else top

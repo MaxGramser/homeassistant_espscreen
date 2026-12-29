@@ -21,6 +21,7 @@
 // stood as "Air conditioner livi" under a 4.3-inch glass's power key (2026-12-09). On a still glass it ends in dots.
 #include <algorithm>
 #include <string>
+#include "display_shape.h"
 #include "rect.h"
 #include "key_sizes.h"
 #include "ui_scale.h"
@@ -42,6 +43,17 @@ struct Metrics {
 
 inline Metrics metrics() {
   const bool large = ui::large();
+#ifndef DETAIL_BAR_TEST
+  if (ui::round()) {
+    const int inset = ui::px(large ? 3 : 2);
+    const int key = std::min(kit::main_key(), std::max(ui::px(28), ui::mm(5)));
+    const int bar_h = key + 2 * inset;
+    const int w = overlay_card::screen_width(), h = overlay_card::screen_height();
+    const int edge = std::max(8, std::min(w, h) / 46);
+    const auto d = display_shape::detail(w, h, edge, bar_h, ui::px(4));
+    return {key, d.bar.x + inset, d.bar.y + inset, ui::px(large ? 8 : 4), d.bar.x, d.bar.y, d.bar.h, inset};
+  }
+#endif
   const int inset = ui::px(large ? 4 : 3), bar_x = ui::px(large ? 12 : 7), bar_y = ui::px(large ? 8 : 4);
   const int key = kit::main_key();
   return {key, bar_x + inset, bar_y + inset, ui::px(large ? 10 : 6), bar_x, bar_y, key + 2 * inset, inset};

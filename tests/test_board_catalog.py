@@ -24,6 +24,14 @@ SHAPES = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
 
 
 class Catalog(unittest.TestCase):
+    def test_round_board_choices_keep_the_glass_form_and_grid(self):
+        shape = core.SHAPES['waveshare175']
+        choice = firmware_module.BOARD_CHOICES['waveshare175']
+        self.assertEqual(choice['form'], 'round')
+        self.assertEqual(choice['spacing'], shape['spacing'])
+        self.assertEqual(choice['orientations'], shape['orientations'])
+        self.assertNotIn('form', firmware_module.BOARD_CHOICES['guition'])
+
     def test_every_board_of_the_catalog_has_its_files(self):
         self.assertEqual(list(profiles.CATALOG), list(profiles.BOARDS))
         for board, entry in profiles.CATALOG.items():
@@ -111,9 +119,9 @@ class Catalog(unittest.TestCase):
     def test_what_the_files_say_is_worked_out_not_written(self):
         for board in profiles.CATALOG:
             catalog, values = SHAPES[board]['catalog'], profiles.board_values(board)
-            # The glass: its diagonal in pixels over its density.
             side = SHAPES[board]['orientations']['landscape']
-            self.assertAlmostEqual(catalog['inch'], (side['width'] ** 2 + side['height'] ** 2) ** 0.5 / float(values['DISPLAY_DPI']),
+            span = max(side['width'], side['height']) if SHAPES[board].get('form') == 'round' else (side['width'] ** 2 + side['height'] ** 2) ** 0.5
+            self.assertAlmostEqual(catalog['inch'], span / float(values['DISPLAY_DPI']),
                                    delta=0.05, msg=board)
             # A resistive panel is measured on the glass on the first start; a capacitive one reports pixels.
             chain = [path.name for path in profiles.chain(profiles.BOARDS[board])]

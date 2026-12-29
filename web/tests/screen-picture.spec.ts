@@ -11,7 +11,7 @@ vi.mock("../src/model/shared-faces", async (actual) => ({ ...(await actual<typeo
 vi.mock("../src/wasm/load", () => ({ FIRMWARE_MARK: "firmware_preview-test.bin" }));
 
 import ScreenPicture, { forgetDrawn } from "../src/components/ScreenPicture.vue";
-import { keepFace, storeFaces, type KeptFace } from "../src/model/face-cache";
+import { keepFace, keptFaces, storeFaces, type KeptFace } from "../src/model/face-cache";
 import { faceName, shareFace, sharedFaces, sharedNames } from "../src/model/shared-faces";
 import type { PageLayout } from "../src/types";
 
@@ -31,6 +31,17 @@ beforeEach(() => {
 });
 
 describe("a screen's picture on the overview", () => {
+  it("keeps round and rectangular pictures under different keys", async () => {
+    vi.mocked(sharedNames).mockResolvedValue(new Set());
+    const shown = picture(layoutOf("light.lamp"));
+    await flushPromises();
+    const before = vi.mocked(keptFaces).mock.calls.at(-1)![0];
+    await shown.setProps({ glass: { ...shown.props("glass"), form: "round" } });
+    await flushPromises();
+    expect(vi.mocked(keptFaces).mock.calls.at(-1)![0]).not.toEqual(before);
+    shown.unmount();
+  });
+
   it("is the app's when another browser drew it, and no firmware starts while the app's answer is on its way", async () => {
     let known: (names: Set<string>) => void = () => {};
     vi.mocked(sharedNames).mockReturnValue(new Promise((resolve) => { known = resolve; }));

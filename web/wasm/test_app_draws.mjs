@@ -30,14 +30,16 @@ const configuration = (cells) => [
   ...tiles(cells), { op: 'commit' }];
 
 // A board of every kind: a colour glass, a large one, one of the lite tier, one that draws no pictures and one of ink.
-const GLASSES = [['guition', 480, 480, 170, 2, 3, 0], ['jc8012p4a1', 1280, 800, 149, 5, 5, 0], ['cyd', 320, 240, 143, 2, 3, 0], ['reterminalsticky', 480, 800, 235, 1, 4, 4]];
-for (const [board, width, height, dpi, columns, rows, inks] of GLASSES) for (const dark of [false, true]) {
+const GLASSES = [['guition', 480, 480, 170, 2, 3, 0], ['jc8012p4a1', 1280, 800, 149, 5, 5, 0], ['cyd', 320, 240, 143, 2, 3, 0], ['reterminalsticky', 480, 800, 235, 1, 4, 4],
+  ['waveshare175', 466, 466, 266, 2, 2, 0, 'rectangle'], ['waveshare175', 466, 466, 266, 2, 2, 0, 'round']];
+for (const [board, width, height, dpi, columns, rows, inks, form] of GLASSES) for (const dark of [false, true]) {
   if (inks && dark) continue;
   const cells = columns * rows, profile = profileOf(board, dpi), revision = '00000000000000' + (dark ? 'd' : 'a') + String(inks);
   const values = [{ op: 'state', i: 1, entity: 'switch.long', name: 'A name that is far too long for the card it stands on', state: 'on', a: {} }];
   // As a browser's preview (web/src/components/FirmwarePreview.vue).
   const m = await createFirmware({ board });
   m._preview_inks(inks);
+  m._preview_shape(form === 'round' ? 1 : 0);
   assert.equal(m._preview_init(width, height, dpi, columns, rows), 1, board);
   m._preview_pictures(board === 'cyd' ? 0 : 1);
   m.ccall('preview_language', 'number', ['string'], ['nl']);
@@ -56,7 +58,7 @@ for (const [board, width, height, dpi, columns, rows, inks] of GLASSES) for (con
     for (let i = 0, to = 0; i < frame.length; i += 4) { three[to++] = frame[i]; three[to++] = frame[i + 1]; three[to++] = frame[i + 2]; }
     return { three, cards: JSON.parse(m.ccall('preview_cards', 'string', [], [])), glass: m._preview_glass() };
   });
-  const question = { glass: { width, height, dpi, columns, rows, inks, pictures: board !== 'cyd', dark, profile }, language: 'nl', settings: { name: 'Hall', values: {} },
+  const question = { glass: { width, height, dpi, columns, rows, inks, pictures: board !== 'cyd', dark, profile, ...(form ? { form } : {}) }, language: 'nl', settings: { name: 'Hall', values: {} },
     plugins: [], bundle: { revision: revision.padStart(16, '0'), configuration: configuration(cells), values }, have: [0, 0] };
   const { pages } = await ask(question);
   assert.equal(pages.length, 2);

@@ -604,8 +604,10 @@ inline int history_header(const Tile &t, const CardPage &page) {
   auto &c = history_chart;
   const bool large = ui::large();
   const lv_font_t *const big = history_value_font(), *const text = history_text_font();
-  const int row = ui::px(large ? 84 : 50), row_h = lv_font_get_line_height(big), text_h = lv_font_get_line_height(text);
-  const int in = page.pad + ui::px(large ? 8 : 4);
+  const int row = ui::round() ? std::max(ui::px(large ? 84 : 50), detail_bar::bottom() + ui::px(large ? 8 : 4))
+                              : ui::px(large ? 84 : 50);
+  const int row_h = lv_font_get_line_height(big), text_h = lv_font_get_line_height(text);
+  const int in = ui::round() ? std::max(ui::px(4), page.pad / 2) : page.pad + ui::px(large ? 8 : 4);
   int right = page.width - in;
   if (t.is_switch()) {
     const int w = ui::px(large ? 84 : 52), h = ui::px(large ? 46 : 28);

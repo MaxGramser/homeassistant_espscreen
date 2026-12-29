@@ -480,6 +480,7 @@ onMounted(async () => {
     module = loaded;
     // A glass of ink before anything is drawn, as a paper screen knows its inks at its start.
     module._preview_inks?.(props.glass.inks);
+    module._preview_shape?.(props.glass.form === "round" ? 1 : 0);
     if (!module._preview_init(props.glass.width, props.glass.height, props.glass.dpi, props.glass.columns, props.glass.rows)) {
       throw new Error(t("editor.preview.invalid_shape"));
     }
