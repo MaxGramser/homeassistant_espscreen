@@ -102,13 +102,16 @@ class Screen(Writer):
                 raise Refused(f'{key} is set in the Tessera app itself.')
             if not row['available']:
                 raise Refused(f'{key} cannot be changed now; is the screen online?')
+        before = {key: settings_out(view)[key]['value'] for key in settings or {}}
+        before_extras = {key: rows[key].get('value') for key in extras or {}}
         if settings:
             view = await self.manager.change_settings(self.home.inbox(found), {key: setting_in(key, value) for key, value in settings.items()})
         for key, value in (extras or {}).items():
             await entity_settings.set_extra(self.manager, self.home.inbox(found), rows[key]['entity'], value)
         changed = [*(settings or {}), *(extras or {})]
         # Home Assistant tells of the new values a moment later; what was asked is what is said.
-        return Answer(f'Changed {len(changed)} setting{"" if len(changed) == 1 else "s"}.', {'screen': self.home.name(found), 'changed': {**(settings or {}), **(extras or {})}})
+        return Answer(f'Changed {len(changed)} setting{"" if len(changed) == 1 else "s"}.', {'screen': self.home.name(found), 'changed': {**(settings or {}), **(extras or {})},
+            'before': {**({'settings': before} if before else {}), **({'extras': before_extras} if before_extras else {})}})
 
     async def saver(self, screensaver, screen=None):
         found = self.home.screen(screen)
@@ -131,7 +134,7 @@ class Screen(Writer):
             raise Refused(f'The screensaver was not changed: {part or "a part of it"} is not something it takes. read_settings lists what each part may be.') from None
         self.ha.changed.set()
         self.manager.notify()
-        return Answer(f'Set the screensaver. {self.home.on_glass(found)}', {'screen': self.home.name(found), 'screensaver': saver_out(choice)})
+        return Answer(f'Set the screensaver. {self.home.on_glass(found)}', {'screen': self.home.name(found), 'screensaver': saver_out(choice), 'before': {key: now[key] for key in screensaver}})
 
     async def rename(self, name, screen=None):
         found = self.home.screen(screen)

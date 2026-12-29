@@ -6,8 +6,10 @@ import ha_catalogue
 from core import short
 from mcp_server.tool import Refused, unknown
 
-# What lets somebody into the home or leaves it unguarded: said apart, with the advice to ask a second tap.
-OPENS = {'lock.unlock', 'lock.open', 'alarm_control_panel.alarm_disarm', 'valve.open_valve'}
+# What lets somebody into the home, leaves it unguarded or stops Home Assistant: such a tap asks first unless the assistant was told
+# otherwise (Draft.ask_first).
+OPENS = {'lock.unlock', 'lock.open', 'alarm_control_panel.alarm_disarm', 'valve.open_valve', 'homeassistant.restart', 'homeassistant.stop'}
+RUNS = {'shell_command', 'hassio'}
 GATES = {'garage', 'gate', 'door'}
 COVERS = {'cover.open_cover', 'cover.toggle', 'cover.set_cover_position'}
 WORDS = {'back': 'goes back to the page before', 'home': 'goes to the first page', 'standby': 'puts the screen in standby',
@@ -15,12 +17,16 @@ WORDS = {'back': 'goes back to the page before', 'home': 'goes to the first page
          'none': 'does nothing'}
 
 
-def careful(action, target, states):
-    """Whether this action on this entity opens something or takes a guard away."""
-    kind = ((states.get(target) or {}).get('attributes') or {}).get('device_class')
+def careful(press, states, entity=None):
+    """Whether a press opens something, takes a guard away or stops something. `entity`: the tile's own, which an action
+    without a target acts on."""
+    action = press.get('action')
+    if not isinstance(action, str):
+        return False
     if action in COVERS or action == 'homeassistant.toggle':
-        return kind in GATES or str(target).startswith('lock.')
-    return action in OPENS
+        target = press.get('target') or entity
+        return target is None or target.startswith('lock.') or ((states.get(target) or {}).get('attributes') or {}).get('device_class') in GATES
+    return action in OPENS or action.split('.')[0] in RUNS
 
 
 def check_action(ha, action, data=None, target=None, where='The action'):
@@ -43,6 +49,24 @@ def check_action(ha, action, data=None, target=None, where='The action'):
     wrong = [key for key in data or {} if fields and key not in fields and key not in button_tile.TARGET_KEYS]
     if wrong:
         raise unknown('field', wrong[0], fields, f' in {action}')
+
+
+def with_target(press):
+    """A press with its entity in `target`, where the app keeps it, also when it was given as Home Assistant writes an action:
+    {"data": {"entity_id": ...}} or {"target": {"entity_id": ...}}."""
+    if not isinstance(press, dict) or 'action' not in press:
+        return press
+    out, data = dict(press), press.get('data')
+    if isinstance(out.get('target'), dict) and set(out['target']) == {'entity_id'}:
+        out['target'] = out['target']['entity_id']
+    if isinstance(data, dict) and 'entity_id' in data and 'target' not in out:
+        out['target'] = data['entity_id']
+        out['data'] = {key: value for key, value in data.items() if key != 'entity_id'}
+    if isinstance(out.get('target'), list) and len(out['target']) == 1:
+        out['target'] = out['target'][0]
+    if isinstance(out.get('target'), list):
+        raise Refused('A press acts on one entity. For more at once, use a group, a scene or a script of Home Assistant.')
+    return out
 
 
 def fields_of(described):
@@ -78,14 +102,14 @@ def tile_does(tile, entity, pages, states):
     for name in button_tile.PRESSES:
         if isinstance(chosen.get(name), dict):
             out[name] = press_words(chosen[name], pages)
-            sharp = sharp or careful(chosen[name].get('action'), chosen[name].get('target'), states)
+            sharp = sharp or careful(chosen[name], states)
     if 'tap' not in out and interaction.get('tap') == 'action' and isinstance(interaction.get('action'), dict):
         action = interaction['action']
         out['tap'] = press_words({**action, 'target': entity}, pages)
-        sharp = sharp or careful(action.get('action'), entity, states)
+        sharp = sharp or careful(action, states, entity)
     if out and chosen.get('ask'):
         out['asks_first'] = True
     if sharp:
-        out['careful'] = 'This opens something or takes a guard away.' + ('' if chosen.get('ask') else
+        out['careful'] = 'This opens something, takes a guard away or stops something.' + ('' if chosen.get('ask') else
                                                                           ' Set "ask": true in `button` for a second tap first.')
     return out

@@ -3,6 +3,7 @@ layout. That way is the editor's: its checks (Manager.check_supported), its save
 (Manager.save_pages), so a change made in the editor meanwhile is never overwritten; and a copy of the layout is kept first."""
 import asyncio
 import logging
+import re
 
 import core
 import home_facts
@@ -11,13 +12,15 @@ from layout_migrations import migrate_legacy
 from layout_store import Conflict
 from mcp_server.draft import Draft
 from mcp_server.history import History
-from mcp_server.presses import careful, check_action
+from mcp_server.presses import check_action
 from mcp_server.tool import Refused, unknown
 from page_layout import FORMAT, fingerprint, grid_of_record, sections_of
 
 LOG = logging.getLogger('screen_manager')
 # How often a change starts again when the layout was saved by someone else while it was checked.
 ROUNDS = 3
+# Attributes that let whoever reads them fetch a camera's picture.
+SECRET = re.compile(r'access_token|entity_picture', re.I)
 
 
 class Home:
@@ -135,7 +138,9 @@ class Home:
         gone, not which. One that was there already is left alone."""
         for entity in entities(after) - entities(before):
             self.entity(entity)
-        known = [press for press in presses(before)]
+        if shown_secrets(after) - shown_secrets(before):
+            raise Refused('An access token or the address of a picture that holds one does not go on the glass.')
+        known = list(presses(before))
         for press in presses(after):
             if press not in known:
                 check_action(self.ha, press['action'], press.get('data'), press.get('target'), 'The action of a button')
@@ -167,9 +172,6 @@ class Home:
         raise unknown('entity', entity, [one for one in self.ha.states if one.split('.')[0] == domain] if '.' in entity else [],
                       '' if '.' in entity else '; an entity is written as domain.name (find_entities finds it)')
 
-    def careful(self, action, target):
-        return careful(action, target, self.ha.states)
-
 
 def in_order(layout):
     """A layout in one way of writing it, to compare two: the tiles and sections of a page by their cells, for in which order
@@ -188,6 +190,18 @@ def entities(layout):
     return {entity for page in layout['pages'] for entity in (
         *(one['content'].get('entityId') for tile in page['tiles'] for one in (tile, *tile.get('children', ()))),
         *(item.get('entity') for item in page['topbar']['trailing']), *(section.get('summary') for section in sections_of(page))) if entity}
+
+
+def shown_secrets(layout):
+    """The second lines and templates of a layout that would show the key of a camera or a picture as text."""
+    return {str(text) for page in layout['pages'] for tile in page['tiles'] for part in ('appearance', 'interaction', 'content')
+            for text in texts(tile.get(part)) if SECRET.search(text)}
+
+
+def texts(value):
+    if isinstance(value, str):
+        return [value]
+    return [text for one in (value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()) for text in texts(one)]
 
 
 def presses(layout):

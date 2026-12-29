@@ -3,7 +3,7 @@ from mcp_server import form, options
 from mcp_server.tool import SCREEN, ANY, Answer, Refused, Tool, number, several, text, thing
 
 PAGE = text('The page: its id (best), title or number from 1.')
-PRESS = 'A key on the glass acts for whoever presses it: before you put a lock, a door, a gate, an alarm or a valve on one, be sure it was asked for, and set "ask": true.'
+PRESS = 'A key on the glass acts for whoever presses it: before you put a lock, a door, a gate, an alarm or a valve on one, be sure it was asked for. Such a tap asks "are you sure" first, unless you give "ask": false.'
 TILE = {
     'entity': text('An entity id (find_entities), one of the screen\'s own such as screen.clock, screen.button or screen.text (guide topic "tiles"), "page:<page>" to go to a page, '
                    'or "plugin:<plugin>.<tile>" (list_plugins).'),

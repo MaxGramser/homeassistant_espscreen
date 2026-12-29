@@ -239,18 +239,50 @@ class Tiles(Case):
 
 
 class Presses(Case):
+    def button(self, tap, screen='kitchen', **more):
+        self.call('add_page', screen=screen, title='Keys', tiles=[{'entity': 'screen.button', 'name': 'Key', 'button': {'tap': tap, **more}}])
+        tile = self.t.page(screen, 'Keys')['tiles'][0]
+        self.call('undo', screen=screen)
+        return tile
+
+    def test_what_opens_a_door_asks_first(self):
+        self.t.ha.services['homeassistant'] = {**self.t.ha.services.get('homeassistant', {}), 'restart': {'fields': {}}}
+        self.t.ha.services['shell_command'] = {'wipe': {'fields': {}}}
+        for tap in ({'action': 'lock.unlock', 'target': 'lock.front_door'}, {'action': 'cover.toggle', 'target': 'cover.garage'}, {'action': 'homeassistant.restart'},
+                    {'action': 'cover.toggle', 'data': {'entity_id': 'cover.garage'}}, {'action': 'cover.toggle', 'target': {'entity_id': ['cover.garage']}}, {'action': 'shell_command.wipe'},
+                    {'action': 'homeassistant.toggle', 'target': 'lock.front_door'}):
+            tile = self.button(tap)
+            self.assertEqual((tile['button']['ask'], tile['does']['asks_first']), (True, True), tap)
+            tile = self.button(tap, ask=False)   # somebody wants one tap: it is said, and stays so when it is written back
+            self.assertEqual((tile['button']['ask'], 'asks_first' in tile['does'], 'careful' in tile['does']), (False, False, True), tap)
+        for tap in ({'action': 'light.turn_on', 'target': 'light.hall'}, {'action': 'lock.lock', 'target': 'lock.front_door'}, {'local': 'standby'}):
+            if tap.get('action') == 'lock.lock':
+                self.t.ha.services['lock'].setdefault('lock', self.t.ha.services['lock']['unlock'])
+            tile = self.button(tap)
+            self.assertNotIn('ask', tile['button'], tap)
+            self.assertNotIn('careful', tile['does'], tap)
+
+    def test_an_action_as_home_assistant_writes_it(self):
+        for tap in ({'action': 'light.turn_on', 'data': {'entity_id': 'light.hall', 'brightness_pct': 30}}, {'action': 'light.turn_on', 'target': {'entity_id': 'light.hall'}, 'data': {'brightness_pct': 30}}):
+            self.assertEqual(self.button(tap)['button']['tap'], {'action': 'light.turn_on', 'target': 'light.hall', 'data': {'brightness_pct': 30}})
+        self.refused('one entity', 'add_tiles', screen='kitchen', tiles=[{'entity': 'screen.button', 'name': 'X', 'button': {'tap': {'action': 'light.turn_on', 'target': ['light.hall', 'light.kitchen_ceiling']}}}])
+
+    def test_a_key_of_the_editor_stays_as_it_is(self):
+        """One a person made in the editor without asking first: read and written back, it still acts at one tap."""
+        self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'screen.button', 'name': 'Open', 'button': {'ask': False, 'tap': {'action': 'lock.unlock', 'target': 'lock.front_door'}}}])
+        self.assertNotIn('ask', self.t.layout('kitchen')['layout']['pages'][0]['tiles'][0]['interaction']['button'])
+        self.assertIn('Nothing changed', self.call('write_screen', screen='kitchen', pages=self.call('read_screen', screen='kitchen').data['pages']).said)
+        self.call('update_tiles', screen='kitchen', tiles=[{'tile': 'Open', 'name': 'Front'}])
+        self.assertFalse(self.t.page('kitchen')['tiles'][0]['button']['ask'])
+
+    def test_no_key_of_a_camera_as_text(self):
+        for tile in ({'entity': 'camera.front', 'sub': 'attr:access_token'}, {'entity': 'screen.text', 'template': '{{ state_attr("camera.front", "access_token") }}'},
+                     {'entity': 'person.alex', 'sub': 'attr:entity_picture'}):
+            self.refused('access token', 'add_tiles', screen='kitchen', tiles=[tile])
+
     def test_what_a_key_does_is_said(self):
-        press = {'tap': {'action': 'lock.unlock', 'target': 'lock.front_door'}}
-        does = self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'screen.button', 'name': 'Open', 'button': press}]).data['tiles'][0]['does']
-        self.assertEqual(does['tap'], 'runs lock.unlock on lock.front_door')
-        self.assertIn('ask', does['careful'])
-        does = self.call('update_tiles', screen='kitchen', tiles=[{'tile': 'Open', 'button': {**press, 'ask': True}}]).data['tiles'][0]['does']
-        self.assertTrue(does['asks_first'])
-        self.assertNotIn('ask":', does['careful'])
-        does = self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'screen.button', 'name': 'Garage', 'button': {'tap': {'action': 'cover.toggle', 'target': 'cover.garage'}}}]).data['tiles'][0]['does']
-        self.assertIn('careful', does)
-        self.assertNotIn('careful', self.call('add_tiles', screen='kitchen', tiles=[{'entity': 'screen.button', 'name': 'Lamp', 'button': {
-            'tap': {'action': 'light.turn_on', 'target': 'light.hall'}}}]).data['tiles'][0]['does'])
+        tile = self.button({'action': 'lock.unlock', 'target': 'lock.front_door'})
+        self.assertEqual(tile['does']['tap'], 'runs lock.unlock on lock.front_door')
 
     def test_what_is_not_there_is_refused(self):
         add = lambda tap: self.refused('.', 'add_tiles', screen='kitchen', tiles=[{'entity': 'screen.button', 'name': 'X', 'button': {'tap': tap}}])
@@ -566,6 +598,8 @@ class TheScreenItself(Case):
         self.assertEqual(self.call('read_settings', screen='kitchen').data['settings']['night_start']['value'], '22:30')
         self.call('change_settings', screen='kitchen', settings={'brightness': 35, 'dark_mode': True, 'night_start': '23:15'})
         asked = {(fields['domain'], fields['service']): fields for kind, fields in self.t.ha.asked if kind == 'call_service'}
+        answer = self.call('change_settings', screen='kitchen', settings={'brightness': 40, 'night_start': '21:00'})
+        self.assertEqual(answer.data['before'], {'settings': {'brightness': 80, 'night_start': '22:30'}})   # what an assistant puts back
         self.assertEqual(set(asked), {('number', 'set_value'), ('switch', 'turn_on'), ('time', 'set_value')})
         self.assertIn('23:15', json.dumps(asked[('time', 'set_value')]))
         for fields in asked.values():
@@ -576,7 +610,7 @@ class TheScreenItself(Case):
 
     def test_the_screensaver(self):
         self.call('set_screensaver', screen='kitchen', screensaver={'show': True, 'face': 'classic', 'photos': {'every': 300}})
-        self.call('set_screensaver', screen='kitchen', screensaver={'camera': 'camera.front'})
+        self.assertEqual(self.call('set_screensaver', screen='kitchen', screensaver={'camera': 'camera.front'}).data['before'], {'camera': ''})
         now = self.call('read_settings', screen='kitchen').data['screensaver']
         self.assertEqual((now['show'], now['face'], now['camera'], now['photos']['every']), (True, 'classic', 'camera.front', 300))
         self.refused('camera.nope', 'set_screensaver', screen='kitchen', screensaver={'camera': 'camera.nope'})

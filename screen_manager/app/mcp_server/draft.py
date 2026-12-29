@@ -11,6 +11,7 @@ import page_layout
 import tile_icons
 from mcp_server import form
 from mcp_server.place import Blocks, Room, blocks_for, cells_of as page_cells, packs, spot
+from mcp_server.presses import careful, with_target
 from mcp_server.tool import Refused, unknown
 from page_layout import PLACES, new_id, section_of, sections_of, tiles_in
 
@@ -68,10 +69,11 @@ class Draft:
         return self.ids().index(self.layout['homePageId'] if target == 'home' else target) + 1
 
     def numbered(self, button):
-        """A button's pages by their numbers of this moment, as the app's own check reads them."""
+        """A button's presses as the app's own check reads them: the pages by their numbers of this moment, an action's entity
+        in `target`."""
         out = dict(button)
         for name in ('tap', 'hold'):
-            press = out.get(name)
+            press = out[name] = with_target(out.get(name))
             if isinstance(press, dict) and press.get('page') is not None:
                 out[name] = {**press, 'page': self.number(self.page(press['page'])['id'])}
             elif press is None:
@@ -215,7 +217,15 @@ class Draft:
             form.with_keys(tile, keys, core.NIGHTSTAND)
         if lost:
             self.note(f'{self.entity_of(tile)} has no use for {", ".join(lost)}, so that was left out.')
+        self.ask_first(tile, data.get('button'))
         return tile
+
+    def ask_first(self, tile, asked):
+        """A tap that opens a door or stops something asks for a second one, unless "ask": false was said."""
+        button = tile['interaction'].get('button')
+        if button and isinstance(asked, dict) and asked.get('ask') is None and careful(button.get('tap') or {}, self.ha.states):
+            button['ask'] = True
+            self.note(f'{tile["appearance"]["label"] or self.entity_of(tile)} asks "are you sure" first. Only when the person wants it to act at one tap: "ask": false.')
 
     def put(self, page, data, section=None):
         """A new tile: on the place it names, else the first free one, in `section` when that is named."""
@@ -259,6 +269,9 @@ class Draft:
         """A tile on the first place it fits."""
         room, (columns, rows) = Room(page, self.grid, [tile]), self.size(tile)
         place = room.first(columns, rows, block) if block else room.anywhere(columns, rows)
+        if place is None and columns * rows == self.grid.columns * self.grid.rows:
+            raise Refused(f'{self.entity_of(tile)} would fill the whole page, so it needs an empty one: add_page makes it, or move the other tiles of page '
+                          f'{self.number(page["id"])} away first.')
         if place is None:
             raise Refused(f'{self.entity_of(tile)} ({columns} x {rows} cells) fits nowhere {"in this section " if block else ""}on page '
                           f'{self.number(page["id"])}. Free cells: {self.free_words(page, [tile])}. Use another page, a smaller size, '

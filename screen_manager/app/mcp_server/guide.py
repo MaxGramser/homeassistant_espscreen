@@ -18,7 +18,7 @@ A Tessera screen hangs on a wall. Somebody walks by, looks for a second, and pre
 5. Put like with like. On a screen with room (four columns or more), sections with a title do that: Lights, Climate, Blinds. A small screen needs none.
 6. Short names. In a page called Kitchen, "Kitchen ceiling light" is "Ceiling".
 7. Colour is for meaning, not decoration: leave `background` out unless a tile must stand out.
-8. Things that open the house (locks, garage doors, gates, alarms) get `"button": {"ask": true, ...}` or `guard`, and only when the person asked for them.
+8. Put things that open the house (locks, garage doors, gates, alarms) on a screen only when the person asked for them. Their buttons ask "are you sure" first by themselves; `"ask": false` is for a person who wants one tap.
 9. A tile that goes to a page is `page:<page>`; every page is also reached by swiping and by the dock.
 10. After writing, look at the `map` in the answer: it is the page as the glass shows it. Say in a sentence what you made, and that `undo` takes it back.
 
