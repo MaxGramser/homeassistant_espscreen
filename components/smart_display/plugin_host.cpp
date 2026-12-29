@@ -10,6 +10,7 @@
 #ifdef USE_TESSERA_PLUGINS
 #include "esphome/core/application.h"
 #include "runtime_tiles.h"
+#include "plugin_dress.h"
 #include "plugin_host.h"
 #include "plugin_api.h"
 #include "touch_feedback_lvgl.h"
@@ -561,6 +562,7 @@ const lv_font_t *font(Font f) {
     case Font::BODY: face = rt::small_font; break;            // sublabel: a tile's value, a card's second line
     case Font::ICON: face = rt::tile_icon_font(); break;      // materialdesign_icons
     case Font::ICON_SMALL: face = rt::mini_icon_font; break;  // materialdesign_icons_mini
+    case Font::ICON_LARGE: face = rt::big_icon_font; break;      // materialdesign_icons_big
     case Font::DIGITS: face = rt::setpoint_font ? rt::setpoint_font : rt::watch_value_font; break;   // setpoint_digits
     case Font::DIGITS_LARGE: face = rt::display_font ? rt::display_font : rt::setpoint_font; break;  // display_digits
     case Font::DIGITS_PAGE:
@@ -584,7 +586,9 @@ bool covers(const std::string &text, Font f) {
 
 lv_obj_t *label(lv_obj_t *parent, Font f, theme::Role role) {
   theme::LookOf look(parent);  // a role in the look of the card it stands in, from a plugin's own moment too
-  return kit::words(parent, "", {.font = font(f), .ink = role});
+  lv_obj_t *l = kit::words(parent, "", {.font = font(f), .ink = role});
+  plugin_dress::note(l, plugin_dress::ROLE, static_cast<uint8_t>(role));
+  return l;
 }
 
 void set_text(lv_obj_t *l, const std::string &text) {
@@ -609,16 +613,22 @@ void marquee(lv_obj_t *l, bool on) {
 }
 
 void set_color(lv_obj_t *l, theme::Role role) {
+  if (!l) return;
+  l = plugin_dress::words(l);
   theme::LookOf look(l);
-  if (l) rt::set_color(l, LV_STYLE_TEXT_COLOR, theme::color(role));
+  rt::set_color(l, LV_STYLE_TEXT_COLOR, theme::color(role));
+  if (lv_obj_check_type(l, &lv_label_class)) plugin_dress::note(l, plugin_dress::ROLE, static_cast<uint8_t>(role));
 }
 
 void set_tone(lv_obj_t *l, Tone tone, theme::Role normal) {
   if (!l) return;
+  l = plugin_dress::words(l);
   theme::LookOf look(l);
   uint32_t color = 0;
   if (!::tessera::tone_color(tone, color)) return set_color(l, normal);
   rt::set_color(l, LV_STYLE_TEXT_COLOR, lv_color_hex(color));
+  if (lv_obj_check_type(l, &lv_label_class))
+    plugin_dress::note(l, plugin_dress::TONE, static_cast<uint8_t>(normal), static_cast<uint8_t>(tone));
 }
 
 lv_color_t tone_color(Tone tone, theme::Role normal) {
@@ -628,12 +638,16 @@ lv_color_t tone_color(Tone tone, theme::Role normal) {
 
 void set_fill(lv_obj_t *block, Tone tone, theme::Role normal) {
   theme::LookOf look(block);
-  if (block) rt::set_color(block, LV_STYLE_BG_COLOR, tone_color(tone, normal));
+  if (!block) return;
+  rt::set_color(block, LV_STYLE_BG_COLOR, tone_color(tone, normal));
+  if (!lv_obj_check_type(block, &lv_label_class))
+    plugin_dress::note(block, plugin_dress::TONE, static_cast<uint8_t>(normal), static_cast<uint8_t>(tone));
 }
 
 lv_obj_t *block(lv_obj_t *parent, theme::Role fill) {
   theme::LookOf look(parent);
   lv_obj_t *b = kit::box(parent, {.ground = fill, .radius = ::ui::px(::ui::large() ? 12 : 8)});
+  plugin_dress::note(b, plugin_dress::ROLE, static_cast<uint8_t>(fill));
   return b;
 }
 
@@ -750,6 +764,17 @@ lv_obj_t *backdrop(const rt::Widgets &w) { return card_on(w) ? card_on(w)->backd
 // needs no second pass.
 static bool rendering = false;
 
+// A room a plugin draws in: words stand in it whole, and a letter's tail (a comma, a g) may hang into the card's margin
+// under it. LVGL draws a child over its parent's edge only as far as the parent's own drawing reaches out.
+static lv_obj_t *plugin_room(lv_obj_t *room) {
+  lv_obj_add_flag(room, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_add_event_cb(
+      room, [](lv_event_t *e) { lv_event_set_ext_draw_size(e, ::ui::px(::ui::large() ? 12 : 8)); },
+      LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
+  lv_obj_refresh_ext_draw_size(room);
+  return room;
+}
+
 void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const tessera::TileType *type = tessera::tile_type(t.entity);
   if (!type || !type->make) return;
@@ -769,6 +794,14 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     height = in.h;
   }
 #endif
+  // A card's margin is the same on every side, and it is the card's, not the plugin's: the compact look gives a card that
+  // is all drawing more height than that (pad_vertical in render_tile), which had a plugin's words 2 pixels under the top
+  // edge and 8 from the side.
+  int margin = 0;
+  if (!column) {
+    margin = std::max<int>(0, lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN) - lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN));
+    height -= 2 * margin;
+  }
   const auto &extra = t.extra();
   const size_t made = made_from(w, t, width, height);
   Card *card = card_on(w);
@@ -789,6 +822,7 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     if (extra.plugin_options.empty() || deserializeJson(doc, extra.plugin_options.data(), extra.plugin_options.size()))
       doc.to<JsonObject>();
     card->room = w.extra;
+    if (!column) card->room = plugin_room(kit::room(w.extra, {0, margin, width, height}));
     if (column) {
       card->room = kit::room(w.extra, {in.x, in.y, in.w, in.h});
       if (in.line) card->line = kit::box(w.extra, {.at = {in.x, 0, in.w, 1}, .ground = theme::TICK});
@@ -804,7 +838,7 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
       s.width = lv_area_get_width(&glass);
       s.height = lv_area_get_height(&glass);
       s.x = own.x1 - glass.x1;
-      s.y = own.y1 - glass.y1;
+      s.y = own.y1 + margin - glass.y1;
     }
 #endif
     tessera::TileContext context{card->room,
@@ -837,6 +871,8 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   if (card->dark != theme::dark) {
     card->dark = theme::dark;
     if (card->line) rt::set_color(card->line, LV_STYLE_BG_COLOR, theme::color(theme::TICK));
+    plugin_dress::paint(card->room);
+    if (card->backdrop.room) plugin_dress::paint(card->backdrop.room);
     card->tile->on_theme();
     if (card->pager) tessera::ui::set_pages(card->pager, card->page, card->pages);
     // The blocks under the pictures follow the look as every block does; the pictures themselves are asked again in
@@ -1415,7 +1451,6 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   open->entity = entity;
   open->tile = tile;
   open->dark = theme::dark;
-  const bool large = ::ui::large();
   // The page's ground over everything, taking every press so nothing reaches the page under it.
   open->backdrop = kit::page(lv_screen_active(), theme::PAGE);
   open->root = kit::room(lv_screen_active());
@@ -1439,9 +1474,9 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
                                          if (call(open, [&](tessera::Card &card) { keep = card.on_back(); }) && !keep)
                                            close_card();
                                        }});
-  // The card's own room, under the bar, with the card's padding at the sides and the foot.
-  const int pad = overlay_card::pad(), top = detail_bar::bottom() + ::ui::px(large ? 12 : 6);
-  auto *area = kit::room(open->root, {pad, top, std::max(1, width - 2 * pad), std::max(1, height - top - pad)});
+  // The card's own room, under the bar, with the card's padding on every side.
+  const int pad = overlay_card::pad(), top = detail_bar::bottom() + pad;
+  auto *area = plugin_room(kit::room(open->root, {pad, top, std::max(1, width - 2 * pad), std::max(1, height - top - pad)}));
   lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
   // A tap on the room goes to the card (0.12), through the guard every tile's tap passes.
   lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
@@ -1464,6 +1499,7 @@ static void tick_card(uint32_t epoch) {
   if (!call(open, [&](tessera::Card &) { card_state(*open, false); })) return;
   if (open->dark != theme::dark) {
     open->dark = theme::dark;
+    plugin_dress::paint(open->room);
     if (!call(open, [](tessera::Card &card) { card.on_theme(); })) return;
     // The blocks under its pictures follow the look; the pictures are asked again in it (the look is in their key).
     for (auto &p : open->places) rt::set_color(p.place, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
@@ -1769,6 +1805,7 @@ static void popup_interval(uint32_t now_ms) {
   if (open->dark != theme::dark) {
     open->dark = theme::dark;
     popup_paint(*open);
+    plugin_dress::paint(open->room);
     if (!popup_call(open, [](tessera::Popup &p) { p.on_theme(); })) return;
   }
   popup_call(open, [&](tessera::Popup &p) { p.on_interval(now_ms); });

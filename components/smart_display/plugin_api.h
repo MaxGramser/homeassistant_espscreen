@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 38;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 39;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -54,7 +54,9 @@ constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 38;
 // board where that is not a fifth larger, the CYD and the 4-inch boards among them, it is DIGITS_LARGE itself). Both
 // hold the digits and the colon alone: check a text with ui::covers(), and measure it with ui::text_width() before you
 // take one (a step down to DIGITS where it is too wide). Neither holds a space, a letter or a sign.
-enum class Font : uint8_t { VALUE, HEADLINE, TITLE, BODY_LARGE, BODY, ICON, ICON_SMALL, DIGITS, DIGITS_LARGE, DIGITS_PAGE };
+// ICON_LARGE (0.39) is an icon that is the tile's own picture. A board with 4 MB of flash has only the weather and the
+// domains' own icons in it: check with ui::covers(ui::icon(code), Font::ICON_LARGE), else take ICON.
+enum class Font : uint8_t { VALUE, HEADLINE, TITLE, BODY_LARGE, BODY, ICON, ICON_SMALL, DIGITS, DIGITS_LARGE, DIGITS_PAGE, ICON_LARGE };
 // What came of a place's picture (0.17, on_picture): SHOWN, it is on its place; NONE, the app has no picture at that
 // address now (it asks again later, each time after a longer while); FAILED, it did not come (the download broke off).
 enum class PictureState : uint8_t { SHOWN, NONE, FAILED };
@@ -328,6 +330,49 @@ enum class Placeholder : uint8_t { BLOCK, NONE };
 // A reflection under a picture (0.10, ui::set_picture's `mirror`): it takes this share of the picture's height under it,
 // within the place, so a place for a picture of height h with its reflection is h * (100 + MIRROR_PERCENT) / 100 high.
 constexpr int MIRROR_PERCENT = 30;
+// A hue of a drawing (0.39): the colour of a line, a bar, a ring, an icon or a word, right in both looks. One hue on a
+// tile, and it means something: what the tile is about, or how it stands. INK is the words' own black or white, GREY what
+// rests. A glass of ink prints them all as ink.
+enum class Hue : uint8_t { INK, GREY, RED, ORANGE, YELLOW, GREEN, TEAL, BLUE, INDIGO, PURPLE, PINK };
+// A row of values for a drawing (0.39): a tessera::List<float>, a std::vector or an array and its length. NAN is a value
+// that is not there: a graph runs past it, a bar leaves a dot. Read during the call only.
+struct Values {
+  const float *data = nullptr;
+  size_t count = 0;
+  Values(const float *values, size_t n) : data(values), count(n) {}
+  template <class Row> Values(const Row &row) : data(row.data()), count(row.size()) {}
+};
+// How ui::set_graph draws its values. What is not named is as most graphs want it.
+struct GraphLook {
+  float low = NAN, high = NAN;  // the scale's ends; NAN: the lowest and the highest value
+  float now = NAN;              // where this moment is, as an index (11.5): what comes after it is drawn faint
+  float line = NAN;             // a value to compare with, a dotted line (yesterday's close, a limit)
+  bool area = true;             // the breath of colour under the line
+  bool dot = true;              // the dot at this moment, or at the end
+};
+// How ui::set_bars draws its values.
+struct BarsLook {
+  float low = NAN, high = NAN;    // the scale's ends; NAN: from zero to the highest value (with `floors`, the lowest floor)
+  int now = -1;                   // the bar it is about, in full colour while the others rest; -1: all in full colour
+  const float *floors = nullptr;  // where each bar starts, as many as there are values: a day's coldest under its warmest
+  const Hue *hues = nullptr;      // each bar's own hue, as many as there are values: only when it means something
+};
+struct RingLook {
+  bool whole = false;  // a whole circle from the top (a share of something); else open below, a gauge
+  int width = 0;       // how thick, in pixels; 0: what suits its size
+};
+// The colours of a scale that everybody reads the same way (LevelLook::scale).
+enum class Scale : uint8_t { NONE, GOOD_TO_BAD, COLD_TO_WARM, BAD_TO_GOOD };
+// How ui::set_level draws its share.
+struct LevelLook {
+  float from = 0;             // where the filled part starts, 0 to 1 (today's coldest to its warmest, in the week's)
+  bool mark = false;          // a marker at the share, on a thinner track
+  int steps = 0;              // in this many separate steps (3 of 5 done)
+  Scale scale = Scale::NONE;  // the whole track in the colours of a scale, with a marker at the share
+};
+struct Span {
+  int x = 0, width = 0;
+};
 struct BarItem {
   bool shown = false;
   uint32_t icon = 0;         // a codepoint of Tessera's icon set (0xF00E7), 0 for none
@@ -869,6 +914,66 @@ void rotate(lv_obj_t *part, float degrees);
 // picture, it shows its stills. Lay nothing over a live place (a label, another place): LVGL's drawing there stops the
 // stream. Only on a tile's places; a card's and a saver's places show stills. Call it in create() or on_state.
 void live(lv_obj_t *place, bool on = true);
+
+// ---- Drawing data (0.39) ----
+// The parts data is drawn with, so a plugin's numbers look as good as Tessera's own: smooth, in one hue, right in both
+// looks, on any card colour and at any size. Each is an object like every other: make it once in create(), give it a size
+// and a place (lv_obj_set_size, lv_obj_set_pos), and set what it shows in on_state or on_tick; the same again costs
+// nothing. None of them writes a word: the number, the name and the unit beside it are the plugin's. How to choose
+// between them and lay a tile out: the plugins repository's design guide (design/SKILL.md).
+//
+// The colour of a hue in this look, for a part of the plugin's own.
+lv_color_t hue(Hue hue);
+// A part, a label or a block in a hue. A label's hue is deepened until it reads on its card.
+void set_color(lv_obj_t *part, Hue hue);
+// A line through the values, smooth, with a breath of its colour under it and a dot at this moment: a course over time.
+lv_obj_t *graph(lv_obj_t *parent, Hue hue);
+void set_graph(lv_obj_t *graph, Values values, const GraphLook &look = {});
+// Where a value stands in the graph, in the graph's own pixels, for a word beside the highest or a mark over the line;
+// {-1, -1} for a value that is not there. After set_graph and the graph's size.
+Point graph_point(lv_obj_t *graph, int index);
+// Standing bars with round corners, the first at the left edge and the last at the right: amounts per hour, day or month.
+lv_obj_t *bars(lv_obj_t *parent, Hue hue);
+void set_bars(lv_obj_t *bars, Values values, const BarsLook &look = {});
+// Where a bar stands in the drawing, in its own pixels, for a word under it.
+Span bar_span(lv_obj_t *bars, int index);
+// A ring filled to a share, 0 to 1; NAN is a ring that knows nothing yet. Open below it is a gauge, whole it is a part of
+// something. It is as large as its object allows; put the number in its middle (lv_obj_center on a part made in it).
+lv_obj_t *ring(lv_obj_t *parent, Hue hue, const RingLook &look = {});
+void set_ring(lv_obj_t *ring, float share);
+// A lying line filled to a share, 0 to 1, as high as its object: how far along, how full, or where on a scale.
+lv_obj_t *level(lv_obj_t *parent, Hue hue);
+void set_level(lv_obj_t *level, float share, const LevelLook &look = {});
+// A ruler with a pointer at the value, Tessera's own meter card's: a reading on an instrument (a pressure, a frequency).
+lv_obj_t *tape(lv_obj_t *parent, Hue hue);
+void set_tape(lv_obj_t *tape, float value, float low, float high);
+// An icon on a soft disc of its hue, as large as a tile's own; `small` for a row of a list. Sizes itself; given a larger
+// size (lv_obj_set_size) its icon grows with it, where the screen has it large.
+lv_obj_t *badge(lv_obj_t *parent, uint32_t icon, Hue hue, bool small = false);
+void set_badge(lv_obj_t *badge, uint32_t icon, Hue hue);
+// A number with its unit, small and quiet beside it: "21.4" "°C", or a currency before it. Its object is exactly as wide
+// as the two and as high as the digits, without the air a font has above and under them, so what stands under it stands
+// at the distance you gave it. Take the font with ui::fit; ui::set_color colours the number.
+lv_obj_t *value(lv_obj_t *parent, Font font);
+void set_value(lv_obj_t *value, const std::string &number, const std::string &unit = "", bool before = false);
+void set_value_font(lv_obj_t *value, Font font);
+int value_width(const std::string &number, const std::string &unit, Font font);
+// A part that is there or not: a sentence without words, a graph without data. What stands around it is placed again by
+// the caller, so no hole is left.
+void show(lv_obj_t *part, bool there);
+// The largest font for this number (and its unit) in this width and height, from the page's digits down to TITLE.
+Font fit(const std::string &number, int width, int height, const std::string &unit = "");
+// How high a font's digits and capitals are, and how far under the top of its line they start: to set words by what is
+// seen of them and not by their line's box.
+int cap_height(Font font);
+int cap_top(Font font);
+// Puts a part of the tile at x, y by what is seen of it, and says where it ends: a label with the top of its capitals at
+// y, ending at their foot (a label of several lines at the foot of its last), any other part at its own corners. `width`
+// is given to it when it is not 0; a negative x or y counts from the right or the bottom of the room it is in, as its
+// own right or bottom edge. So a tile is laid out in one column of calls, each a distance under the last:
+//   int y = ui::put(name_, 0, 0, width);
+//   y = ui::put(number_, 0, y + ui::mm(2));
+int put(lv_obj_t *part, int x, int y, int width = 0);
 }  // namespace ui
 
 }  // namespace tessera

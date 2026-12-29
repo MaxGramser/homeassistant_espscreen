@@ -54,7 +54,7 @@ def sources(tier):
             GENERATED / 'image/bmp_decoder.cpp', GENERATED / 'image/image_decoder.cpp',
             *[COMPONENT / f'{name}.cpp' for name in ('kit', 'page_receiver', 'picture_loader', 'media_library', 'tile_panel', 'clock_tile', 'energy_view',
                                                      'calendar_view', 'meter_view', 'button_view', 'weather_view', 'cover_view', 'vacuum_view',
-                                                     'spot_view', 'spot_modes', 'settings_screen', 'plugin_host', 'dissolve', 'screen_hooks')],
+                                                     'spot_view', 'spot_modes', 'settings_screen', 'plugin_host', 'plugin_parts', 'dissolve', 'screen_hooks')],
             *[path for unit in units for path in [COMPONENT / f'module_{unit}.cpp'] if path.is_file()]]
 
 

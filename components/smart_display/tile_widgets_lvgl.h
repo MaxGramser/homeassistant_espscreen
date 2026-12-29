@@ -616,7 +616,7 @@ inline void begin_extra(Widgets &w, Drawn mode, int width, int height) {
   // A clock face may use the card's padding (firmware 0.3.6+): a dial or flip blocks reach nearer the card's edge
   // on a one-row card, and a big font's letters below the line (a date's y and p) are not cut off.
   const bool face = w.drawn == Drawn::CALM || w.drawn == Drawn::FLIP || w.drawn == Drawn::DIGITAL ||
-                    w.drawn == Drawn::BEDSIDE || w.drawn == Drawn::LIBRARY || w.drawn == Drawn::SCENE;
+                    w.drawn == Drawn::BEDSIDE || w.drawn == Drawn::LIBRARY || w.drawn == Drawn::SCENE || w.drawn == Drawn::PLUGIN;
   if (face != lv_obj_has_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE)) {
     if (face) lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
     else lv_obj_remove_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
