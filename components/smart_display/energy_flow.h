@@ -14,7 +14,7 @@ struct Dot {
   float cx = -1e6f, cy = -1e6f;
   int x0 = 0, y0 = 0, size = 0;
   uint32_t color = 0;
-  std::vector<uint8_t> pixels;
+  std::vector<uint8_t> pixels;  // a few hundred bytes, read by every frame: these stay inside the chip
   lv_image_dsc_t picture{};
 };
 
@@ -28,7 +28,7 @@ struct View : rt::FaceState {
   std::shared_ptr<const ec::Data> data;
   std::string widest;  // the widest number this card showed: a car passing 10 kW makes room once, not back and forth
   int width = 0, height = 0;
-  std::vector<Dot> dots;
+  ec::List<Dot> dots;
   std::array<const lv_font_t *, ec::FACES> faces{};
   lv_color_t ground{};  // the card's own colour, which the circles are filled with
   bool told = false;    // the host build logged where the circles stand
@@ -186,7 +186,7 @@ struct Painter {
   }
 
   template <typename T>
-  void all(const std::vector<T> &parts) const {
+  void all(const ec::List<T> &parts) const {
     for (const T &p : parts) part(p);
   }
 };
@@ -349,7 +349,7 @@ static void change_in_place(View &view, lv_obj_t *canvas, ec::Scene &&sc) {
     again(now.x, now.y, now.x + now.w - 1, now.y + (font ? lv_font_get_line_height(font) : 0) - 1);
   }
   if (!ec::same(view.scene.ring, sc.ring))
-    for (const std::vector<ec::Arc> *ring : {&std::as_const(view.scene.ring), &std::as_const(sc.ring)})
+    for (const ec::List<ec::Arc> *ring : {&std::as_const(view.scene.ring), &std::as_const(sc.ring)})
       for (auto &r : *ring)
         again(int(r.c.x) - r.radius, int(r.c.y) - r.radius, int(r.c.x) + r.radius, int(r.c.y) + r.radius);
   view.scene = std::move(sc);
@@ -360,8 +360,8 @@ static void change_in_place(View &view, lv_obj_t *canvas, ec::Scene &&sc) {
 // moment (a new `data`), so a dot follows its line, not its index: a line that runs from the same place to the same
 // place keeps its dot, and only a line that is new starts one. Restarting them all at each value kept a slow dot (6 s
 // at a few W) from ever reaching the end of its line.
-static std::vector<Dot> dots_for(const View &view, const ec::Scene &sc) {
-  std::vector<Dot> dots(sc.flows.size());
+static ec::List<Dot> dots_for(const View &view, const ec::Scene &sc) {
+  ec::List<Dot> dots(sc.flows.size());
   for (size_t i = 0; i < dots.size(); ++i) {
     dots[i].color = dot_colour(sc.flows[i]);
     for (size_t j = 0; j < view.scene.flows.size() && j < view.dots.size(); ++j) {
