@@ -1,0 +1,91 @@
+# ESP Screens - the Guition ESP32-2432S024C (2.4-inch capacitive touch "CYD") hardware,
+# for a board file that includes this one.
+#
+# Classic ESP32 (tested on ESP32-D0WD-V3 rev 3.1, 4 MB flash, no PSRAM) with an ILI9341
+# 240x320 SPI display, CST820 capacitive touch over I2C, GPIO27 backlight, and common-anode
+# RGB LED. This file defines the chip, buses, backlight, RGB LED, touch, and display; the
+# board file names the controller (DISPLAY_MODEL) and substitutions.
+esp32:
+  board: esp32dev
+  variant: esp32
+  flash_size: 4MB
+  framework:
+    advanced:
+      # ESPHome recommends this itself in the boot log. Yields ~40 KB extra IRAM
+      # and a smaller binary, and every KB counts on a 4 MB board.
+      sram1_as_iram: true
+      # minimum_chip_revision deliberately left out in case other ESP32-2432S024C
+      # batches ship an older chip revision than the tested v3.1 unit.
+
+# Display SPI bus (HSPI). Verified on hardware (2026-12-28).
+spi:
+  - id: lcd
+    clk_pin: GPIO14
+    mosi_pin: GPIO13
+    miso_pin: GPIO12
+
+# Touch I2C bus. Probe found CST820 at address 0x15 on GPIO33/GPIO32.
+i2c:
+  - id: touch_bus
+    sda: GPIO33
+    scl: GPIO32
+    frequency: 400kHz
+
+output:
+  # Backlight on GPIO27 (the 2.8-inch ESP32-2432S028 uses GPIO21).
+  # Dimming confirmed working on hardware at 1000 Hz.
+  - platform: ledc
+    pin: GPIO27
+    id: gpio_backlight_pwm
+    frequency: ${BACKLIGHT_FREQUENCY}
+
+  # Common-anode RGB LED (same pins as ESP32-2432S028). Controls the light on
+  # the front of the tested unit; no separate entity for the rear LED.
+  - platform: ledc
+    id: output_red
+    pin: GPIO4
+    inverted: true
+  - platform: ledc
+    id: output_green
+    pin: GPIO16
+    inverted: true
+  - platform: ledc
+    id: output_blue
+    pin: GPIO17
+    inverted: true
+
+# Touchscreen configuration (CST820, capacitive, via I2C using ESPHome's cst816 driver).
+# Tested unit did not fire touch events with interrupt_pin: GPIO21; polling at 50 ms
+# works and aligns all four corners without mirroring/swapping (though responsiveness
+# feels sluggish; faster poll intervals have not been tested yet).
+touchscreen:
+  - platform: cst816
+    id: ts_touch
+    i2c_id: touch_bus
+    reset_pin: GPIO25
+    update_interval: 50ms
+    transform:
+      mirror_x: ${TOUCH_MIRROR_X}
+
+# Display configuration (the controller is the board file's DISPLAY_MODEL).
+# Verified with ILI9341 at 40 MHz: R/G/B match, readable, fills all edges, no flicker
+# with ESPHome's built-in init sequence (no extra init_sequence overrides needed).
+display:
+  - platform: mipi_spi
+    id: my_display
+    spi_id: lcd
+    model: ${DISPLAY_MODEL}
+    data_rate: ${DISPLAY_DATA_RATE}
+    cs_pin:
+      number: GPIO15
+      ignore_strapping_warning: true
+    dc_pin:
+      number: GPIO2
+      ignore_strapping_warning: true
+    invert_colors: ${DISPLAY_INVERT_COLORS}
+    update_interval: never
+    auto_clear_enabled: false
+    # Native canvas (portrait); LVGL rotates the picture via ROTATION_LANDSCAPE.
+    dimensions:
+      width: 240
+      height: 320
