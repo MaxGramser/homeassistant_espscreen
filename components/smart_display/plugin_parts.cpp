@@ -366,7 +366,7 @@ struct LevelPart : Part {
     const float to = std::isfinite(share) ? std::clamp(share, 0.0f, 1.0f) : NAN,
                 from = std::clamp(look.from, 0.0f, 1.0f);
     // The marker is wider than the line it stands on, within the object's height.
-    const bool marked = look.mark || look.scale != Scale::NONE;
+    const bool marked = !look.range && (look.mark || look.scale != Scale::NONE);
     const int thick = marked ? std::max(2, h * 55 / 100) : h;
     const float y1 = at.y1 + (h - thick) / 2, y2 = y1 + thick;
     if (look.steps > 1) {
@@ -380,7 +380,8 @@ struct LevelPart : Part {
       }
       return;
     }
-    if (look.scale != Scale::NONE && theme::shades()) scale(layer, at.x1, y1, w, thick);
+    const bool scaled = look.scale != Scale::NONE && theme::shades();
+    if (scaled && !look.range) scale(layer, at.x1, w, at.x1, at.x1 + w, y1, thick);
     else {
       const Wash rest = wash(hue, QUIET);
       rect(layer, at.x1, y1, at.x2 + 1, y2, rest.color, rest.opa, thick / 2);
@@ -392,7 +393,8 @@ struct LevelPart : Part {
           a = middle - thick / 2.0f;
           b = middle + thick / 2.0f;
         }
-        rect(layer, a, y1, b, y2, colour(hue), LV_OPA_COVER, thick / 2);
+        if (scaled) scale(layer, at.x1, w, int(std::lround(a)), int(std::lround(b)), y1, thick);
+        else rect(layer, a, y1, b, y2, colour(hue), LV_OPA_COVER, thick / 2);
       }
     }
     if (!marked || !std::isfinite(to)) return;
@@ -401,8 +403,8 @@ struct LevelPart : Part {
     disc(layer, x, at.y1 + r, std::max(3, h - 2 * std::max(2, ::ui::px(3))),
          look.scale != Scale::NONE ? plugin_dress::worn(o, theme::INK) : colour(hue));
   }
-  // The scale's own colours from one end to the other, each stretch running into the next.
-  void scale(lv_layer_t *layer, int x, float y, int w, int h) {
+  // The scale's own colours on the track at x, w wide, as far as a to b is seen: each colour runs into the next.
+  void scale(lv_layer_t *layer, int x, int w, int a, int b, float y, int h) {
     static constexpr Hue GOOD_BAD[] = {Hue::GREEN, Hue::YELLOW, Hue::ORANGE, Hue::RED, Hue::PURPLE},
                          COLD_WARM[] = {Hue::INDIGO, Hue::BLUE, Hue::TEAL, Hue::YELLOW, Hue::ORANGE, Hue::RED},
                          BAD_GOOD[] = {Hue::RED, Hue::ORANGE, Hue::YELLOW, Hue::GREEN};
@@ -410,20 +412,30 @@ struct LevelPart : Part {
                       : look.scale == Scale::COLD_TO_WARM ? COLD_WARM
                                                           : BAD_GOOD;
     const int n = look.scale == Scale::GOOD_TO_BAD ? 5 : look.scale == Scale::COLD_TO_WARM ? 6 : 4;
-    const int r = h / 2, y1 = int(std::lround(y));
-    disc(layer, x + h / 2.0f, y1 + h / 2.0f, h, colour(hues[0]));
-    disc(layer, x + w - h / 2.0f, y1 + h / 2.0f, h, colour(hues[n - 1]));
-    for (int i = 0; i + 1 < n; ++i) {
+    const int r = h / 2, y1 = int(std::lround(y)), start = x + r, wide = std::max(1, w - 2 * r);
+    const float span = look.high > look.low ? look.high - look.low : 1;
+    const auto shade = [&](int at) {
+      const float place = std::clamp((float(at - start) / wide - look.low) / span, 0.0f, 1.0f) * (n - 1);
+      const int i = std::min(int(place), n - 2);
+      return lv_color_mix(colour(hues[i + 1]), colour(hues[i]), uint8_t(std::lround((place - i) * 255)));
+    };
+    const int last = b - r;
+    int from = a + r;
+    disc(layer, a + h / 2.0f, y1 + h / 2.0f, h, shade(from));
+    disc(layer, b - h / 2.0f, y1 + h / 2.0f, h, shade(last));
+    for (int i = 0; i <= n && from < last; ++i) {
+      const int to = i < n ? std::min(last, start + int(wide * (look.low + span * i / (n - 1)))) : last;
+      if (to <= from) continue;
       lv_draw_rect_dsc_t d;
       lv_draw_rect_dsc_init(&d);
       d.bg_opa = LV_OPA_COVER;
       d.bg_grad.dir = LV_GRAD_DIR_HOR;
       d.bg_grad.stops_count = 2;
-      d.bg_grad.stops[0] = {colour(hues[i]), LV_OPA_COVER, 0};
-      d.bg_grad.stops[1] = {colour(hues[i + 1]), LV_OPA_COVER, 255};
-      const int from = x + r, wide = w - 2 * r;
-      const lv_area_t a = {from + wide * i / (n - 1), y1, from + wide * (i + 1) / (n - 1) - 1, y1 + h - 1};
-      lv_draw_rect(layer, &d, &a);
+      d.bg_grad.stops[0] = {shade(from), LV_OPA_COVER, 0};
+      d.bg_grad.stops[1] = {shade(to), LV_OPA_COVER, 255};
+      const lv_area_t part = {from, y1, to - 1, y1 + h - 1};
+      lv_draw_rect(layer, &d, &part);
+      from = to;
     }
   }
 };
@@ -675,7 +687,7 @@ void set_level(lv_obj_t *o, float share, const LevelLook &look) {
   if (!l) return;
   const auto &was = l->look;
   if (same(l->share, share) && was.from == look.from && was.mark == look.mark && was.steps == look.steps &&
-      was.scale == look.scale)
+      was.scale == look.scale && was.range == look.range && was.low == look.low && was.high == look.high)
     return;
   l->share = share;
   l->look = look;

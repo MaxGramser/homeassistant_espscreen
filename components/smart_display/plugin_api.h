@@ -374,6 +374,8 @@ struct LevelLook {
   bool mark = false;          // a marker at the share, on a thinner track
   int steps = 0;              // in this many separate steps (3 of 5 done)
   Scale scale = Scale::NONE;  // the whole track in the colours of a scale, with a marker at the share
+  bool range = false;         // with a scale: only from `from` to the share, each place in its own colour, no marker
+  float low = 0, high = 1;    // with a scale: where on the track its two ends are, also outside it (8 to 26 degrees of -10 to 35)
 };
 struct Span {
   int x = 0, width = 0;
