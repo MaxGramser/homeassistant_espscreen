@@ -662,6 +662,35 @@ class ProvidersAlone(unittest.IsolatedAsyncioTestCase):
         cover = await sources.get('text.hall', GUITION, question(Owner('tile', 1), Source('tile', '1')), Source('tile', '1'), place)
         self.assertEqual((cover.raw, cover.mark.startswith('cover:')), (b'cover of media_player.spotify', True))
 
+    async def test_a_player_over_the_page_gets_its_cover_whatever_its_tile_shows(self):
+        tiles = [{'entity': 'media_player.spotify', 'name': '', 'options': {'size': 'full'}},
+                 {'entity': 'media_player.spotify', 'name': '', 'options': {'size': 'full', 'display': 'cover'}},
+                 {'entity': 'light.hall', 'name': '', 'options': {}},
+                 {'entity': 'media_player.spotify', 'name': '', 'options': {'display': 'favorite', 'play': {'title': 'x'}}}]
+
+        async def never(entity):
+            raise AssertionError('a player has no still')
+
+        async def fetch_cover(entity):
+            return b'cover of ' + entity.encode()
+        snapshots = picture_sources.Snapshots(never, fetch_cover=fetch_cover, picture=lambda e: '/api/media_player_proxy/' + e)
+        sources = picture_sources.Sources(self.providers(tiles=lambda inbox: tiles), snapshots)
+
+        def ask(n, shade):
+            place = Place(0, 0, 480, 480, 0, shade)
+            source = Source('tile', str(n))
+            return Question(Owner('tile', n), (source,), (480, 480), (place,)), source, place
+        for shade in pq.SHOWS:
+            for n in (0, 1):   # and one at rest never gives its mosaic for a page
+                question, source, place = ask(n, shade)
+                self.assertIsNone(sources.may('text.hall', GUITION, question, source))
+                self.assertEqual((await sources.get('text.hall', GUITION, question, source, place)).raw, b'cover of media_player.spotify')
+            for n in (2, 3):
+                question, source, _ = ask(n, shade)
+                self.assertIn('not a pictured tile', sources.may('text.hall', GUITION, question, source))
+        question, source, _ = ask(0, 0)   # an ordinary tile without a cover still has none
+        self.assertIn('not a pictured tile', sources.may('text.hall', GUITION, question, source))
+
     def test_the_manager_binding_reads_as_it_is_called(self):
         # Providers.of reads the Manager when a fact is asked, never before: its states as they are then, a method
         # replaced later.

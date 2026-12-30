@@ -499,6 +499,13 @@ class Sources:
             return pq.valid_entity(entity, pq.COVER_DOMAINS)
         return False
 
+    @staticmethod
+    def takes_page(question, tile):
+        """Whether this asks for the cover of a player whose tile takes its page over (docs/MEDIA_SHOW.md), whatever that
+        tile shows elsewhere: the screen names one of that page's shades."""
+        return (question.places[0].shade in pq.SHOWS and tile.get('entity', '').startswith('media_player.')
+                and (tile.get('options') or {}).get('display') != 'favorite')
+
     def index_of(self, inbox):
         """For firmware that named a page's tiles by entity alone (before 0.16.0): the index of the first pictured tile
         of that entity, or -1."""
@@ -540,7 +547,7 @@ class Sources:
             return None if kind in ('camera', 'cover', 'entity', 'model', 'step', 'url', 'ha') else f'a {kind} picture is not a plugin\'s'
         if kind == 'tile':
             tile = self._tile(inbox, source)
-            if tile is None or not self.pictured(tile):
+            if tile is None or not (self.pictured(tile) or self.takes_page(question, tile)):
                 return f'tile {source.ref} is not a pictured tile of the layout'
             return None
         if kind == 'map':
@@ -649,8 +656,9 @@ class Sources:
             play = options['play']
             raw = await m.thumbnail(entity, play['thumb'], play.get('title'))
             return Resolved(raw, f'favorite:{play["thumb"]}') if raw is not None else NONE
-        if display == 'cover':
-            if rest_mosaic.wants(options) and rest_mosaic.at_rest(m.state(m.followed(entity))) and \
+        whole = self.takes_page(question, tile)
+        if whole or display == 'cover':
+            if not whole and rest_mosaic.wants(options) and rest_mosaic.at_rest(m.state(m.followed(entity))) and \
                     (m.rest_pool(entity) or (0, []))[1]:
                 mark, draw = m.mosaic(entity, rest_mosaic.rows_for(options))
                 return Resolved(_Drawn(draw), f'mosaic:{mark()}')
