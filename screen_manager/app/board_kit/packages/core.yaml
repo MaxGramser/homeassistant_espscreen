@@ -951,6 +951,8 @@ api:
                     // takeover (module takeover, docs/PLUGINS.md "Takeover"): a plugin's tile over the whole page may
                     // draw to the edges of the glass.
                     features.add("takeover");
+                    // media_takeover (docs/MEDIA_SHOW.md): a media player's does, with its cover to the edges.
+                    if (!screen_motion::still()) features.add("media_takeover");
                     #endif
                     // caps (hw.h, docs/PLATFORM_PLAN.md 3.3): what this screen's hardware can do, in one record: live
                     // video, speaker, microphone, echo cancellation, a camera of its own, the live tiles it runs at
@@ -1075,6 +1077,9 @@ api:
                     // media_rows: a taller player card draws its volume over its playback keys (volume_playback), so
                     // ESP Screens sends the pair; an older screen gets the keys.
                     features.add("media_rows");
+                    // volume_stepper: a player's volume between - and + (volume_stepper, volume_stepper_playback); an
+                    // older screen gets the slider.
+                    features.add("volume_stepper");
                     // group_covers (firmware 0.57.0, module cover_groups): a cover group's card has a key to the group's page, one card per
                     // cover, so ESP Screens sends a cover group's covers (`covers`, cover_groups.py) with its state.
                     #ifdef SD_MOD_COVER_GROUPS

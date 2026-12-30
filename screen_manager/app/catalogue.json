@@ -1707,6 +1707,36 @@
       "playback"
      ],
      "one_row": "volume"
+    },
+    {
+     "key": "volume_stepper",
+     "needs": {
+      "actions": [
+       {
+        "action": "media_player.volume_up"
+       },
+       {
+        "action": "media_player.volume_down"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "volume_stepper",
+      "else": "volume"
+     }
+    },
+    {
+     "key": "volume_stepper_playback",
+     "screen": {
+      "feature": "volume_stepper",
+      "else": "volume_playback"
+     },
+     "rows": 2,
+     "of": [
+      "volume_stepper",
+      "playback"
+     ],
+     "one_row": "volume_stepper"
     }
    ],
    "inline": {

@@ -83,7 +83,7 @@ struct TallPlan {
   int width, height;  // the room the head, the words and the keys share
   int whole_width;    // the card's own, with a volume that stands at the right
   int touch, gap;
-  int standing = 0;  // the standing volume's height; -1 where a player's volume has no room: its keys alone
+  int standing = 0;  // the standing volume's height, or VOLUME_NONE or VOLUME_BESIDE (layout_panel)
   bool selected;     // the controls the tile chose have a place
   tall_tile::Metrics m;
   tall_tile::Layout l;
@@ -99,7 +99,14 @@ inline void plan_media_volume(TallPlan &plan, const Tile &t, int key) {
   const int lane = key, inner = plan.width - lane - plan.gap;
   auto beside = plan.m;
   beside.width = inner;
-  if (plan.width * 4 >= plan.height * 5 && inner >= 3 * key + 2 * plan.gap && tall_tile::layout(beside).fits) {
+  // Between - and + it shares the keys' row, which is one row for the track to stand over, where the card has the
+  // width.
+  if (tile_controls::media_volume_steps(t)) {
+    if (volume_beside_key(plan.width, plan.gap) >= ui::touch_min()) {
+      plan.standing = VOLUME_BESIDE;
+      return;
+    }
+  } else if (plan.width * 4 >= plan.height * 5 && inner >= 3 * key + 2 * plan.gap && tall_tile::layout(beside).fits) {
     plan.m = beside;
     plan.standing = plan.height;
     plan.width = inner;
@@ -109,7 +116,7 @@ inline void plan_media_volume(TallPlan &plan, const Tile &t, int key) {
   both.row_heights = {key + 2, key + 2};
   both.row_count = 2;
   if (tall_tile::layout(both).fits) plan.m = both;
-  else plan.standing = -1;
+  else plan.standing = VOLUME_NONE;
 }
 
 // A light's slider with its presets under it takes two rows, the second as high as the keys and the ring round one; the
@@ -222,8 +229,7 @@ inline TallPlan tall_plan(const Widgets &w, const Tile &t, bool selected, int wi
                       ui::control_max_width(),
                       {key + 2, 0},
                       selected ? 1 : 0}};
-  if (selected && !w.full && tile_controls::media_volume_selected(t) &&
-      (t.supported & tile_controls::feature::MEDIA_VOLUME_SET))
+  if (selected && !w.full && tile_controls::media_volume_selected(t) && tile_controls::media_volume_able(t))
     plan_media_volume(plan, t, key);
   if (selected) plan_light_presets(plan, t);
   plan_cover(plan, w, t);
@@ -476,6 +482,8 @@ inline void media_body(Widgets &w, const Tile &t, const TallPlan &plan) {
     break;
   }
   const int title_h = lv_font_get_line_height(chosen.title), artist_h = lv_font_get_line_height(chosen.artist);
+  // No room between the head and the controls (a narrow card on a CYD): the line under the name keeps the track.
+  if (title_h > body.h + plan.gap) return;
   const int y = body.y + std::max(0, (body.h - title_h - (two ? artist_h + plan.gap / 2 : 0)) / 2);
   if (tall_words(w, t, 0, title, chosen.title, {0, y, plan.width, title_h}, LV_TEXT_ALIGN_LEFT))
     drop_repeat(w, plan, title);
@@ -573,6 +581,36 @@ inline bool render_tall(Widgets &w, const Tile &t, bool selected, int width, int
   return true;
 }
 
+// A player's volume over its album cover, its slider or its - and +: light glass the cover shows through, with what is
+// on it in the light ink of the card's words. Without the cover it has style_panel's colours again.
+inline void volume_on_cover(Widgets &w, const Tile &t, bool photo) {
+  if (t.domain() != Domain::MEDIA_PLAYER) return;
+  const auto ink = theme::color(photo && t.muted ? theme::CAMERA_NOTE : theme::CAMERA_INK);
+  const auto glass = [&](lv_obj_t *part) {
+    lv_obj_set_style_bg_opa(part, photo ? LV_OPA_20 : LV_OPA_COVER, 0);
+    if (photo) set_color(part, LV_STYLE_BG_COLOR, theme::color(theme::CAMERA_INK));
+  };
+  if (w.pill) {
+    glass(w.pill);
+    set_color(w.pill_value, LV_STYLE_TEXT_COLOR, photo ? ink : t.muted ? theme::color(theme::MUTED) : w.panel_text);
+  }
+  for (unsigned n = 0; n < w.keys.size(); ++n)
+    if (w.keys[n] && (w.panel_mode == "volume" || (w.pill && lv_obj_get_parent(w.keys[n]) == w.pill))) {
+      glass(w.keys[n]);
+      if (photo) set_color(w.key_icons[n], LV_STYLE_TEXT_COLOR, theme::color(theme::CAMERA_INK));
+    }
+  for (auto *slider : {w.control_slider, w.parts[MEDIA_STANDING_PART]})
+    if (slider && lv_obj_check_type(slider, &lv_slider_class)) {
+      glass(slider);
+      if (photo) {
+        set_color(slider, LV_STYLE_BG_COLOR, ink, LV_PART_INDICATOR);
+        set_color(slider, LV_STYLE_BG_COLOR, theme::color(theme::CAMERA_PAGE), LV_PART_KNOB);
+      } else {
+        lv_obj_remove_local_style_prop(slider, LV_STYLE_BG_COLOR, LV_PART_KNOB);
+      }
+    }
+}
+
 inline void media_large_style(Widgets &w, const Tile &t);
 inline void style_tall(Widgets &w, const Tile &t) {
   if (w.drawn == Drawn::MEDIA_LARGE) {
@@ -615,10 +653,12 @@ inline void style_tall(Widgets &w, const Tile &t) {
     }
     return;
   }
+  const bool photo = card_art(t) && w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+  volume_on_cover(w, t, photo);
   // An album cover over a card of one row (card_art): light words on the dimmed picture and the icon in a dark circle,
   // as on a taller card; while the picture is on its way, or for a player without one, the card's own colours.
   if (w.drawn != Drawn::TALL && t.cover_tile() && t.row_span() == 1 && !t.full) {
-    if (!card_art(t) || !w.picture || lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN)) return;
+    if (!photo) return;
     const auto ink = theme::color(theme::CAMERA_INK);
     set_color(w.title, LV_STYLE_TEXT_COLOR, ink);
     set_color(w.value, LV_STYLE_TEXT_COLOR, ink);
@@ -627,7 +667,6 @@ inline void style_tall(Widgets &w, const Tile &t) {
     return;
   }
   if (w.drawn != Drawn::TALL || (!t.live() && !t.is_map() && (t.row_span() < 2 || t.full))) return;
-  const bool photo = card_art(t) && w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
   const auto ink = theme::color(photo ? theme::CAMERA_INK : theme::INK),
              muted = theme::color(photo ? theme::CAMERA_INK : theme::MUTED);
   set_color(w.title, LV_STYLE_TEXT_COLOR, ink);
@@ -649,8 +688,12 @@ inline void style_tall(Widgets &w, const Tile &t) {
         lv_obj_set_ext_click_area(w.keys[n], 0);
         const bool primary = w.key_commands[n] == tile_controls::MEDIA_PLAY_PAUSE;
         set_color(w.keys[n], LV_STYLE_BG_COLOR,
-                  theme::color(primary ? (photo ? theme::CAMERA_INK : theme::ACCENT) : theme::TRACK));
-        lv_obj_set_style_bg_opa(w.keys[n], photo && !primary ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
+                  theme::color(photo     ? theme::CAMERA_INK
+                               : primary ? theme::ACCENT
+                                         : theme::TRACK));
+        // Over a cover the other keys are their signs alone; with the volume as wide as they are, glass as its pill.
+        const lv_opa_t glass = w.panel_pair == 1 || w.panel_pair >= 4 ? LV_OPA_20 : LV_OPA_TRANSP;
+        lv_obj_set_style_bg_opa(w.keys[n], photo && !primary ? glass : LV_OPA_COVER, 0);
         if (w.key_icons[n])
           set_color(w.key_icons[n], LV_STYLE_TEXT_COLOR,
                     theme::color(primary ? (photo ? theme::CAMERA_PAGE : theme::ON_ACCENT)

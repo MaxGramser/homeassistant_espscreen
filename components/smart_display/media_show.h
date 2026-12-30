@@ -1,7 +1,8 @@
 #pragma once
 // A player that takes the whole page (docs/MEDIA_SHOW.md): where its cover, its words and its keys go on the glass, and
-// the colours they take from the cover. Pure arithmetic, free of LVGL and ESPHome, so tests/test_media_show.cpp checks
-// every glass on a PC; media_show_lvgl.h draws it, in the editor too (its firmware preview).
+// the colours they take from the cover. Pure arithmetic, free of LVGL and ESPHome, so tests/test_media_show.cpp
+// (tests/test_media_show.py) checks every glass on a PC; media_show_lvgl.h draws it, in the editor too (its firmware
+// preview).
 //
 // The glass's own shape decides. About as wide as it is high, the cover is the glass: at rest there is the cover, the
 // track and one key, and a tap brings the other keys over it. On a wide glass the cover stands against three edges and
@@ -27,22 +28,22 @@ inline Shape shape(int width, int height) {
 }
 
 struct Metrics {
-  int width = 0, height = 0;                       // the glass
-  int left = 0, right = 0, top = 0, foot = 0;      // where the card's content begins and ends on it, between the bars
-  int gap = 0;                                     // between two parts: 2 mm
-  int key = 0, play = 0, disc = 0;                 // a key, the play key, the one key at rest
-  int bar = 0;                                     // the bar's height, and half of it that of the line at rest
+  int width = 0, height = 0;                   // the glass
+  int left = 0, right = 0, top = 0, foot = 0;  // where the card's content begins and ends on it, between the bars
+  int gap = 0;                                 // between two parts: 2 mm
+  int key = 0, play = 0, disc = 0;             // a key, the play key, the one key at rest
+  int bar = 0;                                 // the bar's height, and half of it that of the line at rest
   // The title whole, one line of the others, and a time's width; 0 for a line this page does not have.
   int title_h = 0, artist_h = 0, time_h = 0, time_w = 0;
-  bool keys = false;                               // the keys are over the cover; always so beside or under it
-  bool volume = false;                             // the player takes the two volume keys
+  bool keys = false;    // the keys are over the cover; always so beside or under it
+  bool volume = false;  // the player takes the two volume keys
 };
 
 struct Layout {
   Shape shape = Shape::GLASS;
-  Rect picture;                                    // on the glass, as all of them
+  Rect picture;  // on the glass, as all of them
   Rect title, artist, elapsed, total, bar, previous, play, next, minus, plus, line;
-  int dusk = 0;                                    // where the dark behind the keys over the cover begins, 0 for none
+  int dusk = 0;  // where the dark behind the keys over the cover begins, 0 for none
 };
 
 // Where the cover stands. It leaves the words two fifths of a glass that is wide or high by little.
@@ -64,20 +65,20 @@ inline Rect column(const Metrics &m) {
 inline bool with_keys(const Metrics &m) { return m.keys || shape(m.width, m.height) != Shape::GLASS; }
 
 // The room a title has: less the one key at rest beside it.
-inline int words_w(const Metrics &m) {
-  return std::max(1, column(m).w - (with_keys(m) ? 0 : m.disc + 2 * m.gap));
-}
+inline int words_w(const Metrics &m) { return std::max(1, column(m).w - (with_keys(m) ? 0 : m.disc + 2 * m.gap)); }
 
 // Where the words may begin: under an upright glass's cover, from its last dark strip on.
 inline int words_from(const Metrics &m) {
   const Rect cover = picture(m.width, m.height);
   return shape(m.width, m.height) == Shape::FOOT ? std::max(m.top, cover.h * 9 / 10) : m.top;
 }
+
 inline int time_row(const Metrics &m) { return m.time_h ? std::max(m.time_h, m.bar) : 0; }
 // How high the words, the bar and a row of keys of `key` stand together, `gap` apart.
 inline int stack_h(const Metrics &m, int gap, int key) {
   return m.title_h + m.artist_h + gap + (time_row(m) ? time_row(m) + gap : 0) + key;
 }
+
 // Whether a title of this height leaves the rest its room; else it goes in the smaller face.
 inline bool title_fits(const Metrics &m) {
   return !with_keys(m) || stack_h(m, m.gap, m.play) <= m.foot - words_from(m);
@@ -107,9 +108,7 @@ inline Layout layout(const Metrics &m) {
   const int beside = half - m.key - m.gap / 2 - reach;
   const bool five = m.volume && beside >= least;
   const int off = std::clamp(main * 23 / 20, least, std::max(least, five ? beside : half - reach));
-  const auto high = [&](int gap, bool below) {
-    return stack_h(m, gap, main) + (below ? gap / 2 + m.key : 0);
-  };
+  const auto high = [&](int gap, bool below) { return stack_h(m, gap, main) + (below ? gap / 2 + m.key : 0); };
   int gap = l.shape == Shape::GLASS ? m.gap : 2 * m.gap;
   bool below = m.volume && !five;
   if (high(gap, below) > room) gap = m.gap;
@@ -177,8 +176,8 @@ inline uint32_t tint(uint32_t ground) {
 }
 
 // ---- Without a cover ----
-// What the page shows where a cover would be. One that is on its way leaves its place empty, so nothing comes and goes in
-// that moment; one that stays away COVER_WAIT_S seconds is none.
+// What the page shows where a cover would be. One that is on its way leaves its place empty, so nothing comes and goes
+// in that moment; one that stays away COVER_WAIT_S seconds is none.
 enum class Scene : uint8_t { COVER, COMING, BARE, IDLE };
 constexpr int COVER_WAIT_S = 8;
 
@@ -216,6 +215,7 @@ inline Rect ring(int width, int height, int n) {
   // Above the words that a finger brings over a square glass.
   return {at.w / 2 - radius, (glass ? at.h * 36 / 100 : at.h / 2) - radius, 2 * radius, 2 * radius};
 }
+
 inline uint32_t ring_colour(uint32_t ground, int n) {
   constexpr float LIGHTER[RINGS] = {0.035f, 0.075f, 0.13f};
   const Hsl c = hsl(ground);

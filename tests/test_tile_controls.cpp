@@ -816,6 +816,24 @@ int main() {
   // A player's volume over its keys (volume_playback): the keys are its first group, so it stands where they do.
   limited.controls="volume_playback"; assert(media_volume_selected(limited) && panel_kind(limited) == "playback" && panel_available(limited));
   limited.supported=8; assert(!panel_available(limited));
+  // The volume between - and +: a player that only steps its volume is enough, where a slider needs a level to set.
+  limited.controls="volume_stepper_playback"; limited.supported=16 | 1024;
+  assert(media_volume_selected(limited) && media_volume_steps(limited) && media_volume_able(limited) && panel_kind(limited) == "playback");
+  limited.controls="volume_playback"; assert(!media_volume_steps(limited) && !media_volume_able(limited));
+  limited.controls="volume_stepper"; assert(panel_kind(limited) == "volume_stepper" && panel_available(limited) && !media_volume_selected(limited));
+  limited.supported=16; assert(!panel_available(limited));
+  {
+    using F = optimistic::Field;
+    Tile player = make("media_player.volume", "playing", 4); player.controls = "volume_stepper"; player.volume = 0.42f;
+    // Steps of 5 %, on that grid and between its ends, sent as Home Assistant's level.
+    const Step up = stepped(player, 1), down = stepped(player, -1);
+    assert(up.field == F::VOLUME && up.value == "45" && up.action.service == "media_player.volume_set" && up.action.key == "volume_level" && up.action.value == "0.45");
+    assert(down.value == "35");
+    player.volume = 0.98f; assert(stepped(player, 1).value == "100");
+    player.volume = 0; assert(stepped(player, -1).value == "0" && step_text(player, 0).substr(0, 1) == "0");
+    // One that says no volume (off, a television's input) shows no number, never 0 %.
+    player.volume = NAN; assert(step_text(player, edit_target(player)).empty());
+  }
   limited.supported=16; limited.controls="volume";
   limited.state="unavailable"; assert(!panel_available(limited));
   // Every weather condition Home Assistant has (weather/const.py ATTR_CONDITION_*) is one of the table's kinds, which

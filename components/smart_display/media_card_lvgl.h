@@ -305,13 +305,6 @@ inline Tile *media_volume_tile(lv_obj_t *key, bool card) {
   return nullptr;
 }
 
-// Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).
-inline void media_mute(Tile &t, bool muted) {
-  if (muted == t.muted) return;
-  wish(t, optimistic::Field::MUTED, muted ? "1" : "0", "media_player.volume_mute", "is_volume_muted",
-       muted ? "true" : "false", media_entity(t));
-}
-
 inline void media_volume_event(lv_event_t *e) {
   const intptr_t tag = (intptr_t) lv_event_get_user_data(e);
   const bool up = tag & 1, card = tag & 2;

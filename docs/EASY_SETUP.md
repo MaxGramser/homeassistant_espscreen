@@ -330,7 +330,7 @@ page** (firmware 0.2.62+), and on a screen with more pages the **Page** it is on
 A double-width tile for a climate, water heater, humidifier, switch, light, fan,
 vacuum, cover, media player, number, select, timer, scene, script, or button gets **direct
 control** on the right, like the rows in Home Assistant (for example temperature − / +,
-open/stop/close, volume with mute, a toggle); under **Direct control
+open/stop/close, volume with mute or volume − / +, a toggle); under **Direct control
 on the tile**, choose which set, or **None** (firmware 0.2.19+). **Open control** on
 a weather tile shows the weather card with the coming hours and days (rain included);
 on a climate tile, the card with an on/off button and the mode, fan, and
@@ -369,7 +369,9 @@ Click **Save & send** to send your changes.
 - Media player: tap for the media card with the cover (boards with camera pictures; the others give the player that
   room), the keys, and the volume row:
   volume down, the slider and volume up, as on the screensaver. Hold volume down to mute; the next tap on either key
-  takes the mute off. A player Home Assistant can turn off has its power key at the top right (firmware 0.39.0). The
+  takes the mute off. On the tile itself, **Direct control on the tile** has the volume as a slider or as **Volume − / +**
+  in steps of 5 %, each also over the playback keys on a taller card; hold a key to keep stepping, and the first tap on
+  a muted player only takes the mute off. A player Home Assistant can turn off has its power key at the top right (firmware 0.39.0). The
   speaker it plays on is at the top of the card; tap it to choose another. A player that groups (Sonos and others that
   report it) lists the speakers it can play together with: the plus at the end of a row adds one, the tick takes it out,
   and each speaker in the group has its own volume. A speaker whose library holds your Spotify account is a speaker of
