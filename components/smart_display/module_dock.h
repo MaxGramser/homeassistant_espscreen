@@ -95,8 +95,9 @@ inline std::string icon_of(int page, const lv_font_t *font) {
 
 // ---- After each drawing of the glass ----
 inline dock_motion::Pace pace;
-inline bool stepped = false, glide_waits = false;
+inline bool stepped = false, glide_waits = false, leave_waits = false;
 inline void drawn();
+inline bool moving();
 
 inline uint32_t drawing_from = 0;
 
@@ -109,25 +110,11 @@ inline void watch_glass() {
   lv_display_add_event_cb(display, [](lv_event_t *) { drawn(); }, LV_EVENT_REFR_READY, nullptr);
 }
 
-// While the Dock moves the main loop takes no rest between two rounds. It rests until 16 ms after it began, LVGL draws
-// every 16 ms, and a round that came a hair early let the drawing wait for the next. A timer ends it, so no movement
-// that stops halfway keeps the loop awake.
-inline void hurry() {
-#ifdef USE_ESP32
-  static esphome::HighFrequencyLoopRequester loop;
-  static lv_timer_t *until = nullptr;
-  if (screen_motion::still()) return;
-  loop.start();
-  if (!until) until = lv_timer_create([](lv_timer_t *t) { loop.stop(), lv_timer_pause(t); }, BELT_MS + 80, nullptr);
-  lv_timer_reset(until);
-  lv_timer_resume(until);
-#endif
-}
-
 // Something of the Dock sets off: from here its pace counts (drawn).
 inline void sets_off() {
   watch_glass();
-  hurry();
+  // One that stood still since its last drawing starts a count of its own.
+  if (!moving()) pace = {};
   if (!pace.frames) pace.drawn(esphome::millis());
 }
 
@@ -374,6 +361,7 @@ inline void gone(lv_anim_t *a) {
 }
 
 inline void drop_leaving() {
+  leave_waits = false;
   if (!leaving) return;
   lv_obj_delete(leaving);  // with every animation on it
   leaving = nullptr;
@@ -393,7 +381,7 @@ inline bool lifting() { return lift.on && root; }
 
 // Down and off the glass from wherever the shelf is now, at the speed the finger let it go (px a second, down
 // positive): the dim goes at once, then only the shelf moves.
-inline void close_at(int speed) {
+inline void close_at(int speed, bool after_page = false) {
   lift.on = false;
   if (!root) return;
   drop_leaving();
@@ -402,6 +390,12 @@ inline void close_at(int speed) {
   lv_obj_remove_flag(leaving, LV_OBJ_FLAG_CLICKABLE);
   lv_anim_delete(over.panel, set_rise);
   lv_obj_remove_flag(over.panel, LV_OBJ_FLAG_CLICKABLE);
+  if (after_page && !screen_motion::still()) {
+    leave_waits = true;
+    watch_glass();
+    lv_obj_invalidate(over.panel);  // so there is a drawing to wait for, also when the page was already there
+    return;
+  }
   carry(risen(), way, speed, LEAVE_MS, gone);
 }
 
@@ -488,15 +482,19 @@ inline void on_drag(lv_event_t *e) {
   let_go(s, point());
 }
 
+inline bool glide_over = false;  // the patch of a shelf over the page has a way to go when that shelf leaves
+
 inline void pick(lv_event_t *e) {
   if (drag.moved || !screen_input::touch_guard.accept_repeat(esphome::millis(), 14)) return;
   const int page = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
   ESP_LOGI("touch", "dock: page %d", page + 1);
-  // The page goes on the glass under the shelf, whose patch goes there too while a shelf over the page slides off.
+  // The page goes on the glass under the shelf. A shelf over the page stays until it is there: drawing it took a D1001
+  // some 170 ms, nearly the whole way off the glass, and the shelf went in three steps. Then the patch glides to the
+  // page while the shelf leaves (drawn).
   go_to_page(page, false);
   if (!root) return;
-  if (mark(over, page)) glide(over);
-  close();
+  glide_over = mark(over, page);
+  close_at(0, true);
 }
 
 inline void backdrop(lv_event_t *e) {
@@ -646,6 +644,10 @@ inline void drawn() {
       ESP_LOGI("dock", "moved in %d drawings over %d ms, %d a second, longest wait %d ms, drawing %d ms (most %d)",
                pace.frames - 1, pace.lasted(), pace.a_second(), pace.longest, pace.busy, pace.busiest);
     pace = {};
+  }
+  if (std::exchange(leave_waits, false) && leaving) {
+    if (glide_over) glide(over);
+    carry(risen(), way, 0, LEAVE_MS, gone);
   }
   // The patch leaves when the new page is on the glass: drawing a page takes the loop longer than the first steps of
   // the way, which nobody would see.
