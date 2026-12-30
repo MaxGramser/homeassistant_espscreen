@@ -447,7 +447,7 @@ inline void let_go(Shelf &s, const lv_point_t &p) {
   }
   if (!drag.away) return;
   // Where the finger let go counts too: a panel read seldom may have reported only the start of the drag.
-  const int down = std::max(risen(), p.y - drag.start_y), speed = drag.y.speed(now);
+  const int down = std::max<int>(risen(), p.y - drag.start_y), speed = drag.y.speed(now);
   if (down > way / 4 || speed > ui::mm(150)) {  // a flick is some 15 cm a second, whatever the glass
     ESP_LOGI("touch", "dock: dragged away");
     return close_at(speed);
