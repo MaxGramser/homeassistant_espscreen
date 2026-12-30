@@ -77,7 +77,8 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
    whole and the rest of the room is split alike among the larger, each fitted to its share (an entity's lists
    shortened alike, a fetch's last items first, `fitted_data`). So a place of a hundred bytes always goes whole beside a
    sky of aircraft, two long parts each give way, and a part that cannot fit at all waits as `too_large` in its own
-   place without taking the tile with it. A screensaver step's entity and data share its room the same way. The add-on follows every chosen entity (`related_entities`, with the screen's own plugin) and sends the tile
+   place without taking the tile with it. When a chosen entity would lose a value or half a sentence that way (a printer's
+   two dozen sensors), the names of all of them stay behind first, and then `updated`. A screensaver step's entity and data share its room the same way. The add-on follows every chosen entity (`related_entities`, with the screen's own plugin) and sends the tile
    again when one changes; a choice is part of the layout, so it changes without a build. A choice of another domain
    is left out. The tile's own entity (`plugin_entity`) keeps its `x` as before, without `updated`.
 6. **On the screen** `receive_options.h` and `receive_types.h` keep `o.plugin` and `x` as JSON in the tile's `Extra` (`plugin_options`,

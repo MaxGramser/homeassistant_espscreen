@@ -1409,7 +1409,31 @@ class EntityOptions(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(x['entities']['grid']['state'], '120')
         self.assertEqual(x['entities']['solar']['state'], '850')
         self.assertLess(len(x['entities']['solar']['attributes']['forecast']), 2000)
+        self.assertEqual(x['entities']['grid']['name'], 'Grid', 'a list gives way by itself, and takes no name with it')
         self.assertLessEqual(len(json.dumps(x, separators=(',', ':')).encode()), plugin_service_budget())
+
+    async def test_names_stay_behind_before_a_value_does(self):
+        # A printer: two dozen sensors with long ids, and a fault in a whole sentence. No value and no word of it is lost.
+        self.kind['options'] = [{'id': f'part_{n}', 'kind': 'entity', 'label': 'stop', 'domains': ['sensor'],
+                                 'attributes': ['type', 'color'], 'texts': ['error']} for n in range(20)]
+        words = 'The nozzle is covered with filament, or the plate does not lie straight. ' * 3
+        for n in range(20):
+            self.states[f'sensor.workshop_printer_{n}'] = {
+                'state': str(n), 'last_updated': '2026-10-19T06:00:00+00:00',
+                'attributes': {'friendly_name': f'Workshop printer part number {n}', 'type': 'PLA', 'color': '#161616FF'}}
+        few = {f'part_{n}': f'sensor.workshop_printer_{n}' for n in range(6)}
+        every = {f'part_{n}': f'sensor.workshop_printer_{n}' for n in range(20)}
+        got = (await self.message(few))['x']['entities']
+        self.assertEqual(got['part_1']['name'], 'Workshop printer part number 1')
+        self.assertIn('updated', got['part_1'])
+        self.states['sensor.workshop_printer_0']['attributes']['error'] = words
+        x = (await self.message(every))['x']
+        self.assertLessEqual(len(json.dumps(x, separators=(',', ':')).encode()), plugin_service_budget())
+        self.assertEqual(len(x['entities']), 20)
+        for n, part in enumerate(x['entities'].values()):
+            self.assertEqual((part['state'], part['attributes']['color']), (str(n), '#161616FF'))
+            self.assertNotIn('name', part)
+        self.assertEqual(x['entities']['part_0']['attributes']['error'], words, 'the whole sentence')
 
     async def test_a_place_keeps_its_room_beside_a_long_list_whose_last_items_give_way(self):
         # A radar's sky fills the room on its own; its place (an entity option) still goes, and the sky loses items.
