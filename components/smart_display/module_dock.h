@@ -123,7 +123,10 @@ inline void sets_off() {
 inline std::string name_of(int page) {
   const auto &records = model.page_data.records;
   const bool own = static_cast<size_t>(page) < records.size() && !records[page].title.empty();
-  if (own || page == home_page()) return model.title_of(page);
+  if (own || page == home_page()) {
+    const std::string name = model.title_of(page);
+    if (!name.empty()) return name;  // a screen without a name of its own has none to give
+  }
   return fill(txt::tile_page, "n", page + 1);
 }
 
