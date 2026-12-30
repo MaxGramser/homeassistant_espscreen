@@ -305,7 +305,7 @@ struct BarsPart : Part {
       const Span s = span(i, w);
       const float x = at.x1 + s.x;
       const Hue own = i < hues.size() ? hues[i] : hue;
-      const bool about = look.now < 0 || look.now == int(i);
+      const bool about = look.now < 0 || look.now == int(i) || own != hue;  // a hue of its own means something
       Wash tone = about ? Wash{colour(own), LV_OPA_COVER} : wash(own, RESTING);
       const int radius = std::min(s.width / 2, ::ui::px(6));
       if (!std::isfinite(values[i])) {

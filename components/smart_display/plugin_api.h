@@ -358,7 +358,9 @@ struct BarsLook {
   float low = NAN, high = NAN;    // the scale's ends; NAN: from zero to the highest value (with `floors`, the lowest floor)
   int now = -1;                   // the bar it is about, in full colour while the others rest; -1: all in full colour
   const float *floors = nullptr;  // where each bar starts, as many as there are values: a day's coldest under its warmest
-  const Hue *hues = nullptr;      // each bar's own hue, as many as there are values: only when it means something
+  // Each bar's own hue, as many as there are values: only when it means something. With `now`, a bar in another hue than
+  // ui::bars was given stays in full colour too: the cheap hours green among resting grey ones.
+  const Hue *hues = nullptr;
 };
 struct RingLook {
   bool whole = false;  // a whole circle from the top (a share of something); else open below, a gauge
