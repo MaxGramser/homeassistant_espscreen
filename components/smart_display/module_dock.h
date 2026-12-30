@@ -98,15 +98,36 @@ inline dock_motion::Pace pace;
 inline bool stepped = false, glide_waits = false;
 inline void drawn();
 
+inline uint32_t drawing_from = 0;
+
 inline void watch_glass() {
   static bool hooked = false;
-  if (!std::exchange(hooked, true))
-    lv_display_add_event_cb(lv_display_get_default(), [](lv_event_t *) { drawn(); }, LV_EVENT_REFR_READY, nullptr);
+  if (std::exchange(hooked, true)) return;
+  auto *display = lv_display_get_default();
+  lv_display_add_event_cb(
+      display, [](lv_event_t *) { drawing_from = esphome::millis(); }, LV_EVENT_REFR_START, nullptr);
+  lv_display_add_event_cb(display, [](lv_event_t *) { drawn(); }, LV_EVENT_REFR_READY, nullptr);
+}
+
+// While the Dock moves the main loop takes no rest between two rounds. It rests until 16 ms after it began, LVGL draws
+// every 16 ms, and a round that came a hair early let the drawing wait for the next. A timer ends it, so no movement
+// that stops halfway keeps the loop awake.
+inline void hurry() {
+#ifdef USE_ESP32
+  static esphome::HighFrequencyLoopRequester loop;
+  static lv_timer_t *until = nullptr;
+  if (screen_motion::still()) return;
+  loop.start();
+  if (!until) until = lv_timer_create([](lv_timer_t *t) { loop.stop(), lv_timer_pause(t); }, BELT_MS + 80, nullptr);
+  lv_timer_reset(until);
+  lv_timer_resume(until);
+#endif
 }
 
 // Something of the Dock sets off: from here its pace counts (drawn).
 inline void sets_off() {
   watch_glass();
+  hurry();
   if (!pace.frames) pace.drawn(esphome::millis());
 }
 
@@ -616,11 +637,14 @@ inline bool moving() {
 }
 
 inline void drawn() {
-  if (std::exchange(stepped, false) && pace.frames) pace.drawn(esphome::millis());
+  if (std::exchange(stepped, false) && pace.frames) {
+    const uint32_t now = esphome::millis();
+    pace.drawn(now, static_cast<int>(now - drawing_from));
+  }
   if (pace.frames && !moving()) {
     if (pace.frames > 2)
-      ESP_LOGI("dock", "moved in %d drawings over %d ms, %d a second, longest wait %d ms", pace.frames - 1,
-               pace.lasted(), pace.a_second(), pace.longest);
+      ESP_LOGI("dock", "moved in %d drawings over %d ms, %d a second, longest wait %d ms, drawing %d ms (most %d)",
+               pace.frames - 1, pace.lasted(), pace.a_second(), pace.longest, pace.busy, pace.busiest);
     pace = {};
   }
   // The patch leaves when the new page is on the glass: drawing a page takes the loop longer than the first steps of

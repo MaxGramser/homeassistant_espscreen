@@ -94,6 +94,9 @@ int main() {
     for (uint32_t at : {0xFFFFFFF0u, 0u, 16u, 66u, 82u}) pace.drawn(at);  // over the turn of the clock
     assert(pace.frames == 5 && pace.lasted() == 98 && pace.longest == 50 && pace.a_second() == 40);
     assert(Pace{}.a_second() == 0);
+    pace.drawn(98u, 9);
+    pace.drawn(114u, 7);
+    assert(pace.busy == 16 && pace.busiest == 9);
   }
   std::puts("dock motion: ok");
 }
