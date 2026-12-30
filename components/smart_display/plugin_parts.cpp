@@ -758,9 +758,8 @@ int put(lv_obj_t *o, int x, int y, int width) {
   if (!o) return y;
   if (width > 0) lv_obj_set_width(o, width);
   lv_obj_update_layout(o);
-  const lv_obj_t *room = lv_obj_get_parent(o);
-  const int w = lv_obj_get_width(o);
-  int h = lv_obj_get_height(o), above = 0, seen = h;
+  const int h = lv_obj_get_height(o);
+  int above = 0, seen = h;
   if (lv_obj_check_type(o, &lv_label_class)) {
     const lv_font_t *face = lv_obj_get_style_text_font(o, LV_PART_MAIN);
     const Cap cap = cap_of(face);
@@ -769,9 +768,7 @@ int put(lv_obj_t *o, int x, int y, int width) {
       seen = std::max(0, h - int(lv_font_get_line_height(face))) + cap.height;
     }
   }
-  // A place counted from the far side: -1 is the last pixel's own edge, so 0 stays the near one.
-  if (x < 0) x = lv_obj_get_content_width(room) + x + 1 - w;
-  if (y < 0) y = lv_obj_get_content_height(room) + y + 1 - seen;
+  if (y == FOOT) y = lv_obj_get_content_height(lv_obj_get_parent(o)) - seen;
   lv_obj_set_pos(o, x, y - above);
   return y + seen;
 }

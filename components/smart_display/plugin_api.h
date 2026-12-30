@@ -977,10 +977,11 @@ int cap_height(Font font);
 int cap_top(Font font);
 // Puts a part of the tile at x, y by what is seen of it, and says where it ends: a label with the top of its capitals at
 // y, ending at their foot (a label of several lines at the foot of its last), any other part at its own corners. `width`
-// is given to it when it is not 0; a negative x or y counts from the right or the bottom of the room it is in, as its
-// own right or bottom edge. So a tile is laid out in one column of calls, each a distance under the last:
+// is given to it when it is not 0. So a tile is laid out in one column of calls, each a distance under the last:
 //   int y = ui::put(name_, 0, 0, width);
 //   y = ui::put(number_, 0, y + ui::mm(2));
+//   ui::put(advice_, 0, ui::FOOT);  // the last line stands on the foot of the room it is in
+constexpr int FOOT = -32768;
 int put(lv_obj_t *part, int x, int y, int width = 0);
 }  // namespace ui
 
