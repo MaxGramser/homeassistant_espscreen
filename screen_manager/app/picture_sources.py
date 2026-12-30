@@ -340,7 +340,9 @@ class Snapshots:
                         raws[1] = await asyncio.wait_for(self.fetch(above), FETCH_SECONDS)
                     except Exception as error:  # noqa: BLE001 - the model goes without it
                         LOG.info('The view from above %s cannot be fetched (%s)', above, type(error).__name__)
+                began = self.clock()
                 read = await asyncio.get_running_loop().run_in_executor(None, plate_model.read_bytes, *raws)
+                LOG.info('The model of the print of %s was read in %.1f s', entity, self.clock() - began)
                 if read is not None:
                     held = read, hashlib.sha1(raws[0] + (raws[1] or b'')).hexdigest()[:12]
                     whole = not above or raws[1] is not None
@@ -720,8 +722,11 @@ class Sources:
         dark = .299 * red + .587 * green + .114 * blue < 128
 
         async def draw(width, height):
-            return await asyncio.get_running_loop().run_in_executor(
+            began, first = self.snapshots.clock(), not model.ready
+            drawn = await asyncio.get_running_loop().run_in_executor(
                 None, plate_model.draw, model, done / pq.MODEL_DONE, min(width, height), dark, layers)
+            LOG.log(logging.INFO if first else logging.DEBUG, 'The print of %s was drawn in %.2f s', source.ref, self.snapshots.clock() - began)
+            return drawn
         return Resolved(_Drawn(draw), f'model:{digest}:{done}:{layers}:{"d" if dark else "l"}', fit='within')
 
 

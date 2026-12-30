@@ -13,7 +13,7 @@ another kind, a moment of the print is a level line over the picture: less true,
 
 Pillow alone, no network, nothing kept: the caller keeps what `read` gives (picture_sources).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 
 from PIL import Image, ImageChops, ImageFilter
@@ -70,6 +70,7 @@ class Model:
     height: Image.Image
     level: int
     camera: 'Camera' = None
+    ready: dict = field(default_factory=dict)   # what no moment of the print changes (_ready), for the last few looks
 
 
 @dataclass
@@ -377,19 +378,21 @@ def _layer(camera, at, size):
         Image.Resampling.BILINEAR)
 
 
-def draw(model, done, side, dark=True, layers=0):
-    """The print at `done` (0 nothing yet, 1 finished) as an RGBA picture of `side` pixels square, the model as large as
-    it goes and nothing behind it. `layers` (0 unknown) gives what is built the lines of its layers."""
-    done = max(0.0, min(1.0, done))
-    size = 512 if side > 180 else 256
+@dataclass
+class _Ready:
+    """What stays the same through a whole print, at one size and on one ground: nearly all of the work."""
+    alpha: Image.Image
+    height: Image.Image
+    body: Image.Image
+    glass: Image.Image
+    molten: tuple
+
+
+def _ready(model, size, dark, layers):
     picture = model.picture.resize((size, size), Image.Resampling.LANCZOS) if model.picture.size != (size, size) else model.picture
     alpha = picture.getchannel('A')
     smooth = ImageFilter.MedianFilter(9 if size == 512 else 5)
     height = model.height.filter(smooth).resize((size, size), Image.Resampling.BICUBIC).filter(smooth)
-    at = round(1 + 254 * done)
-    built = alpha if done >= 1 else Image.new('L', (size, size)) if done <= 0 else \
-        ImageChops.multiply(height.point(lambda v: max(0, min(255, (at - v) * 90 + 128))), alpha)
-
     level = max(1, model.level)
     shade = picture.convert('RGB').convert('HSV').getchannel('V').point(lambda v: min(255, round(215 * v / level)))
     tones = sorted((c[:3] for n, c in picture.resize((64, 64), Image.Resampling.BOX).getcolors(64 * 64) if c[3] > 250
@@ -406,10 +409,29 @@ def draw(model, done, side, dark=True, layers=0):
     edges = ImageChops.lighter(shade.filter(ImageFilter.GaussianBlur(.7)).filter(ImageFilter.FIND_EDGES),
                                alpha.filter(ImageFilter.FIND_EDGES))
     share, most = (.13, 110) if dark else (.11, 95)
-    glass = ImageChops.multiply(ImageChops.lighter(shade.point(lambda v: round(v * share) + 6),
-                                                   edges.point(lambda v: min(most, v * 2))), alpha)
-    out = Image.new('RGBA', (size, size), ((255, 255, 255) if dark else (20, 24, 32)) + (0,))
-    out.putalpha(glass)
+    veil = ImageChops.multiply(ImageChops.lighter(shade.point(lambda v: round(v * share) + 6),
+                                                  edges.point(lambda v: min(most, v * 2))), alpha)
+    glass = Image.new('RGBA', (size, size), ((255, 255, 255) if dark else (20, 24, 32)) + (0,))
+    glass.putalpha(veil)
+    return _Ready(alpha, height, body, glass, _mix(tuple(min(255, round(v * 215 / level)) for v in colour), HOT, .35))
+
+
+def draw(model, done, side, dark=True, layers=0):
+    """The print at `done` (0 nothing yet, 1 finished) as an RGBA picture of `side` pixels square, the model as large as
+    it goes and nothing behind it. `layers` (0 unknown) gives what is built the lines of its layers."""
+    done = max(0.0, min(1.0, done))
+    size = 512 if side > 180 else 256
+    look = size, dark, layers
+    ready = model.ready.get(look)
+    if ready is None:
+        ready = _ready(model, size, dark, layers)
+        for old in list(model.ready)[:-1]:     # two are kept: a tile and its window, or two screens
+            model.ready.pop(old, None)
+        model.ready[look] = ready
+    alpha, height, out = ready.alpha, ready.height, ready.glass.copy()
+    at = round(1 + 254 * done)
+    built = alpha if done >= 1 else Image.new('L', (size, size)) if done <= 0 else \
+        ImageChops.multiply(height.point(lambda v: max(0, min(255, (at - v) * 90 + 128))), alpha)
 
     def lay(ink, mask):
         part = Image.new('RGBA', (size, size), ink + (0,))
@@ -420,12 +442,12 @@ def draw(model, done, side, dark=True, layers=0):
     if moving and model.camera:
         slab = ImageChops.multiply(_layer(model.camera, at, size), alpha)
         cap = ImageChops.multiply(slab, ImageChops.invert(built))
-        lay(_mix(tuple(min(255, round(v * 215 / level)) for v in colour), HOT, .35), cap.point(lambda v: round(v * .8)))
+        lay(ready.molten, cap.point(lambda v: round(v * .8)))
         rim = ImageChops.multiply(ImageChops.subtract(slab.filter(ImageFilter.MaxFilter(3)), slab.filter(ImageFilter.MinFilter(3))), alpha)
         rim = ImageChops.multiply(rim, ImageChops.lighter(near.filter(ImageFilter.MaxFilter(5)), cap.filter(ImageFilter.MaxFilter(3))))
     elif moving:
         rim = ImageChops.multiply(height.point(lambda v: 255 if abs(v - at) <= 1 else 0), alpha)
-    part = body.convert('RGBA')
+    part = ready.body.convert('RGBA')
     part.putalpha(built)
     out.alpha_composite(part)
     if moving:   # the layer it is at glows
