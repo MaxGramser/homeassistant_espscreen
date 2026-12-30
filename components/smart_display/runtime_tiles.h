@@ -12,6 +12,7 @@
 #include "runtime_model.h"
 #include "redraw_log.h"
 #include "action_log.h"
+#include "allowed_check.h"
 #include "loop_stack.h"
 #ifdef ESP_SCREEN_HOST
 #include "host_shims.h"
@@ -169,6 +170,14 @@ inline void forget();
 inline void restyle();
 }  // namespace sections
 #endif
+#ifdef SD_MOD_TAKEOVER
+// A plugin's tile that takes the page over (module takeover, module_takeover.h at the module site).
+namespace takeover {
+inline lv_obj_t *make();
+inline void drop(lv_obj_t *room);
+inline void show(int page, bool placed);
+}  // namespace takeover
+#endif
 
 // ---- What the screen is and knows ----
 #include "saver_choice_lvgl.h"
@@ -290,6 +299,10 @@ inline void restyle();
 #endif
 #ifdef SD_MOD_SECTIONS
 #include "module_sections.h"
+#endif
+#ifdef SD_MOD_TAKEOVER
+#include "bar_ink.h"
+#include "module_takeover.h"
 #endif
 #undef SMART_DISPLAY_MODULE_SITE
 #include "edge_swipe_lvgl.h"

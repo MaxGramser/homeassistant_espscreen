@@ -8,9 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import BoardStepCard from "../src/components/BoardStepCard.vue";
 import BoardStepView from "../src/components/steps/BoardStepView.vue";
 import { t } from "../src/i18n";
-import { chipSupport, cobsDecode, cobsEncode, crc16, frame, HELLO, HELLO_BACK, isChipDrive, isChipPort, isUf2, readFrames, stepsToDo,
+import { chipSupport, cobsDecode, cobsEncode, crc16, frame, HELLO, HELLO_BACK, isChipDrive, isChipPort, isUf2, readFrames, stepResult, stepsToDo,
   versionOfHello } from "../src/model/board-steps";
-import type { ChipFirmwareStep, Screen } from "../src/types";
+import type { BoardStep, ChipFirmwareStep, PlugSensorStep, Screen } from "../src/types";
 
 const flasher = vi.hoisted(() => ({
   chipPort: vi.fn(), knownChipPort: vi.fn(), restartAsDrive: vi.fn(), askChip: vi.fn(), tryChip: vi.fn(), pickFolder: vi.fn(), driveInfo: vi.fn(), writeToDrive: vi.fn(),
@@ -277,5 +277,47 @@ describe("writing a chip's firmware from the page", () => {
     expect(view.find("#step-done").exists()).toBe(true);
     expect(view.find("#step-try").exists()).toBe(false);
     vi.useRealTimers();
+  });
+});
+
+describe("the loose sensor and its port", () => {
+  const climate = (changes: Partial<PlugSensorStep> = {}): PlugSensorStep => ({ id: "climate", kind: "plug_sensor", state: "open", found: "missing", ...changes });
+  const words = (key: string) => t(`editor.steps.kinds.plug_sensor.${key}`);
+  it("shows the port, says when the sensor sits in the other one, and is done when the screen finds it", async () => {
+    vi.useFakeTimers();
+    let now: BoardStep = climate();
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ steps: [now] }), { status: 200 }))));
+    const page = mount(BoardStepView, { props: { step: climate(), screen: screen({ steps: [climate()] }) } });
+    expect(page.find("h1").text()).toBe(t("editor.steps.climate.title"));
+    expect(page.find("svg.back").attributes("aria-label")).toBe(words("picture"));
+    expect(page.find("#step-now").text()).toBe(words("waiting"));
+    now = climate({ found: "other_port" });
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(page.find("#step-other-port").text()).toContain(words("other_port"));
+    expect(page.find("#board-step-later").exists()).toBe(true);
+    now = climate({ found: "found", state: "done" });
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(page.find("#step-done").text()).toContain(words("found"));
+    expect(page.find("h1").text()).toBe(t("editor.steps.climate.done_title"));
+    expect(page.find("#board-step-next").exists()).toBe(true);
+    const asked = (fetch as any).mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10000);
+    expect((fetch as any).mock.calls.length).toBe(asked);
+    vi.useRealTimers();
+  });
+  it("says so when the screen does not answer", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("away"))));
+    const page = mount(BoardStepView, { props: { step: climate(), screen: screen() } });
+    await vi.advanceTimersByTimeAsync(31000);
+    expect(page.find("#step-now").text()).toBe(words("silent"));
+    page.unmount();
+    vi.useRealTimers();
+  });
+  it("reads in the menu as done or not, a chip's firmware as its version", () => {
+    expect(stepResult(climate())).toBe(false);
+    expect(stepResult(climate({ state: "done", found: "found" }))).toBe(true);
+    expect(stepResult(step({ found: "1.1.0" }))).toBe("1.1.0");
+    expect(stepResult(step())).toBe(false);
   });
 });

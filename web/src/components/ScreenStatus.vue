@@ -8,6 +8,7 @@ import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka
 import { t } from "../i18n";
 import { entriesOf } from "../model/layout";
 import { noRoom } from "../model/memory";
+import { linkMark, linkTrouble } from "../model/screen-link";
 import { headStatus } from "../model/screen-status";
 import { useMemoryWords } from "../composables/useMemoryWords";
 import { useDocumentStore } from "../stores/document";
@@ -43,6 +44,9 @@ const changes = computed(() => doc.dirty ? t("editor.common.unsaved")
     <PopoverPortal>
       <PopoverContent class="ui-popover status-pop" align="end" :side-offset="8" :collision-padding="12">
         <div class="status-row"><span>{{ t("editor.feedback.issues.connection") }}</span><b :title="detail"><span class="dot" :class="kind"></span>{{ screen.virtual ? t("editor.preview.virtual") : word }}</b></div>
+        <div v-if="linkMark(screen)" class="status-row" id="link"><span>{{ t("editor.link.label") }}</span><b :class="{ warn: linkMark(screen)!.warn }">{{ linkMark(screen)!.text }}</b></div>
+        <div v-if="screen.link?.falls" class="status-row"><span>{{ t("editor.link.falls") }}</span><b :class="{ warn: screen.link.trouble === 'falls' }">{{ t("editor.link.times", { n: screen.link.falls }, screen.link.falls) }}</b></div>
+        <p v-if="linkTrouble(screen)" class="status-why">{{ linkTrouble(screen)!.why }}</p>
         <div v-if="count" class="status-row"><span>{{ t("editor.screen_view.tabs.layout") }}</span><b id="count">{{ count }}</b></div>
         <div class="status-row"><span>{{ t("editor.screen_view.status.changes") }}</span><b id="dirty" :class="{ warn: doc.dirty }">{{ changes }}</b></div>
         <div v-if="doc.memory || scr.memoryMeasuring" class="status-row"><span>{{ t("editor.memory.label") }}</span><MemoryMeter /></div>

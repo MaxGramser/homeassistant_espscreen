@@ -1816,6 +1816,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Meldingen",
+        "now": "Nu nodig",
+        "care": "Onderhoud",
+        "find": "Zoek",
+        "go_on": "Hervatten",
+        "empty": "Legen",
+        "solved": "Opgelost",
+        "done": "Gedaan",
+        "over": "{n} draaiuur over tijd | {n} draaiuren over tijd",
+        "due": "Nu aan de beurt",
+        "water": "Waterbak leeg",
+        "water_do": "Vul de waterbak van de robot",
+        "clean": "Water op",
+        "clean_do": "Vul de schoonwatertank",
+        "dirty": "Vuil water vol",
+        "dirty_do": "Leeg de vuilwatertank",
+        "fluid": "Middel op",
+        "fluid_do": "Vul het bij in het dock",
+        "bin": "Stofbak vol",
+        "bin_do": "Leeg de stofbak",
+        "bag": "Stofzak vol",
+        "bag_do": "Vervang de stofzak in het dock",
+        "no_bin": "Geen stofbak",
+        "no_bin_do": "Zet de stofbak terug",
+        "duct": "Afzuiging dicht",
+        "duct_do": "Kijk naar stofzak en filter",
+        "stuck": "Zit vast",
+        "stuck_do": "Help de robot los",
+        "lifted": "Van de vloer",
+        "lifted_do": "Zet hem recht op de vloer",
+        "lost": "Dock niet gevonden",
+        "lost_do": "Zet hem terug in het dock",
+        "filter": "Filter verstopt",
+        "filter_do": "Maak het filter schoon",
+        "side": "Zijborstel vast",
+        "side_do": "Haal weg wat erin zit",
+        "brush": "Borstel vast",
+        "brush_do": "Haal weg wat erin zit",
+        "stopped": "Gestopt",
+        "stopped_do": "Kijk bij de robot",
+        "main_brush": "Hoofdborstel",
+        "side_brush": "Zijborstel",
+        "air_filter": "Filter",
+        "sensors": "Sensoren",
+        "dock_strainer": "Zeef van het dock",
+        "dock_brush": "Borstel van het dock"
+      },
       "map": {
         "since_time": "sinds {time}",
         "battery": "Batterij"
@@ -2179,6 +2227,25 @@
       "open": "{name} openen",
       "no_layout": "Nog geen indeling",
       "in_tessera": "Update eerst via Tessera"
+    },
+    "link": {
+      "label": "Wifi",
+      "quality": {
+        "excellent": "Uitstekend",
+        "good": "Goed",
+        "fair": "Matig",
+        "weak": "Zwak"
+      },
+      "falls": "Weggevallen vandaag",
+      "times": "één keer | {n} keer",
+      "trouble": {
+        "weak": "Wifi vaak te zwak",
+        "falls": "Valt vaak weg"
+      },
+      "why": {
+        "weak": "De wifi is hier het grootste deel van de dag zwak. Zet het scherm dichter bij je router, of zet er een accesspoint bij.",
+        "falls": "De verbinding viel in een dag {n} keer weg, zonder dat het scherm herstartte. Hebben andere schermen dit ook, kijk dan eerst naar je router; zet het scherm er anders dichter bij."
+      }
     },
     "broken": {
       "screens": "1 scherm | {n} schermen",
@@ -3962,6 +4029,19 @@
       },
       "retry": "Opnieuw proberen",
       "start_over": "Opnieuw beginnen",
+      "unfinished": {
+        "title": "Je was nog bezig met {name}",
+        "made": "Het installeren is niet afgemaakt.",
+        "maybe": "Nog niet in Home Assistant. De software staat misschien al op het scherm.",
+        "installed": "De software staat op het scherm, maar Home Assistant heeft hem nog niet.",
+        "adding": "Hij zit op je wifi. Tessera voegt hem toe aan Home Assistant.",
+        "asks": "Tessera kan hem niet zelf aan Home Assistant toevoegen. In de lijst met schermen staat wat je kunt doen.",
+        "building": "De software wordt nu gemaakt.",
+        "follow": "Naar de installatie",
+        "other_cable": "De kabel zit ergens anders",
+        "cost_keys": "Begin je opnieuw, dan gooit Tessera de sleutels van de software weg: Home Assistant kan het scherm pas toevoegen als je het opnieuw via USB installeert.",
+        "cost_override": "Ook wat je zelf in de Override YAML hebt gezet, gaat weg."
+      },
       "done": "Klaar",
       "key_more": "Toon de API-sleutel",
       "pick_title": "Welk scherm heb je?",
@@ -5299,6 +5379,9 @@
       "sizes_or_page": "Van {min} tot {max}, of de hele pagina; sleep aan een rand van de tegel om de maat te wijzigen.",
       "sizes_only_page": "Deze tegel neemt altijd een hele pagina in.",
       "whole_page": "Hele pagina",
+      "takeover": "Takeover",
+      "takeover_hint": "De plugin tekent over het hele scherm, achter de bovenbalk en de paginaknoppen. Die blijven gewoon werken.",
+      "takeover_update": "Dit scherm toont het na de volgende update.",
       "placeholder": "Wat de plugin tekent, zie je op het scherm zelf; de editor toont waar zijn tegel staat.",
       "live": "De editor toont wat de plugin zelf tekent, met zijn eigen data.",
       "entity": "Entiteit",
@@ -6058,6 +6141,7 @@
       "update": "Bijwerken",
       "not_now": "Niet nu",
       "not_done": "niet gedaan",
+      "is_done": "gedaan",
       "kept": "Prima. Het wacht in het menu van {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "Er verschijnt een schijf met de naam {drive}. Sleep het bestand erop. De schijf verdwijnt vanzelf en de chip start.",
             "did": "Dat heb ik gedaan"
           }
+        },
+        "plug_sensor": {
+          "picture": "De achterkant van het scherm, met de voet. Achter de voet zitten twee witte poorten, met de USB-kabel ertussen. De sensor gaat in de rechter.",
+          "here": "Hier",
+          "waiting": "Wachten op de sensor.",
+          "other_port": "De sensor zit in de andere poort. Zet hem in de poort rechts van de USB-kabel.",
+          "found": "Het scherm heeft de sensor gevonden.",
+          "silent": "Het scherm antwoordt niet. Kijk of het aan staat."
         }
       },
       "buzzer": {
         "menu": "Zoemerfirmware",
         "title": "Geef de zoemer zijn geluid",
-        "lead": "Een tweede chip in dit scherm stuurt de zoemer aan. Met de firmware van Tessera op die chip speelt de zoemer de chime van de deurbel en de geluiden van je alerts. Het duurt een halve minuut.",
-        "note": "Dit vervangt de firmware van Seeed op die chip, die je bij Seeed kunt terughalen. Die van Tessera leest de sensoren van een D1S of D1Pro niet.",
+        "lead": "Een tweede chip in dit scherm stuurt de zoemer aan. Met de firmware van Tessera op die chip speelt de zoemer de chime van de deurbel en de geluiden van je alerts. Op een D1S of D1Pro leest de chip ook de sensoren voor CO2 en luchtkwaliteit. Het duurt een halve minuut.",
+        "note": "Dit vervangt de firmware van Seeed op die chip, die je bij Seeed kunt terughalen.",
         "button": "Haal de USB-kabel uit het scherm. Houd met een paperclip de knop in het kleine gaatje van de behuizing ingedrukt en steek de kabel er weer in, met het andere eind in deze computer.",
         "done_title": "De zoemer heeft zijn geluid",
         "done_lead": "Kies onder Events wat hij speelt bij alerts en bij de deurbel.",
         "update_title": "Een nieuwere firmware voor de zoemer",
-        "update_lead": "Tessera heeft een nieuwere firmware voor de chip die de zoemer van dit scherm aanstuurt dan die erop staat. Het duurt een halve minuut."
+        "update_lead": "Tessera heeft een nieuwere firmware voor de chip die de zoemer van dit scherm aanstuurt dan die erop staat. Op een D1S of D1Pro leest de chip ook de sensoren voor CO2 en luchtkwaliteit. Het duurt een halve minuut."
+      },
+      "climate": {
+        "menu": "Temperatuursensor",
+        "title": "Sluit de temperatuursensor aan",
+        "lead": "In de doos van dit scherm zit een losse sensor voor de temperatuur en luchtvochtigheid van de kamer. Kijk op de achterkant: hij gaat in de poort rechts van de USB-kabel.",
+        "note": "Het scherm mag aan blijven. Gebruik je de sensor niet? Kies Later.",
+        "done_title": "De temperatuursensor werkt",
+        "done_lead": "Temperatuur en luchtvochtigheid staan in Home Assistant, naast CO2 en luchtkwaliteit. Zet ze op een pagina zoals elke andere sensor."
       }
     },
     "welcome": {

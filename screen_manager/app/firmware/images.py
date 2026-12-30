@@ -88,7 +88,7 @@ class Images:
         path = self.images.get(profile.name)
         if not path or not path.is_file():
             raise ValueError(t('addon.errors.firmware.build_first'))
-        self.downloaded.add(profile.name)
+        self.reached.came(profile.name, 'downloaded')
         self.unfetched.discard(profile.name)
         return path, profile.stem + '.factory.bin'
 
@@ -97,10 +97,9 @@ class Images:
         installed screen that waits for pairing, like one flashed from Home Assistant's own USB port, not a file
         someone still has to put on it. Only a profile whose image this process built and served counts."""
         profile = self.profile(name)
-        if profile.name not in self.images or profile.name not in self.downloaded:
+        if profile.name not in self.images or profile.name in self.unfetched:
             raise ValueError(t('addon.errors.firmware.build_first'))
-        self.downloaded.discard(profile.name)
-        self.installed.add(profile.name)
+        self.reached.came(profile.name, 'installed')
         self.drop_prebuilt(profile.name)
         LOG.info('%s was installed from the browser', profile.name)
         return {'file': profile.name, 'installed': True}

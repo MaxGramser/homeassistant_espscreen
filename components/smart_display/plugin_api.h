@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 37;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 38;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -64,10 +64,26 @@ enum class PictureState : uint8_t { SHOWN, NONE, FAILED };
 // and pictures on the page itself, read as a newspaper's, each under a hairline the core draws.
 enum class Place : uint8_t { GRID, CONSOLE, COLUMN };
 
+// The backdrop of a tile that takes the page over (0.38, the manifest's `sizes: { takeover: true }`, unless a
+// person switched it off): a room as large as the glass, behind the tile, the top bar and the page buttons, in ui::set_card_color's colour.
+//
+//   parent    the safe area: everything that means something or takes a finger. Words, numbers, keys, markers.
+//   backdrop  scenery: what may be missed. Lines that run on, a sky, a photo, a colour. The bars lie over it.
+//
+// A finger never reaches the backdrop (the core sees to it) and the bench warns of words in it. Draw in `parent` as if
+// there were no backdrop, then let the drawing run on in it: parent's 0, 0 is the backdrop's x, y.
+struct Backdrop {
+  lv_obj_t *room = nullptr;   // nullptr: the tile does not take the page over, and `parent` is all there is
+  int width = 0, height = 0;  // the glass
+  int x = 0, y = 0;           // where `parent` lies in it
+  explicit operator bool() const { return room != nullptr; }
+};
+
 // What a tile gets when its card is made. It is valid during create() only: `name`, `entity` and `options` point into
 // the core's own storage and the JSON document of the call, so a tile copies what it needs into members of its own.
 struct TileContext {
-  lv_obj_t *parent;          // the card's drawing area: everything the tile makes goes in here, and dies with it
+  lv_obj_t *parent;          // the card's drawing area: everything the tile makes goes in here, and dies with it (what
+                             // may also run on behind the bars: `backdrop`)
   int width, height;         // that area in pixels (the card's own padding is already off)
   uint8_t columns, rows;     // the cells of the grid the tile covers
   const char *name;          // the name given to the tile in the editor, "" for none (copy it)
@@ -80,6 +96,7 @@ struct TileContext {
   JsonObjectConst options;
   bool full;                 // the tile is the whole page (0.25): `columns` and `rows` are then the screen's grid
   Place place;               // where it stands (0.36). In the column `parent` is the room between the column's margins
+  Backdrop backdrop;         // the scenery behind it, for a tile that takes the page over (0.38); test it with `if`
 };
 
 // Memory for what a plugin keeps (0.10). The memory inside the chip is small and Wi-Fi needs it; a board with PSRAM has

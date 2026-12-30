@@ -165,12 +165,23 @@ a:hover { text-decoration: underline; }
    chosen screen or under the pointer and folds out its details: the facts and what can be done with it. */
 #screens { display: grid; gap: 1px; }
 .screen-item { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 8px; position: relative; }
-.screen-item .nav-item { height: 34px; padding-right: 34px; }
-.screen-item.update .nav-item { padding-right: 58px; }
+.screen-item .nav-item { height: 46px; padding-right: calc(34px + var(--mark, 0px)); }
+.screen-item.linked { --mark: 22px; }
+.screen-item.update .nav-item { padding-right: calc(58px + var(--mark, 0px)); }
 /* A row with plugin updates keeps the room of its pill (the puzzle and its number side by side), so a word like Offline
    never lies under it. */
-.screen-item.plugin-news-row .nav-item { padding-right: 74px; }
-.screen-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-item.plugin-news-row .nav-item { padding-right: calc(74px + var(--mark, 0px)); }
+.screen-item .name { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.screen-item .name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-item .name small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.screen-item .name small.link-trouble { color: var(--warn); }
+/* The room, then the board: what does not fit beside it goes whole, instead of being cut in the middle. */
+.screen-item .name small.place { display: flex; flex-wrap: wrap; height: 1.3em; white-space: pre; }
+.screen-item .name small.place > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* A screen's Wi-Fi: quiet beside its name, in colour only when it is weak for most of a day. */
+.link-mark { flex: none; font-size: 17px; line-height: 1; color: var(--muted); }
+.link-mark.warn { color: var(--warn); }
+.row-end .link-mark { cursor: pointer; }
 /* Its picture (app 0.4.110, ScreenMini.vue): the screen's own glass with the tiles of its home page, in the screens' light
    look whatever the editor's; a screen that is away is a dark glass. */
 .screen-item .screen-pic { flex: none; width: 30px; height: 22px; display: grid; place-items: center; }
@@ -183,7 +194,7 @@ a:hover { text-decoration: underline; }
 .screen-item .sub { flex: none; font-size: 11.5px; color: var(--muted); font-weight: 400; }
 .screen-item .sub-icon { flex: none; font-size: 15px; }
 .screen-item .sub-icon.failed { color: var(--danger); }
-.row-end { position: absolute; top: 0; right: 4px; height: 34px; display: flex; align-items: center; gap: 2px; }
+.row-end { position: absolute; top: 0; right: 4px; height: 46px; display: flex; align-items: center; gap: 2px; }
 /* Seven screens with an update are seven small icons in the accent, not seven buttons that push the names aside. */
 .update-pill { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; font-size: 16px; color: var(--accent); }
 .update-pill:hover { background: var(--accent-soft); }

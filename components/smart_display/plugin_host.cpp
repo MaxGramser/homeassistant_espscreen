@@ -677,6 +677,10 @@ struct Card : rt::FaceState, tessera::InPsram {  // PSRAM first, as the plugin's
   std::vector<Place> places;  // its places for pictures, in the order the tile made them
   lv_obj_t *pager = nullptr;  // its pager (0.36) and what that shows, drawn again in another look
   int page = 0, pages = 0;
+  tessera::Backdrop backdrop;  // the glass behind it, for a tile that takes the page over (0.38, module takeover)
+#ifdef SD_MOD_TAKEOVER
+  ~Card() { ::takeover::drop(backdrop.room); }
+#endif
 };
 
 // The plugin's tile on this card, or null.
@@ -695,11 +699,13 @@ static size_t hash(const S &text) {
 static size_t made_from(const rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const auto &extra = t.extra();
   size_t made = hash(t.entity);
-  for (size_t part : {static_cast<size_t>(width), static_cast<size_t>(height), static_cast<size_t>(t.column_span()),
-                      static_cast<size_t>(t.row_span()), hash(t.name), hash(extra.plugin_entity), w.index,
-                      hash(extra.plugin_options), static_cast<size_t>(t.full), static_cast<size_t>(w.spot)})
+  for (size_t part :
+       {static_cast<size_t>(width), static_cast<size_t>(height), static_cast<size_t>(t.column_span()),
+        static_cast<size_t>(t.row_span()), hash(t.name), hash(extra.plugin_entity), w.index, hash(extra.plugin_options),
+        static_cast<size_t>(t.full), static_cast<size_t>(w.spot), static_cast<size_t>(t.takeover)})
     made = made * 1000003u ^ part;
-  return made | 1;
+  // Once more, so the last part is in more than the lowest bit, which is given away: 0 is no card.
+  return made * 1000003u | 1;
 }
 
 // The card whose tile is in a call of the host (create, on_state, on_tick, on_theme, on_tap): a place the tile makes
@@ -737,6 +743,8 @@ static std::vector<Place> *saver_places();
 bool known(const rt::Tile &t) { return tessera::tile_type(t.entity) != nullptr; }
 
 theme::Face face(const rt::Widgets &w) { return card_on(w) ? card_on(w)->face : theme::Face{}; }
+
+lv_obj_t *backdrop(const rt::Widgets &w) { return card_on(w) ? card_on(w)->backdrop.room : nullptr; }
 
 // Whether the host is inside render(): the card's palette is painted right after it, so a colour the tile sets there
 // needs no second pass.
@@ -785,6 +793,20 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
       card->room = kit::room(w.extra, {in.x, in.y, in.w, in.h});
       if (in.line) card->line = kit::box(w.extra, {.at = {in.x, 0, in.w, 1}, .ground = theme::TICK});
     }
+#ifdef SD_MOD_TAKEOVER
+    if (t.takeover) {
+      auto &s = card->backdrop;
+      s.room = ::takeover::make();
+      lv_area_t glass, own;
+      lv_obj_update_layout(s.room);
+      lv_obj_get_coords(s.room, &glass);
+      lv_obj_get_content_coords(w.tile, &own);
+      s.width = lv_area_get_width(&glass);
+      s.height = lv_area_get_height(&glass);
+      s.x = own.x1 - glass.x1;
+      s.y = own.y1 - glass.y1;
+    }
+#endif
     tessera::TileContext context{card->room,
                                  width,
                                  height,
@@ -797,7 +819,8 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
                                  t.full,
                                  column                         ? tessera::Place::COLUMN
                                  : w.spot == spot_view::CONSOLE ? tessera::Place::CONSOLE
-                                                                : tessera::Place::GRID};
+                                                                : tessera::Place::GRID,
+                                 card->backdrop};
     Making call(card, &w);
     card->tile->create(context);
   }
@@ -820,6 +843,10 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
     // it (the look is in their key), with the card's ground of that look behind their corners.
     for (auto &p : card->places) rt::set_color(p.place, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
   }
+#ifdef SD_MOD_TAKEOVER
+  // Its backdrop on the glass, and the bars over it in the look that reads on what it drew.
+  if (card->backdrop) ::takeover::show(rt::applied_page, false);
+#endif
   // Its pictures, from the store when it has them (a page that comes back, a card made anew for the same tile).
   if (!card->places.empty()) rt::tile_picture_place(w, t, 0, 0, 0);
 }
@@ -866,6 +893,10 @@ void tick_cards(uint32_t epoch) {
     Making call(card_on(w), &w);
     card_on(w)->tile->on_tick(epoch);
   }
+#ifdef SD_MOD_TAKEOVER
+  // What the tick drew, or a picture that came since, may be another ground under the bars.
+  if (::takeover::shown) ::takeover::show(rt::applied_page, false);
+#endif
 }
 
 // ---- A plugin tile's pictures (plugin API 0.10, tile_picture.h "parts") ----
@@ -917,7 +948,10 @@ static int measure(const rt::Widgets &w, std::vector<tile_picture::Part> &parts,
     owners.clear();
     return picture_store::SCALE_ONE;
   }
-  return measure(w.tile, card_on(w)->places, parts, owners);
+  // A tile that takes the page over may have its places anywhere on the glass: its backdrop is what they are measured
+  // on.
+  lv_obj_t *over = card_on(w)->backdrop.room;
+  return measure(over ? over : w.tile, card_on(w)->places, parts, owners);
 }
 
 void live_places(const rt::Widgets &w, const std::function<void(lv_obj_t *, const std::string &, bool)> &each) {
@@ -3068,6 +3102,7 @@ namespace plugin_host {
 bool known(const runtime_tiles::Tile &) { return false; }
 void render(runtime_tiles::Widgets &, const runtime_tiles::Tile &, int, int) {}
 theme::Face face(const runtime_tiles::Widgets &) { return {}; }
+lv_obj_t *backdrop(const runtime_tiles::Widgets &) { return nullptr; }
 void tap(runtime_tiles::Widgets &, int, int) {}
 bool tap_repeats(runtime_tiles::Widgets &, int, int) { return false; }
 void tick_cards(uint32_t) {}

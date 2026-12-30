@@ -36,15 +36,26 @@ enum Type : uint8_t {
   END = 0x12,     // stream u8, now u8: the sound is over. now 0 plays what is buffered first, 1 stops at once
   VOLUME = 0x13,  // gain u16: what every sample is multiplied by, 32768 is as it came, 0 is silence
   TRY = 0x14,     // nothing: the chip plays a short sound of its own, two notes, so someone hears that it works
+  SENSE = 0x15,   // nothing: what do your sensors read? The chip answers READINGS on the line it was asked on.
   // From the chip.
   HELLO_BACK = 0x81,  // protocol u8, major u8, minor u8, patch u8, what u8 (WHAT_*), room u16 (samples it buffers),
                       // start u16: a number the chip drew when it started, so a chip that restarted is told apart
   STATUS = 0x90,      // stream u8, state u8 (STATE_*), taken u32, played u32: samples of the stream, taken in and played
+  READINGS = 0x91,    // which u8 (READS_* and OTHER_PORT), co2 u16 (ppm), voc u16 (index), temperature i16 and humidity
+                      // u16 (hundredths of a degree and of a percent)
   LOG = 0xF0,         // text, for whoever listens on the USB port
 };
 
 // What a chip can do, a bit each, in its HELLO_BACK.
 constexpr uint8_t WHAT_SOUND = 0x01;
+constexpr uint8_t WHAT_SENSORS = 0x02;  // it answers SENSE; which sensors there are is in the answer
+
+// READINGS: which sensors there are, a bit each. The two inside stay once they were found; the loose one is a plug.
+constexpr uint8_t READS_CO2 = 0x01, READS_VOC = 0x02, READS_CLIMATE = 0x04;
+constexpr uint8_t OTHER_PORT = 0x08;  // the loose sensor sits in the port beside its own
+constexpr size_t READINGS_SIZE = 9;
+// A sensor that has nothing to say yet, or no more: its CO2 or index is 0, its climate these.
+constexpr uint16_t NO_TEMPERATURE = 0x8000, NO_HUMIDITY = 0xFFFF;
 
 enum State : uint8_t {
   STATE_IDLE = 0,     // no stream

@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.83.0"
+  SCREEN_FIRMWARE_VERSION: "0.84.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -947,6 +947,11 @@ api:
                     // Its console and widget column (docs/PAGES.md "The console and the widget column").
                     features.add("places");
                     #endif
+                    #ifdef SD_MOD_TAKEOVER
+                    // takeover (module takeover, docs/PLUGINS.md "Takeover"): a plugin's tile over the whole page may
+                    // draw to the edges of the glass.
+                    features.add("takeover");
+                    #endif
                     // caps (hw.h, docs/PLATFORM_PLAN.md 3.3): what this screen's hardware can do, in one record: live
                     // video, speaker, microphone, echo cancellation, a camera of its own, the live tiles it runs at
                     // once, its memory. ESP Screens reads it where it reads a screen's features; the features "live"
@@ -1049,6 +1054,9 @@ api:
                       features.add("call_room");  // who is in a Zoom meeting (module_zoom_room.h)
                     }
                     #endif
+                    // vacuum_notices (docs/VACUUM.md, "What it asks of you"): a robot's tile and card show what it and its
+                    // dock need, so ESP Screens sends those (`nt`).
+                    features.add("vacuum_notices");
                     #ifdef SD_MOD_VACUUM_CARD
                     features.add("vacuum_card");
                     // vacuum_tile: a larger vacuum tile draws its map, its rooms or its routines beside its keys

@@ -6,14 +6,14 @@ the **D1S** with CO2 and air quality sensors, the **D1L** with a LoRa radio, and
 the ESP32-S3 and uses the display, the FT6336U capacitive touch and the dimmable backlight.
 
 A community member first ran this board file on a D1L with the GX panel (see "Who tried what" below). The project has
-since tested it on Indicators of its own, buzzer included, so the board is **stable** and one of the recommended boards.
+since tested it on Indicators of its own, buzzer included, and on a D1Pro with its sensors, so the board is **stable** and one of the recommended boards.
 
 ## Which board
 
 - **The four models share one board file.** The display, the touch panel, the PCA9535 expander and the backlight are
   wired the same on all four, as ESPHome's device page for the Indicator and Seeed's own firmware describe them; what
-  tells the models apart is on the RP2040 (the sensors) or unused here (the LoRa radio of the D1L and the D1Pro). The D1
-  and the D1L have been tried.
+  tells the models apart is on the RP2040 (the sensors, which the screen finds by itself) or unused here (the LoRa radio
+  of the D1L and the D1Pro). So New screen does not ask which model it is. The D1, the D1L and the D1Pro have been tried.
 
 ## Which panel
 
@@ -74,8 +74,22 @@ two clicks put Tessera's firmware on the RP2040 through its own USB port, over t
 sounds of alerts chosen under Events and a plugin's sounds, at the **Volume** under Extras
 ([SECOND_CHIP.md](SECOND_CHIP.md)). It also ticks under your finger: a tick for a press, a softer one for every step of a
 slider. **Tap sound** under Extras turns that off. The step can be put off; the screen works without it, without sound, and the step
-waits in the screen's menu. Seeed's firmware on the RP2040 is replaced by it and goes back the same way. Tessera's
-firmware does not read the sensors of a D1S or a D1Pro yet.
+waits in the screen's menu. Seeed's firmware on the RP2040 is replaced by it and goes back the same way.
+
+## The sensors
+
+A **D1S** and a **D1Pro** measure CO2 and air quality (the VOC index) inside the screen. Temperature and humidity come
+from a **loose sensor in the box**, on a cable, because the screen itself is warm. The firmware of the step above reads
+all of them, and they become sensors of the screen in Home Assistant: **CO2**, **VOC index**, **Temperature** and
+**Humidity**. The screen restarts once when it finds them. Put them on a page like any other sensor.
+
+**Where the loose sensor goes.** Seen from the back there are two white ports behind the stand, with the USB-C port
+between them. The sensor goes into the one on the **right**. It fits in the left one too, but that is for analog sensors.
+New screen shows this in a step of its own and says so when the sensor sits in the wrong port. The screen can stay on.
+
+The VOC index compares the air with what this room usually is: 100 is usual, higher is worse. It says nothing for about
+the first minute and needs some hours to learn. The CO2 sensor needs fresh air in the room now and then to stay right.
+How it all works is in [SECOND_CHIP.md](SECOND_CHIP.md).
 
 In the browser's list the CH340 is called `USB Serial`. When the RP2040's port is chosen in **New screen**, the page
 says at once that it is the board's second chip and asks for the port again: it knows the port by its USB ids
@@ -98,7 +112,8 @@ memory settings from `packages/hardware/esp32s3-rgb.yaml`.
 - Pictures: camera tiles, an alert's snapshot and media artwork, and with them the sounds the screen downloads.
 - The user button on the side (GPIO38, low while pressed) is the standby key: a press puts the screen in standby or
   wakes it (`features/standby-key.yaml`, firmware 0.64.0+).
-- Not configured: the LoRa radio, and on the RP2040 the sensors, the Grove ports and the microSD slot. The Indicator
+- Air sensors on a D1S and a D1Pro (above).
+- Not configured: the LoRa radio, and on the RP2040 other sensors in the Grove ports and the microSD slot. The Indicator
   has no battery.
 
 ## Who tried what
@@ -107,7 +122,9 @@ memory settings from `packages/hardware/esp32s3-rgb.yaml`.
 colours, taps in the corners and the middle, sliders, page buttons and edge swipes, the settings and detail cards,
 rotation, brightness, standby and the wake by touch, a cold start, settings that stay after a restart, Wi-Fi, the
 encrypted API, layouts from Tessera and normal use over time (#277). An update over Wi-Fi and a layout at the screen's
-largest have not been tried, and neither has any other model or the DX panel.
+largest have not been tried, and neither has the DX panel.
+
+The project has a D1Pro of its own (2026-12-29).
 
 ## Hardware references
 

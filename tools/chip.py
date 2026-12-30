@@ -5,6 +5,7 @@
     uv run --with pyserial python tools/chip.py flash FILE.uf2 [PORT]   restarts the chip as the drive RPI-RP2 and copies the file
     uv run --with pyserial python tools/chip.py play FILE.wav [PORT] [--volume 0..1]
     uv run --with pyserial python tools/chip.py try [PORT]              the chip plays its own two notes
+    uv run --with pyserial python tools/chip.py sense [PORT]            what its air sensors read
 
 PORT is the chip's own serial port (on a SenseCAP Indicator the one called INDICATOR RP2040, USB id 2886:0050); without
 it the first port with that id is taken. The frames are chip_protocol.h's, the same the screen sends over its serial
@@ -22,7 +23,7 @@ import serial
 from serial.tools import list_ports
 
 CHIP_IDS = {(0x2886, 0x0050)}
-HELLO, BEGIN, AUDIO, END, VOLUME, TRY, HELLO_BACK, STATUS = 0x01, 0x10, 0x11, 0x12, 0x13, 0x14, 0x81, 0x90
+HELLO, BEGIN, AUDIO, END, VOLUME, TRY, SENSE, HELLO_BACK, STATUS, READINGS = 0x01, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x81, 0x90, 0x91
 AUDIO_MOST = 511
 
 
@@ -96,6 +97,24 @@ class Chip:
         if body is None or len(body) < 7:
             return None
         return {'protocol': body[0], 'version': '%d.%d.%d' % tuple(body[1:4]), 'what': body[4], 'room': struct.unpack('<H', body[5:7])[0]}
+
+    def sense(self):
+        """What the air sensors read, by name; None for one that has nothing to say yet, and no name for one that is not there."""
+        body = self.ask(SENSE, READINGS)
+        if body is None or len(body) < 9:
+            return None
+        which, co2, voc, temperature, humidity = struct.unpack('<BHHhH', body[:9])
+        out = {}
+        if which & 1:
+            out['co2'] = co2 or None
+        if which & 2:
+            out['voc'] = voc or None
+        if which & 4:
+            out['temperature'] = None if temperature == -0x8000 else temperature / 100
+            out['humidity'] = None if humidity == 0xFFFF else humidity / 100
+        if which & 8:
+            out['other_port'] = True
+        return out
 
     def play(self, samples, rate, volume=1.0, stream=1):
         """Plays 16-bit mono `samples` (bytes) and returns once the chip says it is through."""
@@ -184,12 +203,14 @@ def flash(file, port):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('what', choices=['hello', 'flash', 'play', 'try'])
+    parser.add_argument('what', choices=['hello', 'flash', 'play', 'try', 'sense'])
     parser.add_argument('rest', nargs='*')
     parser.add_argument('--volume', type=float, default=1.0)
     args = parser.parse_args()
     if args.what == 'hello':
         print(Chip(args.rest[0] if args.rest else find_port()).hello())
+    elif args.what == 'sense':
+        print(Chip(args.rest[0] if args.rest else find_port()).sense())
     elif args.what == 'flash':
         flash(args.rest[0], args.rest[1] if len(args.rest) > 1 else None)
     elif args.what == 'try':

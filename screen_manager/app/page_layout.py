@@ -50,6 +50,8 @@ APPEARANCE = {
     # A sensor's meter (firmware 0.56.0, meter.py): a ring, a tape or a bar, its own range and its colours.
     "meterStyle": "meter", "meterMin": "min", "meterMax": "max", "meterSegments": "segments", "meterColors": "colors",
     "meterThresholds": "thresholds",
+    # A plugin's tile over the whole page that does not take the page over, which it would (docs/PLUGINS.md "Takeover").
+    "takeover": "takeover",
     # A cover (docs/COVERS.md): what hangs there, the edge it closes from, its style and the colour of its cloth.
     "coverKind": "cover_kind", "coverCloses": "closes", "coverLook": "cover_look", "coverFabric": "fabric",
 }

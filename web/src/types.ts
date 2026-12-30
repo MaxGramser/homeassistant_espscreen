@@ -30,6 +30,9 @@ export type TileOptions = {
   plugin?: Record<string, PluginValue>;
   // The entity a plugin tile belongs to, when its manifest names a domain (`entity`).
   plugin_entity?: string;
+  // `false`: over the whole page it does not take the page over, which it does by itself where its plugin can
+  // (docs/PLUGINS.md "Takeover").
+  takeover?: boolean;
   display?: string;
   size?: string;
   controls?: string;
@@ -165,7 +168,9 @@ export type PageTile = {
     // A sensor's meter (firmware 0.56.0): TileOptions' meter, min, max, segments, colors and thresholds.
     meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[];
     // How a cover is drawn: TileOptions' cover_kind, closes, cover_look and fabric.
-    coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string };
+    coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string;
+    // A plugin's tile over the whole page that does not take the page over: TileOptions' takeover.
+    takeover?: boolean };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
     presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions; camera?: CameraControls };
   children?: ChildTile[];
@@ -301,6 +306,8 @@ export type ChipFirmwareStep = BoardStep & {
   kind: "chip_firmware"; chip: string; version: string; size: number; file: string; download: string;
   usb: { vendor: number; product: number }[]; drive: string;
 };
+// The kind plug_sensor: a loose sensor from the screen's box into its port. `found` is what the screen says of it.
+export type PlugSensorStep = BoardStep & { kind: "plug_sensor"; found: "" | "found" | "missing" | "other_port" };
 export type BoardChoice = BoardCatalog & {
   square: boolean; orientations: Partial<Record<Orientation, BoardOrientation>>;
   width: number; height: number; dpi: number; look?: string; camera: boolean; dimmable: boolean; can_standby: boolean;
@@ -386,6 +393,8 @@ export type Screen = {
   hang?: "landscape" | "portrait" | null;
   tile_sizes?: string[];
   page_capability?: "ready" | "update_screen" | "offline";
+  // Its Wi-Fi (screen_link.py): the signal in dBm and bars, how often it fell away in a day, and what of it lasts.
+  link?: { signal: number | null; bars: number; falls: number; trouble: "weak" | "falls" | null } | null;
   // Home Assistant ignores its taps: it may not perform actions (app 0.4.63, the ESPHome integration's own repair issue).
   actions_blocked?: boolean;
   page_last_capability?: "ready" | "update_screen" | null;
@@ -441,6 +450,8 @@ export type Screen = {
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).
   sections?: boolean; sections_drawn?: boolean; places_drawn?: boolean;
+  // A plugin's tile over the whole page may take the page over (module takeover): its board can, and it does so now.
+  takeover?: boolean; takeover_drawn?: boolean;
   // Which way it was built to hang (app 0.2.107): a screen standing up has another canvas and another grid, and
   // while it is offline only the YAML of its own profile says so.
   orientation?: Orientation;
@@ -577,7 +588,8 @@ export type Inventory = {
   trackers?: Entity[];
   // `seen`: Home Assistant found it on the network, waiting to be paired (app 0.4.32). `pairing`: the app adds it itself
   // (app 0.4.73), `failed` when Home Assistant asked something only the person can answer.
-  pending?: { friendly: string; file: string; node?: string; installed?: boolean; downloaded?: boolean; api_key?: string; seen?: boolean; pairing?: "adding" | "failed" | null }[];
+  pending?: { friendly: string; file: string; node?: string; installed?: boolean; downloaded?: boolean; api_key?: string; seen?: boolean; pairing?: "adding" | "failed" | null;
+    reached?: "made" | "tried" | "downloaded" | "installed" | null; override?: boolean }[];
   // `channel`: the branch the screens build from, when the app was added from this repository (docs/RELEASING.md).
   // `reinstallable`: on the dev channel, how many screens Reinstall all from dev builds again (Updater.reinstallable).
   updates?: { target: string; busy?: boolean | string | null; pending?: number; auto?: boolean;

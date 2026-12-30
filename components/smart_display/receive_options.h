@@ -200,6 +200,9 @@ OWN_STACK void read_options(Tile &tile, JsonVariant options) {
   // Direct controls (0.2.19+): the manager sends only the set a wide card really shows.
   tile.controls = string(options["controls"], 24);  // the longest, brightness_presets, is 18
   read_size(tile, string(options["size"]));
+#ifdef SD_MOD_TAKEOVER
+  tile.takeover = tile.full && tile.is_plugin() && yes(options["takeover"]);
+#endif
 }
 
 }  // namespace runtime_tiles::receiver

@@ -112,6 +112,7 @@ class Profiles:
                     file.write(text)
             except FileExistsError:
                 raise ValueError(t(f'addon.errors.firmware.{taken}'))
+        self.reached.made(profile.name)
         # The key is what Home Assistant asks for when pairing; the page shows it once.
         return {'file': profile.name, 'node': data['name'], 'api_key': read_yaml(content)['api']['encryption']['key']}
 
@@ -138,9 +139,10 @@ class Profiles:
         self._names.pop(profile.name, None)
         self.images.pop(profile.name, None)
         self.unfetched.discard(profile.name)
-        self.installed.discard(profile.name)
         self.quick.discard(profile.name)
-        self.downloaded.discard(profile.name)
+        self.reached.forget(profile.name)
+        if self.builds is not None:
+            self.builds.forget(profile.name)   # what it built is gone: a new screen of this name starts without it
         LOG.info('Removed the profile %s and what it built', profile.name)
         return removed
 

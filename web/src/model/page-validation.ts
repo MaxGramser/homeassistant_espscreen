@@ -362,6 +362,8 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
   // The map tile (app 0.4.36) is a map and nothing else.
   const displays = entityId === 'screen.map' ? ['map'] : (rules.displays as Record<string, string[]>)[domain] || ['standard', 'watch'];
   const controls = ['none', ...((rules.controls as Record<string, string[]>)[domain] || [])];
+  // Taking the page over: a plugin's tile over the whole page, stored only when it does not (option_rules.py).
+  if (a.takeover !== undefined && (a.takeover !== false || size !== 'full' || tile.content.kind !== 'plugin')) fail('normalization');
   // Every choice from the tile catalogue (model/catalogue.ts): a type's taps, its guards, the hours a graph shows.
   for (const [value, choices] of [[a.display, displays], [a.background, rules.backgrounds], [a.historyHours, TILE.history_hours],
     // A plugin's tap action (plugin:<plugin>.<action>, docs/PLUGINS.md) goes on any tile, as the add-on takes it

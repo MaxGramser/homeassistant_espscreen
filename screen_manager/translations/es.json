@@ -1816,6 +1816,54 @@
         "max_plus": "Máx+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Avisos",
+        "now": "Hace falta",
+        "care": "Mantenimiento",
+        "find": "Buscar",
+        "go_on": "Reanudar",
+        "empty": "Vaciar",
+        "solved": "Resuelto",
+        "done": "Hecho",
+        "over": "{n} hora de uso de más | {n} horas de uso de más",
+        "due": "Toca ahora",
+        "water": "Depósito vacío",
+        "water_do": "Llena el depósito del robot",
+        "clean": "Sin agua",
+        "clean_do": "Llena el depósito de agua limpia",
+        "dirty": "Agua sucia llena",
+        "dirty_do": "Vacía el depósito de agua sucia",
+        "fluid": "Sin detergente",
+        "fluid_do": "Rellénalo en la base",
+        "bin": "Polvo lleno",
+        "bin_do": "Vacía el depósito de polvo",
+        "bag": "Bolsa llena",
+        "bag_do": "Cambia la bolsa de la base",
+        "no_bin": "Sin depósito",
+        "no_bin_do": "Vuelve a poner el depósito",
+        "duct": "Conducto tapado",
+        "duct_do": "Revisa la bolsa y el filtro",
+        "stuck": "Atascado",
+        "stuck_do": "Libera el robot",
+        "lifted": "Levantado",
+        "lifted_do": "Ponlo plano en el suelo",
+        "lost": "Base perdida",
+        "lost_do": "Ponlo de nuevo en la base",
+        "filter": "Filtro tapado",
+        "filter_do": "Limpia el filtro",
+        "side": "Cepillo atascado",
+        "side_do": "Quita lo que lo bloquea",
+        "brush": "Cepillo atascado",
+        "brush_do": "Quita lo que lo bloquea",
+        "stopped": "Parado",
+        "stopped_do": "Mira el robot",
+        "main_brush": "Cepillo principal",
+        "side_brush": "Cepillo lateral",
+        "air_filter": "Filtro",
+        "sensors": "Sensores",
+        "dock_strainer": "Filtro de la base",
+        "dock_brush": "Cepillo de la base"
+      },
       "map": {
         "since_time": "desde las {time}",
         "battery": "Batería"
@@ -2179,6 +2227,25 @@
       "open": "Abrir {name}",
       "no_layout": "Aún sin diseño",
       "in_tessera": "Actualiza primero en Tessera"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excelente",
+        "good": "Buena",
+        "fair": "Regular",
+        "weak": "Débil"
+      },
+      "falls": "Cortes hoy",
+      "times": "una vez | {n} veces",
+      "trouble": {
+        "weak": "Wi-Fi a menudo débil",
+        "falls": "Se corta a menudo"
+      },
+      "why": {
+        "weak": "El Wi-Fi ha sido débil aquí la mayor parte del día. Acerca la pantalla al router o añade un punto de acceso.",
+        "falls": "La conexión se cortó {n} veces en un día sin que la pantalla se reiniciara. Si les pasa a otras pantallas, mira primero el router; si no, acerca la pantalla."
+      }
     },
     "broken": {
       "screens": "1 pantalla | {n} pantallas",
@@ -2844,6 +2911,9 @@
       "sizes_or_page": "De {min} a {max}, o la página entera; arrastra un borde del mosaico para cambiar su tamaño.",
       "sizes_only_page": "Este mosaico ocupa siempre una página entera.",
       "whole_page": "Página entera",
+      "takeover": "Takeover",
+      "takeover_hint": "El plugin dibuja en toda la pantalla, detrás de la barra superior y los botones de página. Estos siguen funcionando.",
+      "takeover_update": "Esta pantalla lo mostrará tras su próxima actualización.",
       "placeholder": "Lo que dibuja el plugin aparece en la propia pantalla; el editor muestra dónde está su mosaico.",
       "live": "El editor muestra lo que dibuja el propio plugin, con sus propios datos.",
       "entity": "Entidad",
@@ -4456,6 +4526,19 @@
       },
       "retry": "Reintentar",
       "start_over": "Empezar de nuevo",
+      "unfinished": {
+        "title": "Aún no habías terminado con {name}",
+        "made": "La instalación no se terminó.",
+        "maybe": "Aún no está en Home Assistant. Puede que su software ya esté en la pantalla.",
+        "installed": "Su software está en la pantalla, pero Home Assistant aún no la tiene.",
+        "adding": "Está en tu Wi-Fi. Tessera la está añadiendo a Home Assistant.",
+        "asks": "Tessera no puede añadirla por sí sola a Home Assistant. La lista de pantallas dice qué hacer.",
+        "building": "Su software se está creando ahora.",
+        "follow": "Ir a la instalación",
+        "other_cable": "El cable está en otro sitio",
+        "cost_keys": "Si empiezas de nuevo, Tessera borra las claves del software: Home Assistant solo podrá añadir la pantalla cuando la instales otra vez por USB.",
+        "cost_override": "También se borra lo que escribiste en su Override YAML."
+      },
       "done": "Hecho",
       "key_more": "Mostrar la clave API",
       "pick_title": "¿Qué pantalla tienes?",
@@ -6058,6 +6141,7 @@
       "update": "Actualizarlo",
       "not_now": "Ahora no",
       "not_done": "sin hacer",
+      "is_done": "hecho",
       "kept": "De acuerdo. Espera en el menú de {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "Aparece una unidad llamada {drive}. Arrastra el archivo a ella. La unidad desaparece sola y el chip arranca.",
             "did": "Ya lo he hecho"
           }
+        },
+        "plug_sensor": {
+          "picture": "La parte trasera de la pantalla, con su soporte. Detrás del soporte hay dos puertos blancos, con el cable USB en medio. El sensor va en el de la derecha.",
+          "here": "Aquí",
+          "waiting": "Esperando al sensor.",
+          "other_port": "El sensor está en el otro puerto. Pásalo al puerto a la derecha del cable USB.",
+          "found": "La pantalla ha encontrado el sensor.",
+          "silent": "La pantalla no responde. Comprueba que está encendida."
         }
       },
       "buzzer": {
         "menu": "Firmware del zumbador",
         "title": "Dale su sonido al zumbador",
-        "lead": "Un segundo chip de esta pantalla controla su zumbador. Con el firmware de Tessera en ese chip, el zumbador reproduce la campanilla del timbre y los sonidos de tus alertas. Tarda medio minuto.",
-        "note": "Esto sustituye el firmware de Seeed en ese chip, que puedes recuperar de Seeed. El de Tessera no lee los sensores de un D1S o D1Pro.",
+        "lead": "Un segundo chip de esta pantalla controla su zumbador. Con el firmware de Tessera en ese chip, el zumbador reproduce la campanilla del timbre y los sonidos de tus alertas. En un D1S o D1Pro el chip también lee los sensores de CO2 y de calidad del aire. Tarda medio minuto.",
+        "note": "Esto sustituye el firmware de Seeed en ese chip, que puedes recuperar de Seeed.",
         "button": "Quita el cable USB de la pantalla. Mantén pulsado con un clip el botón que hay dentro del pequeño agujero de la carcasa y vuelve a conectar el cable, con el otro extremo en este ordenador.",
         "done_title": "El zumbador ya tiene su sonido",
         "done_lead": "Elige en Eventos qué reproduce para las alertas y para el timbre.",
         "update_title": "Un firmware más nuevo para el zumbador",
-        "update_lead": "Tessera tiene un firmware más nuevo para el chip que controla el zumbador de esta pantalla que el que lleva. Tarda medio minuto."
+        "update_lead": "Tessera tiene un firmware más nuevo para el chip que controla el zumbador de esta pantalla que el que lleva. En un D1S o D1Pro el chip también lee los sensores de CO2 y de calidad del aire. Tarda medio minuto."
+      },
+      "climate": {
+        "menu": "Sensor de temperatura",
+        "title": "Conecta el sensor de temperatura",
+        "lead": "La caja de esta pantalla trae un sensor suelto para la temperatura y la humedad de la habitación. Mira la parte trasera: va en el puerto a la derecha del cable USB.",
+        "note": "La pantalla puede seguir encendida. ¿No usas el sensor? Elige Más tarde.",
+        "done_title": "El sensor de temperatura funciona",
+        "done_lead": "La temperatura y la humedad están en Home Assistant, junto al CO2 y la calidad del aire. Ponlas en una página como cualquier otro sensor."
       }
     },
     "welcome": {

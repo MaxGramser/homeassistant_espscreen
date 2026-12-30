@@ -63,6 +63,37 @@ class WiredTile : public tessera::Tile {
   std::vector<lv_obj_t *> lines_;
 };
 
+// A tile that takes the page over (0.38): bands of the colours in its option over its whole backdrop, and there, against
+// the rules, a part that would take a finger. In its own room a word, and the taps that reached it.
+class OverTile : public tessera::Tile {
+ public:
+  void create(const tessera::TileContext &context) override {
+    count_ = tessera::ui::label(context.parent, tessera::Font::TITLE);
+    said();
+    if (!context.backdrop) return;
+    const std::string colors = context.options["ground"] | "";
+    const int bands = static_cast<int>(colors.size() + 1) / 7, all = 12;
+    for (int i = 0; bands && i < all; ++i) {
+      auto *band = tessera::ui::block(context.backdrop.room, theme::CARD);
+      const int left = i * context.backdrop.width / all, right = (i + 1) * context.backdrop.width / all;
+      lv_obj_set_pos(band, left, 0);
+      lv_obj_set_size(band, right - left, context.backdrop.height);
+      lv_obj_set_style_radius(band, 0, 0);
+      lv_obj_set_style_bg_color(band, lv_color_hex(std::stoul(colors.substr(i % bands * 7, 6), nullptr, 16)), 0);
+      tessera::ui::takes_taps(band);
+    }
+  }
+  void on_tap() override {
+    taps_ += 1;
+    said();
+  }
+
+ private:
+  void said() { tessera::ui::set_text(count_, tessera::format("{n} taps", taps_)); }
+  lv_obj_t *count_ = nullptr;
+  long taps_ = 0;
+};
+
 class MoreCard : public tessera::Card {
  public:
   explicit MoreCard(const tessera::Plugin *plugin) : plugin_(plugin) {}
@@ -81,6 +112,7 @@ class MoreCard : public tessera::Card {
 void PreviewProbe::setup() {
   add_tile("note", [this]() -> tessera::Tile * { return new NoteTile(this); });
   add_tile("wired", [this]() -> tessera::Tile * { return new WiredTile(this); });
+  add_tile("over", []() -> tessera::Tile * { return new OverTile(); });
   // A callback of an entity, as a plugin follows its own setting; and one it fills itself.
   bar_->add_on_state_callback([this](bool) { tessera::refresh(); });
   said_->publish_state("set up");

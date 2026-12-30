@@ -5,6 +5,8 @@
 import { useEventListener, useFileDialog } from "@vueuse/core";
 import { computed, provide, ref, watch } from "vue";
 import { t } from "../i18n";
+import { stepResult } from "../model/board-steps";
+import type { BoardStep } from "../types";
 import { needsUpdate, restarting, restartingText, sendingText } from "../model/screen-status";
 import { isEditableTarget } from "../composables/isEditableTarget";
 import { useConfirm } from "../composables/useConfirm";
@@ -80,6 +82,10 @@ function closeMenu() { ui.menuOpen = false; }
 // The board's own steps (docs/BOARD_STEPS.md): each in the menu, done or not, and the one that is open in its window.
 // The window keeps its step while it is open, so one that turns done under it shows its last page.
 const boardSteps = computed(() => (screen.value.steps || []).filter((step) => STEP_KINDS[step.kind]));
+function stepHint(step: BoardStep) {
+  const result = stepResult(step);
+  return typeof result === "string" ? result : t(result ? "editor.steps.is_done" : "editor.steps.not_done");
+}
 const stepOpen = ref(false), stepShown = ref<string | null>(null);
 const stepInWindow = computed(() => boardSteps.value.find((step) => step.id === stepShown.value) || null);
 function openStep(id: string) { stepShown.value = id; stepOpen.value = true; }
@@ -261,7 +267,7 @@ useEventListener(document, "keydown", onKey);
         <UiMenuLabel>{{ t("editor.screen_view.menu.group_advanced") }}</UiMenuLabel>
         <UiMenuItem id="open-override" icon="code-braces" :disabled="!screen.update?.profile" :title="screen.update?.profile ? '' : t('editor.screen_view.menu.override_none')" @select="openOverride">{{ t("editor.screen_view.menu.override") }}</UiMenuItem>
         <UiMenuItem icon="flash" @select="ui.go('#firmware')">{{ t("editor.nav.firmware") }}</UiMenuItem>
-        <UiMenuItem v-for="step in boardSteps" :key="step.id" :id="`board-step-${step.id}`" icon="chip" :hint="step.found || t('editor.steps.not_done')" @select="openStep(step.id)">{{ t(`editor.steps.${step.id}.menu`) }}</UiMenuItem>
+        <UiMenuItem v-for="step in boardSteps" :key="step.id" :id="`board-step-${step.id}`" icon="chip" :hint="stepHint(step)" @select="openStep(step.id)">{{ t(`editor.steps.${step.id}.menu`) }}</UiMenuItem>
         <template v-if="ui.narrowPhone">
           <UiMenuSeparator />
           <UiMenuItem v-if="ui.phone" icon="monitor-dashboard" @select="ui.setFullEditor(true)">{{ t("editor.phone.full_editor") }}</UiMenuItem>

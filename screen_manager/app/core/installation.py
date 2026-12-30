@@ -16,8 +16,10 @@ __all__ = ('hotspot_name', 'installation_yaml', 'old_hotspot_name')
 def hotspot_name(friendly):
     """The Wi-Fi fallback hotspot's network name (app 0.4.63): "Tessera" and the screen's name as Tessera shows it, so ten
     screens that lost a changed network each say which one they are. A network name holds at most 32 bytes (ESPHome counts
-    characters, the radio bytes), so a long name is cut after a whole word, or a whole character when one word is that long."""
-    full = f'Tessera {" ".join(friendly.split())}'
+    characters, the radio bytes), so a long name is cut after a whole word, or a whole character when one word is that long.
+    A screen someone named "Tessera attic" says Tessera already."""
+    own = ' '.join(friendly.split())
+    full = own if re.match(r'tessera\b', own, re.IGNORECASE) else f'Tessera {own}'
     name = full
     while len(name.encode('utf-8')) > 32:
         name = name[:-1]

@@ -4,6 +4,7 @@ The fixtures are energy/get_prefs and the states of the sensors they name, read 
 fake house wired into its Energy settings (tests/fixtures/energy/*.json). The expected values are what Home Assistant's
 frontend computes for its own live view (hui-power-sankey-card.ts _computePowerData)."""
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -215,6 +216,15 @@ class WhatTheCardKeeps(unittest.TestCase):
         self.assertIn('roomy::Allocator<std::pair<const std::string, int>>', text)
         self.assertNotIn('unordered_map<std::string, int>>', text)
         self.assertIn('view.widths->size() > 256', text)
+
+    def test_its_lists_are_in_psram(self):
+        """The drawing is made anew at every value, and its words alone ask 1.5 KB at once: an ESP32-S3 short of the
+        memory inside the chip started over there (GitHub #631). tests/test_energy_card.cpp counts the requests."""
+        card = (ROOT / 'components/smart_display/energy_card.h').read_text()
+        self.assertIn('using List = roomy::List<T>;', card)
+        self.assertNotIn('std::vector', card)
+        flow = (ROOT / 'components/smart_display/energy_flow.h').read_text()
+        self.assertEqual(re.findall(r'std::vector<(\w+)>', flow), ['uint8_t'])
 
 if __name__ == '__main__':
     unittest.main()

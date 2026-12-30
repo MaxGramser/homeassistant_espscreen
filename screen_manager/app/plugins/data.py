@@ -194,14 +194,19 @@ class Data:
         return tuple(value for option in kind.get('options', ()) if option['kind'] == 'entity'
                      for value in (chosen.get(option['id']),) if isinstance(value, str) and value)
 
-    async def tile_message(self, index, tile, ask=True, inbox=None):
+    async def tile_message(self, index, tile, ask=True, inbox=None, features=()):
         """The state message of a plugin tile (core.state_message's shape): no entity behind it, its options, its data.
-        `inbox`: the screen it goes to, whose own plugin of that id answers."""
+        `inbox`: the screen it goes to, whose own plugin of that id answers. `features`: what that screen's hello says."""
         plugin, tile_id = core.plugin_tile(tile['entity'])
         entry = self.known(plugin, inbox)
         kind = entry.tile(tile_id) if entry else None
         options = tile.get('options') or {}
         wire = {key: deepcopy(options[key]) for key in ('size', 'background', 'tap') if key in options}
+        # The one place that says a tile takes the page over: over the whole page, where its plugin and the screen can,
+        # unless switched off (docs/PLUGINS.md "Takeover").
+        if (kind and kind.get('takeover') and core.TAKEOVER_FEATURE in (features or ()) and options.get('size') == 'full'
+                and options.get('takeover') is not False):
+            wire['takeover'] = True
         icon = options.get('icon')
         if tile_icons.carried(icon):
             wire['icon'] = tile_icons.carried(icon)

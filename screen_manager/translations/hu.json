@@ -1816,6 +1816,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Értesítések",
+        "now": "Most kell",
+        "care": "Karbantartás",
+        "find": "Keresés",
+        "go_on": "Folytatás",
+        "empty": "Ürítés",
+        "solved": "Megoldva",
+        "done": "Kész",
+        "over": "{n} üzemórával túllépve | {n} üzemórával túllépve",
+        "due": "Most esedékes",
+        "water": "Üres víztartály",
+        "water_do": "Töltsd fel a robot víztartályát",
+        "clean": "Elfogyott a víz",
+        "clean_do": "Töltsd fel a tisztavíz-tartályt",
+        "dirty": "Szennyvíz tele",
+        "dirty_do": "Ürítsd ki a szennyvíztartályt",
+        "fluid": "Nincs tisztítószer",
+        "fluid_do": "Töltsd fel a dokkolóban",
+        "bin": "Portartály tele",
+        "bin_do": "Ürítsd ki a portartályt",
+        "bag": "Porzsák tele",
+        "bag_do": "Cseréld ki a zsákot a dokkolóban",
+        "no_bin": "Nincs portartály",
+        "no_bin_do": "Tedd vissza a portartályt",
+        "duct": "Elzáródott",
+        "duct_do": "Nézd meg a zsákot és a szűrőt",
+        "stuck": "Elakadt",
+        "stuck_do": "Szabadítsd ki a robotot",
+        "lifted": "Megemelve",
+        "lifted_do": "Tedd egyenesen a padlóra",
+        "lost": "Nincs dokkoló",
+        "lost_do": "Tedd vissza a dokkolóba",
+        "filter": "Eltömött szűrő",
+        "filter_do": "Tisztítsd meg a szűrőt",
+        "side": "Kefe elakadt",
+        "side_do": "Vedd ki, ami beakadt",
+        "brush": "Kefe elakadt",
+        "brush_do": "Vedd ki, ami beakadt",
+        "stopped": "Megállt",
+        "stopped_do": "Nézd meg a robotot",
+        "main_brush": "Főkefe",
+        "side_brush": "Oldalkefe",
+        "air_filter": "Szűrő",
+        "sensors": "Érzékelők",
+        "dock_strainer": "A dokkoló szűrője",
+        "dock_brush": "A dokkoló keféje"
+      },
       "map": {
         "since_time": "{time} óta",
         "battery": "Akkumulátor"
@@ -2179,6 +2227,25 @@
       "open": "{name} megnyitása",
       "no_layout": "Még nincs elrendezés",
       "in_tessera": "Előbb frissítsd a Tesserában"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Kiváló",
+        "good": "Jó",
+        "fair": "Közepes",
+        "weak": "Gyenge"
+      },
+      "falls": "Megszakadt ma",
+      "times": "egyszer | {n} alkalommal",
+      "trouble": {
+        "weak": "Gyakran gyenge Wi-Fi",
+        "falls": "Gyakran megszakad"
+      },
+      "why": {
+        "weak": "A Wi-Fi itt a nap nagy részében gyenge. Tedd a képernyőt közelebb a routerhez, vagy adj hozzá egy hozzáférési pontot.",
+        "falls": "A kapcsolat egy nap alatt {n} alkalommal megszakadt, a képernyő újraindulása nélkül. Ha más képernyőkkel is ez történik, először a routert nézd meg; különben tedd közelebb hozzá a képernyőt."
+      }
     },
     "broken": {
       "screens": "1 kijelzőn | {n} kijelzőn",
@@ -2844,6 +2911,9 @@
       "sizes_or_page": "{min} és {max} között, vagy az egész oldal; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_only_page": "Ez a csempe mindig egy egész oldalt foglal el.",
       "whole_page": "Egész oldal",
+      "takeover": "Takeover",
+      "takeover_hint": "A bővítmény az egész képernyőre rajzol, a felső sáv és az oldalgombok mögé. Azok továbbra is működnek.",
+      "takeover_update": "Ez a képernyő a következő frissítés után mutatja.",
       "placeholder": "Amit a bővítmény rajzol, az magán a kijelzőn jelenik meg; a szerkesztő azt mutatja, hol áll a csempéje.",
       "live": "A szerkesztő azt mutatja, amit maga a bővítmény rajzol a saját adataiból.",
       "entity": "Entitás",
@@ -4456,6 +4526,19 @@
       },
       "retry": "Újra",
       "start_over": "Újrakezdés",
+      "unfinished": {
+        "title": "Ez még félbemaradt: {name}",
+        "made": "A telepítés nem fejeződött be.",
+        "maybe": "Még nincs a Home Assistantban. A szoftvere talán már a kijelzőn van.",
+        "installed": "A szoftvere a kijelzőn van, de a Home Assistantban még nincs benne.",
+        "adding": "Csatlakozott a Wi-Fi-hez. A Tessera hozzáadja a Home Assistanthoz.",
+        "asks": "A Tessera nem tudja magától hozzáadni a Home Assistanthoz. A kijelzők listájában olvasható, mi a teendő.",
+        "building": "A szoftvere most készül.",
+        "follow": "Ugrás a telepítéshez",
+        "other_cable": "A kábel máshol van",
+        "cost_keys": "Ha újrakezded, a Tessera eldobja a szoftver kulcsait: a Home Assistant csak azután tudja hozzáadni a kijelzőt, hogy USB-n újra telepítetted.",
+        "cost_override": "Az Override YAML-be írt saját soraid is törlődnek."
+      },
       "done": "Kész",
       "key_more": "API-kulcs megjelenítése",
       "pick_title": "Milyen kijelződ van?",
@@ -6058,6 +6141,7 @@
       "update": "Frissítés",
       "not_now": "Most nem",
       "not_done": "nincs kész",
+      "is_done": "kész",
       "kept": "Rendben. A(z) {screen} menüjében vár.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "Megjelenik egy {drive} nevű meghajtó. Húzd rá a fájlt. A meghajtó magától eltűnik, és a chip elindul.",
             "did": "Megcsináltam"
           }
+        },
+        "plug_sensor": {
+          "picture": "A kijelző hátulja a talpával. A talp mögött két fehér csatlakozó van, közöttük az USB-kábel. Az érzékelő a jobb oldaliba való.",
+          "here": "Ide",
+          "waiting": "Várakozás az érzékelőre.",
+          "other_port": "Az érzékelő a másik csatlakozóban van. Dugd át az USB-kábeltől jobbra lévőbe.",
+          "found": "A kijelző megtalálta az érzékelőt.",
+          "silent": "A kijelző nem válaszol. Nézd meg, be van-e kapcsolva."
         }
       },
       "buzzer": {
         "menu": "Zümmer firmware",
         "title": "Adj hangot a zümmernek",
-        "lead": "Ebben a kijelzőben egy második chip hajtja a zümmert. Ha a Tessera firmware-e van azon a chipen, a zümmer lejátssza az ajtócsengő csengőhangját és a figyelmeztetéseid hangjait. Fél percig tart.",
-        "note": "Ez lecseréli a Seeed firmware-ét azon a chipen, amelyet a Seeedtől visszakaphatsz. A Tesseráé nem olvassa a D1S vagy a D1Pro érzékelőit.",
+        "lead": "Ebben a kijelzőben egy második chip hajtja a zümmert. Ha a Tessera firmware-e van azon a chipen, a zümmer lejátssza az ajtócsengő csengőhangját és a figyelmeztetéseid hangjait. Egy D1S-en vagy D1Prón a chip a CO2- és a levegőminőség-érzékelőt is olvassa. Fél percig tart.",
+        "note": "Ez lecseréli a Seeed firmware-ét azon a chipen, amelyet a Seeedtől visszakaphatsz.",
         "button": "Húzd ki az USB-kábelt a kijelzőből. Egy gemkapoccsal tartsd lenyomva a ház kis lyukában lévő gombot, és dugd vissza a kábelt úgy, hogy a másik vége ebben a számítógépben van.",
         "done_title": "A zümmernek van hangja",
         "done_lead": "Az Események alatt válaszd ki, mit játsszon a figyelmeztetésekhez és az ajtócsengőhöz.",
         "update_title": "Újabb firmware a zümmerhez",
-        "update_lead": "A Tesserának újabb firmware-e van a kijelző zümmerét hajtó chiphez, mint ami rajta van. Fél percig tart."
+        "update_lead": "A Tesserának újabb firmware-e van a kijelző zümmerét hajtó chiphez, mint ami rajta van. Egy D1S-en vagy D1Prón a chip a CO2- és a levegőminőség-érzékelőt is olvassa. Fél percig tart."
+      },
+      "climate": {
+        "menu": "Hőmérséklet-érzékelő",
+        "title": "Csatlakoztasd a hőmérséklet-érzékelőt",
+        "lead": "A kijelző dobozában van egy külön érzékelő, amely a szoba hőmérsékletét és páratartalmát méri. Nézd a hátulját: az USB-kábeltől jobbra lévő csatlakozóba kell dugni.",
+        "note": "A kijelző bekapcsolva maradhat. Nem használod az érzékelőt? Válaszd a Később gombot.",
+        "done_title": "A hőmérséklet-érzékelő működik",
+        "done_lead": "A hőmérséklet és a páratartalom ott van a Home Assistantban, a CO2 és a levegőminőség mellett. Tedd őket egy oldalra, mint bármely más érzékelőt."
       }
     },
     "welcome": {

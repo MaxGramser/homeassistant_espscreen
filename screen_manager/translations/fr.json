@@ -1816,6 +1816,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Alertes",
+        "now": "À faire",
+        "care": "Entretien",
+        "find": "Trouver",
+        "go_on": "Reprendre",
+        "empty": "Vider",
+        "solved": "Résolu",
+        "done": "Fait",
+        "over": "{n} heure d'usage de trop | {n} heures d'usage de trop",
+        "due": "À faire maintenant",
+        "water": "Réservoir vide",
+        "water_do": "Remplissez le réservoir du robot",
+        "clean": "Plus d'eau",
+        "clean_do": "Remplissez le bac d'eau propre",
+        "dirty": "Eau sale pleine",
+        "dirty_do": "Videz le bac d'eau sale",
+        "fluid": "Plus de produit",
+        "fluid_do": "Remplissez-le dans la station",
+        "bin": "Bac plein",
+        "bin_do": "Videz le bac à poussière",
+        "bag": "Sac plein",
+        "bag_do": "Changez le sac de la station",
+        "no_bin": "Bac absent",
+        "no_bin_do": "Remettez le bac à poussière",
+        "duct": "Conduit bouché",
+        "duct_do": "Vérifiez le sac et le filtre",
+        "stuck": "Coincé",
+        "stuck_do": "Libérez le robot",
+        "lifted": "Soulevé",
+        "lifted_do": "Posez-le à plat au sol",
+        "lost": "Station perdue",
+        "lost_do": "Remettez-le sur sa station",
+        "filter": "Filtre bouché",
+        "filter_do": "Nettoyez le filtre",
+        "side": "Brosse bloquée",
+        "side_do": "Retirez ce qui la bloque",
+        "brush": "Brosse bloquée",
+        "brush_do": "Retirez ce qui la bloque",
+        "stopped": "Arrêté",
+        "stopped_do": "Allez voir le robot",
+        "main_brush": "Brosse principale",
+        "side_brush": "Brosse latérale",
+        "air_filter": "Filtre",
+        "sensors": "Capteurs",
+        "dock_strainer": "Tamis de la station",
+        "dock_brush": "Brosse de la station"
+      },
       "map": {
         "since_time": "depuis {time}",
         "battery": "Batterie"
@@ -2179,6 +2227,25 @@
       "open": "Ouvrir {name}",
       "no_layout": "Pas encore de disposition",
       "in_tessera": "Mettez d'abord à jour dans Tessera"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excellent",
+        "good": "Bon",
+        "fair": "Moyen",
+        "weak": "Faible"
+      },
+      "falls": "Coupures aujourd’hui",
+      "times": "une fois | {n} fois",
+      "trouble": {
+        "weak": "Wi-Fi souvent faible",
+        "falls": "Coupures fréquentes"
+      },
+      "why": {
+        "weak": "Le Wi-Fi est faible ici la plus grande partie de la journée. Rapprochez l’écran du routeur ou ajoutez un point d’accès.",
+        "falls": "La connexion a été coupée {n} fois en une journée, sans que l’écran redémarre. Si d’autres écrans ont le même problème, vérifiez d’abord le routeur ; sinon, rapprochez l’écran."
+      }
     },
     "broken": {
       "screens": "1 écran | {n} écrans",
@@ -2844,6 +2911,9 @@
       "sizes_or_page": "De {min} à {max}, ou la page entière ; faites glisser un bord de la tuile pour changer sa taille.",
       "sizes_only_page": "Cette tuile prend toujours une page entière.",
       "whole_page": "Page entière",
+      "takeover": "Takeover",
+      "takeover_hint": "Le plugin dessine sur tout l’écran, derrière la barre du haut et les boutons de page. Ceux-ci continuent de fonctionner.",
+      "takeover_update": "Cet écran l’affichera après sa prochaine mise à jour.",
       "placeholder": "Ce que le plugin dessine apparaît sur l'écran lui-même ; l'éditeur montre où se trouve sa tuile.",
       "live": "L'éditeur montre ce que le plugin dessine lui-même, avec ses propres données.",
       "entity": "Entité",
@@ -4456,6 +4526,19 @@
       },
       "retry": "Réessayer",
       "start_over": "Recommencer",
+      "unfinished": {
+        "title": "Vous n'aviez pas fini avec {name}",
+        "made": "L'installation n'a pas été terminée.",
+        "maybe": "Pas encore dans Home Assistant. Son logiciel est peut-être déjà sur l'écran.",
+        "installed": "Son logiciel est sur l'écran, mais Home Assistant ne l'a pas encore.",
+        "adding": "Il est sur votre Wi-Fi. Tessera l'ajoute à Home Assistant.",
+        "asks": "Tessera ne peut pas l'ajouter seul à Home Assistant. La liste des écrans indique quoi faire.",
+        "building": "Son logiciel est en cours de création.",
+        "follow": "Aller à l'installation",
+        "other_cable": "Le câble est branché ailleurs",
+        "cost_keys": "Si vous recommencez, Tessera supprime les clés du logiciel : Home Assistant ne pourra ajouter l'écran qu'après une nouvelle installation par USB.",
+        "cost_override": "Ce que vous avez écrit dans son Override YAML disparaît aussi."
+      },
       "done": "Terminé",
       "key_more": "Afficher la clé API",
       "pick_title": "Quel écran as-tu ?",
@@ -6058,6 +6141,7 @@
       "update": "Mettre à jour",
       "not_now": "Pas maintenant",
       "not_done": "pas fait",
+      "is_done": "fait",
       "kept": "Très bien. Cela attend dans le menu de {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "Un lecteur nommé {drive} apparaît. Faites glisser le fichier dessus. Le lecteur disparaît tout seul et la puce démarre.",
             "did": "C'est fait"
           }
+        },
+        "plug_sensor": {
+          "picture": "L'arrière de l'écran, avec son pied. Derrière le pied se trouvent deux ports blancs, avec le câble USB entre les deux. Le capteur se branche dans celui de droite.",
+          "here": "Ici",
+          "waiting": "En attente du capteur.",
+          "other_port": "Le capteur est dans l'autre port. Mettez-le dans le port à droite du câble USB.",
+          "found": "L'écran a trouvé le capteur.",
+          "silent": "L'écran ne répond pas. Vérifiez qu'il est allumé."
         }
       },
       "buzzer": {
         "menu": "Firmware du buzzer",
         "title": "Donnez sa voix au buzzer",
-        "lead": "Une deuxième puce de cet écran pilote son buzzer. Avec le firmware de Tessera sur cette puce, le buzzer joue le carillon de la sonnette et les sons de vos alertes. Cela prend une demi-minute.",
-        "note": "Cela remplace le firmware de Seeed sur cette puce, que vous pouvez récupérer auprès de Seeed. Celui de Tessera ne lit pas les capteurs d'un D1S ou d'un D1Pro.",
+        "lead": "Une deuxième puce de cet écran pilote son buzzer. Avec le firmware de Tessera sur cette puce, le buzzer joue le carillon de la sonnette et les sons de vos alertes. Sur un D1S ou un D1Pro, la puce lit aussi les capteurs de CO2 et de qualité de l'air. Cela prend une demi-minute.",
+        "note": "Cela remplace le firmware de Seeed sur cette puce, que vous pouvez récupérer auprès de Seeed.",
         "button": "Débranchez le câble USB de l'écran. Maintenez enfoncé avec un trombone le bouton situé dans le petit trou du boîtier, puis rebranchez le câble, l'autre extrémité sur cet ordinateur.",
         "done_title": "Le buzzer a sa voix",
         "done_lead": "Choisissez sous Événements ce qu'il joue pour les alertes et pour la sonnette.",
         "update_title": "Un firmware plus récent pour le buzzer",
-        "update_lead": "Tessera a un firmware plus récent que celui installé pour la puce qui pilote le buzzer de cet écran. Cela prend une demi-minute."
+        "update_lead": "Tessera a un firmware plus récent que celui installé pour la puce qui pilote le buzzer de cet écran. Sur un D1S ou un D1Pro, la puce lit aussi les capteurs de CO2 et de qualité de l'air. Cela prend une demi-minute."
+      },
+      "climate": {
+        "menu": "Capteur de température",
+        "title": "Branchez le capteur de température",
+        "lead": "La boîte de cet écran contient un capteur séparé pour la température et l'humidité de la pièce. Regardez l'arrière : il se branche dans le port à droite du câble USB.",
+        "note": "L'écran peut rester allumé. Vous n'utilisez pas le capteur ? Choisissez Plus tard.",
+        "done_title": "Le capteur de température fonctionne",
+        "done_lead": "La température et l'humidité sont dans Home Assistant, à côté du CO2 et de la qualité de l'air. Placez-les sur une page comme tout autre capteur."
       }
     },
     "welcome": {

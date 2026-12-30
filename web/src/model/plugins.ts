@@ -29,7 +29,8 @@ export type PluginTileOption = {
 };
 export type PluginTile = {
   // `min` and `max` are null on a tile that only takes the whole page (plugin API 0.25, `sizes: { full: true }`).
-  id: string; name: Texts; icon?: string; min: string | null; max: string | null; full?: boolean; memory: number;
+  // `takeover`: over the whole page it can draw behind the bars too (plugin API 0.38).
+  id: string; name: Texts; icon?: string; min: string | null; max: string | null; full?: boolean; takeover?: boolean; memory: number;
   domains?: string[]; options?: PluginTileOption[]; example?: Texts;
   // Where on a page it may stand (plugin API 0.36, model/places.ts); left out, among the page's own tiles alone.
   places?: ("grid" | "console" | "column")[];
@@ -313,7 +314,7 @@ export const isPluginTile = (entity: string) => PLUGIN_TILE.test(entity);
 // The plugin a tile is of (plugin:<plugin>.<tile>), "" for any other tile.
 export const pluginOfTile = (entity: string) => (isPluginTile(entity) ? entity.slice(7, entity.indexOf(".")) : "");
 // The options a plugin's tile keeps (PLUGIN_TILE_OPTIONS in the add-on's core/plugin_tiles.py, which refuses any other).
-export const PLUGIN_TILE_OPTIONS = ["size", "background", "icon", "tap", "button", "plugin", "plugin_entity"];
+export const PLUGIN_TILE_OPTIONS = ["size", "background", "icon", "tap", "button", "plugin", "plugin_entity", "takeover"];
 // A plugin's tile type by its entity (plugin:<plugin>.<tile>), and what finds one: the plugins store keeps the tile types
 // of the plugins the editor knows (tileTypesOf its index) and hands its lookup to the layout model, the memory price and
 // the tile card, which ask it without depending on the store.

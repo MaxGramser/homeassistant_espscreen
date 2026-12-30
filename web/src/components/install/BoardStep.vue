@@ -3,7 +3,8 @@
 // behind "I have another screen" every board in one list to search, by brand, size or what is printed on it, with how
 // far each has been tried (model/installer.ts familyTiers). A double click on a board goes on. Under them, "No screen
 // yet?": the recommended screens the Tessera website has a shop link for (screen_manager/app/shops.py, app 0.4.110),
-// with the photo through the app; nothing shows when the website can't be asked.
+// with the photo through the app; nothing shows when the website can't be asked. Above it all, the screens that were
+// begun and not finished, so nobody types the name of one again a few steps on.
 import { computed, onMounted, ref } from "vue";
 import { getJson } from "../../api";
 import { boardTitle } from "../../model/boards";
@@ -13,6 +14,7 @@ import { t } from "../../i18n";
 import DeviceArt from "../DeviceArt.vue";
 import OwnBoard from "../OwnBoard.vue";
 import Icon from "../ui/Icon.vue";
+import UnfinishedCard from "./UnfinishedCard.vue";
 
 const install = injectInstaller();
 const all = computed(() => familyTiers(boardFamilies(install.boardRows)));
@@ -54,6 +56,7 @@ const codes = computed(() => [...new Map(shops.value.filter((shop) => shop.code)
 
 <template>
   <section v-if="!install.browse" class="ob-step pick" data-step="board">
+    <div v-if="install.unfinished.length" class="ob-unfinished" id="unfinished"><UnfinishedCard v-for="entry in install.unfinished" :key="entry.file" :entry="entry" /></div>
     <h1 id="install-title">{{ t("editor.installer.pick_title") }}</h1>
     <p class="ob-lead">{{ t("editor.installer.flow.pick_lead") }}</p>
     <fieldset class="ob-cards" :style="{ '--cards': all.recommended.length }">

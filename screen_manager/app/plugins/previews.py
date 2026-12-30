@@ -93,7 +93,7 @@ class Previews:
         self.example_specs[key] = plugin_examples.read(body) if body else None
         return self.example_specs[key]
 
-    async def example_message(self, index, tile, span=None, inbox=None):
+    async def example_message(self, index, tile, span=None, inbox=None, features=()):
         """The state message of a plugin tile as its plugin's own example shows it (plugin_examples.message), or None:
         for the editor's library, where a tile nobody set up would only say that it waits. Never an error: a plugin
         without an example, or one whose example does not read, keeps the message of the tile as it is."""
@@ -104,7 +104,7 @@ class Previews:
             return None
         try:
             spec = await self.example_spec(entry)
-            return await plugin_examples.message(entry, spec, index, tile, span) if spec else None
+            return await plugin_examples.message(entry, spec, index, tile, span, features=features) if spec else None
         except Exception as error:   # a preview.yaml is a maker's file: whatever is wrong in it, the tile stays as it was
             LOG.info('Plugin %s: its example was not shown (%s: %s)', entry.id, type(error).__name__, error)
             return None

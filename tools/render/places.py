@@ -17,6 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import fake_robot  # noqa: E402
 import run  # noqa: E402
 import host  # noqa: E402
 import send_layout  # noqa: E402
@@ -53,6 +54,11 @@ HOUSE = {
     # What goes wrong in a real home: away, stuck, a long name, a kind that cannot do what its place asks.
     'climate.weg': ('Airco', 'unavailable', {}, {}),
     'vacuum.vast': ('Stofzuiger', 'error', {'battery_level': 8, 'supported_features': 14204}, {}),
+    # What a robot asks for (ASKS): water, a whole dock, and one that cleans on.
+    'vacuum.water': ('Stofzuiger', 'docked', {'battery_level': 100, 'supported_features': 14204}, {}),
+    'vacuum.vuil': ('Robot', 'docked', {'battery_level': 64, 'supported_features': 14204}, {}),
+    'vacuum.dock': ('Robot beneden', 'docked', {'battery_level': 64, 'supported_features': 14204}, {}),
+    'vacuum.werkt': ('Robot', 'cleaning', {'battery_level': 64, 'supported_features': 14204}, {}),
     'lock.klem': ('Achterdeur', 'jammed', {}, {}),
     'light.lang': ('Eettafel en kookeiland achter', 'on', {'brightness': 184, **DIM}, {'icon': 'lamp'}),
     'climate.lang': ('Verwarming logeerkamer', 'heat', {'current_temperature': 19.5, 'temperature': 21.5, 'hvac_action': 'heating', **CLIMATE}, {}),
@@ -64,6 +70,20 @@ HOUSE = {
     'calendar.weg': ('Agenda', 'unavailable', {'friendly_name': 'Agenda', 'supported_features': 1}, {}),
     'weather.weg': ('Buiten', 'unavailable', {}, {}),
 }
+
+ASKS = {'vacuum.water': fake_robot.plain(), 'vacuum.dock': fake_robot.docked(), 'vacuum.werkt': fake_robot.plain('cleaning'),
+        'vacuum.vuil': fake_robot.docked(clean=False), 'vacuum.vast': fake_robot.plain('error', 'robot_trapped')}
+
+
+def asks(entity):
+    """What the robot of ASKS asks for, by the app's own rules and in Dutch."""
+    import i18n
+    import vacuum_notices
+    token = i18n.SCREEN.set({**(i18n.SCREEN.get() or {}), 'language': 'nl'})
+    try:
+        return {'nt': vacuum_notices.payload('vacuum.robot', *ASKS[entity], room='Keuken')}
+    finally:
+        i18n.SCREEN.reset(token)
 
 
 def button(name, icon, script, **more):
@@ -89,6 +109,9 @@ SMALL = {
     'wit-1': ((2, 4), [('light', 0, 0, 2, 2)], [('climate.airco', 0, 0), ('vacuum.robot', 1, 0)] + PAIR),
     'wit-2': ((2, 4), [('light', 0, 0, 2, 2)], [('climate.half', 0, 0), ('media_player.sonos', 1, 0)] + PAIR),
     'console-1': ((2, 4), [('console', 0, 0, 2, 2)], [('light.eettafel', 0, 0), ('light.bank', 0, 2), ('light.hal', 1, 2), (FILM, 0, 3), (ALLES, 1, 3)]),
+    'melding': ((2, 4), [('console', 0, 0, 2, 2)], [('vacuum.water', 0, 0), ('vacuum.vast', 1, 0)] + PAIR),
+    'melding-lang': ((2, 4), [('console', 0, 0, 2, 2)], [('climate.lang', 0, 0), ('vacuum.vuil', 1, 0)] + PAIR),
+    'melding-licht': ((2, 4), [('light', 0, 0, 2, 2)], [('vacuum.werkt', 0, 0), ('vacuum.dock', 1, 0)] + PAIR),
     'console-3rijen': ((2, 3), [('console', 0, 0, 2, 2)], [('climate.airco', 0, 0), ('vacuum.robot', 1, 0), (BED, 0, 2), (MORGEN, 1, 2)]),
     'tiles': ((2, 3), [], [('light.eettafel', 0, 0), ('light.bank', 1, 0), ('switch.bureau', 0, 1), (FILM, 1, 1), ('climate.airco', 0, 2), ('cover.gordijn', 1, 2)]),
     'tiles-2': ((2, 3), [], [('light.keuken', 0, 0), ('light.hal', 1, 0), ('vacuum.bezig', 0, 1), ('sensor.vermogen', 1, 1), (BED, 0, 2), (MORGEN, 1, 2)]),
@@ -129,6 +152,7 @@ def both(n):
 
 
 LARGE = {
+    'melding': ((6, 5), [('console', 0, 0, 6, 2)], [('vacuum.water', 0, 0), ('vacuum.dock', 1, 0), ('vacuum.werkt', 2, 0), ('vacuum.vast', 3, 0)] + UNDER),
     'widgets': ((6, 5), COLUMN, [CLOCK, ('weather.buiten', 0, 1, 2, 2), ('calendar.familie', 0, 3, 2, 1), ROOM] + REST),
     'widgets-agenda': ((6, 5), COLUMN, [CLOCK, ('weather.buiten', 0, 1, 2, 1), ('calendar.familie', 0, 2, 2, 3)] + REST),
     'widgets-lijst': ((6, 5), COLUMN, [CLOCK, ('calendar.familie', 0, 1, 2, 2), ('todo.boodschappen', 0, 3, 2, 2)] + REST),
@@ -389,6 +413,8 @@ class Places(run.Run):
                 sky = entity.startswith('weather.')
                 extra = extras(tile, states, send_layout.demo_forecast(NOW) if sky else None, None,
                                send_layout.demo_hourly(NOW) if sky else None, now=NOW, week=True) or {}
+                if entity in ASKS:
+                    extra = {**extra, **asks(entity)}
                 if entity.startswith('calendar.'):
                     extra = {**extra, 'cal': calendar_feed.card(tile, {entity: events()}, states, {}, NOW.tzinfo, NOW)}
                 if entity.startswith('todo.'):

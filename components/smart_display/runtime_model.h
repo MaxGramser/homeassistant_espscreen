@@ -478,6 +478,27 @@ struct Extra {
 #endif
   // A vacuum card's map, rooms and routines (module vacuum, vacuum_model.h): its own block too.
   std::shared_ptr<const vacuum_model::Data> vacuum;
+  // What a robot and its dock ask of the people in the house (`nt`, app vacuum_notices.py), the gravest first and in
+  // the screen's language. Level 0: it stopped, 1: it needs a hand, 2: care that is due, which only the list shows.
+  struct Notice {
+    uint8_t level;
+    uint32_t icon;
+    std::string title, note, act, key;  // act: a button, the robot itself (go on) or "locate"; key: its word
+  };
+  static constexpr size_t MOST_NOTICES = 8;  // vacuum_notices.py sends no more
+  struct Notices {
+    std::string title, now, care;  // the words over the list and over its two parts
+    std::vector<Notice> rows;
+  };
+  std::shared_ptr<const Notices> notices;
+  // The one its tile and its card say: none for care alone.
+  const Notice *notice() const {
+    return notices && !notices->rows.empty() && notices->rows[0].level < 2 ? &notices->rows[0] : nullptr;
+  }
+  // Whether it is said in words: a robot under way keeps the line for what it does, and has the badge alone.
+  bool notice_said(const std::string &state) const {
+    return state != "cleaning" && state != "starting" && state != "returning" && notice();
+  }
   uint32_t media_duration = 0, media_position = 0, media_position_at = 0;
   // More of a media player (firmware 0.24.0+, app 0.4.42+): the speaker it plays on and the ones it may (source_list,
   // sixteen at most), shuffle (-1 for a player without it) and repeat ("" without it), the features it reported at its
@@ -572,7 +593,7 @@ struct Extra {
            speaker_volumes.empty() && media_inputs.empty() && media_input.empty() && media_target.empty() &&
            !has_ground && !ground_known && !media_library && fav_kind.empty() && fav_source.empty() &&
            fav_mark.empty() && fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() &&
-           plugin_state.empty() && plugin_entity.empty() &&
+           plugin_state.empty() && plugin_entity.empty() && !notices &&
            !vacuum  // a robot that is not charging and has no rows of its own still has its map and its rooms
 #ifdef SD_MOD_TEXT_CARD
            && !text  // a template tile's rows, even an empty list: "nothing to say" hides the card
@@ -845,6 +866,7 @@ struct Tile {
   bool running = false;
   float battery = NAN, volume = NAN;
   uint32_t supported = 0, background = 0;
+  bool takeover = false;     // a plugin's tile over the whole page that draws to the glass's edges (module takeover)
   bool transparent = false;  // "Background: none": card fill and border hidden, contents unchanged.
   std::string icon;          // UTF-8 glyph of a chosen icon the icon fonts contain; empty keeps the domain icon.
   uint32_t revision = 0, pending_revision = 0;  // state_revision() fingerprints

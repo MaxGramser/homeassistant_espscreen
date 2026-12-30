@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 # The plugin API this core offers (components/smart_display/plugin_api.h, PLUGIN_API_MAJOR/MINOR; a test keeps them
 # equal). A plugin names the API it was written for; it builds on every core with the same major and at least its minor.
 # Something new raises the minor; a plugin builds on the same major from its own minor up. Only a break raises the major.
-PLUGIN_API = (0, 37)
+PLUGIN_API = (0, 38)
 # Major 0 is the time before that promise: a minor may still change a name or a signature, or take a form away (a plugin
 # that uses it then fails in the compiler, 0.24). A minor after which an older plugin would still build but work wrongly
 # is listed here (and in __init__.py's PLUGIN_API_BREAKS; a test keeps them equal), so such a plugin is told so in one
@@ -84,6 +84,8 @@ FIELD_KINDS = ('text', 'number', 'epoch', 'numbers', 'url', 'pages')
 # 0.36: a tile's place on the page (docs/PAGES.md, "The console and the widgets"), a fetch of a news feed, a text longer
 # than a tile's name and an article in pages.
 PLACES_API = (0, 36)
+# `sizes: { full: true, takeover: true }`: the tile over the whole page may draw to the edges of the glass (0.38).
+TAKEOVER_API = (0, 38)
 PLACES = ('grid', 'console', 'column')
 FORMATS = ('json', 'feed')
 TEXT_LEAST, TEXT_MOST = 48, 400
@@ -1215,20 +1217,24 @@ class _Manifest:
             raise ManifestError(f'{where}.places', f'one or more of {", ".join(PLACES)}')
         return [place for place in PLACES if place in places]
 
-    @staticmethod
-    def sizes(sizes, where):
+    def sizes(self, sizes, where):
         """A tile takes the rectangles from min to max, and the whole page with `full: true` (0.25). `full: true` without
-        min and max: only the whole page."""
-        sizes = _object(sizes, where, {'min', 'max', 'full'})
-        full = bool(sizes.get('full', False))
+        min and max: only the whole page. `takeover: true` (0.38): as the whole page it can take the page over, which
+        the person switches on per tile."""
+        sizes = _object(sizes, where, {'min', 'max', 'full', 'takeover'})
+        full, takeover = bool(sizes.get('full', False)), bool(sizes.get('takeover', False))
+        if takeover:
+            needs_api('"takeover"', f'{where}.takeover', self.out['api'], TAKEOVER_API)
+            if not full:
+                raise ManifestError(f'{where}.takeover', 'only with full: true, as a tile takes over the page it is the whole of')
         if full and 'min' not in sizes and 'max' not in sizes:
-            return {'min': None, 'max': None, 'full': True}
+            return {'min': None, 'max': None, 'full': True, 'takeover': takeover}
         low, high = span(sizes.get('min')), span(sizes.get('max'))
         if not low or not high:
             raise ManifestError(where, 'min and max as columns x rows, such as 1x1 and 2x2')
         if low[0] > high[0] or low[1] > high[1]:
             raise ManifestError(where, 'min must not be larger than max')
-        return {'min': sizes['min'], 'max': sizes['max'], 'full': full}
+        return {'min': sizes['min'], 'max': sizes['max'], 'full': full, 'takeover': takeover}
 
     def drawn_from(self, item, where, what):
         """What a tile or a screensaver's own step is drawn from: an entity of the `domains` it names (as a tap action and an

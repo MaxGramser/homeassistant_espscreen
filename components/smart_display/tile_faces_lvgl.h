@@ -68,12 +68,8 @@ inline constexpr TileFace FACES[] = {
     {.shows = [](const Widgets &, const Tile &t) { return t.domain() == Domain::TODO; },
      .render = drawn_by<todo_view::render>,
      .part_at = todo_view::part_at,
-     // The rest of the card opens its full screen, whatever the tile's tap says: a list has no other action.
-     .tap =
-         [](Widgets &w, const Tile &t) {
-           if (!todo_view::card_tap(w, t)) show_detail(w.index);
-           return true;
-         }},
+     // The rest of the card opens its full screen (tile_controls::tap_route).
+     .tap = todo_view::card_tap},
 #endif
     // A sensor's meter (firmware 0.56.0+): a ring, a tape or a bar of cells.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_meter(); }, .render = drawn_by<meter_view::render>},

@@ -47,6 +47,8 @@ STORE_MAX_SECTIONS = 16
 SECTIONS_FEATURE = 'sections'
 # A screen that also draws a page's console and widget column (docs/PAGES.md "The console and the widget column").
 PLACES_FEATURE = 'places'
+# A screen on which a plugin's tile over the whole page can take the page over (docs/PLUGINS.md "Takeover").
+TAKEOVER_FEATURE = 'takeover'
 
 
 def sections_drawn(features):

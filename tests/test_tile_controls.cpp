@@ -609,6 +609,19 @@ int main() {
     assert(idle_off.active());
     idle_off.running = false; assert(!idle_off.active());
   }
+  // A to-do list opens on a tap wherever it stands (docs/TODO.md): in the widget column no card of its own hears the
+  // finger, so the route says it. A list has no other action, so neither a tap option nor an action changes that.
+  for (const char *tap : {"auto", "detail", "toggle", "action", "navigate"}) {
+    Tile list = make("todo.shopping", "3");
+    list.tap = tap;
+    if (list.tap == "action") list.edit_extra().action = "todo.add_item";
+    assert(tap_route(list, false).route == TapRoute::CARD && tap_route(list, true).route == TapRoute::CARD);
+  }
+  {
+    Tile list = make("todo.shopping", "3");
+    list.tap = "none";
+    assert(tap_route(list, false).route == TapRoute::NONE);
+  }
   // A remote (firmware 0.22.0, GitHub #117): a tap opens its card, as Home Assistant's tile card opens its dialog; the
   // tap option "toggle" switches it. Amber while on, grey while off (state_color.ts: --state-active-color).
   {

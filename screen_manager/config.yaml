@@ -1,5 +1,5 @@
 name: Tessera Screen Manager
-version: "0.4.135"
+version: "0.4.136"
 slug: esp_screen_manager
 description: "Tessera: touch screens for Home Assistant. Choose tiles for your ESP32 screens, 2.8 to 10.1 inch, without reflashing."
 url: https://tessera-maxgramser.on-forge.com
@@ -13,6 +13,9 @@ hassio_api: true
 hassio_role: homeassistant
 ingress: true
 ingress_port: 8099
+# Home Assistant 2026.12 and newer finds the app's MCP server by itself (docs/MCP.md): how an AI works with the screens.
+discovery:
+  - mcp
 # Camera images for Guition screens (docs/CAMERA.md): the screens load them from this port on the LAN.
 ports:
   8098/tcp: 8098

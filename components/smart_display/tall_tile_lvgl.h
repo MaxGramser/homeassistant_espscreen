@@ -631,7 +631,8 @@ inline void style_tall(Widgets &w, const Tile &t) {
   const auto ink = theme::color(photo ? theme::CAMERA_INK : theme::INK),
              muted = theme::color(photo ? theme::CAMERA_INK : theme::MUTED);
   set_color(w.title, LV_STYLE_TEXT_COLOR, ink);
-  set_color(w.value, LV_STYLE_TEXT_COLOR, muted);
+  const auto *asks = vacuum_notices::said(t);
+  set_color(w.value, LV_STYLE_TEXT_COLOR, asks ? lv_color_hex(vacuum_notices::ink(asks->level)) : muted);
   for (unsigned i = 0; i < 2; ++i)
     if (w.parts[i]) {
       set_color(w.parts[i], LV_STYLE_TEXT_COLOR, i ? muted : ink);

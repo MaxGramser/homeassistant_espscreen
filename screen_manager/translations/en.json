@@ -1816,6 +1816,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Notices",
+        "now": "Needs you now",
+        "care": "Maintenance",
+        "find": "Find",
+        "go_on": "Resume",
+        "empty": "Empty",
+        "solved": "Solved",
+        "done": "Done",
+        "over": "{n} hour of use over | {n} hours of use over",
+        "due": "Due now",
+        "water": "Water tank empty",
+        "water_do": "Fill the robot's water tank",
+        "clean": "Out of water",
+        "clean_do": "Fill the clean water tank",
+        "dirty": "Dirty water full",
+        "dirty_do": "Empty the dirty water tank",
+        "fluid": "Out of detergent",
+        "fluid_do": "Refill it in the dock",
+        "bin": "Dustbin full",
+        "bin_do": "Empty the dustbin",
+        "bag": "Dust bag full",
+        "bag_do": "Replace the bag in the dock",
+        "no_bin": "No dustbin",
+        "no_bin_do": "Put the dustbin back",
+        "duct": "Suction blocked",
+        "duct_do": "Check the dust bag and filter",
+        "stuck": "Stuck",
+        "stuck_do": "Set the robot free",
+        "lifted": "Off the floor",
+        "lifted_do": "Put it flat on the floor",
+        "lost": "Can't find its dock",
+        "lost_do": "Put it back in the dock",
+        "filter": "Filter blocked",
+        "filter_do": "Clean the filter",
+        "side": "Side brush stuck",
+        "side_do": "Remove what is caught in it",
+        "brush": "Brush stuck",
+        "brush_do": "Remove what is caught in it",
+        "stopped": "Stopped",
+        "stopped_do": "Check the robot",
+        "main_brush": "Main brush",
+        "side_brush": "Side brush",
+        "air_filter": "Filter",
+        "sensors": "Sensors",
+        "dock_strainer": "Dock strainer",
+        "dock_brush": "Dock brush"
+      },
       "map": {
         "since_time": "since {time}",
         "battery": "Battery"
@@ -2179,6 +2227,25 @@
       "open": "Open {name}",
       "no_layout": "No layout yet",
       "in_tessera": "Update in Tessera first"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "fair": "Fair",
+        "weak": "Weak"
+      },
+      "falls": "Dropped out today",
+      "times": "once | {n} times",
+      "trouble": {
+        "weak": "Wi-Fi often weak",
+        "falls": "Often disconnects"
+      },
+      "why": {
+        "weak": "The Wi-Fi has been weak here for most of the day. Move the screen closer to your router, or add an access point.",
+        "falls": "The connection dropped out {n} times in a day, without the screen restarting. If other screens have this too, look at your router first; otherwise move the screen closer to it."
+      }
     },
     "broken": {
       "screens": "1 screen | {n} screens",
@@ -3962,6 +4029,19 @@
       },
       "retry": "Retry",
       "start_over": "Start over",
+      "unfinished": {
+        "title": "You were still working on {name}",
+        "made": "The installation was not finished.",
+        "maybe": "Not in Home Assistant yet. Its software may be on the screen already.",
+        "installed": "Its software is on the screen, but Home Assistant does not have it yet.",
+        "adding": "It is on your Wi-Fi. Tessera is adding it to Home Assistant.",
+        "asks": "Tessera can't add it to Home Assistant by itself. In the list of screens it says what to do.",
+        "building": "Its software is being made now.",
+        "follow": "Go to the installation",
+        "other_cable": "The cable is somewhere else",
+        "cost_keys": "If you start over, Tessera throws away the keys of its software: Home Assistant can only add the screen after you install it again over USB.",
+        "cost_override": "The lines you wrote in its Override YAML go too."
+      },
       "done": "Done",
       "key_more": "Show the API key",
       "pick_title": "Which screen do you have?",
@@ -5299,6 +5379,9 @@
       "sizes_or_page": "From {min} to {max}, or the whole page; drag an edge of the tile to change its size.",
       "sizes_only_page": "This tile always takes a whole page.",
       "whole_page": "Whole page",
+      "takeover": "Takeover",
+      "takeover_hint": "The plugin draws over the whole screen, behind the top bar and the page buttons. Those keep working.",
+      "takeover_update": "This screen shows it after its next update.",
       "placeholder": "What the plugin draws appears on the screen itself; the editor shows where its tile stands.",
       "live": "The editor shows what the plugin itself draws, from its own data.",
       "entity": "Entity",
@@ -6058,6 +6141,7 @@
       "update": "Update it",
       "not_now": "Not now",
       "not_done": "not done",
+      "is_done": "done",
       "kept": "Fine. It waits in the menu of {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "A drive called {drive} appears. Drag the file onto it. The drive goes away by itself and the chip starts.",
             "did": "I did that"
           }
+        },
+        "plug_sensor": {
+          "picture": "The back of the screen, with its stand. Behind the stand are two white ports, with the USB cable between them. The sensor goes into the one on the right.",
+          "here": "Here",
+          "waiting": "Waiting for the sensor.",
+          "other_port": "The sensor is in the other port. Move it to the port on the right of the USB cable.",
+          "found": "The screen found the sensor.",
+          "silent": "The screen does not answer. Check that it is on."
         }
       },
       "buzzer": {
         "menu": "Buzzer firmware",
         "title": "Give the buzzer its sound",
-        "lead": "A second chip in this screen drives its buzzer. With Tessera's firmware on that chip the buzzer plays the doorbell's chime and the sounds of your alerts. It takes half a minute.",
-        "note": "This replaces Seeed's firmware on that chip, which you can get back from Seeed. Tessera's does not read the sensors of a D1S or D1Pro.",
+        "lead": "A second chip in this screen drives its buzzer. With Tessera's firmware on that chip the buzzer plays the doorbell's chime and the sounds of your alerts. On a D1S or D1Pro the chip also reads the CO2 and air quality sensors. It takes half a minute.",
+        "note": "This replaces Seeed's firmware on that chip, which you can get back from Seeed.",
         "button": "Take the USB cable out of the screen. Hold the button inside the small hole of its case with a paperclip, and put the cable back in with the other end in this computer.",
         "done_title": "The buzzer has its sound",
         "done_lead": "Choose what it plays for alerts and for the doorbell under Events.",
         "update_title": "A newer firmware for the buzzer",
-        "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. It takes half a minute."
+        "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. On a D1S or D1Pro the chip also reads the CO2 and air quality sensors. It takes half a minute."
+      },
+      "climate": {
+        "menu": "Temperature sensor",
+        "title": "Plug in the temperature sensor",
+        "lead": "The box of this screen has a loose sensor for the temperature and humidity of the room. Look at the back: it goes into the port on the right of the USB cable.",
+        "note": "The screen can stay on. Not using the sensor? Choose Later.",
+        "done_title": "The temperature sensor works",
+        "done_lead": "Temperature and humidity are in Home Assistant, beside CO2 and air quality. Put them on a page like any other sensor."
       }
     },
     "welcome": {

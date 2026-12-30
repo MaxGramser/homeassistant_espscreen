@@ -10,6 +10,7 @@ import map_card
 import screen_saver
 import speakers
 import vacuum_card
+import vacuum_notices
 from core import ENERGY_TILE, plugin_tile
 from page_layout import bar_items, FORMAT as PAGE_FORMAT
 
@@ -54,6 +55,20 @@ class Registry:
         device = self.registry_index().get(entity, {}).get('device_id')
         return self._by_device.get(device, []) if device else []
 
+    def robot_entries(self, entity):
+        """Registry entries of a robot vacuum and of its dock, which some integrations make a device of its own: one that
+        hangs under the robot's (`via_device_id`), or Roborock's, whose identifier is the robot's with `_dock` behind it."""
+        own = self.device_entries(entity)
+        devices = [item for item in getattr(self.ha, 'devices', None) or () if isinstance(item, dict)]
+        robot_id = self.registry_index().get(entity, {}).get('device_id')
+        robot = next((item for item in devices if robot_id and item.get('id') == robot_id), None)
+        if not robot:
+            return own
+        docks = {(link[0], f'{link[1]}_dock') for link in robot.get('identifiers') or () if len(link) == 2}
+        more = [item['id'] for item in devices if item.get('id') and item['id'] != robot_id and
+                (item.get('via_device_id') == robot_id or any(tuple(link) in docks for link in item.get('identifiers') or ()))]
+        return [*own, *(entry for device in more for entry in self._by_device.get(device, ()))]
+
     def related_entities(self, tile, inbox=None):
         """Entities a card reads besides its own: a vacuum's cleaning mode and water selects and its battery sensor, a
         cover's battery sensor, the entities a plugin tile's entity options chose. `inbox`: the screen it is on, whose
@@ -72,7 +87,8 @@ class Registry:
         if tile['entity'].startswith('vacuum.'):
             device = self.device_entries(tile['entity'])
             return tuple(dict.fromkeys((*vacuum_related(tile['entity'], device, self.ha.states).values(),
-                                        *vacuum_card.related(tile['entity'], device, self.ha.states))))
+                                        *vacuum_card.related(tile['entity'], device, self.ha.states),
+                                        *vacuum_notices.related(self.robot_entries(tile['entity']), self.ha.states))))
         if tile['entity'].startswith('camera.'):
             return tuple(camera_card.related(tile['entity'], self.device_entries(tile['entity']), tile.get('options')))
         if tile['entity'].startswith('cover.'):

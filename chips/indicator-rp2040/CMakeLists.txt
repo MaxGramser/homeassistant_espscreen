@@ -13,8 +13,9 @@ set(CMAKE_CXX_STANDARD 17)
 
 pico_sdk_init()
 
-add_executable(tessera-indicator-rp2040 src/main.cpp src/sound_out.cpp)
-target_include_directories(tessera-indicator-rp2040 PRIVATE src ${CMAKE_CURRENT_LIST_DIR}/../../components/chip_link)
+add_executable(tessera-indicator-rp2040 src/main.cpp src/sound_out.cpp src/air.cpp
+  lib/sensirion/sensirion_gas_index_algorithm.c)
+target_include_directories(tessera-indicator-rp2040 PRIVATE src lib/sensirion ${CMAKE_CURRENT_LIST_DIR}/../../components/chip_link)
 target_compile_options(tessera-indicator-rp2040 PRIVATE -Wall -Wextra)
 target_compile_definitions(tessera-indicator-rp2040 PRIVATE
   CHIP_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
@@ -34,7 +35,7 @@ target_compile_definitions(tessera-indicator-rp2040 PRIVATE
 pico_set_program_name(tessera-indicator-rp2040 "tessera-indicator-rp2040")
 pico_set_program_version(tessera-indicator-rp2040 "${CHIP_VERSION}")
 pico_set_program_url(tessera-indicator-rp2040 "https://github.com/MaxGramser/homeassistant_espscreen")
-target_link_libraries(tessera-indicator-rp2040 pico_stdlib pico_rand hardware_pwm hardware_dma hardware_uart hardware_irq hardware_watchdog)
+target_link_libraries(tessera-indicator-rp2040 pico_stdlib pico_rand hardware_adc hardware_i2c hardware_pwm hardware_dma hardware_uart hardware_irq hardware_watchdog)
 pico_enable_stdio_usb(tessera-indicator-rp2040 1)
 pico_enable_stdio_uart(tessera-indicator-rp2040 0)
 pico_add_extra_outputs(tessera-indicator-rp2040)

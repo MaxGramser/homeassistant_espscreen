@@ -1816,6 +1816,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Meldungen",
+        "now": "Jetzt nötig",
+        "care": "Wartung",
+        "find": "Suchen",
+        "go_on": "Fortsetzen",
+        "empty": "Leeren",
+        "solved": "Gelöst",
+        "done": "Erledigt",
+        "over": "{n} Betriebsstunde drüber | {n} Betriebsstunden drüber",
+        "due": "Jetzt fällig",
+        "water": "Wassertank leer",
+        "water_do": "Wassertank des Roboters füllen",
+        "clean": "Kein Wasser",
+        "clean_do": "Frischwassertank füllen",
+        "dirty": "Schmutzwasser voll",
+        "dirty_do": "Schmutzwassertank leeren",
+        "fluid": "Reiniger leer",
+        "fluid_do": "In der Station nachfüllen",
+        "bin": "Staub voll",
+        "bin_do": "Staubbehälter leeren",
+        "bag": "Beutel voll",
+        "bag_do": "Beutel in der Station wechseln",
+        "no_bin": "Kein Behälter",
+        "no_bin_do": "Staubbehälter einsetzen",
+        "duct": "Absaugung dicht",
+        "duct_do": "Beutel und Filter prüfen",
+        "stuck": "Steckt fest",
+        "stuck_do": "Roboter befreien",
+        "lifted": "Nicht am Boden",
+        "lifted_do": "Flach auf den Boden stellen",
+        "lost": "Station fehlt",
+        "lost_do": "Zurück in die Station stellen",
+        "filter": "Filter dicht",
+        "filter_do": "Filter reinigen",
+        "side": "Seitenbürste fest",
+        "side_do": "Entfernen, was darin steckt",
+        "brush": "Bürste fest",
+        "brush_do": "Entfernen, was darin steckt",
+        "stopped": "Angehalten",
+        "stopped_do": "Nach dem Roboter sehen",
+        "main_brush": "Hauptbürste",
+        "side_brush": "Seitenbürste",
+        "air_filter": "Filter",
+        "sensors": "Sensoren",
+        "dock_strainer": "Sieb der Station",
+        "dock_brush": "Bürste der Station"
+      },
       "map": {
         "since_time": "seit {time}",
         "battery": "Akku"
@@ -2179,6 +2227,25 @@
       "open": "{name} öffnen",
       "no_layout": "Noch kein Layout",
       "in_tessera": "Zuerst in Tessera aktualisieren"
+    },
+    "link": {
+      "label": "WLAN",
+      "quality": {
+        "excellent": "Ausgezeichnet",
+        "good": "Gut",
+        "fair": "Mäßig",
+        "weak": "Schwach"
+      },
+      "falls": "Heute ausgefallen",
+      "times": "einmal | {n}-mal",
+      "trouble": {
+        "weak": "WLAN oft zu schwach",
+        "falls": "Bricht oft ab"
+      },
+      "why": {
+        "weak": "Das WLAN ist hier den größten Teil des Tages schwach. Stelle den Bildschirm näher an den Router oder ergänze einen Access Point.",
+        "falls": "Die Verbindung ist an einem Tag {n}-mal abgebrochen, ohne dass der Bildschirm neu gestartet ist. Haben andere Bildschirme das auch, sieh zuerst nach dem Router; stelle den Bildschirm sonst näher heran."
+      }
     },
     "broken": {
       "screens": "1 Bildschirm | {n} Bildschirmen",
@@ -2844,6 +2911,9 @@
       "sizes_or_page": "Von {min} bis {max}, oder die ganze Seite; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_only_page": "Diese Kachel nimmt immer eine ganze Seite ein.",
       "whole_page": "Ganze Seite",
+      "takeover": "Takeover",
+      "takeover_hint": "Das Plugin zeichnet über den ganzen Bildschirm, hinter der oberen Leiste und den Seitentasten. Diese funktionieren weiter.",
+      "takeover_update": "Dieser Bildschirm zeigt es nach dem nächsten Update.",
       "placeholder": "Was das Plugin zeichnet, erscheint auf dem Bildschirm selbst; der Editor zeigt, wo seine Kachel steht.",
       "live": "Der Editor zeigt, was das Plugin selbst aus seinen eigenen Daten zeichnet.",
       "entity": "Entität",
@@ -4456,6 +4526,19 @@
       },
       "retry": "Erneut versuchen",
       "start_over": "Neu beginnen",
+      "unfinished": {
+        "title": "Du warst noch mit {name} beschäftigt",
+        "made": "Die Installation wurde nicht abgeschlossen.",
+        "maybe": "Noch nicht in Home Assistant. Die Software ist vielleicht schon auf dem Bildschirm.",
+        "installed": "Die Software ist auf dem Bildschirm, aber Home Assistant hat ihn noch nicht.",
+        "adding": "Er ist in deinem WLAN. Tessera fügt ihn zu Home Assistant hinzu.",
+        "asks": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. In der Liste der Bildschirme steht, was zu tun ist.",
+        "building": "Die Software wird gerade erstellt.",
+        "follow": "Zur Installation",
+        "other_cable": "Das Kabel steckt woanders",
+        "cost_keys": "Wenn du neu beginnst, verwirft Tessera die Schlüssel der Software: Home Assistant kann den Bildschirm erst hinzufügen, wenn du ihn erneut über USB installierst.",
+        "cost_override": "Auch was du selbst in sein Override YAML geschrieben hast, geht verloren."
+      },
       "done": "Fertig",
       "key_more": "API-Schlüssel anzeigen",
       "pick_title": "Welchen Bildschirm hast du?",
@@ -6058,6 +6141,7 @@
       "update": "Aktualisieren",
       "not_now": "Nicht jetzt",
       "not_done": "nicht erledigt",
+      "is_done": "erledigt",
       "kept": "Gut. Es wartet im Menü von {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "Ein Laufwerk namens {drive} erscheint. Zieh die Datei darauf. Das Laufwerk verschwindet von selbst und der Chip startet.",
             "did": "Das habe ich gemacht"
           }
+        },
+        "plug_sensor": {
+          "picture": "Die Rückseite des Bildschirms mit seinem Fuß. Hinter dem Fuß sind zwei weiße Anschlüsse, dazwischen das USB-Kabel. Der Sensor kommt in den rechten.",
+          "here": "Hier",
+          "waiting": "Warten auf den Sensor.",
+          "other_port": "Der Sensor steckt im anderen Anschluss. Steck ihn in den Anschluss rechts vom USB-Kabel.",
+          "found": "Der Bildschirm hat den Sensor gefunden.",
+          "silent": "Der Bildschirm antwortet nicht. Prüfe, ob er an ist."
         }
       },
       "buzzer": {
         "menu": "Summer-Firmware",
         "title": "Gib dem Summer seinen Ton",
-        "lead": "Ein zweiter Chip in diesem Bildschirm steuert seinen Summer. Mit der Firmware von Tessera auf diesem Chip spielt der Summer den Gong der Türklingel und die Töne deiner Meldungen. Das dauert eine halbe Minute.",
-        "note": "Das ersetzt die Firmware von Seeed auf diesem Chip, die du von Seeed wiederbekommst. Die von Tessera liest die Sensoren eines D1S oder D1Pro nicht.",
+        "lead": "Ein zweiter Chip in diesem Bildschirm steuert seinen Summer. Mit der Firmware von Tessera auf diesem Chip spielt der Summer den Gong der Türklingel und die Töne deiner Meldungen. Auf einem D1S oder D1Pro liest der Chip auch die Sensoren für CO2 und Luftqualität. Das dauert eine halbe Minute.",
+        "note": "Das ersetzt die Firmware von Seeed auf diesem Chip, die du von Seeed wiederbekommst.",
         "button": "Zieh das USB-Kabel aus dem Bildschirm. Halte mit einer Büroklammer die Taste in dem kleinen Loch des Gehäuses gedrückt und steck das Kabel wieder ein, mit dem anderen Ende in diesem Computer.",
         "done_title": "Der Summer hat seinen Ton",
         "done_lead": "Wähle unter Events, was er bei Meldungen und bei der Türklingel spielt.",
         "update_title": "Eine neuere Firmware für den Summer",
-        "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Das dauert eine halbe Minute."
+        "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Auf einem D1S oder D1Pro liest der Chip auch die Sensoren für CO2 und Luftqualität. Das dauert eine halbe Minute."
+      },
+      "climate": {
+        "menu": "Temperatursensor",
+        "title": "Schließ den Temperatursensor an",
+        "lead": "In der Schachtel dieses Bildschirms liegt ein loser Sensor für Temperatur und Luftfeuchtigkeit des Raums. Schau auf die Rückseite: Er kommt in den Anschluss rechts vom USB-Kabel.",
+        "note": "Der Bildschirm kann an bleiben. Du nutzt den Sensor nicht? Wähle Später.",
+        "done_title": "Der Temperatursensor funktioniert",
+        "done_lead": "Temperatur und Luftfeuchtigkeit sind in Home Assistant, neben CO2 und Luftqualität. Setz sie auf eine Seite wie jeden anderen Sensor."
       }
     },
     "welcome": {

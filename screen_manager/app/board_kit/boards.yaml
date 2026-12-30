@@ -229,7 +229,7 @@ sensecapd1:
   status: stable
   recommended: true
   # Seeed's SenseCAP Indicator D1 series with the GX panel (GitHub #277): the four models share the ESP32-S3 side.
-  # Tested by the project on its own units with the GX panel, buzzer included.
+  # Tested by the project on its own units with the GX panel, buzzer included, and a D1Pro with its air sensors.
   choices:
     # GX first, so it is the choice New screen starts at: Seeed builds with it since July 2025. Older units may have a DX
     # panel under the same model numbers (docs/SENSECAP_INDICATOR.md,
@@ -245,6 +245,10 @@ sensecapd1:
     - id: buzzer
       kind: chip_firmware
       chip: indicator-rp2040
+    # The loose temperature and humidity sensor in the box of a D1S and a D1Pro: into which of the two ports it goes.
+    # The screen speaks of it only when that chip found the CO2 sensor of those models.
+    - id: climate
+      kind: plug_sensor
 
 reterminalsticky:
   file: seeed-reterminal-sticky.yaml

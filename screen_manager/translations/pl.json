@@ -1816,6 +1816,54 @@
         "max_plus": "Maks.+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Powiadomienia",
+        "now": "Wymaga uwagi",
+        "care": "Konserwacja",
+        "find": "Znajdź",
+        "go_on": "Wznów",
+        "empty": "Opróżnij",
+        "solved": "Gotowe",
+        "done": "Zrobione",
+        "over": "{n} godzina po terminie | {n} godziny po terminie | {n} godzin po terminie",
+        "due": "Teraz",
+        "water": "Brak wody",
+        "water_do": "Napełnij zbiornik robota",
+        "clean": "Brak wody",
+        "clean_do": "Napełnij zbiornik czystej wody",
+        "dirty": "Brudna woda pełna",
+        "dirty_do": "Opróżnij zbiornik brudnej wody",
+        "fluid": "Brak środka",
+        "fluid_do": "Uzupełnij go w stacji",
+        "bin": "Pełny pojemnik",
+        "bin_do": "Opróżnij pojemnik na kurz",
+        "bag": "Pełny worek",
+        "bag_do": "Wymień worek w stacji",
+        "no_bin": "Brak pojemnika",
+        "no_bin_do": "Włóż pojemnik na kurz",
+        "duct": "Zatkany kanał",
+        "duct_do": "Sprawdź worek i filtr",
+        "stuck": "Utknął",
+        "stuck_do": "Uwolnij robota",
+        "lifted": "Uniesiony",
+        "lifted_do": "Postaw go płasko na podłodze",
+        "lost": "Brak stacji",
+        "lost_do": "Odstaw go do stacji",
+        "filter": "Zatkany filtr",
+        "filter_do": "Wyczyść filtr",
+        "side": "Szczotka utknęła",
+        "side_do": "Usuń to, co ją blokuje",
+        "brush": "Szczotka utknęła",
+        "brush_do": "Usuń to, co ją blokuje",
+        "stopped": "Zatrzymany",
+        "stopped_do": "Sprawdź robota",
+        "main_brush": "Szczotka główna",
+        "side_brush": "Szczotka boczna",
+        "air_filter": "Filtr",
+        "sensors": "Czujniki",
+        "dock_strainer": "Sitko stacji",
+        "dock_brush": "Szczotka stacji"
+      },
       "map": {
         "since_time": "od {time}",
         "battery": "Bateria"
@@ -2179,6 +2227,25 @@
       "open": "Otwórz {name}",
       "no_layout": "Jeszcze bez układu",
       "in_tessera": "Najpierw zaktualizuj w Tessera"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Doskonałe",
+        "good": "Dobre",
+        "fair": "Średnie",
+        "weak": "Słabe"
+      },
+      "falls": "Zerwane dzisiaj",
+      "times": "raz | {n} razy | {n} razy",
+      "trouble": {
+        "weak": "Wi-Fi często słabe",
+        "falls": "Często się rozłącza"
+      },
+      "why": {
+        "weak": "Wi-Fi jest tu słabe przez większość dnia. Przenieś ekran bliżej routera albo dodaj punkt dostępowy.",
+        "falls": "Liczba zerwanych połączeń w ciągu dnia: {n}, bez ponownego uruchomienia ekranu. Jeśli dotyczy to też innych ekranów, sprawdź najpierw router; w przeciwnym razie przenieś ekran bliżej."
+      }
     },
     "broken": {
       "screens": "1 ekranie | {n} ekranach | {n} ekranach",
@@ -2844,6 +2911,9 @@
       "sizes_or_page": "Od {min} do {max} albo cała strona; przeciągnij krawędź kafelka, aby zmienić jego rozmiar.",
       "sizes_only_page": "Ten kafelek zawsze zajmuje całą stronę.",
       "whole_page": "Cała strona",
+      "takeover": "Takeover",
+      "takeover_hint": "Wtyczka rysuje na całym ekranie, za górnym paskiem i przyciskami stron. Te nadal działają.",
+      "takeover_update": "Ten ekran pokaże to po następnej aktualizacji.",
       "placeholder": "To, co rysuje wtyczka, widać na samym ekranie; edytor pokazuje, gdzie stoi jej kafelek.",
       "live": "Edytor pokazuje to, co rysuje sama wtyczka z własnych danych.",
       "entity": "Encja",
@@ -4456,6 +4526,19 @@
       },
       "retry": "Ponów",
       "start_over": "Zacznij od nowa",
+      "unfinished": {
+        "title": "Nie skończono jeszcze: {name}",
+        "made": "Instalacja nie została dokończona.",
+        "maybe": "Nie ma go jeszcze w Home Assistant. Oprogramowanie może już być na ekranie.",
+        "installed": "Oprogramowanie jest na ekranie, ale Home Assistant jeszcze go nie ma.",
+        "adding": "Jest w Twojej sieci Wi-Fi. Tessera dodaje go do Home Assistant.",
+        "asks": "Tessera nie może sama dodać go do Home Assistant. Na liście ekranów jest napisane, co zrobić.",
+        "building": "Oprogramowanie jest właśnie tworzone.",
+        "follow": "Przejdź do instalacji",
+        "other_cable": "Kabel jest gdzie indziej",
+        "cost_keys": "Jeśli zaczniesz od nowa, Tessera usunie klucze oprogramowania: Home Assistant doda ekran dopiero po ponownej instalacji przez USB.",
+        "cost_override": "Zniknie też to, co wpisano w jego Override YAML."
+      },
       "done": "Gotowe",
       "key_more": "Pokaż klucz API",
       "pick_title": "Jaki masz ekran?",
@@ -6058,6 +6141,7 @@
       "update": "Zaktualizuj",
       "not_now": "Nie teraz",
       "not_done": "nie zrobiono",
+      "is_done": "zrobiono",
       "kept": "Dobrze. Czeka w menu ekranu {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "Pojawia się dysk o nazwie {drive}. Przeciągnij na niego plik. Dysk sam zniknie, a układ się uruchomi.",
             "did": "Zrobione"
           }
+        },
+        "plug_sensor": {
+          "picture": "Tył ekranu z podstawką. Za podstawką są dwa białe porty, a między nimi kabel USB. Czujnik podłącza się do prawego.",
+          "here": "Tutaj",
+          "waiting": "Oczekiwanie na czujnik.",
+          "other_port": "Czujnik jest w drugim porcie. Przełóż go do portu na prawo od kabla USB.",
+          "found": "Ekran znalazł czujnik.",
+          "silent": "Ekran nie odpowiada. Sprawdź, czy jest włączony."
         }
       },
       "buzzer": {
         "menu": "Firmware brzęczyka",
         "title": "Daj brzęczykowi jego dźwięk",
-        "lead": "Brzęczykiem tego ekranu steruje drugi układ. Z firmware'em Tessera na tym układzie brzęczyk gra gong dzwonka do drzwi i dźwięki Twoich alertów. Zajmuje to pół minuty.",
-        "note": "To zastępuje na tym układzie firmware Seeed, który możesz odzyskać od Seeed. Firmware Tessera nie odczytuje czujników D1S ani D1Pro.",
+        "lead": "Brzęczykiem tego ekranu steruje drugi układ. Z firmware'em Tessera na tym układzie brzęczyk gra gong dzwonka do drzwi i dźwięki Twoich alertów. W modelu D1S lub D1Pro układ odczytuje też czujniki CO2 i jakości powietrza. Zajmuje to pół minuty.",
+        "note": "To zastępuje na tym układzie firmware Seeed, który możesz odzyskać od Seeed.",
         "button": "Wyjmij kabel USB z ekranu. Przytrzymaj spinaczem przycisk w małym otworze obudowy i włóż kabel z powrotem, z drugim końcem w tym komputerze.",
         "done_title": "Brzęczyk ma swój dźwięk",
         "done_lead": "W Zdarzeniach wybierz, co gra przy alertach i przy dzwonku do drzwi.",
         "update_title": "Nowszy firmware dla brzęczyka",
-        "update_lead": "Tessera ma nowszy firmware dla układu sterującego brzęczykiem tego ekranu niż ten, który na nim jest. Zajmuje to pół minuty."
+        "update_lead": "Tessera ma nowszy firmware dla układu sterującego brzęczykiem tego ekranu niż ten, który na nim jest. W modelu D1S lub D1Pro układ odczytuje też czujniki CO2 i jakości powietrza. Zajmuje to pół minuty."
+      },
+      "climate": {
+        "menu": "Czujnik temperatury",
+        "title": "Podłącz czujnik temperatury",
+        "lead": "W pudełku tego ekranu jest osobny czujnik temperatury i wilgotności w pokoju. Spójrz na tył: podłącza się go do portu na prawo od kabla USB.",
+        "note": "Ekran może pozostać włączony. Nie używasz czujnika? Wybierz Później.",
+        "done_title": "Czujnik temperatury działa",
+        "done_lead": "Temperatura i wilgotność są w Home Assistant, obok CO2 i jakości powietrza. Umieść je na stronie jak każdy inny czujnik."
       }
     },
     "welcome": {

@@ -2,6 +2,7 @@
 (docs/SETTINGS.md), the language and the region, and the time they show."""
 import asyncio
 import logging
+import time
 
 from aiohttp import ClientError
 import yaml
@@ -9,6 +10,7 @@ import yaml
 import claude_skill
 import core
 import debug_sensors
+import screen_link
 import screen_video
 from core import (calibrate_entity, can_standby, dimmable, is_paper, PAPER_KEYS, ROTATION_MIN_FIRMWARE, setting_action,
     SETTING_ENTITIES, setting_entities, setting_from_state, SETTING_RULES, STANDBY_KEYS, validate_layout,
@@ -36,6 +38,8 @@ class Settings:
         self.videos = screen_video.Videos(screen_video.target())
         # A screen's measuring sensors, on in Home Assistant while its Debug mode is on (debug_sensors.py).
         self.debug_sensors = debug_sensors.DebugSensors(self.path.parent / 'debug-sensors.json')
+        # How good each screen's Wi-Fi is, for the editor (screen_link.py).
+        self.screen_links = screen_link.ScreenLinks()
         # Screens that own their settings (firmware 0.2.49+): {device_id: {key: entity_id}}, per registry.
         self._settings_source, self._settings_index, self._settings_key = None, {}, None
         # Screens whose panel is one you calibrate (app 0.2.117): {device_id: entity_id of Calibrate touch}.
@@ -91,6 +95,18 @@ class Settings:
                 LOG.debug('The sensors of Debug mode wait (%s)', type(error).__name__)
             except Exception:   # a slip in one round never ends the app
                 LOG.exception('The sensors of Debug mode failed this round')
+
+    async def screen_link_loop(self):
+        """How good each screen's Wi-Fi is, from its own sensors in Home Assistant (screen_link.py)."""
+        while True:
+            await asyncio.sleep(screen_link.INTERVAL)
+            if not self.ha.online or not self.ha.registry:
+                self.screen_links.pause()
+                continue
+            try:
+                self.screen_links.look(time.time(), self.screens(), self.ha.registry, self.ha.states)
+            except Exception:   # a slip in one round never ends the app
+                LOG.exception('Looking at the screens\' Wi-Fi failed this round')
 
     # ----- Screen settings: owned by the screen (firmware 0.2.49+), else stored with the layout -----
     def setting_index(self):

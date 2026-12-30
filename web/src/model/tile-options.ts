@@ -140,6 +140,8 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   // A Go to page tile has a name, an icon, a colour and a width, nothing else.
   if (pageTile(entity)) for (const key of ["display", "inline", "controls", "history_hours"]) delete out[key];
   if (rules.wideOnly.includes(String(out.display)) && !isWideSize(out.size ?? "single")) out.size = "wide";
+  // A plugin's tile over the whole page takes the page over where it can; only that it does not is stored (option_rules.py).
+  if (out.takeover !== false || out.size !== "full" || !PLUGIN_TILE.test(entity)) delete out.takeover;
   // A plugin's tile keeps only what the add-on takes for one (GitHub #224: growing to a tall size gave it `controls`).
   if (PLUGIN_TILE.test(entity)) for (const key of Object.keys(out)) if (!PLUGIN_TILE_OPTIONS.includes(key)) delete out[key];
   return out;

@@ -29,11 +29,16 @@
 #include <cstdio>
 #include <functional>
 #include <string>
-#include <vector>
 
+#include "roomy.h"
 #include "ui_scale.h"
 
 namespace energy_card {
+// Every list of the card, its data and its drawing, takes PSRAM first (roomy.h): the drawing is made anew at every
+// value from Home Assistant, and its words alone ask 1.5 KB at once.
+template <class T>
+using List = roomy::List<T>;
+
 constexpr float PI = 3.14159265358979f;
 
 // ---- What the add-on sends, in W.
@@ -57,10 +62,10 @@ struct Data {
   int soc = -1;  // the batteries' charge, -1 without one
   // The sensor behind each source's circle, for a tap (empty where Home Assistant has several or none).
   std::string solar_entity, grid_entity, battery_entity;
-  std::vector<Reading> readings;  // those sensors' and the devices' own state and unit
-  std::vector<Device> devices;    // drawing power now, in the order of Home Assistant's Energy settings
-  std::string home_name;          // the home's name in Home Assistant, for the house's circle
-  float rest = 0;                 // devices drawing power beyond the ones sent
+  List<Reading> readings;  // those sensors' and the devices' own state and unit
+  List<Device> devices;    // drawing power now, in the order of Home Assistant's Energy settings
+  std::string home_name;   // the home's name in Home Assistant, for the house's circle
+  float rest = 0;          // devices drawing power beyond the ones sent
   bool any() const { return solar || grid || battery; }
 };
 
@@ -172,7 +177,7 @@ struct Seg {
   }
 };
 
-using Path = std::vector<Seg>;
+using Path = List<Seg>;
 // Paced along the path, as SVG's calcMode="paced" moves power-flow-card-plus's dots.
 inline P along(const Path &v, float t) {
   float total = 0;
@@ -233,13 +238,13 @@ struct Scene {
   int d = 0, lw = 1, step = 0, pass = 0, devices = 0;
   bool cut = false;  // device names cut to their width (no device fit whole)
   float dot_r = 0;
-  std::vector<Circle> circles;
-  std::vector<Arc> arcs;  // the turns of the lines, under the circles
-  std::vector<Arc> ring;  // the house's ring, over its circle
-  std::vector<Line> lines;
-  std::vector<Flow> flows;    // the lines a dot runs along (none where the card draws lines instead)
-  std::vector<Arrow> arrows;  // the arrows of a card drawn with lines
-  std::vector<Text> texts;
+  List<Circle> circles;
+  List<Arc> arcs;  // the turns of the lines, under the circles
+  List<Arc> ring;  // the house's ring, over its circle
+  List<Line> lines;
+  List<Flow> flows;    // the lines a dot runs along (none where the card draws lines instead)
+  List<Arrow> arrows;  // the arrows of a card drawn with lines
+  List<Text> texts;
 };
 
 inline bool same(const P &a, const P &b) { return std::fabs(a.x - b.x) < 0.5f && std::fabs(a.y - b.y) < 0.5f; }
@@ -272,7 +277,7 @@ inline bool same(const Text &a, const Text &b) {
 }
 
 template <typename T>
-bool same(const std::vector<T> &a, const std::vector<T> &b) {
+bool same(const List<T> &a, const List<T> &b) {
   return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const T &x, const T &y) { return same(x, y); });
 }
 
@@ -343,7 +348,7 @@ struct Row {
   int h, w;
 };
 
-inline int smallest(const std::vector<Row> &rows) {
+inline int smallest(const List<Row> &rows) {
   int total = 0;
   for (auto &r : rows) total += r.h;
   for (int d = 8; d < 1000; ++d) {
@@ -381,7 +386,7 @@ struct Try {
     return this->sh.vertical ? this->w / (3 + 2 * this->gap_f())
                              : this->w / (this->sh.cols + 0.45f * (this->sh.cols - 1));
   }
-  void weigh_words(const std::vector<std::string> &values);
+  void weigh_words(const List<std::string> &values);
   void weigh_names();
   float down() const;
   int room() const;
@@ -391,7 +396,7 @@ struct Try {
 };
 
 // The rows of text in the fullest circle this card has, and the circle that holds them.
-inline void Try::weigh_words(const std::vector<std::string> &values) {
+inline void Try::weigh_words(const List<std::string> &values) {
   const auto &m = this->m;
   const auto &md = this->md;
   const int vh = m.line[this->st.value], ih = m.line[this->st.icon];
@@ -411,7 +416,7 @@ inline void Try::weigh_words(const std::vector<std::string> &values) {
     this->d_text = int(std::ceil(smallest({glyph}) * 1.15f));
     return;
   }
-  std::vector<Row> worst;
+  List<Row> worst;
   if (md.one) worst = {glyph, number};
   else if (this->sh.lines < 2) worst = {bare, number};
   else if (md.both) worst = {glyph, moving, moving};
@@ -501,7 +506,7 @@ inline void Try::lie(Fit &r) const {
 }
 
 // The richest form in the largest step whose circles hold their words in this room; none (`d` 0) where no form does.
-inline Fit fit(const Measure &m, int w, int h, const Shape &sh, const std::vector<std::string> &values) {
+inline Fit fit(const Measure &m, int w, int h, const Shape &sh, const List<std::string> &values) {
   const int rows = sh.vertical ? sh.grid_row + sh.source_row + 1 + sh.device_row : 1 + sh.top + sh.bottom;
   for (int pass = 0; pass < PASSES; ++pass)
     for (int step = 0; step < int(sizeof(LADDER) / sizeof(LADDER[0])); ++step) {
@@ -544,9 +549,9 @@ inline int name_width(const Fit &x, int w) {
 }
 
 // A name on one line, or broken at the space that keeps both lines shortest; empty when two lines do not hold it.
-inline std::vector<std::string> wrap2(const std::string &s, const Measure &m, Face f, int w) {
+inline List<std::string> wrap2(const std::string &s, const Measure &m, Face f, int w) {
   if (m.width(f, s) <= w) return {s};
-  std::vector<std::string> best;
+  List<std::string> best;
   int best_w = 1 << 30;
   for (size_t i = 0; i < s.size(); ++i) {
     if (s[i] != ' ') continue;
@@ -577,7 +582,7 @@ inline std::string ellipsize(std::string s, const Measure &m, Face f, int w) {
 // fits whole; only where none does, they are cut as power-flow-card-plus cuts them, rather than no device at all.
 struct Choice {
   Fit fit;
-  std::vector<Device> shown;
+  List<Device> shown;
   bool cut = false;
 };
 
@@ -603,17 +608,17 @@ struct Weighing {
   const Words &words;
   float untracked = 0;
   bool tracks = false;
-  std::vector<std::string> values;
+  List<std::string> values;
 
   Weighing(const Data &data, const Measure &m, int w, int h, const Words &words, const std::string &widest);
   // The devices that ask for a place, Other among them.
   int own() const { return int(this->data.devices.size()) + (this->data.rest > 0 ? 1 : 0); }
   std::string shape() const;
   int room(const Fit &x) const;
-  std::vector<Device> biggest(int n) const;
-  std::vector<Device> shown(int n) const;
-  bool names_fit(const Fit &x, const std::vector<Device> &shown) const;
-  Fit better(int n, int lines, const std::vector<Device> &shown, bool cut) const;
+  List<Device> biggest(int n) const;
+  List<Device> shown(int n) const;
+  bool names_fit(const Fit &x, const List<Device> &shown) const;
+  Fit better(int n, int lines, const List<Device> &shown, bool cut) const;
 };
 
 inline Weighing::Weighing(const Data &data, const Measure &m, int w, int h, const Words &words,
@@ -655,10 +660,10 @@ inline int Weighing::room(const Fit &x) const {
 // The devices on `n` places. The biggest keep a place, in the order they came (Home Assistant's): the smallest share
 // the last as Other, at least two of them, as Home Assistant groups its smallest devices. One place alone goes to the
 // biggest.
-inline std::vector<Device> Weighing::biggest(int n) const {
+inline List<Device> Weighing::biggest(int n) const {
   const auto &all = this->data.devices;
   const int total = int(all.size());
-  std::vector<Device> out;
+  List<Device> out;
   if (n <= 0) return out;
   Device other{this->words.other, "", ICON_OTHER, this->data.rest, true};
   if (this->own() <= n || total == 0) {
@@ -666,11 +671,11 @@ inline std::vector<Device> Weighing::biggest(int n) const {
     if (this->data.rest > 0) out.push_back(other);
     return out;
   }
-  std::vector<int> by_size(total);
+  List<int> by_size(total);
   for (int i = 0; i < total; ++i) by_size[i] = i;
   std::stable_sort(by_size.begin(), by_size.end(), [&](int a, int b) { return all[a].w > all[b].w; });
   if (n == 1) return {all[by_size.front()]};
-  std::vector<int> kept(by_size.begin(), by_size.begin() + std::min(n - 1, total));
+  List<int> kept(by_size.begin(), by_size.begin() + std::min(n - 1, total));
   std::sort(kept.begin(), kept.end());
   for (int i : kept) out.push_back(all[i]);
   for (int k = n - 1; k < total; ++k) other.w += all[by_size[k]].w;
@@ -681,14 +686,14 @@ inline std::vector<Device> Weighing::biggest(int n) const {
 // Untracked consumption keeps the last place, as Home Assistant's sankey puts it after every device; the devices share
 // the places before it, where they all fit or with Other for the rest. Two places for more devices than one stay the
 // biggest and Other: the devices would otherwise go missing from a sum that is meant to add up.
-inline std::vector<Device> Weighing::shown(int n) const {
+inline List<Device> Weighing::shown(int n) const {
   if (!this->tracks || n < 2 || (n < 3 && this->own() > n - 1)) return this->biggest(n);
   auto out = this->biggest(n - 1);
   out.push_back({this->words.untracked, "", ICON_UNTRACKED, this->untracked, true});
   return out;
 }
 
-inline bool Weighing::names_fit(const Fit &x, const std::vector<Device> &shown) const {
+inline bool Weighing::names_fit(const Fit &x, const List<Device> &shown) const {
   if (shown.empty() || x.mode.compact || !x.mode.labels) return true;
   const Face face = x.steps().label;
   const int width = name_width(x, this->w);
@@ -700,7 +705,7 @@ inline bool Weighing::names_fit(const Fit &x, const std::vector<Device> &shown) 
 
 // Lying or standing with `n` devices: the richer form, and of two alike the one whose circles are clearly larger. A
 // name is cut only once `cut` allows it. Without devices some form always stands, however small.
-inline Fit Weighing::better(int n, int lines, const std::vector<Device> &shown, bool cut) const {
+inline Fit Weighing::better(int n, int lines, const List<Device> &shown, bool cut) const {
   const auto &d = this->data;
   Shape lying;
   lying.lines = d.battery || d.grid ? 2 : 1;
@@ -995,8 +1000,8 @@ struct SceneMaker {
     sc.texts.push_back({v.text, st.value, x + arrow, y, m.width(st.value, v.text) + 2, false, v.paint});
   }
 
-  std::vector<std::string> name_lines(const std::string &s) const {
-    auto v = ft.label_lines == 2 ? wrap2(s, m, st.label, name_w) : std::vector<std::string>{s};
+  List<std::string> name_lines(const std::string &s) const {
+    auto v = ft.label_lines == 2 ? wrap2(s, m, st.label, name_w) : List<std::string>{s};
     if (v.empty()) v = {s};
     if (ch.cut)
       for (auto &line : v) line = ellipsize(line, m, st.label, name_w);
@@ -1024,7 +1029,7 @@ struct SceneMaker {
   }
   // A circle's inside: the icon and the lines, centred as one block (the card's flex column). The battery's charge
   // stands beside its glyph in one row, as Home Assistant's energy distribution card shows it (.battery-soc).
-  void inside(P c, const std::string &icon, Paint paint, const std::vector<Value> &rows, const std::string &charge) {
+  void inside(P c, const std::string &icon, Paint paint, const List<Value> &rows, const std::string &charge) {
     // An icon alone in its circle takes the largest size that stands inside the ring: the smallest one is a speck
     // there on a CYD. An MDI icon draws in 20 of its 24 units, so the square to keep inside is that much smaller.
     Face glyph = st.icon;
@@ -1049,8 +1054,8 @@ struct SceneMaker {
     }
   }
   // What stands in a circle and at it: `top`, its name over it instead of under it.
-  void fill(P c, const std::string &icon, Paint paint, const std::vector<Value> &rows, const std::string &label,
-            bool top, const std::string &charge = "") {
+  void fill(P c, const std::string &icon, Paint paint, const List<Value> &rows, const std::string &label, bool top,
+            const std::string &charge = "") {
     if (ft.mode.compact) {
       inside(c, icon, paint, {}, "");
       if (!rows.empty()) value_label(c, top, rows.front(), charge);
@@ -1077,7 +1082,7 @@ struct SceneMaker {
   void grid_circle() {
     const bool exports = data.to_grid > data.from_grid;
     circle(grid, border, exports ? Paint::GRID_OUT : Paint::GRID_IN, data.grid_entity);
-    std::vector<Value> rows;
+    List<Value> rows;
     if (ft.mode.both || data.to_grid > 0) rows.push_back(watts(data.to_grid, Paint::GRID_OUT, ARROW_LEFT));
     if (ft.mode.both || data.from_grid > 0 || data.to_grid <= 0)
       rows.push_back(watts(data.from_grid, Paint::GRID_IN, ARROW_RIGHT));
@@ -1088,7 +1093,7 @@ struct SceneMaker {
   void battery_circle() {
     const bool charging = data.to_battery > data.from_battery;
     circle(battery, border, charging ? Paint::BATTERY_IN : Paint::BATTERY_OUT, data.battery_entity);
-    std::vector<Value> rows;
+    List<Value> rows;
     if (ft.mode.both || data.to_battery > 0) rows.push_back(watts(data.to_battery, Paint::BATTERY_IN, ARROW_DOWN));
     if (ft.mode.both || data.from_battery > 0) rows.push_back(watts(data.from_battery, Paint::BATTERY_OUT, ARROW_UP));
     const std::string soc = data.soc >= 0 ? std::to_string(data.soc) + words.percent : "";

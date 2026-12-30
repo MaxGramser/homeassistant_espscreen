@@ -1816,6 +1816,54 @@
         "max_plus": "Máx+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Avisos",
+        "now": "Precisa de si",
+        "care": "Manutenção",
+        "find": "Localizar",
+        "go_on": "Retomar",
+        "empty": "Esvaziar",
+        "solved": "Resolvido",
+        "done": "Feito",
+        "over": "{n} hora de uso a mais | {n} horas de uso a mais",
+        "due": "É agora",
+        "water": "Depósito vazio",
+        "water_do": "Encha o depósito do robô",
+        "clean": "Sem água",
+        "clean_do": "Encha o depósito de água limpa",
+        "dirty": "Água suja cheia",
+        "dirty_do": "Esvazie o depósito de água suja",
+        "fluid": "Sem detergente",
+        "fluid_do": "Reponha-o na base",
+        "bin": "Pó cheio",
+        "bin_do": "Esvazie o depósito do pó",
+        "bag": "Saco cheio",
+        "bag_do": "Troque o saco da base",
+        "no_bin": "Sem depósito",
+        "no_bin_do": "Volte a pôr o depósito do pó",
+        "duct": "Conduta tapada",
+        "duct_do": "Veja o saco e o filtro",
+        "stuck": "Preso",
+        "stuck_do": "Liberte o robô",
+        "lifted": "Fora do chão",
+        "lifted_do": "Ponha-o direito no chão",
+        "lost": "Base perdida",
+        "lost_do": "Ponha-o de novo na base",
+        "filter": "Filtro tapado",
+        "filter_do": "Limpe o filtro",
+        "side": "Escova presa",
+        "side_do": "Retire o que a prende",
+        "brush": "Escova presa",
+        "brush_do": "Retire o que a prende",
+        "stopped": "Parado",
+        "stopped_do": "Veja o robô",
+        "main_brush": "Escova principal",
+        "side_brush": "Escova lateral",
+        "air_filter": "Filtro",
+        "sensors": "Sensores",
+        "dock_strainer": "Filtro da base",
+        "dock_brush": "Escova da base"
+      },
       "map": {
         "since_time": "desde as {time}",
         "battery": "Bateria"
@@ -2179,6 +2227,25 @@
       "open": "Abrir {name}",
       "no_layout": "Ainda sem disposição",
       "in_tessera": "Atualize primeiro no Tessera"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excelente",
+        "good": "Bom",
+        "fair": "Razoável",
+        "weak": "Fraco"
+      },
+      "falls": "Falhas hoje",
+      "times": "uma vez | {n} vezes",
+      "trouble": {
+        "weak": "Sinal Wi-Fi fraco",
+        "falls": "Cai muitas vezes"
+      },
+      "why": {
+        "weak": "O Wi-Fi está fraco aqui na maior parte do dia. Aproxima o ecrã do router ou acrescenta um ponto de acesso.",
+        "falls": "A ligação caiu {n} vezes num dia, sem que o ecrã reiniciasse. Se acontecer com outros ecrãs, vê primeiro o router; caso contrário, aproxima o ecrã."
+      }
     },
     "broken": {
       "screens": "1 ecrã | {n} ecrãs",
@@ -2844,6 +2911,9 @@
       "sizes_or_page": "De {min} a {max}, ou a página inteira; arraste uma margem do mosaico para mudar o tamanho.",
       "sizes_only_page": "Este mosaico ocupa sempre uma página inteira.",
       "whole_page": "Página inteira",
+      "takeover": "Takeover",
+      "takeover_hint": "O plugin desenha em todo o ecrã, atrás da barra superior e dos botões de página. Estes continuam a funcionar.",
+      "takeover_update": "Este ecrã mostra-o após a próxima atualização.",
       "placeholder": "O que o plugin desenha aparece no próprio ecrã; o editor mostra onde está o seu mosaico.",
       "live": "O editor mostra o que o próprio plugin desenha, com os seus próprios dados.",
       "entity": "Entidade",
@@ -4456,6 +4526,19 @@
       },
       "retry": "Tentar novamente",
       "start_over": "Recomeçar",
+      "unfinished": {
+        "title": "Ainda não tinha terminado {name}",
+        "made": "A instalação não foi concluída.",
+        "maybe": "Ainda não está no Home Assistant. O software pode já estar no ecrã.",
+        "installed": "O software está no ecrã, mas o Home Assistant ainda não o tem.",
+        "adding": "Está na sua Wi-Fi. O Tessera está a adicioná-lo ao Home Assistant.",
+        "asks": "O Tessera não consegue adicioná-lo sozinho ao Home Assistant. A lista de ecrãs diz o que fazer.",
+        "building": "O software está a ser criado.",
+        "follow": "Ir para a instalação",
+        "other_cable": "O cabo está noutro sítio",
+        "cost_keys": "Se recomeçar, o Tessera apaga as chaves do software: o Home Assistant só poderá adicionar o ecrã depois de o instalar de novo por USB.",
+        "cost_override": "O que escreveu no Override YAML também é apagado."
+      },
       "done": "Concluído",
       "key_more": "Mostrar a chave API",
       "pick_title": "Que ecrã tens?",
@@ -6058,6 +6141,7 @@
       "update": "Atualizar",
       "not_now": "Agora não",
       "not_done": "por fazer",
+      "is_done": "feito",
       "kept": "Tudo bem. Fica à espera no menu de {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "Aparece uma unidade chamada {drive}. Arraste o ficheiro para ela. A unidade desaparece sozinha e o chip arranca.",
             "did": "Já fiz isso"
           }
+        },
+        "plug_sensor": {
+          "picture": "A parte de trás do ecrã, com o suporte. Atrás do suporte há duas portas brancas, com o cabo USB entre elas. O sensor liga-se à da direita.",
+          "here": "Aqui",
+          "waiting": "À espera do sensor.",
+          "other_port": "O sensor está na outra porta. Mude-o para a porta à direita do cabo USB.",
+          "found": "O ecrã encontrou o sensor.",
+          "silent": "O ecrã não responde. Verifique se está ligado."
         }
       },
       "buzzer": {
         "menu": "Firmware do buzzer",
         "title": "Dê ao buzzer o seu som",
-        "lead": "Um segundo chip neste ecrã controla o buzzer. Com o firmware do Tessera nesse chip, o buzzer toca o toque da campainha e os sons dos seus alertas. Demora meio minuto.",
-        "note": "Isto substitui o firmware da Seeed nesse chip, que pode recuperar junto da Seeed. O do Tessera não lê os sensores de um D1S ou D1Pro.",
+        "lead": "Um segundo chip neste ecrã controla o buzzer. Com o firmware do Tessera nesse chip, o buzzer toca o toque da campainha e os sons dos seus alertas. Num D1S ou D1Pro o chip também lê os sensores de CO2 e de qualidade do ar. Demora meio minuto.",
+        "note": "Isto substitui o firmware da Seeed nesse chip, que pode recuperar junto da Seeed.",
         "button": "Retire o cabo USB do ecrã. Mantenha premido com um clipe o botão dentro do pequeno orifício da caixa e volte a ligar o cabo, com a outra ponta neste computador.",
         "done_title": "O buzzer tem o seu som",
         "done_lead": "Escolha em Eventos o que ele toca nos alertas e na campainha.",
         "update_title": "Um firmware mais recente para o buzzer",
-        "update_lead": "O Tessera tem um firmware mais recente para o chip que controla o buzzer deste ecrã do que o que lá está. Demora meio minuto."
+        "update_lead": "O Tessera tem um firmware mais recente para o chip que controla o buzzer deste ecrã do que o que lá está. Num D1S ou D1Pro o chip também lê os sensores de CO2 e de qualidade do ar. Demora meio minuto."
+      },
+      "climate": {
+        "menu": "Sensor de temperatura",
+        "title": "Ligue o sensor de temperatura",
+        "lead": "A caixa deste ecrã traz um sensor solto para a temperatura e a humidade da divisão. Olhe para a parte de trás: liga-se à porta à direita do cabo USB.",
+        "note": "O ecrã pode ficar ligado. Não usa o sensor? Escolha Mais tarde.",
+        "done_title": "O sensor de temperatura funciona",
+        "done_lead": "A temperatura e a humidade estão no Home Assistant, ao lado do CO2 e da qualidade do ar. Ponha-as numa página como qualquer outro sensor."
       }
     },
     "welcome": {

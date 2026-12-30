@@ -260,7 +260,9 @@ the plugins repository's docs/FIRMWARE_API.md.
 
 What the screen keeps about itself, so a crash or a stall is read instead of guessed: `loop_record.h` (the main loop's
 stack at a task watchdog, kept across the reset), `ppa_trace.h` (the last PPA calls), `heap_watch` (the lowest internal
-RAM with its time), `screen_diagnostics.h` (what the troubleshooting report and the API log carry: pictures a second,
+RAM with its time), `closed_connections` (drops a connection the screen closed when nobody answers it any more, so its
+last words do not hold internal RAM for minutes), `link_guard` (joins the network again when Wi-Fi is joined and carries
+nothing), `screen_diagnostics.h` (what the troubleshooting report and the API log carry: pictures a second,
 glass waits, misses, pressure), and Debug mode (quiet by default; a report switches it on). Detail: docs/REPORTS.md,
 docs/TROUBLESHOOTING.md.
 

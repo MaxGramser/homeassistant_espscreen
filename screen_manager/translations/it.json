@@ -1816,6 +1816,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Avvisi",
+        "now": "Da fare ora",
+        "care": "Manutenzione",
+        "find": "Trova",
+        "go_on": "Riprendi",
+        "empty": "Svuota",
+        "solved": "Risolto",
+        "done": "Fatto",
+        "over": "{n} ora d'uso in più | {n} ore d'uso in più",
+        "due": "Da fare ora",
+        "water": "Serbatoio vuoto",
+        "water_do": "Riempi il serbatoio del robot",
+        "clean": "Acqua finita",
+        "clean_do": "Riempi il serbatoio dell'acqua pulita",
+        "dirty": "Acqua sporca piena",
+        "dirty_do": "Svuota il serbatoio dell'acqua sporca",
+        "fluid": "Detergente finito",
+        "fluid_do": "Aggiungilo nella base",
+        "bin": "Polvere piena",
+        "bin_do": "Svuota il contenitore",
+        "bag": "Sacchetto pieno",
+        "bag_do": "Cambia il sacchetto nella base",
+        "no_bin": "Contenitore assente",
+        "no_bin_do": "Rimetti il contenitore",
+        "duct": "Condotto ostruito",
+        "duct_do": "Controlla sacchetto e filtro",
+        "stuck": "Bloccato",
+        "stuck_do": "Libera il robot",
+        "lifted": "Sollevato",
+        "lifted_do": "Mettilo in piano a terra",
+        "lost": "Base non trovata",
+        "lost_do": "Rimettilo nella base",
+        "filter": "Filtro ostruito",
+        "filter_do": "Pulisci il filtro",
+        "side": "Spazzola bloccata",
+        "side_do": "Togli ciò che la blocca",
+        "brush": "Spazzola bloccata",
+        "brush_do": "Togli ciò che la blocca",
+        "stopped": "Fermo",
+        "stopped_do": "Controlla il robot",
+        "main_brush": "Spazzola principale",
+        "side_brush": "Spazzola laterale",
+        "air_filter": "Filtro",
+        "sensors": "Sensori",
+        "dock_strainer": "Filtro della base",
+        "dock_brush": "Spazzola della base"
+      },
       "map": {
         "since_time": "dalle {time}",
         "battery": "Batteria"
@@ -2179,6 +2227,25 @@
       "open": "Apri {name}",
       "no_layout": "Nessun layout ancora",
       "in_tessera": "Aggiorna prima in Tessera"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Ottimo",
+        "good": "Buono",
+        "fair": "Discreto",
+        "weak": "Debole"
+      },
+      "falls": "Interruzioni oggi",
+      "times": "una volta | {n} volte",
+      "trouble": {
+        "weak": "Wi-Fi spesso debole",
+        "falls": "Si interrompe spesso"
+      },
+      "why": {
+        "weak": "Qui il Wi-Fi è debole per gran parte della giornata. Avvicina lo schermo al router o aggiungi un access point.",
+        "falls": "La connessione è caduta {n} volte in un giorno senza che lo schermo si riavviasse. Se succede anche ad altri schermi, controlla prima il router; altrimenti avvicina lo schermo."
+      }
     },
     "broken": {
       "screens": "1 schermo | {n} schermi",
@@ -2844,6 +2911,9 @@
       "sizes_or_page": "Da {min} a {max}, o l'intera pagina; trascina un bordo del riquadro per cambiarne le dimensioni.",
       "sizes_only_page": "Questo riquadro occupa sempre un'intera pagina.",
       "whole_page": "Pagina intera",
+      "takeover": "Takeover",
+      "takeover_hint": "Il plugin disegna su tutto lo schermo, dietro la barra in alto e i pulsanti di pagina. Questi continuano a funzionare.",
+      "takeover_update": "Questo schermo lo mostrerà dopo il prossimo aggiornamento.",
       "placeholder": "Ciò che il plugin disegna appare sullo schermo stesso; l'editor mostra dove si trova il suo riquadro.",
       "live": "L'editor mostra ciò che il plugin stesso disegna, con i propri dati.",
       "entity": "Entità",
@@ -4456,6 +4526,19 @@
       },
       "retry": "Riprova",
       "start_over": "Ricomincia",
+      "unfinished": {
+        "title": "Non avevi ancora finito con {name}",
+        "made": "L'installazione non è stata completata.",
+        "maybe": "Non ancora in Home Assistant. Il suo software potrebbe essere già sullo schermo.",
+        "installed": "Il suo software è sullo schermo, ma Home Assistant non lo ha ancora.",
+        "adding": "È sulla tua Wi-Fi. Tessera lo sta aggiungendo a Home Assistant.",
+        "asks": "Tessera non può aggiungerlo da solo a Home Assistant. L'elenco degli schermi dice cosa fare.",
+        "building": "Il suo software è in preparazione.",
+        "follow": "Vai all'installazione",
+        "other_cable": "Il cavo è collegato altrove",
+        "cost_keys": "Se ricominci, Tessera elimina le chiavi del software: Home Assistant potrà aggiungere lo schermo solo dopo una nuova installazione via USB.",
+        "cost_override": "Va perso anche ciò che hai scritto nel suo Override YAML."
+      },
       "done": "Fatto",
       "key_more": "Mostra la chiave API",
       "pick_title": "Quale schermo hai?",
@@ -6058,6 +6141,7 @@
       "update": "Aggiornalo",
       "not_now": "Non ora",
       "not_done": "non fatto",
+      "is_done": "fatto",
       "kept": "Va bene. Aspetta nel menu di {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6092,18 +6176,34 @@
             "drag": "Compare un'unità chiamata {drive}. Trascinaci sopra il file. L'unità sparisce da sola e il chip si avvia.",
             "did": "Fatto"
           }
+        },
+        "plug_sensor": {
+          "picture": "Il retro dello schermo, con il suo supporto. Dietro il supporto ci sono due porte bianche, con il cavo USB in mezzo. Il sensore va in quella a destra.",
+          "here": "Qui",
+          "waiting": "In attesa del sensore.",
+          "other_port": "Il sensore è nell'altra porta. Spostalo nella porta a destra del cavo USB.",
+          "found": "Lo schermo ha trovato il sensore.",
+          "silent": "Lo schermo non risponde. Controlla che sia acceso."
         }
       },
       "buzzer": {
         "menu": "Firmware del cicalino",
         "title": "Dai al cicalino il suo suono",
-        "lead": "Un secondo chip in questo schermo pilota il cicalino. Con il firmware di Tessera su quel chip, il cicalino suona il campanello della porta e i suoni dei tuoi avvisi. Ci vuole mezzo minuto.",
-        "note": "Questo sostituisce il firmware di Seeed su quel chip, che puoi riavere da Seeed. Quello di Tessera non legge i sensori di un D1S o D1Pro.",
+        "lead": "Un secondo chip in questo schermo pilota il cicalino. Con il firmware di Tessera su quel chip, il cicalino suona il campanello della porta e i suoni dei tuoi avvisi. Su un D1S o D1Pro il chip legge anche i sensori di CO2 e di qualità dell'aria. Ci vuole mezzo minuto.",
+        "note": "Questo sostituisce il firmware di Seeed su quel chip, che puoi riavere da Seeed.",
         "button": "Togli il cavo USB dallo schermo. Tieni premuto con una graffetta il pulsante dentro il piccolo foro della scocca e rimetti il cavo, con l'altro capo in questo computer.",
         "done_title": "Il cicalino ha il suo suono",
         "done_lead": "Scegli in Eventi che cosa suona per gli avvisi e per il campanello.",
         "update_title": "Un firmware più recente per il cicalino",
-        "update_lead": "Tessera ha un firmware più recente di quello installato per il chip che pilota il cicalino di questo schermo. Ci vuole mezzo minuto."
+        "update_lead": "Tessera ha un firmware più recente di quello installato per il chip che pilota il cicalino di questo schermo. Su un D1S o D1Pro il chip legge anche i sensori di CO2 e di qualità dell'aria. Ci vuole mezzo minuto."
+      },
+      "climate": {
+        "menu": "Sensore di temperatura",
+        "title": "Collega il sensore di temperatura",
+        "lead": "Nella scatola di questo schermo c'è un sensore separato per la temperatura e l'umidità della stanza. Guarda il retro: va nella porta a destra del cavo USB.",
+        "note": "Lo schermo può restare acceso. Non usi il sensore? Scegli Più tardi.",
+        "done_title": "Il sensore di temperatura funziona",
+        "done_lead": "Temperatura e umidità sono in Home Assistant, accanto a CO2 e qualità dell'aria. Mettile su una pagina come ogni altro sensore."
       }
     },
     "welcome": {

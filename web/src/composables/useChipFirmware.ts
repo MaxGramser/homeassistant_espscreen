@@ -8,17 +8,17 @@
 // Where the browser has no serial port or no folder access (flasher/chip.ts), the step is done by hand with the same
 // file, and this only waits for the screen.
 import { computed, onBeforeUnmount, reactive } from "vue";
-import { api, send } from "../api";
+import { api } from "../api";
 import { askChip, chipPort, driveInfo, knownChipPort, pickFolder, restartAsDrive, writeToDrive } from "../flasher/chip";
 import { chipSupport, isChipDrive, isUf2, type ChipPhase, type ChipProblem } from "../model/board-steps";
-import { useInventoryStore } from "../stores/inventory";
-import type { BoardStep, ChipFirmwareStep, Screen } from "../types";
+import type { ChipFirmwareStep, Screen } from "../types";
+import { useStepAsk } from "./useStepAsk";
 
 // How long the screen gets to find the chip after the file is on it, and how often it is asked.
 const WAIT_MS = 45000, ASK_MS = 1500;
 
 export function useChipFirmware(step: () => ChipFirmwareStep, screen: () => Screen | null) {
-  const inv = useInventoryStore();
+  const askScreen = useStepAsk(step, screen);
   const support = chipSupport();
   const state = reactive({
     phase: "idle" as ChipPhase, problem: null as ChipProblem | null,
@@ -97,19 +97,6 @@ export function useChipFirmware(step: () => ChipFirmwareStep, screen: () => Scre
       return fail("write");
     }
     await wait();
-  }
-  /** Asks the screen now, and takes what it says into the inventory. The step as the screen has it, or null. */
-  async function askScreen(): Promise<BoardStep | null> {
-    const now = screen();
-    if (!now) return null;
-    try {
-      const answer = await send<{ steps: BoardStep[] }>(`screens/${encodeURIComponent(now.id)}/steps`, "POST");
-      const steps = answer?.steps || [];
-      inv.inventory = { ...inv.inventory, screens: inv.inventory.screens.map((one) => (one.id === now.id ? { ...one, steps } : one)) };
-      return steps.find((one) => one.id === step().id) || null;
-    } catch {
-      return null;
-    }
   }
   /** Until the screen says the chip answers with this firmware. By hand (no port, no folder) this is all the page does. */
   async function wait() {

@@ -73,6 +73,10 @@ MODULES = {
     # Sections on a page (docs/PAGES.md "Sections"): blocks of cells with a title, an icon and a panel; lite gets the
     # same tiles in the same cells, without the sections.
     "sections": {"min_tier": "full", "define": "SD_MOD_SECTIONS", "preview": True, "hello": ("sections", "places")},
+    # A plugin's tile that takes the page over (docs/PLUGINS.md "Takeover"): its drawing runs on behind the top bar and
+    # the page bar, which take the look that reads on it (the module sections' trade of looks, so never without it);
+    # lite draws the same tile as the whole page it is.
+    "takeover": {"min_tier": "full", "define": "SD_MOD_TAKEOVER", "preview": True, "hello": ("takeover",)},
     # The energy history (docs/ENERGY_HISTORY.md): a day, a week, a month or a year of the house's use, its solar and its
     # devices, behind the energy card's circles and a device's tile; lite keeps the power graph a circle opens. It asks
     # the app for the numbers, which answers only a screen that says energy_history.

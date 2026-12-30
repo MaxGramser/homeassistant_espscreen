@@ -5,7 +5,7 @@ from a web service, hardware on one board, a feature not everyone needs. How to 
 [github.com/MaxGramser/tessera-plugins](https://github.com/MaxGramser/tessera-plugins) (its `docs/` and `AGENTS.md`).
 This page is the core's side: what the firmware, the add-on and the editor do, and the rules a change here keeps.
 
-Plugins are on in every app since 0.4.87 (the plugin API is 0.37 now); before, only in the dev app.
+Plugins are on in every app since 0.4.87 (the plugin API is 0.38 now); before, only in the dev app.
 `core.plugins_enabled()` is the one switch: false takes the Plugins page, its routes and its loops out of the app.
 
 **The API's number.** A plugin builds on every core with the same major and at least its minor. From 1.0 on that is a
@@ -346,6 +346,33 @@ What the API does not give a plugin yet (docs/PAPER.md, "What is not built yet")
   accent through the ink table, the other three through `theme::foreground`, which is ink for every state's colour), and
   `NORMAL` is the role it names. In the top bar, on a label (`ui::set_tone`) and on a block (`ui::set_fill`), two tones
   look the same on paper: a word or a shape says what the tone says.
+
+### Takeover (0.38)
+
+A tile over the whole page can take the page over: what it draws runs on behind the top bar and the page buttons, to
+every edge of the glass. Its manifest says it can (`sizes: { full: true, takeover: true }`), and then it
+does, wherever it is the whole page: it is how a plugin looks best there. The person can switch it off in the tile's
+panel, under Whole page; only that is stored (`takeover: false`), and `plugins/data.py` says it to the screen.
+`TileContext::backdrop` is the room to draw the scenery in.
+
+The page has two zones. `parent` is the **safe area**: all that means something or takes a finger. The **backdrop** is
+scenery that may be missed, behind everything of the page. How a plugin uses them is in the plugins repository's
+docs/FIRMWARE_API.md, "Taking the page over"; what the core does about it (`module_takeover.h`):
+
+- The card stays where a whole page's card is, without a ground, a line or a press of its own, so a finger reaches the
+  plugin through it alone. Nothing in the backdrop takes a touch, whatever the plugin made of it (`hands_off`). The top
+  bar, the page buttons, a swipe and Home are never the plugin's.
+- The bars take the ink that reads on what was drawn (`bar_ink.h`). The core draws a few lines behind each bar's words
+  once more, off the glass, and measures for dark and light ink how far it stands off the ground (tones, L*) at 95 % of
+  the points. An ink that stands 40 tones off needs no help, and the one that stands out most is taken. **Only where
+  neither does**, bright and dark side by side as in a photo, the drawing goes away into the dark towards that edge of
+  the glass, in its own colour, under light words. Both bars take one ink where it reads under both, and keep the ink
+  they have until the other is clearly better.
+- It looks again when the page is placed, the tile was drawn and once a second, and does nothing while the ground is
+  the same.
+- Tones and not HSL: by HSL's lightness pure yellow and pure blue are as light as each other.
+
+A 4 MB board has no module `takeover` (docs/MODULES.md) and draws the same tile as an ordinary whole page.
 
 ## Touch feedback
 

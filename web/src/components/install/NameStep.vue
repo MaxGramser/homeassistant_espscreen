@@ -13,6 +13,7 @@ import { t } from "../../i18n";
 import DeviceArt from "../DeviceArt.vue";
 import Icon from "../ui/Icon.vue";
 import UiPicker from "../ui/UiPicker.vue";
+import UnfinishedCard from "./UnfinishedCard.vue";
 
 const install = injectInstaller();
 // The room it has stands first, so an Enter on the list as it opens changes nothing; "No room" is the last line.
@@ -22,10 +23,12 @@ const roomItems = computed(() => {
   return [...areas.filter((area) => area.id === now), ...areas.filter((area) => area.id !== now),
     ...(install.form.room ? [{ id: NONE, name: t("editor.installer.flow.room_none") }] : [])];
 });
-// The field is ready to type in as the step opens; More options comes into sight when it opens.
+// The field is ready to type in as the step opens; More options and the card of an unfinished screen come into sight as they open.
 const field = ref<HTMLInputElement | null>(null), moreBox = ref<HTMLElement | null>(null);
 onMounted(() => field.value?.focus({ preventScroll: true }));
 watch(() => install.more, async (open) => { if (open) { await nextTick(); moreBox.value?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }); } });
+const begun = ref<HTMLElement | null>(null);
+watch(() => install.unfinishedHere?.file, async (file) => { if (file) { await nextTick(); begun.value?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }); } });
 </script>
 
 <template>
@@ -45,8 +48,9 @@ watch(() => install.more, async (open) => { if (open) { await nextTick(); moreBo
           :placeholder="t('editor.installer.flow.name_placeholder')" autocomplete="off" @keydown.enter.prevent="install.next" />
       </label>
       <p v-if="install.clash.quote" id="name-quote" class="ob-warn">{{ t("editor.installer.name_quote") }}</p>
-      <p v-else-if="install.clash.name" id="name-taken" class="ob-warn">{{ t("editor.installer.name_taken") }}</p>
-      <p v-else-if="install.clash.node" id="node-taken" class="ob-warn">{{ t("editor.installer.node_taken") }}</p>
+      <div v-else-if="install.unfinishedHere" ref="begun" class="ob-unfinished here"><UnfinishedCard :key="install.unfinishedHere.file" :entry="install.unfinishedHere" /></div>
+      <p v-else-if="install.clash.name && !install.startingOver" id="name-taken" class="ob-warn">{{ t("editor.installer.name_taken") }}</p>
+      <p v-else-if="install.clash.node && !install.startingOver" id="node-taken" class="ob-warn">{{ t("editor.installer.node_taken") }}</p>
       <div v-if="install.rooms.length" class="ob-chips" id="room-names" :aria-label="t('editor.installer.flow.rooms')">
         <button v-for="room in install.rooms" :key="room" type="button" class="ob-chip" :aria-pressed="install.form.friendly_name.trim() === room" @click="install.form.friendly_name = room">{{ room }}</button>
       </div>

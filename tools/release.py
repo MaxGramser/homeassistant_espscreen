@@ -440,6 +440,9 @@ def prepare(args):
     if release['kind'] != 'app':
         subprocess.run([sys.executable, 'tools/generate_board_shapes.py'], cwd=ROOT, check=True, capture_output=True)
         touched.append('screen_manager/app/boards.json')
+        # The app's kit for a board of one's own holds a copy of the core, its number included (docs/OWN_BOARDS.md).
+        subprocess.run([sys.executable, 'tools/generate_board_kit.py'], cwd=ROOT, check=True, capture_output=True)
+        touched.append('screen_manager/app/board_kit')
     print(f'Release {line[3:]}')
     print('Changed: ' + ', '.join(dict.fromkeys(touched)))
     firmware = release['kind'] != 'app'

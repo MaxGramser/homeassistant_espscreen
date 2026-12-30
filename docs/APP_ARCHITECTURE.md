@@ -26,7 +26,7 @@ the editor (web/)          Home Assistant                 the screens
 | a file per subject | One thing done well: a calendar's events, a map card, the energy history, a sound | Reach into the manager; what it needs is handed to it |
 
 A few subjects are packages, because they have parts of their own: `plugins/`, `firmware/` (the screens' YAML and the ESPHome
-jobs), `build_server/` and `reports/`. The head of each `__init__.py` says which file does what.
+jobs), `build_server/`, `reports/` and `mcp_server/` (docs/MCP.md). The head of each `__init__.py` says which file does what.
 
 ## How it is written
 
@@ -53,5 +53,6 @@ jobs), `build_server/` and `reports/`. The head of each `__init__.py` says which
 | change what a tile's message holds | `manager/tile_message.py`, then the subject's own file |
 | change what may be saved | `page_layout.py` (the document), `page_service.py` (`Saving`: what this screen can take), `core/option_rules.py` (a tile's options) |
 | change how a layout or a value reaches a screen | `page_service.py` (`Round`: what goes), `page_delivery.py` (how it goes), docs/PAGES.md |
+| give an AI connected to Home Assistant another tool | `mcp_server/`, docs/MCP.md |
 | change what an answer to a screen is | `manager/cards.py` and the trait of its subject |
 | change how a screen's YAML is changed or a build runs | `firmware/`, docs/BUILDS.md |

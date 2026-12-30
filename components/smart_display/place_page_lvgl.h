@@ -191,6 +191,9 @@ inline int place_page(int page, bool kept = false) {
 #ifdef SD_MOD_SECTIONS
   ::sections::show(page);
 #endif
+#ifdef SD_MOD_TAKEOVER
+  ::takeover::show(page, true);
+#endif
   // The cards are drawn from the sizes the grid gives them, so it lays out before anything reads one.
   if (tile_grid) lv_obj_update_layout(tile_grid);
   if (widgets[0].tile && widgets[0].index < model.count && model.tiles[widgets[0].index].is_bedside()) {

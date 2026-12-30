@@ -9,6 +9,10 @@ import type { BoardStep, ChipFirmwareStep, Screen } from "../types";
 export const stepsToDo = (screen: Pick<Screen, "steps"> | null | undefined): BoardStep[] =>
   (screen?.steps || []).filter((step) => step.state === "open" || step.state === "update");
 
+/** Whether a step is done, and with which firmware for a chip's: true, or its version. */
+export const stepResult = (step: BoardStep): string | boolean =>
+  step.kind === "chip_firmware" ? step.found || false : step.state === "done";
+
 // ---- The chip's words (components/chip_link/chip_protocol.h), as far as a page needs them ----
 export const HELLO = 0x01, TRY = 0x14, HELLO_BACK = 0x81;
 

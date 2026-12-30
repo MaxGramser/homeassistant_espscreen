@@ -90,6 +90,7 @@
       "meterSegments": "segments",
       "meterColors": "colors",
       "meterThresholds": "thresholds",
+      "takeover": "takeover",
       "coverKind": "cover_kind",
       "coverCloses": "closes",
       "coverLook": "cover_look",
