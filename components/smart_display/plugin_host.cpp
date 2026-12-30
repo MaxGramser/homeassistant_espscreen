@@ -2986,6 +2986,18 @@ static void hand_drag(Drag::Phase phase) {
   }
 }
 
+// Whether the touch guard takes the contact that ends now, as it does for Tessera's own controls: a drag by a slider's
+// rule, a finger that did not move by a tap's. Bounce on resistive glass or a contact something else used moves nothing.
+static bool drag_counts(lv_obj_t *part) {
+  lv_area_t area;
+  lv_obj_get_coords(part, &area);
+  const int key = rt::part_touch(area.x1, area.y1);
+  if (!dragged.moved) return rt::allowed(esphome::millis(), key, "a part to drag");
+  if (screen_input::touch_guard.accept_slider(esphome::millis(), key)) return true;
+  ESP_LOGI("touch", "drag ignored: %s", screen_input::touch_guard.reason().c_str());
+  return false;
+}
+
 static void drag_touch(lv_event_t *event) {
   auto *part = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
   const auto way = static_cast<Drags>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
@@ -3017,7 +3029,7 @@ static void drag_touch(lv_event_t *event) {
     return hand_drag(Drag::MOVE);
   }
   if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST)
-    hand_drag(code == LV_EVENT_RELEASED ? Drag::UP : Drag::LOST);
+    hand_drag(code == LV_EVENT_RELEASED && drag_counts(part) ? Drag::UP : Drag::LOST);
 }
 
 void takes_drag(lv_obj_t *part, Drags way) {

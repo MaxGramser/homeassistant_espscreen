@@ -1481,7 +1481,15 @@ class Run:
         along, _ = await dragged([(pull[0], pull[1] + far * i // 10) for i in range(11)])
         across, _ = await dragged([(pull[0] - far * i // 10, pull[1]) for i in range(11)])
         tapped, start = await dragged([pull])
-        self.warnings.append(f'a part dragged: {along}, across {across}, tapped {tapped}')
+        # A contact the touch guard refuses, a tap or a drag, is handed back and never an end the plugin acts on.
+        await self.call('render_min_press', ms=5000)
+        short_tap, _ = await dragged([pull])
+        short_drag, _ = await dragged([(pull[0], pull[1] + far * i // 10) for i in range(11)])
+        await self.call('render_min_press', ms=0)
+        self.warnings.append(f'a part dragged: {along}, across {across}, tapped {tapped}, too short {short_tap}, {short_drag}')
+        if [m[0] for m in short_tap] != ['down', 'lost'] or short_drag[0][0] != 'down' or short_drag[-1][0] != 'lost' \
+                or any(m[0] == 'up' for m in short_drag):
+            self.failures.append(f'a refused contact on a dragged part: tap {short_tap}, drag {short_drag}')
         if [along[0][0], along[-1][0], along[-1][3]] != ['down', 'up', '1'] or not any(m[0] == 'move' for m in along) \
                 or abs(int(along[-1][2]) - far) > 4 or [m[0] for m in across] != ['down', 'lost'] \
                 or [(m[0], m[3]) for m in tapped] != [('down', '0'), ('up', '0')] or said(start, 'tile=0 tap at'):
