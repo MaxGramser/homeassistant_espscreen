@@ -49,7 +49,8 @@ is a part the panel prints in a moment. Painting the whole list again made the f
 whole glass, which the printer takes for another view and prints whole (docs/PAPER.md, "Printing"), with a flash and
 seconds later. `tests/test_todo.cpp` holds a tick to its row and the count.
 
-A tap anywhere else on the card opens the full screen.
+A tap anywhere else on the card opens the full screen. So does a tap on the list in the side column, which only
+reads there (`tile_controls::tap_route`).
 
 ## The full screen
 

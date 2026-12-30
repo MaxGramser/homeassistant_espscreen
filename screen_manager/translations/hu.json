@@ -214,7 +214,8 @@
       "do_not_disturb": "Ne zavarjanak",
       "call_voice_switching": "Hangváltás",
       "echo_cancellation": "Visszhangszűrés",
-      "loop_pages": "Körbelapozás"
+      "loop_pages": "Körbelapozás",
+      "dock_standing": "Dock mindig látható"
     },
     "doorbell": {
       "sound_on": "Hang be",
@@ -1346,7 +1347,9 @@
         "media_player": {
           "volume": "Hangerő és némítás",
           "playback": "Előző, lejátszás/szünet, következő",
-          "volume_playback": "Hangerő és előző, lejátszás/szünet, következő"
+          "volume_playback": "Hangerő és előző, lejátszás/szünet, következő",
+          "volume_stepper": "Hangerő − / +",
+          "volume_stepper_playback": "Hangerő − / + és előző, lejátszás/szünet, következő"
         },
         "number": {
           "stepper": "Érték − / +",
@@ -3087,6 +3090,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Másodpercek",
+      "takeover_hint": "A borító az egész képernyőt kitölti, a felső sáv és az oldalgombok mögött. Azok továbbra is működnek.",
       "refresh": {
         "label": "Frissítés",
         "seconds": "{n} mp-enként",
@@ -3932,7 +3936,8 @@
         "page_buttons": "Lapozógombok",
         "home_button": "Kezdőlap gomb",
         "rotation": "Elforgatás",
-        "loop_pages": "Körbelapozás"
+        "loop_pages": "Körbelapozás",
+        "dock_standing": "Dock mindig látható"
       },
       "actions": {
         "calibrate": {
@@ -4527,6 +4532,19 @@
       },
       "retry": "Újra",
       "start_over": "Újrakezdés",
+      "unfinished": {
+        "title": "Ez még félbemaradt: {name}",
+        "made": "A telepítés nem fejeződött be.",
+        "maybe": "Még nincs a Home Assistantban. A szoftvere talán már a kijelzőn van.",
+        "installed": "A szoftvere a kijelzőn van, de a Home Assistantban még nincs benne.",
+        "adding": "Csatlakozott a Wi-Fi-hez. A Tessera hozzáadja a Home Assistanthoz.",
+        "asks": "A Tessera nem tudja magától hozzáadni a Home Assistanthoz. A kijelzők listájában olvasható, mi a teendő.",
+        "building": "A szoftvere most készül.",
+        "follow": "Ugrás a telepítéshez",
+        "other_cable": "A kábel máshol van",
+        "cost_keys": "Ha újrakezded, a Tessera eldobja a szoftver kulcsait: a Home Assistant csak azután tudja hozzáadni a kijelzőt, hogy USB-n újra telepítetted.",
+        "cost_override": "Az Override YAML-be írt saját soraid is törlődnek."
+      },
       "done": "Kész",
       "key_more": "API-kulcs megjelenítése",
       "pick_title": "Milyen kijelződ van?",
@@ -5032,15 +5050,26 @@
       "start_fresh_confirm": "Egy üres oldallal kezdesz ezen a kijelzőn? Az eredeti elrendezés a migrációs biztonsági mentésben megmarad. A többi kijelző nem változik.",
       "offline_notice": "Várakozás a kijelző újracsatlakozására. A szerkesztés az utoljára ellenőrzött képességeit használja.",
       "include_navigation_hint": "Kikapcsolva a közvetlen hivatkozások továbbra is megnyitják ezt az oldalt. A Vissza az alsó sávban jelenik meg, vagy a Kezdőlap helyén, ha az a sáv rejtett.",
-      "dock_picture": "Az oldal képe",
       "in_dock": "A Dockban",
-      "in_dock_hint": "A Dock az alsó szélről felfelé húzva nyílik meg, és minden oldalt megmutat, hogy odaugorj.",
-      "dock_mode_picture": "Kép",
-      "dock_mode_icon": "Ikon",
-      "dock_mode_hidden": "Rejtett",
-      "dock_hint_picture": "A Dock egy kis képet mutat erről az oldalról.",
-      "dock_hint_icon": "A Dock ezt az ikont mutatja az oldal képe helyett.",
-      "dock_hint_hidden": "Az oldal megmarad a lapozásban és az oldalpontokban; csak a Dock hagyja ki.",
+      "in_dock_hint": "A Dock minden oldalt megmutat az ikonjával és a nevével, egyetlen érintésre. Az alsó szélről felfelé húzva jelenik meg; nagyobb kijelzőn mindig ott is maradhat.",
+      "dock_automatic": "Automatikus",
+      "dock_shown": "Megjelenítés a Dockban",
+      "dock_shown_hint": "Kikapcsolva csak a Dock hagyja ki ezt az oldalt: lapozással és az oldalpontokkal továbbra is elérhető.",
+      "dock_name": "Név",
+      "dock_name_hint": "Az oldal címe. A Dockban az ikon alatt áll, és az oldal felső sávjában is ez látható.",
+      "dock_change_icon": "Ikon módosítása",
+      "dock_go_to": "Ugrás ide: {page}",
+      "dock_empty": "Egyetlen oldal sincs a Dockban.",
+      "dock_standing_hint": "Minden oldalra: a Dock alul áll a lapozógombok helyén, és a csempék helyet adnak neki.",
+      "foot": {
+        "label": "A kijelző alján",
+        "buttons": "Lapozógombok",
+        "dock": "Dock",
+        "none": "Semmi",
+        "hint_buttons": "Nyilak és oldalpontok. Az alsó szélről felfelé húzva megjelenik a Dock.",
+        "hint_dock": "Minden oldal az ikonjával és a nevével. A csempék helyet adnak neki.",
+        "hint_none": "A csempék kapják az összes helyet. Az alsó szélről felfelé húzva megjelenik a Dock."
+      },
       "wizard_home": "Kezdőlap gomb",
       "home_control": "Kezdőlap gomb megjelenítése ezen az oldalon",
       "order": "Oldalsorrend",

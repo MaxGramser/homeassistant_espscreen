@@ -30,6 +30,7 @@
 #include <functional>
 #include <string>
 
+#include "in_order.h"
 #include "roomy.h"
 #include "ui_scale.h"
 
@@ -673,7 +674,7 @@ inline List<Device> Weighing::biggest(int n) const {
   }
   List<int> by_size(total);
   for (int i = 0; i < total; ++i) by_size[i] = i;
-  std::stable_sort(by_size.begin(), by_size.end(), [&](int a, int b) { return all[a].w > all[b].w; });
+  in_order(by_size, [&](int a, int b) { return all[a].w > all[b].w; });
   if (n == 1) return {all[by_size.front()]};
   List<int> kept(by_size.begin(), by_size.begin() + std::min(n - 1, total));
   std::sort(kept.begin(), kept.end());

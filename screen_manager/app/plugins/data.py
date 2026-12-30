@@ -21,6 +21,7 @@ LOG = logging.getLogger('plugins')
 
 # How long the answer to what a person typed in a searched list stays (0.12): the next search asks again anyway.
 SEARCH_EVERY = 600
+SENTENCE_BYTES = 240   # an entity option's `texts` (0.40): nine in ten of a printer's own fault texts are shorter
 LOOP_SECONDS = 15
 
 
@@ -135,14 +136,14 @@ class Data:
             data['stale'] = True
         return data   # whole: what goes to a screen is fitted where its room is known (shared, fitted_data)
 
-    def state_part(self, spec, entity, budget=X_BUDGET, updated=False):
+    def state_part(self, spec, entity, budget=X_BUDGET, updated=False, named=True):
         """(entity, what the screen gets of it) for a tile that belongs to an entity, or one an entity option chose
         (plugin API 0.15): its state, its name, the attributes `spec` names and the `fields` it takes out of them,
         bounded as every tile's: a text at plugin_fetch.TEXT_BYTES (an address only through `fields`, `as: url`), and the lists together within `budget`, each shortened from the
         end to the same length only when they do not fit (96 prices of a quarter of an hour fit, twice). An attribute
         named ..._at, ..._time or ...date that holds a moment goes as seconds since 1970, so the screen says it in its
         words. `updated`: also when Home Assistant last heard from the entity, in seconds since 1970 (an entity option's,
-        so a tile of several sources can say how old its values are)."""
+        so a tile of several sources can say how old its values are). `named`: with the entity's name."""
         if not spec or not spec.get('domains') or not entity:
             return None, None
         if entity.split('.')[0] not in spec['domains']:
@@ -166,17 +167,22 @@ class Data:
                 bounded[name] = [core.short(v, plugin_fetch.TEXT_BYTES) if isinstance(v, str) else v for v in value[:1000]
                                  if isinstance(v, str) or (isinstance(v, (int, float)) and not isinstance(v, bool)
                                                            and math.isfinite(v))]
+        texts = {name: attrs[name] for name in spec.get('texts', ()) if isinstance(attrs.get(name), str)}
         zone = self.zone()
         for name, field in (spec.get('fields') or {}).items():
             bounded[name] = plugin_fetch.field_value(attrs, field, zone)
         part = {'state': core.short(str(state.get('state', 'unavailable')), 160),
                 'name': core.short(attrs.get('friendly_name') or entity, plugin_fetch.TEXT_BYTES), 'attributes': bounded}
+        if not named:
+            del part['name']
         moment = plugin_fetch.epoch_of(state.get('last_updated'), zone) if updated else None
         if moment is not None:
             part['updated'] = moment
         for items in LIST_STEPS:
             shaped = {**part, 'attributes': {name: value if not isinstance(value, list) or items is None else value[:items]
                                              for name, value in bounded.items()}}
+            for name, value in texts.items():
+                shaped['attributes'][name] = core.short(value, SENTENCE_BYTES if items is None else plugin_fetch.TEXT_BYTES)
             if json_size(shaped) <= budget:
                 return entity, shaped
         return entity, {'wait': 'too_large'}
@@ -202,10 +208,7 @@ class Data:
         kind = entry.tile(tile_id) if entry else None
         options = tile.get('options') or {}
         wire = {key: deepcopy(options[key]) for key in ('size', 'background', 'tap') if key in options}
-        # The one place that says a tile takes the page over: over the whole page, where its plugin and the screen can,
-        # unless switched off (docs/PLUGINS.md "Takeover").
-        if (kind and kind.get('takeover') and core.TAKEOVER_FEATURE in (features or ()) and options.get('size') == 'full'
-                and options.get('takeover') is not False):
+        if kind and kind.get('takeover') and core.takes_page(options, None, features, core.TAKEOVER_FEATURE):
             wire['takeover'] = True
         icon = options.get('icon')
         if tile_icons.carried(icon):
@@ -232,20 +235,25 @@ class Data:
         data = await self.tile_data(entry, kind, chosen, ask, inbox, tile) if kind else None
         picked = [(option, chosen[option['id']]) for option in (kind.get('options', ()) if kind else ())
                   if option['kind'] == 'entity' and isinstance(chosen.get(option['id']), str) and chosen[option['id']]]
-        # Each part with its place in x, and how it is fitted to a budget.
-        places = []
-        if whole is not None:
-            places.append((('own',), lambda budget: self.state_part(kind, own, budget)[1]))
-        for option, selected in picked:
-            if self.state_part(option, selected, updated=True)[1] is not None:
-                # As it lies in x.entities: its key and its comma count with it.
-                places.append((option['id'], lambda budget, option=option, selected=selected: {
-                    option['id']: self.state_part(option, selected, budget - len(option['id']) - 4, updated=True)[1]}))
-        if data:
-            places.append((('data',), lambda budget: fitted_data(data, budget)))
-        # The braces of x, "entities":{} and a comma between the parts are no part's own.
-        fitted = dict(zip((place for place, _ in places),
-                          shared(room - 16 - len(places), [shape for _, shape in places])))
+        # Each part with its place in x, and how it is fitted to a budget. When a chosen entity would lose a value or half a
+        # sentence that way (a printer's two dozen sensors), all of them do without their names, and then without when they
+        # were last heard. A long list is no reason: that gives way by itself.
+        for extras in ({'updated': True}, {'updated': True, 'named': False}, {'named': False}):
+            places = [(('own',), lambda budget: self.state_part(kind, own, budget)[1])] if whole is not None else []
+            full = {option['id']: self.state_part(option, selected, 1 << 30, **extras)[1] for option, selected in picked}
+            for option, selected in picked:
+                if full[option['id']] is not None:
+                    # As it lies in x.entities: its key and its comma count with it.
+                    places.append((option['id'], lambda budget, option=option, selected=selected, extras=extras: {
+                        option['id']: self.state_part(option, selected, budget - len(option['id']) - 4, **extras)[1]}))
+            if data:
+                places.append((('data',), lambda budget: fitted_data(data, budget)))
+            # The braces of x, "entities":{} and a comma between the parts are no part's own.
+            fitted = dict(zip((place for place, _ in places),
+                              shared(room - 16 - len(places), [shape for _, shape in places])))
+            if not any(fitted[key][key] != part and not any(isinstance(value, list) for value in part['attributes'].values())
+                       for key, part in full.items() if part and 'attributes' in part):
+                break
         part, entities = fitted.get(('own',)), {}
         for option, _ in picked:
             entities.update(fitted.get(option['id']) or {})

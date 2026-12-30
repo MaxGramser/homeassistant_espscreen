@@ -220,12 +220,13 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
       </template>
       <template v-else-if="paused">
         <button type="button" class="ob-go" id="install-resume" :disabled="install.flash.busy()" @click="install.retry()"><span v-if="install.flash.busy()" class="spin small"></span>{{ t("editor.installer.flow.resume_go") }}</button>
+        <button type="button" class="ob-quiet" id="install-elsewhere" :disabled="install.flash.busy()" @click="install.askCable">{{ t("editor.installer.unfinished.other_cable") }}</button>
         <button type="button" class="ob-quiet" id="install-close" @click="install.close">{{ t("editor.installer.flow.resume_later") }}</button>
       </template>
       <template v-else-if="!install.running && !install.ok">
         <button type="button" class="ob-go" id="install-retry" @click="install.retry()">{{ t("editor.installer.retry") }}</button>
         <button v-if="quick && install.job?.state === 'failed'" type="button" class="ob-quiet" id="install-build" :disabled="install.flash.busy()" @click="install.buildInstead">{{ t("editor.installer.flow.way.build_instead") }}</button>
-        <button type="button" class="ob-quiet" id="install-close" :disabled="install.flash.busy()" @click="install.reset">{{ t("editor.installer.start_over") }}</button>
+        <button type="button" class="ob-quiet" id="install-close" :disabled="install.flash.busy()" @click="install.startOverHere">{{ t("editor.installer.start_over") }}</button>
       </template>
       <template v-else-if="saved">
         <button type="button" class="ob-go" @click="install.close">{{ t("editor.installer.done") }}</button>

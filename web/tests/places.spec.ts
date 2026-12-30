@@ -208,7 +208,7 @@ describe("a page with places", () => {
     expect(next.pages.flatMap((one) => one.tiles)).toHaveLength(25);
   });
   it("knows a real glass's room", () => {
-    const room = placeRoom({ ...glass, ppi: 149 } as never, grid, false);
+    const room = placeRoom({ ...glass, ppi: 149 } as never, grid, null);
     expect(room.columns).toBeGreaterThan(0);
     expect(room.rows).toBeGreaterThan(0);
   });

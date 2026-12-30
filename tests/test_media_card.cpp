@@ -229,6 +229,7 @@ int main() {
   assert(subtitle("KATZROAR", "Invocation") == "KATZROAR · Invocation");
   assert(subtitle("KATZROAR", "") == "KATZROAR" && subtitle("", "Invocation") == "Invocation" && subtitle("", "").empty());
   assert(std::string(idle_text("off")) == "Off" && std::string(idle_text("idle")) == "Not playing" && std::string(idle_text("standby")) == "Standby");
+  assert(std::string(idle_text("playing")) == "Playing" && std::string(idle_text("paused")) == "Paused");
   assert(playing("playing") && playing("buffering") && !playing("paused"));
   assert(has_track("paused") && !has_track("idle") && !has_track("off"));
   printf("test_media_card: ok\n");

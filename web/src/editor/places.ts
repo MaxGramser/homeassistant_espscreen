@@ -25,7 +25,7 @@ const pluginPlaces = (entity: string) => usePluginsStore().pluginTileOf(entity)?
 /** What this glass has room for on a grid, and what each place takes there. */
 export function placeRules(grid: PageGrid | null = useDocumentStore().draftGrid): PlaceRules {
   const doc = useDocumentStore();
-  return { room: model.placeRoom(doc.screenShape, grid ?? { columns: 1, rows: 1 }, useCanvasStore().pageBarShown),
+  return { room: model.placeRoom(doc.screenShape, grid ?? { columns: 1, rows: 1 }, useCanvasStore().foot),
     takes: (place, tile) => placeTakes(place, tile.entity),
     least: (tile) => { const least = usePluginsStore().pluginTileOf(tile.entity)?.tile.min; return least ? sizeRows(least) : 1; },
     most: (tile) => { const most = usePluginsStore().pluginTileOf(tile.entity)?.tile.max; return most ? sizeRows(most) : 1; } };

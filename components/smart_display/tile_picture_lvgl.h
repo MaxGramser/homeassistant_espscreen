@@ -44,6 +44,9 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   CardScope look(w);
   // A plugin tile's places (plugin API 0.10): its parts, measured by the host.
   if (w.drawn == Drawn::PLUGIN) return plugin_host::picture_ask(w, t, a);
+#ifdef SD_MOD_TAKEOVER
+  if (w.drawn == Drawn::MEDIA_SHOW) return media_show_view::picture_ask(w, t, a);
+#endif
 #ifdef SD_MOD_VACUUM_CARD
   // A robot's map on its larger tile: the map's place, on the frame's colour, drawn by the app from the robot's map.
   if (vacuum_face::picture(w)) {
@@ -138,6 +141,12 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
 #ifdef SD_MOD_VACUUM_CARD
   if (vacuum_face::picture(w)) {
     vacuum_face::picture_place(w, t);
+    return;
+  }
+#endif
+#ifdef SD_MOD_TAKEOVER
+  if (w.drawn == Drawn::MEDIA_SHOW) {
+    media_show_view::picture_place(w, t);
     return;
   }
 #endif

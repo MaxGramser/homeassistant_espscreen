@@ -73,7 +73,7 @@ const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
         </div>
       </Section>
 
-      <PageDock :id="id" />
+      <PageDock :id="id" standing />
 
       <Section v-if="doc.editorMode === 'advanced'" :title="t('editor.pages.view_map')" icon="sitemap-outline">
         <div class="f">

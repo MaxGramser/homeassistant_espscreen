@@ -144,6 +144,15 @@ Keep that profile and reuse it for updates. Going through **New screen**
 again for an existing screen generates new keys and is not the
 update route.
 
+**A screen you began and did not finish** (the build failed, the cable came loose, the page was closed) keeps its
+profile and its name. New screen opens with a card for each, above the boards, and shows the same card when you type
+the name of one. **Go on installing** uses the profile it has: the same board, name and keys. **Start over** removes the
+profile and what it built, so the name is free again; what you had filled in stays. Tessera never does that by itself.
+While the firmware never left the app, starting over costs nothing. Once it is on the screen, or may be, the card
+asks first: the profile holds the keys of that firmware, and without them Home Assistant can only add the screen after
+you install it again over USB. The app keeps on its disk how far each firmware came (`screen_manager/app/firmware/reached.py`);
+of a profile from before it kept that, nobody knows, so the card asks there too.
+
 No screen found? A cable plugged into your laptop isn't visible to the machine running Home Assistant, and a
 server or virtual machine may have no USB port within reach at all. Then choose **In this computer** and put the
 firmware on the screen from the computer you're using.
@@ -321,7 +330,7 @@ page** (firmware 0.2.62+), and on a screen with more pages the **Page** it is on
 A double-width tile for a climate, water heater, humidifier, switch, light, fan,
 vacuum, cover, media player, number, select, timer, scene, script, or button gets **direct
 control** on the right, like the rows in Home Assistant (for example temperature − / +,
-open/stop/close, volume with mute, a toggle); under **Direct control
+open/stop/close, volume with mute or volume − / +, a toggle); under **Direct control
 on the tile**, choose which set, or **None** (firmware 0.2.19+). **Open control** on
 a weather tile shows the weather card with the coming hours and days (rain included);
 on a climate tile, the card with an on/off button and the mode, fan, and
@@ -360,7 +369,9 @@ Click **Save & send** to send your changes.
 - Media player: tap for the media card with the cover (boards with camera pictures; the others give the player that
   room), the keys, and the volume row:
   volume down, the slider and volume up, as on the screensaver. Hold volume down to mute; the next tap on either key
-  takes the mute off. A player Home Assistant can turn off has its power key at the top right (firmware 0.39.0). The
+  takes the mute off. On the tile itself, **Direct control on the tile** has the volume as a slider or as **Volume − / +**
+  in steps of 5 %, each also over the playback keys on a taller card; hold a key to keep stepping, and the first tap on
+  a muted player only takes the mute off. A player Home Assistant can turn off has its power key at the top right (firmware 0.39.0). The
   speaker it plays on is at the top of the card; tap it to choose another. A player that groups (Sonos and others that
   report it) lists the speakers it can play together with: the plus at the end of a row adds one, the tick takes it out,
   and each speaker in the group has its own volume. A speaker whose library holds your Spotify account is a speaker of

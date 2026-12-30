@@ -79,6 +79,31 @@ def alert_lines(values):
                                              int(values['FONT_SUBLABEL_BIG_SIZE']))}
 
 
+def dock_band(values, both):
+    """What the Dock takes from the tiles where it always stands, in pixels: [lying down, standing up], or None on a glass
+    of 4 inches and less and on paper, where it only comes over the page. dock_layout.h band() in Python, with the fonts
+    module_dock.h gives it (the tile's icon, the small icon, a name's line); tests/test_dock_band.py holds the two
+    together."""
+    core = profiles.CORE.read_text()
+    dpi = round(float(values['DISPLAY_DPI']))
+    if int(math.hypot(int(values['PANEL_W']), int(values['PANEL_H'])) * 10 / dpi + 0.5) < 42 or int(str(values.get('PAPER_INKS', '0')).strip('"') or 0):
+        return None
+
+    def mm(length):
+        return (dpi * length + 12) // 25
+
+    def line(font, size):
+        return font_metrics.line_height(profiles.ROOT / font_metrics.font_file(core, font, values), int(values[size]))
+    name, icons = line('sublabel', 'FONT_SUBLABEL_SIZE'), (line('materialdesign_icons', 'FONT_ICON_SIZE'), line('materialdesign_icons_mini', 'FONT_ICON_MINI_SIZE'))
+    air, between = mm(1) * 13 // 10, mm(1) * 35 // 100
+    large, small = (icon + between + name + 2 * air for icon in icons)
+
+    def band(height):
+        shelf = large if large * 1000 <= height * 145 else small
+        return shelf + min(int(values['GRID_GAP_X']), mm(2)) + min(mm(7) // 2, height // 24)
+    return [band(both[side]['height']) for side in ('landscape', 'portrait')]
+
+
 STATUSES = ('stable', 'new', 'experimental')
 
 
@@ -296,6 +321,11 @@ def shape_of(board):
              # a fix for this board alone went out after it (docs/BOARD_RELEASES.md). The
              # update offer goes by it, so a fix for one board is not an update for every other one.
              'firmware': values['SCREEN_FIRMWARE_VERSION'].strip('"')}
+    # The band of the Dock that always stands at the foot, on the boards that offer it (docs/MODULES.md, "The Dock"): the
+    # editor's page and the MCP server's places leave it the room that the screen does.
+    dock = dock_band(values, both) if 'dock' in shape['modules'] else None
+    if dock:
+        shape['spacing']['dock'] = dock
     # A board that draws camera pictures includes features/camera.yaml, which states the canvas they fill
     # (CAMERA_FULL_*). Without it the board has no camera at all, like the CYD: the manager then refuses a camera
     # tile instead of sending a picture that never arrives.

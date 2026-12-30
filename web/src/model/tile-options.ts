@@ -9,7 +9,7 @@ import { t } from "../i18n";
 import { lookOfOptions, pressOfOptions } from "./option-fields";
 import rules from "./page-rules.json";
 import { isTallSize, isWideSize } from "./sizes";
-import { NO_SECOND_LINE, validateCardOptions } from "./page-validation";
+import { NO_SECOND_LINE, takesPage, validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
 import { lookInColumn, type Place } from "./places";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
@@ -140,8 +140,8 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   // A Go to page tile has a name, an icon, a colour and a width, nothing else.
   if (pageTile(entity)) for (const key of ["display", "inline", "controls", "history_hours"]) delete out[key];
   if (rules.wideOnly.includes(String(out.display)) && !isWideSize(out.size ?? "single")) out.size = "wide";
-  // A plugin's tile over the whole page takes the page over where it can; only that it does not is stored (option_rules.py).
-  if (out.takeover !== false || out.size !== "full" || !PLUGIN_TILE.test(entity)) delete out.takeover;
+  // A plugin's or a player's tile over the whole page takes the page over; only that it does not is stored (option_rules.py).
+  if (out.takeover !== false || out.size !== "full" || !takesPage(entity, out.display)) delete out.takeover;
   // A plugin's tile keeps only what the add-on takes for one (GitHub #224: growing to a tall size gave it `controls`).
   if (PLUGIN_TILE.test(entity)) for (const key of Object.keys(out)) if (!PLUGIN_TILE_OPTIONS.includes(key)) delete out[key];
   return out;

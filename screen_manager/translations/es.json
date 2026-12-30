@@ -214,7 +214,8 @@
       "do_not_disturb": "No molestar",
       "call_voice_switching": "Alternancia de voz",
       "echo_cancellation": "Cancelación de eco",
-      "loop_pages": "Páginas en bucle"
+      "loop_pages": "Páginas en bucle",
+      "dock_standing": "Dock siempre visible"
     },
     "doorbell": {
       "sound_on": "Sonido activado",
@@ -1346,7 +1347,9 @@
         "media_player": {
           "volume": "Volumen y silenciar",
           "playback": "Anterior, reproducir/pausa, siguiente",
-          "volume_playback": "Volumen y anterior, reproducir/pausa, siguiente"
+          "volume_playback": "Volumen y anterior, reproducir/pausa, siguiente",
+          "volume_stepper": "Volumen − / +",
+          "volume_stepper_playback": "Volumen − / + y anterior, reproducir/pausa, siguiente"
         },
         "number": {
           "stepper": "Valor − / +",
@@ -3087,6 +3090,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Segundos",
+      "takeover_hint": "La carátula llena toda la pantalla, detrás de la barra superior y los botones de página. Estos siguen funcionando.",
       "refresh": {
         "label": "Actualizar",
         "seconds": "Cada {n} s",
@@ -3932,7 +3936,8 @@
         "page_buttons": "Botones de página",
         "home_button": "Mostrar el botón de inicio",
         "rotation": "Rotación",
-        "loop_pages": "Páginas en bucle"
+        "loop_pages": "Páginas en bucle",
+        "dock_standing": "Dock siempre visible"
       },
       "actions": {
         "calibrate": {
@@ -4527,6 +4532,19 @@
       },
       "retry": "Reintentar",
       "start_over": "Empezar de nuevo",
+      "unfinished": {
+        "title": "Aún no habías terminado con {name}",
+        "made": "La instalación no se terminó.",
+        "maybe": "Aún no está en Home Assistant. Puede que su software ya esté en la pantalla.",
+        "installed": "Su software está en la pantalla, pero Home Assistant aún no la tiene.",
+        "adding": "Está en tu Wi-Fi. Tessera la está añadiendo a Home Assistant.",
+        "asks": "Tessera no puede añadirla por sí sola a Home Assistant. La lista de pantallas dice qué hacer.",
+        "building": "Su software se está creando ahora.",
+        "follow": "Ir a la instalación",
+        "other_cable": "El cable está en otro sitio",
+        "cost_keys": "Si empiezas de nuevo, Tessera borra las claves del software: Home Assistant solo podrá añadir la pantalla cuando la instales otra vez por USB.",
+        "cost_override": "También se borra lo que escribiste en su Override YAML."
+      },
       "done": "Hecho",
       "key_more": "Mostrar la clave API",
       "pick_title": "¿Qué pantalla tienes?",
@@ -5032,15 +5050,26 @@
       "start_fresh_confirm": "¿Empezar con una página vacía en esta pantalla? El diseño original se conserva en la copia de migración. Las demás pantallas no cambian.",
       "offline_notice": "Esperando a que la pantalla vuelva a conectarse. El editor usa las últimas funciones verificadas.",
       "include_navigation_hint": "Si se desactiva, los enlaces directos siguen abriendo esta página. Volver aparece en la barra inferior o sustituye a Inicio si la barra está oculta.",
-      "dock_picture": "Vista de la página",
       "in_dock": "En el Dock",
-      "in_dock_hint": "El Dock se abre deslizando hacia arriba desde el borde inferior y muestra cada página para ir a ella.",
-      "dock_mode_picture": "Vista",
-      "dock_mode_icon": "Icono",
-      "dock_mode_hidden": "Oculta",
-      "dock_hint_picture": "El Dock muestra una pequeña vista de esta página.",
-      "dock_hint_icon": "El Dock muestra este icono para la página en lugar de su vista.",
-      "dock_hint_hidden": "La página sigue en el deslizamiento y los puntos de página; solo el Dock la omite.",
+      "in_dock_hint": "El Dock muestra cada página con su icono y su nombre, a un toque. Aparece al deslizar hacia arriba desde el borde inferior; en una pantalla más grande también puede quedarse ahí.",
+      "dock_automatic": "Automático",
+      "dock_shown": "Mostrar en el Dock",
+      "dock_shown_hint": "Desactivado, solo el Dock omite esta página: el deslizamiento y los puntos de página siguen llevando a ella.",
+      "dock_name": "Nombre",
+      "dock_name_hint": "El título de la página. Aparece bajo el icono en el Dock y en la barra superior de la página.",
+      "dock_change_icon": "Cambiar el icono",
+      "dock_go_to": "Ir a {page}",
+      "dock_empty": "No hay ninguna página en el Dock.",
+      "dock_standing_hint": "Para todas las páginas: el Dock se queda abajo en lugar de los botones de página y los mosaicos le hacen sitio.",
+      "foot": {
+        "label": "En la parte inferior de la pantalla",
+        "buttons": "Botones de página",
+        "dock": "Dock",
+        "none": "Nada",
+        "hint_buttons": "Flechas y puntos de página. Al deslizar hacia arriba desde el borde inferior aparece el Dock.",
+        "hint_dock": "Cada página con su icono y su nombre. Los mosaicos le hacen sitio.",
+        "hint_none": "Los mosaicos ocupan todo el espacio. Al deslizar hacia arriba desde el borde inferior aparece el Dock."
+      },
       "wizard_home": "Botón de inicio",
       "home_control": "Mostrar un botón de inicio en esta página",
       "order": "Orden de las páginas",

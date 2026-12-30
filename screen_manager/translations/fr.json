@@ -214,7 +214,8 @@
       "do_not_disturb": "Ne pas déranger",
       "call_voice_switching": "Alternance des voix",
       "echo_cancellation": "Annulation d'écho",
-      "loop_pages": "Pages en boucle"
+      "loop_pages": "Pages en boucle",
+      "dock_standing": "Dock toujours visible"
     },
     "doorbell": {
       "sound_on": "Son activé",
@@ -1346,7 +1347,9 @@
         "media_player": {
           "volume": "Volume et sourdine",
           "playback": "Précédent, lecture/pause, suivant",
-          "volume_playback": "Volume et précédent, lecture/pause, suivant"
+          "volume_playback": "Volume et précédent, lecture/pause, suivant",
+          "volume_stepper": "Volume − / +",
+          "volume_stepper_playback": "Volume − / + et précédent, lecture/pause, suivant"
         },
         "number": {
           "stepper": "Valeur − / +",
@@ -3087,6 +3090,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Secondes",
+      "takeover_hint": "La pochette remplit tout l’écran, derrière la barre du haut et les boutons de page. Ceux-ci continuent de fonctionner.",
       "refresh": {
         "label": "Rafraîchir",
         "seconds": "Toutes les {n} s",
@@ -3932,7 +3936,8 @@
         "page_buttons": "Boutons de page",
         "home_button": "Afficher le bouton accueil",
         "rotation": "Rotation",
-        "loop_pages": "Pages en boucle"
+        "loop_pages": "Pages en boucle",
+        "dock_standing": "Dock toujours visible"
       },
       "actions": {
         "calibrate": {
@@ -4527,6 +4532,19 @@
       },
       "retry": "Réessayer",
       "start_over": "Recommencer",
+      "unfinished": {
+        "title": "Vous n'aviez pas fini avec {name}",
+        "made": "L'installation n'a pas été terminée.",
+        "maybe": "Pas encore dans Home Assistant. Son logiciel est peut-être déjà sur l'écran.",
+        "installed": "Son logiciel est sur l'écran, mais Home Assistant ne l'a pas encore.",
+        "adding": "Il est sur votre Wi-Fi. Tessera l'ajoute à Home Assistant.",
+        "asks": "Tessera ne peut pas l'ajouter seul à Home Assistant. La liste des écrans indique quoi faire.",
+        "building": "Son logiciel est en cours de création.",
+        "follow": "Aller à l'installation",
+        "other_cable": "Le câble est branché ailleurs",
+        "cost_keys": "Si vous recommencez, Tessera supprime les clés du logiciel : Home Assistant ne pourra ajouter l'écran qu'après une nouvelle installation par USB.",
+        "cost_override": "Ce que vous avez écrit dans son Override YAML disparaît aussi."
+      },
       "done": "Terminé",
       "key_more": "Afficher la clé API",
       "pick_title": "Quel écran as-tu ?",
@@ -5032,15 +5050,26 @@
       "start_fresh_confirm": "Commencer avec une page vide sur cet écran ? La disposition d’origine reste dans la sauvegarde de migration. Les autres écrans restent inchangés.",
       "offline_notice": "En attente de reconnexion de l’écran. L’éditeur utilise ses dernières capacités vérifiées.",
       "include_navigation_hint": "Si désactivé, les liens directs ouvrent toujours cette page. Retour apparaît en bas, ou remplace Accueil si la barre est masquée.",
-      "dock_picture": "Aperçu de la page",
       "in_dock": "Dans le Dock",
-      "in_dock_hint": "Le Dock s'ouvre d'un balayage vers le haut depuis le bord inférieur et montre chaque page pour y aller.",
-      "dock_mode_picture": "Aperçu",
-      "dock_mode_icon": "Icône",
-      "dock_mode_hidden": "Masquée",
-      "dock_hint_picture": "Le Dock montre un petit aperçu de cette page.",
-      "dock_hint_icon": "Le Dock montre cette icône pour la page au lieu de son aperçu.",
-      "dock_hint_hidden": "La page reste dans le balayage et les points de pagination ; seul le Dock l'omet.",
+      "in_dock_hint": "Le Dock montre chaque page avec son icône et son nom, à portée de doigt. Un balayage vers le haut depuis le bord inférieur le fait apparaître ; sur un écran plus grand, il peut aussi y rester.",
+      "dock_automatic": "Automatique",
+      "dock_shown": "Afficher dans le Dock",
+      "dock_shown_hint": "Désactivé, seul le Dock omet cette page : le balayage et les points de pagination y mènent toujours.",
+      "dock_name": "Nom",
+      "dock_name_hint": "Le titre de la page. Il figure sous l'icône dans le Dock et dans la barre supérieure de la page.",
+      "dock_change_icon": "Changer l'icône",
+      "dock_go_to": "Aller à {page}",
+      "dock_empty": "Aucune page n'est dans le Dock.",
+      "dock_standing_hint": "Pour toutes les pages : le Dock reste en bas à la place des boutons de page, et les tuiles lui font de la place.",
+      "foot": {
+        "label": "En bas de l'écran",
+        "buttons": "Boutons de page",
+        "dock": "Dock",
+        "none": "Rien",
+        "hint_buttons": "Flèches et points de pagination. Un balayage vers le haut depuis le bord inférieur fait apparaître le Dock.",
+        "hint_dock": "Chaque page avec son icône et son nom. Les tuiles lui font de la place.",
+        "hint_none": "Les tuiles prennent toute la place. Un balayage vers le haut depuis le bord inférieur fait apparaître le Dock."
+      },
       "wizard_home": "Touche Accueil",
       "home_control": "Afficher un bouton d’accueil sur cette page",
       "order": "Ordre des pages",

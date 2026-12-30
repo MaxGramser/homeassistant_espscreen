@@ -43,7 +43,8 @@ inline constexpr TileFace FACES[] = {
                   (w.spot == spot_view::WIDGET && spot_view::widget(t));
          },
      .render = drawn_by<spot_view::render>,
-     .tap = spot_view::tap},
+     .tap = spot_view::tap,
+     .tap_wishes = spot_view::tap_wishes},
 #endif
     // The energy card (firmware 0.47.0+): the house's flow, or its rows.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_energy(); },
@@ -68,12 +69,8 @@ inline constexpr TileFace FACES[] = {
     {.shows = [](const Widgets &, const Tile &t) { return t.domain() == Domain::TODO; },
      .render = drawn_by<todo_view::render>,
      .part_at = todo_view::part_at,
-     // The rest of the card opens its full screen, whatever the tile's tap says: a list has no other action.
-     .tap =
-         [](Widgets &w, const Tile &t) {
-           if (!todo_view::card_tap(w, t)) show_detail(w.index);
-           return true;
-         }},
+     // The rest of the card opens its full screen (tile_controls::tap_route).
+     .tap = todo_view::card_tap},
 #endif
     // A sensor's meter (firmware 0.56.0+): a ring, a tape or a bar of cells.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_meter(); }, .render = drawn_by<meter_view::render>},
@@ -93,6 +90,13 @@ inline constexpr TileFace FACES[] = {
     // A plugin's tile (docs/PLUGINS.md), when this screen has its plugin; else it is a plain card that says so.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_plugin() && plugin_host::known(t); },
      .render = drawn_by<plugin_host::render>},
+#ifdef SD_MOD_TAKEOVER
+    // A player that takes the page over (docs/MEDIA_SHOW.md).
+    {.shows = [](const Widgets &, const Tile &t) { return media_show_view::shows(t); },
+     .render = drawn_by<media_show_view::render>,
+     .tap = media_show_view::tap,
+     .waits = [](const Widgets &w) { return w.parts[media_part::PLAY]; }},
+#endif
     // The night's clock over the whole page, with its keys.
     {.shows = [](const Widgets &w, const Tile &t) { return t.is_bedside() && w.full; },
      .render = drawn_by<render_bedside>},

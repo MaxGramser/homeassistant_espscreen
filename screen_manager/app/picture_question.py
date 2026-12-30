@@ -35,7 +35,12 @@ FITS = ('cover', 'contain', 'within', 'whole', 'auto', 'shrink', 'exact', 'saver
 # 0 none, 170 the whole picture darkened under its words, 1 the shade of a large cover tile (picture_paint.WORDS_HEAD):
 # its head and its foot, the rest in its own colours. A screen asks the last only when the app says WORDS_FEATURE.
 WORDS_SHADE = 1
-SHADES = (0, 170, WORDS_SHADE)
+# The three of a player that takes the page over (docs/MEDIA_SHOW.md, picture_paint._on_stage): its cover goes over into
+# one dark colour of its own, SHOW_GLASS at the foot of a cover over the whole glass, SHOW_SIDE all the way at its right
+# and SHOW_FOOT all the way at its foot. Asked only for such a tile, which only an app that paints them sends.
+SHOW_GLASS, SHOW_SIDE, SHOW_FOOT = 2, 3, 4
+SHOWS = (SHOW_GLASS, SHOW_SIDE, SHOW_FOOT)
+SHADES = (0, 170, WORDS_SHADE, *SHOWS)
 WORDS_FEATURE = 'words_shade'
 TURNS = ('', 'left', 'right')
 # Who asks. A tile of the layout, the full view, an open card, the screensaver, the library, and a plugin's tile, card
@@ -49,6 +54,10 @@ COVER_DOMAINS = ('media_player',)
 HA_PICTURES = ('/api/image/serve/', '/api/image_proxy/', '/local/')
 # The screensaver step's own picture (plugin API 0.17).
 STEP = 'step:'
+# A print as it is being built (plugin API 0.40, plate_model.py): `model:<the slicer's picture>?done=<of MODEL_DONE>`, with
+# `above` the picture's view from above, `layers` how many it has, and `at` whatever a screen adds to be asked again.
+MODEL_PARAMS = ('above', 'done', 'layers', 'at')
+MODEL_DONE = 1000
 MAX_ADDRESS = 512
 
 
@@ -101,9 +110,17 @@ def source(text):
     if query:
         for part in query.split('&'):
             name, eq, value = part.partition('=')
-            if not eq or name not in ('focus', 'move') or len(value) > 120:
+            if not eq or name not in (MODEL_PARAMS if kind == 'model' else ('focus', 'move')) or len(value) > 120:
                 return None
             params.append((name, value))
+    if kind == 'model':
+        given = dict(params)
+        numbers = (given.get('done', '0'), given.get('layers', '0'))
+        above = given.get('above')
+        if not valid_entity(ref, CAMERA_DOMAINS) or above is not None and not valid_entity(above, CAMERA_DOMAINS) or \
+                not all(re.fullmatch(r'[0-9]{1,5}', n) for n in numbers) or int(numbers[0]) > MODEL_DONE:
+            return None
+        return Source(kind, ref, tuple(params))
     if kind == 'tile' or kind == 'map':
         if not ref.isdigit() or len(ref) > 3 or int(ref) >= 256:
             return None

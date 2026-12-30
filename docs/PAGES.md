@@ -104,7 +104,7 @@ the library fills its dock, so it has no room of its own to stick in.
 
 The title in a page's header is the page's name and a field (`DevicePage.vue`, `usePageTitle` in `web/src/composables/`): one click puts the cursor in it, and **Change title** in the menu does the same. The number beside it is only the page's place in the row, so it is the quieter of the two. On a phone, where the header is not shown, **Change title** opens the page's settings with the cursor in the title.
 
-Page settings (`PageInspector.vue`) are groups of one question each and show no small copy of the page, which stands on the canvas beside them: **Top bar** (the page title, with the screen title that every page without its own shows one click under it, **Show a Home control on this page**, and a row that opens the bar's items), **Navigation** (**Set as Home**, **Show in page dots and swipe navigation**, the page order, the page's id), on a board with the Dock **In the Dock** (the Dock in small with this page marked in it, and how the page stands there), and with the map open the page's place and links on it. The head names the page by its title, with its number under it.
+Page settings (`PageInspector.vue`) are groups of one question each and show no small copy of the page, which stands on the canvas beside them: **Top bar** (the page title, with the screen title that every page without its own shows one click under it, **Show a Home control on this page**, and a row that opens the bar's items), **Navigation** (**Set as Home**, **Show in page dots and swipe navigation**, the page order, the page's id), on a board with the Dock **In the Dock** (below), and with the map open the page's place and links on it. The head names the page by its title, with its number under it.
 
 The top bar's inspector (`TopbarInspector.vue`) keeps the bar in small at its head. The title chosen there shows the same fields as the page's settings (`PageBarLeft.vue`), so a title is typed where it was clicked and nothing leads elsewhere for it. Adding from the bar's **+** leaves the list of things to add open while the bar has room, so several items are one click each; a new item lights up in the bar, where a click opens its settings. **Copy this bar to other pages** is a button under whatever part of the bar is open; it takes chosen pages or every page at once, and says how many it went to with **Undo**, since they are often out of sight.
 
@@ -113,6 +113,23 @@ The bar in small shows the bar as the glass does: no title where the page shows 
 #### The page bar
 
 The page bar under a page is a way to its own settings, as the top bar is (`.foot-wrap` in `DevicePage.vue`, `PagerInspector.vue`): this page's place in the row and whether the dots and a swipe reach it (`PagePlace.vue`), how it stands in the Dock on a board with one (`PageDock.vue`), and for every page the screen's own **Page buttons**, **Swipe between pages** and **Loop pages**, with a row that leads to the rest under Screen settings. The first two are the same fields as in the page's settings and part of the draft; the screen's own settings apply at once, and the line under them says so. Over the top bar and over the page bar the pointer brings a cog on the glass's corner (`.edit-mark`), where a tile has its own key, so it covers nothing; the page's header, whose free room opens the page's settings, gets a ground of its own.
+
+Where the screen's Dock can always stand at the bottom (**Dock always visible**, [SETTINGS.md](SETTINGS.md)), **Page buttons** is one choice of three there, **Page buttons**, **Dock** or **Nothing** (`PageFoot.vue`): two switches on the screen, of which the Dock goes first. The canvas, the library and the places then leave the Dock's room under the tiles (`footHeight` in `web/src/model/ui-scale.ts`). That room is `spacing.dock` in `boards.json`, for the glass lying down and standing up, which `tools/generate_board_shapes.py` works out as `dock_layout::band` does; `tests/test_dock_band.py` compares the two on every board.
+
+#### The Dock
+
+**In the Dock** (`PageDock.vue`) is in the page's settings and in those of the page bar, for a page a swipe reaches. It shows the Dock in small as the glass draws it (`MiniDock.vue`): every page with its icon and its name, this page marked. A click on another page goes to its settings, and a click on this one opens its icons. A page without a title of its own is there by its number (**Page 2**), and the Home page by the screen's title, so no two pages share a name. Under it stand the page's **Name**, which is its title, its icon, and **Show in the Dock**. The wizard for a new page asks for the icon and for **Show in the Dock** too (`DockField.vue`).
+
+A page always has an icon. Without one of its own (`icon` in the page document) it is automatic, and the icons open with **Automatic** first, with the icon it gives. The rule is `screen_manager/app/page_icon.py`:
+
+1. what the page's title says, a room or a subject in any language of the app;
+2. for the Home page a house;
+3. the kind of tile that takes the most cells;
+4. a switch, for a page that says nothing.
+
+The app sends that icon as `dock_icon` in the page's message, beside `icon` for a chosen one (firmware 0.87.0+; older firmware reads past it). The editor reads the same tables from `page-rules.json` (`web/src/model/page-icon.ts`), and `tests/fixtures/page-icon.json` holds the cases both sides answer. A word for another language goes in the table of `page_icon.py`, then run `tools/generate_page_rules.py`.
+
+### The library's rows
 
 The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core/discovery.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
 

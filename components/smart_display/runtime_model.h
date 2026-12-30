@@ -805,7 +805,12 @@ struct Tile {
   // A tile that draws its picture out of the page's strip (runtime_tiles.h, live_*).
   bool pictured() const {
     return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map() ||
-           photo_button();
+           photo_button() || media_show();
+  }
+  // A player that takes the page over, with a cover to do it with (docs/MEDIA_SHOW.md).
+  bool media_show() const {
+    return takeover && domain() == Domain::MEDIA_PLAYER && !extra().media_picture.empty() &&
+           (state == "playing" || state == "paused" || state == "buffering");
   }
   // A button with a photo of its own (docs/BUTTON.md, "A picture").
   bool photo_button() const { return is_button() && button && !button->image.empty(); }
@@ -866,7 +871,7 @@ struct Tile {
   bool running = false;
   float battery = NAN, volume = NAN;
   uint32_t supported = 0, background = 0;
-  bool takeover = false;     // a plugin's tile over the whole page that draws to the glass's edges (module takeover)
+  bool takeover = false;     // a plugin's or a player's, over the whole page to the glass's edges (module takeover)
   bool transparent = false;  // "Background: none": card fill and border hidden, contents unchanged.
   std::string icon;          // UTF-8 glyph of a chosen icon the icon fonts contain; empty keeps the domain icon.
   uint32_t revision = 0, pending_revision = 0;  // state_revision() fingerprints

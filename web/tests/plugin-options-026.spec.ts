@@ -84,6 +84,10 @@ describe("a tile filled from a device", () => {
     expect(found.map((device) => [device.name, Object.keys(device.fills).length])).toEqual([["AirGradient ONE", 3], ["Bedroom monitor", 2]]);
     expect(found[0].fills).toEqual({ co2: "sensor.one_co2", pm25: "sensor.one_pm25", voc: "sensor.one_air" });
     expect(found[1].fills).toEqual({ co2: "sensor.two_co2", voc: "sensor.two_voc_index" });
+    // What hangs under a device fills what the device has nothing for: the monitor's own VOC stays, its probe's PM2.5 comes along.
+    const probe: EntityFacts = { ...facts, "sensor.probe_pm25": { device: "d4", via: "d2", device_class: "pm25" }, "sensor.probe_voc_index": { device: "d4", via: "d2" } };
+    const two = deviceFills(plugin.tiles![0], probe, { ...devices, d4: "Probe" }).find((device) => device.id === "d2")!;
+    expect(two.fills).toEqual({ co2: "sensor.two_co2", pm25: "sensor.probe_pm25", voc: "sensor.two_voc_index" });
     // Two entities for the same option are one sensor of the tile, not two.
     expect(deviceFills(plugin.tiles![0], { "sensor.a_pm25": { device: "d", device_class: "pm25" }, "sensor.a_pm25_raw": { device: "d", device_class: "pm25" } }, {})).toEqual([]);
   });
@@ -252,5 +256,24 @@ describe("the tile's inspector", () => {
   it("shows no device picker for a tile whose manifest does not ask for one", () => {
     usePluginsStore().index = [{ ...plugin, tiles: [{ ...plugin.tiles![0], from_device: false }] }];
     expect(inspector().find("#plugin-fill-device-open").exists()).toBe(false);
+  });
+
+  it("gives a plugin's tile the colour of its card, as any tile", async () => {
+    useInventoryStore().inventory.backgrounds = { auto: { label: "Standard" }, none: { label: "None" }, red: { label: "Red", color: "#ffcccc" } } as any;
+    const card = inspector();
+    const colours = () => card.findAll<HTMLButtonElement>(".sw button");
+    expect(colours().map((button) => button.attributes("title"))).toEqual(["Standard", "None", "Red"]);
+    await colours()[2].trigger("click");
+    expect(tile().options?.background).toBe("red");
+    await card.setProps({ tile: tile() });
+    expect(colours()[2].attributes("aria-pressed")).toBe("true");
+  });
+
+  it("offers no colour for a tile that takes the page over: it has no card", async () => {
+    usePluginsStore().index = [{ ...plugin, tiles: [{ ...plugin.tiles![0], full: true, takeover: true }] } as any];
+    tile().options = { ...tile().options, size: "full" };
+    expect(inspector().find(".sw").exists()).toBe(false);
+    tile().options = { ...tile().options, takeover: false };
+    expect(inspector().find(".sw").exists()).toBe(true);
   });
 });

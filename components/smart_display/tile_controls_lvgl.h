@@ -164,10 +164,38 @@ inline int range_chip(Widgets &w, const Tile &t, int x, int y, int cw, int ch, i
   return (with_icon ? icon_w + pad / 2 : 0) + text_width(widest, face) + pad;
 }
 
+// The number between a stepper's keys is read whole at a glance, and the keys keep their size for the finger (Max,
+// 2026-12-30: "20.0 °C" lay under the - of a narrow tile on a 10.1). Where `face` leaves its widest value too wide for
+// `room`: a smaller face of `faces`, then the number without its unit, which the line under the name says, and only
+// then the line rolls by. Decided by the widest value, so a tap on + never changes it. Returns the face.
+inline const lv_font_t *whole_number(Widgets &w, const Tile &t, const lv_font_t *face,
+                                     std::initializer_list<const lv_font_t *> faces, int room, int height) {
+  auto fits = [&](const lv_font_t *f, bool unit) {
+    return tile_controls::widest_step(t, [&](const std::string &text) {
+             return text_width(unit ? text : tile_controls::without_unit(text), f);
+           }) <= room;
+  };
+  if (fits(face, true)) return face;
+  const std::string text = lv_label_get_text(w.pill_value);
+  for (const bool unit : {true, false})
+    for (const auto *f : faces) {
+      if (!f || !face_covers(f, text) || (int) lv_font_get_line_height(f) > height) continue;
+      face = f;
+      if (!fits(f, unit)) continue;
+      if (!unit) label(w.pill_value, tile_controls::without_unit(text));
+      return f;
+    }
+  // On a glass of ink nothing rolls, and dots would stand in the text this row measures: there it stays cut.
+  if (!screen_motion::still()) marquee(w.pill_value, true);
+  return face;
+}
+
 // The - and + keys of a stepper inside its grey pill, the number or a range's chip between them. The number takes its
 // face between round keys first; then the keys fill what its widest value leaves (ui::wide_key). `taller`: a number on
 // a card of more than one row, whose body already says the value large, so it stays in the controls' face.
-inline void stepper_keys(Widgets &w, int width, int height, const lv_font_t *text_font, const Tile &t, bool taller) {
+// `first`: where the two stand among the card's keys.
+inline void stepper_keys(Widgets &w, int width, int height, const lv_font_t *text_font, const Tile &t, bool taller,
+                         unsigned first = 0) {
   const int in = std::max(2, ui::px(ui::large() ? 4 : 3)), d = std::max(1, height - 2 * in),
             air = 2 * ui::px(ui::large() ? 8 : 4);
   auto chip = [&](int key) {
@@ -187,17 +215,22 @@ inline void stepper_keys(Widgets &w, int width, int height, const lv_font_t *tex
       face = candidate;
       break;
     }
-  set_font(w.pill_value, face);
   const bool range = most > 0;
-  if (!range) most = tile_controls::widest_step(t, [&](const std::string &text) { return text_width(text, face); });
+  if (!range) {
+    face = whole_number(w, t, face, {text_font, small_font}, room, height);
+    most = tile_controls::widest_step(t, [&](const std::string &text) { return text_width(text, face); });
+    most = std::min(most, room);
+  }
+  set_font(w.pill_value, face);
   const int key = ui::wide_key(width - 2 * in, d, most, air);
   if (range && key != d) chip(key);
   for (int n = 0; n < 2; ++n) {
-    if (!w.keys[n]) continue;
-    kit::place(w.keys[n], {n ? width - in - key : in, in, key, d});
-    lv_obj_set_style_bg_opa(w.keys[n], LV_OPA_COVER, 0);
-    lv_obj_set_ext_click_area(w.keys[n], in);
-    key_icon(w.key_icons[n], key, d);
+    auto *part = w.keys[first + n];
+    if (!part) continue;
+    kit::place(part, {n ? width - in - key : in, in, key, d});
+    lv_obj_set_style_bg_opa(part, LV_OPA_COVER, 0);
+    lv_obj_set_ext_click_area(part, in);
+    key_icon(w.key_icons[first + n], key, d);
   }
   const int lh = lv_font_get_line_height(face);
   kit::place(w.pill_value, {in + key, (height - lh) / 2, std::max(1, width - 2 * (in + key)), lh});
@@ -206,8 +239,12 @@ inline void stepper_keys(Widgets &w, int width, int height, const lv_font_t *tex
 // Build (once per control set) and lay out the panel; returns the width it takes
 // from the text, including the gap, or 0 when the card shows no panel.
 // `standing`: the height of a player's volume standing at the right of its card (volume_playback on a card wider than
-// high, render_tall draws it among the card's parts): the panel holds the keys alone; -1 the keys alone, without room
-// for the volume; 0 lays the volume over the keys.
+// high, render_tall draws it among the card's parts): the panel holds the keys alone; VOLUME_NONE the keys alone,
+// without room for the volume; VOLUME_BESIDE its - and + at the right of the keys, in their row; 0 lays the volume over
+// the keys.
+constexpr int VOLUME_NONE = -1, VOLUME_BESIDE = -2;
+// The side of the keys that leave the volume beside them as wide a block as the three of them are.
+inline int volume_beside_key(int width, int gap) { return ((width - 2 * gap) / 2 - 2 * gap) / 3; }
 // Compiled on its own (tile_panel.cpp): on Xtensa main.cpp's literal pool is at the edge of its reach.
 int layout_panel(Widgets &w, const Tile &t, int content_w, int content_h, int standing = 0);
 inline theme::Face card_face(const Widgets &w) {
@@ -225,7 +262,7 @@ inline void style_panel(Widgets &w, const Tile &t, lv_color_t accent, lv_color_t
   lv_color_t key_pressed = lv_color_hex(theme::key_on(surface, 212));
   w.panel_accent = accent;
   w.panel_text = text;
-  for (unsigned n = 0; n < 3; ++n) {
+  for (unsigned n = 0; n < w.keys.size(); ++n) {
     auto *key = w.keys[n];
     if (!key) continue;
     bool in_pill = w.pill && lv_obj_get_parent(key) == w.pill;
@@ -239,7 +276,7 @@ inline void style_panel(Widgets &w, const Tile &t, lv_color_t accent, lv_color_t
     set_color(key, LV_STYLE_BG_COLOR, in_pill ? theme::color(theme::STEPPER_KEY_PRESSED) : key_pressed,
               LV_STATE_PRESSED);
     set_color(key, LV_STYLE_BG_COLOR,
-              w.key_args[n] == "off" && w.panel_mode == "mode" ? theme::color(theme::OFF) : accent, LV_STATE_CHECKED);
+              w.panel_mode == "mode" && w.key_args[n] == "off" ? theme::color(theme::OFF) : accent, LV_STATE_CHECKED);
     if (w.key_icons[n])
       set_color(w.key_icons[n], LV_STYLE_TEXT_COLOR, w.key_checked[n] == 1 ? theme::color(theme::ON_ACCENT) : text);
     // On paper a key that is not chosen is paper in a rim; one inside a pill is the pill's own part.
@@ -274,7 +311,7 @@ inline void style_panel(Widgets &w, const Tile &t, lv_color_t accent, lv_color_t
 inline void control_event(lv_event_t *e) {
   unsigned code = (uintptr_t) lv_event_get_user_data(e);
   unsigned slot = code / 16, n = code % 16;
-  if (slot >= widgets.size() || n >= 3) return;
+  if (slot >= widgets.size() || n >= widgets[slot].keys.size()) return;
   auto &w = widgets[slot];
   if (!enabled || !fresh() || w.index >= model.count || !w.keys[n]) return;
   if (lv_obj_has_state(w.keys[n], LV_STATE_DISABLED)) return;
@@ -292,9 +329,10 @@ inline void control_event(lv_event_t *e) {
       ESP_LOGI("touch", "tap on control %u ignored: %s", (unsigned) slot, screen_input::touch_guard.reason().c_str());
       return;
     }
-  } else if (tile_controls::wanted(t, command, w.key_args[n]).valid
-                 ? !allowed_wish(now, 400 + slot * 16 + n, "control " + std::to_string(slot))
-                 : !allowed(now, 400 + slot * 16 + n, "control " + std::to_string(slot)))
+  } else if (n >= Widgets::VOLUME_KEYS) return;
+  else if (tile_controls::wanted(t, command, w.key_args[n]).valid
+               ? !allowed_wish(now, 400 + slot * 16 + n, "control " + std::to_string(slot))
+               : !allowed(now, 400 + slot * 16 + n, "control " + std::to_string(slot)))
     return;
   if (!t.available()) return;
   if (held)
@@ -374,10 +412,14 @@ inline void media_tile_key_event(lv_event_t *e) {
   unsigned slot = code / 16, n = code % 16;
   if (slot >= widgets.size() || n > 2) return;
   auto &w = widgets[slot];
-  if (!enabled || !fresh() || w.index >= model.count || w.drawn != Drawn::MEDIA) return;
+  if (!enabled || !fresh() || w.index >= model.count || (w.drawn != Drawn::MEDIA && w.drawn != Drawn::MEDIA_SHOW))
+    return;
   if (lv_obj_has_state(lv_event_get_target_obj(e), LV_STATE_DISABLED)) return;
   const uint32_t now = esphome::millis();
   auto &t = model.tiles[w.index];
+#ifdef SD_MOD_TAKEOVER
+  media_show_view::key_tapped(w);
+#endif
   // Play or pause and the track keys are wishes; power is not.
   if (!(n != 1 || !media_off(t) ? allowed_wish(now, 500 + slot * 16 + n, "media key " + std::to_string(slot))
                                 : allowed(now, 500 + slot * 16 + n, "media key " + std::to_string(slot))))

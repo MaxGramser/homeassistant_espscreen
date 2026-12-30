@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The rows of the screen's own settings (model/settings.ts SETTING_GROUPS) that one part of the Settings tab shows, by
 // key: a switch, a choice or -/+ steps, each change applied at once like on the screen; no Save needed. The rows this
-// screen does not report are left out.
+// screen does not report are left out, and so is one whose place another has taken (`unless`), as on the screen.
 import { computed, nextTick, ref, watch } from "vue";
 import { usePressRepeat } from "../composables/usePressRepeat";
 import { t } from "../i18n";
@@ -16,7 +16,7 @@ const scr = useScreenStore();
 
 const view = computed(() => settings.settingsView());
 const ALL = SETTING_GROUPS.flatMap((group) => group.rows as readonly SettingRow[]);
-const rows = computed(() => props.keys.map((key) => ALL.find((row) => row.key === key)).filter((row): row is SettingRow => Boolean(row && view.value?.keys.includes(row.key))));
+const rows = computed(() => props.keys.map((key) => ALL.find((row) => row.key === key)).filter((row): row is SettingRow => Boolean(row && view.value?.keys.includes(row.key) && !(row.unless && settings.settingValues()[row.unless]))));
 // The choices of a row: the rotation offers the angles this screen's glass allows (the manager says which, app
 // 0.2.94); an add-on from before said nothing, and then the four of the Guition stand.
 const optionsOf = (row: SettingRow) => (row.key === "rotation" && view.value?.rotations?.length ? view.value.rotations : row.options!);

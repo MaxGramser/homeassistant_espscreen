@@ -665,6 +665,15 @@ PROBES = '''    - action: render_finger
             sdl->mouse_x = ${TOUCH_SWAP_XY} ? ay : ax;
             sdl->mouse_y = ${TOUCH_SWAP_XY} ? ax : ay;
             sdl->mouse_down = down;
+    # The shortest contact the touch guard takes, for a round that needs one refused whatever the speed of this computer;
+    # 0 gives the board its own back.
+    - action: render_min_press
+      variables:
+        ms: int
+      then:
+        - lambda: |-
+            screen_input::touch_guard.configure(screen_input::touch_guard.move_limit(),
+                                                ms > 0 ? (uint32_t) ms : (uint32_t) ${TOUCH_MIN_PRESS_MS});
     - action: render_close_cards
       then:
         - lambda: |-
@@ -747,7 +756,7 @@ PROBES = '''    - action: render_finger
             const auto *mark = static_cast<const lv_image_dsc_t *>(runtime_tiles::header_home_mark);
             ESP_LOGI("render", "leading heights home=%u back=%u", mark ? (unsigned) mark->header.h : 0u, (unsigned) chevron.box_h);
             ESP_LOGI("render", "navigation page=%d footer=%d back=%d grid_height=%d tile=%d,%d prev=%d,%d header=%d,%d",
-                     (int) id(tile_page), (int) runtime_tiles::applied_bar, (int) runtime_tiles::header_back(),
+                     (int) id(tile_page), (int) (runtime_tiles::applied_foot == runtime_tiles::Foot::BAR), (int) runtime_tiles::header_back(),
                      (int) lv_obj_get_height(id(tile_scroll)), (int) tile.x, (int) tile.y,
                      (int) prev.x, (int) prev.y, (int) header.x, (int) header.y);
     - action: render_slots

@@ -975,15 +975,6 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bar-part > .picker .icon-list { max-height: none; overflow: visible; }
 .bar-part > .topbar-add { display: grid; gap: 14px; }
 .bar-part > .insp-sec > .insp-sec-head, .bar-part > .insp-sec > .insp-sec-body { padding-left: 0; padding-right: 0; }
-/* The Dock in small in a page's settings (PageInspector.vue): every page it shows, as its icon or its picture, and this
-   page ringed in the accent. */
-.mini-dock { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 6px; background: var(--glass-page); color: var(--glass-ink); border-radius: 11px; }
-.dock-chip { width: 30px; height: 24px; border-radius: 6px; background: #ffffff; display: grid; place-items: center; }
-.dock-chip .mdi { font-size: 15px; line-height: 1; }
-.dock-chip.me { box-shadow: 0 0 0 2px var(--accent); }
-.dock-pic { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px; width: 16px; height: 12px; }
-.dock-pic i { background: #5a5f66; border-radius: 1.5px; opacity: 0.5; }
-.dock-empty { font-size: 11px; color: #5a5f66; padding: 4px; }
 /* On a low window (a phone's sheet) the small bar or page scrolls with the rest, so the settings under it keep room. */
 @media (max-height: 720px) { .bar-anchor { position: static; } }
 /* The way back to what opened this inspector (app 0.4.89): its name, before the rest of the head. */

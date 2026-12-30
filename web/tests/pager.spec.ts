@@ -3,11 +3,14 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DevicePage from "../src/components/DevicePage.vue";
+import PageInspector from "../src/components/PageInspector.vue";
 import PagerInspector from "../src/components/PagerInspector.vue";
+import { useCanvasStore } from "../src/stores/canvas";
 import { useDocumentStore } from "../src/stores/document";
 import { useInspectorStore } from "../src/stores/inspector";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useScreenStore } from "../src/stores/screen";
+import { useSettingsStore } from "../src/stores/settings";
 import { useUiStore } from "../src/stores/ui";
 import type { Inventory } from "../src/types";
 import { loadLayout } from "./helpers/fixtures";
@@ -44,7 +47,7 @@ describe("the page bar's settings", () => {
   it("hold this page's place, the Dock and the screen's own settings, and lead to the rest of them", async () => {
     const doc = useDocumentStore(), id = doc.document!.pages[0].id;
     const view = mount(PagerInspector, { props: { id } });
-    expect(view.findAll("#page-dock .dock-chip.me")).toHaveLength(1);
+    expect(view.findAll("#page-dock .mini-page[aria-current]")).toHaveLength(1);
     expect(view.findAll("[data-setting]").map((row) => row.attributes("data-setting"))).toEqual(["page_buttons", "swipe_pages", "loop_pages"]);
     await view.find(".page-check [role='switch']").trigger("click");
     expect(doc.document!.pages[0].navigation.excludeFromPagination).toBe(true);
@@ -53,5 +56,32 @@ describe("the page bar's settings", () => {
     await view.find("#pager-all").trigger("click");
     expect(useUiStore().tab).toBe("settings");
     expect(useInspectorStore().inspector).toBeNull();
+  });
+  it("ask as one choice what stands at the bottom, where the Dock can always stand there", async () => {
+    const doc = useDocumentStore(), settings = useSettingsStore(), screen = useInventoryStore().inventory.screens[0]!;
+    const own = { ...values, dock_standing: false };
+    screen.settings = { owner: "screen", keys: Object.keys(own), values: own, unavailable: [] } as unknown as typeof screen.settings;
+    const view = mount(PagerInspector, { props: { id: doc.document!.pages[0].id } });
+    const choices = () => view.findAll(".page-foot .seg button");
+    const on = () => choices().map((button) => button.attributes("aria-pressed"));
+    expect(view.findAll("[data-setting]").map((row) => row.attributes("data-setting"))).toEqual(["swipe_pages", "loop_pages"]);
+    expect(on()).toEqual(["true", "false", "false"]);
+    // The Dock takes the place of the page buttons, which stay as they were for when it goes.
+    await choices()[1].trigger("click");
+    expect(on()).toEqual(["false", "true", "false"]);
+    expect(settings.settingValues()).toMatchObject({ dock_standing: true, page_buttons: true });
+    expect(useCanvasStore().foot).toBe("dock");
+    await choices()[2].trigger("click");
+    expect(settings.settingValues()).toMatchObject({ dock_standing: false, page_buttons: false });
+    expect(useCanvasStore().foot).toBeNull();
+    await choices()[0].trigger("click");
+    expect(useCanvasStore().foot).toBe("bar");
+  });
+  it("offer the Dock that always stands in the page's settings too, on a screen that has it", () => {
+    const id = useDocumentStore().document!.pages[0].id, screen = useInventoryStore().inventory.screens[0]!;
+    const rows = () => mount(PageInspector, { props: { id } }).findAll("#page-dock [data-setting]").map((row) => row.attributes("data-setting"));
+    expect(rows()).toEqual([]);
+    screen.settings!.keys.push("dock_standing");
+    expect(rows()).toEqual(["dock_standing"]);
   });
 });

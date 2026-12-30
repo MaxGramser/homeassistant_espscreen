@@ -34,6 +34,9 @@ SETTING_RULES = {
     # The house at the far left of the top bar (firmware 0.2.100+), which takes the screen back to page 1. Page 1
     # draws none. Only a screen that owns its settings has it, like dark_mode.
     'home_button': (True, None, None),
+    # The Dock always at the bottom of the glass, in place of the page bar (firmware 0.87.0+); off, a swipe up brings it.
+    # Only a lit glass larger than 4 inches with the Dock (docs/MODULES.md) has it, and only as its own setting.
+    'dock_standing': (False, None, None),
 }
 
 # The `settings` block, frozen: firmware before 0.2.44 accepts a `settings` object with exactly these eleven keys and
@@ -72,6 +75,7 @@ SETTING_ENTITIES = {
     'page_buttons': ('switch', 'Page buttons'),
     'loop_pages': ('switch', 'Loop pages'),
     'home_button': ('switch', 'Show home button'),
+    'dock_standing': ('switch', 'Dock always visible'),
 }
 
 # Entities firmware 0.2.49 added; one of them on a device means the screen owns its settings. The first five

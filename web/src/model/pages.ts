@@ -16,6 +16,7 @@ import { validateCardOptions, validatePageShape } from './page-validation';
 import { keyLookOf, keyOptionsOf, keyPressOf, lookOfOptions, optionsOf, pressOfOptions } from "./option-fields";
 import { cleanPreset, MAX as PRESETS_MAX, type Preset } from './light-presets';
 import rules from './page-rules.json';
+import { inDock } from "./page-icon";
 import { allTiles, inside, keepTiles, placedTiles, sectionOf, sectionsOf } from "./page-tiles";
 export { allTiles, inside, keepTiles, looseTiles, placedTiles, sectionOf, sectionsOf, tilesIn } from "./page-tiles";
 
@@ -97,7 +98,10 @@ export function sequentialTarget(layout: PageLayout, current: string, direction:
   return loop ? sequence[(index + direction + sequence.length) % sequence.length] : sequence[index + direction] ?? current;
 }
 
-export type NavigationSettings = { pageButtons: boolean; swipe: boolean; homeButton: boolean; loop?: boolean };
+export type NavigationSettings = { pageButtons: boolean; swipe: boolean; homeButton: boolean; loop?: boolean; dock?: boolean };
+/** What stands under the tiles of every page: the page bar, the Dock that always stands (which takes its place,
+ * once there are two pages in it: screen_state_lvgl.h), or nothing. */
+export type Foot = "bar" | "dock" | null;
 export type NavigationIntent = { kind: "home" | "back" } | { kind: "tile"; tileId: string }
   | { kind: "previous" | "next" | "swipe-previous" | "swipe-next" };
 /** What the reachability check follows. Explicit links are independent
@@ -112,15 +116,18 @@ export function navigationTarget(layout: PageLayout, current: string, intent: Na
     const tile = allTiles(page).find((tile) => tile.id === intent.tileId);
     return tile?.content.kind === "navigation" ? destination(layout, tile.content.target) : current;
   }
-  const allowed = intent.kind.startsWith("swipe-") ? settings.swipe : settings.pageButtons;
+  const allowed = intent.kind.startsWith("swipe-") ? settings.swipe : navigationFoot(layout, settings) === "bar";
   return allowed ? sequentialTarget(layout, current, intent.kind.endsWith("previous") ? -1 : 1, settings.loop) : current;
 }
-export const navigationFooter = (layout: PageLayout, settings: NavigationSettings) => layout.pages.length > 1 && settings.pageButtons;
+export const navigationFoot = (layout: PageLayout, settings: NavigationSettings): Foot =>
+  layout.pages.length < 2 ? null : settings.dock && layout.pages.filter(inDock).length > 1 ? "dock" : settings.pageButtons ? "bar" : null;
 export function reachability(layout: PageLayout, settings: NavigationSettings) {
   const edges = new Map(layout.pages.map((page) => [page.id, new Set<string>()]));
   for (const page of layout.pages) {
     const intents: NavigationIntent[] = [{ kind: "home" }, { kind: "back" }, { kind: "previous" }, { kind: "next" }, { kind: "swipe-previous" }, { kind: "swipe-next" }];
     for (const intent of intents) edges.get(page.id)!.add(navigationTarget(layout, page.id, intent, settings));
+    // A Dock that always stands leads from every page to each page in it.
+    if (navigationFoot(layout, settings) === "dock") for (const target of layout.pages) if (inDock(target)) edges.get(page.id)!.add(target.id);
     // Go home and Go back on a tap or a hold: back walks the way the page was reached, which began at Home.
     for (const { interaction: { button } } of allTiles(page)) for (const press of [button?.tap, button?.hold])
       if (press?.local === "home" || press?.local === "back") edges.get(page.id)!.add(layout.homePageId);

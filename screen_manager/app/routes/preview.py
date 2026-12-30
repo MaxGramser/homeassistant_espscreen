@@ -123,7 +123,8 @@ class Preview(Controller):
             return {'refused': refused}
         self.titles_as_on_glass(layout)
         record = {'format': PAGE_FORMAT, 'sourceGrid': {'columns': grid.columns, 'rows': grid.rows}, 'layout': layout}
-        tiles = compile_tiles(layout, grid_of_record(record))
+        page = grid_of_record(record)
+        tiles = compile_tiles(layout, page)
         # The map tiles of the page on the mockup are drawn from these (preview_images), as a screen's from its saved ones.
         self.manager.preview_tiles = tiles
         # A template tile of the preview is rendered now, not at the sync loop's next pass.
@@ -135,8 +136,8 @@ class Preview(Controller):
         board = data['shape'].get('board')
         features = core.PreviewFeatures(board if isinstance(board, str) else '')
         with drawn_text.drawing({}, True):
-            values = [await self.manager.tile_message(index, tile, lamps=True, features=features) for index, tile in enumerate(tiles)]
-        shown = await self.show_examples(data.get('examples'), tiles, values, grid_of_record(record), features)
+            values = [await self.manager.tile_message(index, tile, lamps=True, features=features, grid=page) for index, tile in enumerate(tiles)]
+        shown = await self.show_examples(data.get('examples'), tiles, values, page, features)
         bars = self.bars(layout, features, data.get('bar_examples'))
         sections = core.sections_drawn(features)
         begin, initial_tiles, initial_bars, states = page_delivery.prepare(

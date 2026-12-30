@@ -274,7 +274,9 @@ OWN_STACK bool on_page(Message &msg) {
   next.home_control = msg["home_control"].as<bool>();
   next.excluded = msg["excluded"].as<bool>();
   if (msg["dock"].is<bool>()) next.dock = msg["dock"].as<bool>();
-  if (msg["icon"].is<const char *>()) next.icon = tile_icon::codepoint(msg["icon"].as<std::string>());
+  // The icon its page settings chose, else the one the app finds for it (docs/PAGES.md, "The Dock").
+  for (const char *key : {"icon", "dock_icon"})
+    if (!next.icon && msg[key].is<const char *>()) next.icon = tile_icon::codepoint(msg[key].as<std::string>());
 #ifdef SD_MOD_SECTIONS
   if (!msg["sections"].isNull() && !read_sections(msg["sections"], next.sections)) return msg.refuse("Error: sections");
 #endif

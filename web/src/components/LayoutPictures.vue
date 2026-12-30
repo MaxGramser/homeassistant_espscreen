@@ -18,7 +18,11 @@ const props = defineProps<{ layout: PageLayout }>();
 const glass = useScreenGlass(), who = useWhoDrawsStore();
 const pictures = shallowReactive(new Map<string, Picture>());
 const preview = ref<{ capture(page: number): Shot | null } | null>(null);
-const bound = computed(() => (glass.value ? { ...glass.value, values: { ...glass.value.values, page_buttons: props.layout.pages.length > 1 && glass.value.values.page_buttons !== false } } : null));
+const bound = computed(() => {
+  if (!glass.value) return null;
+  const { values } = glass.value, paged = props.layout.pages.length > 1;
+  return { ...glass.value, values: { ...values, page_buttons: paged && values.page_buttons !== false, dock_standing: paged && values.dock_standing === true } };
+});
 // A page is done when none of its cards waits for a picture any more; one that never comes is let go of after a while.
 const ENOUGH = 8000;
 const open = new Set<number>();

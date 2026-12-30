@@ -195,6 +195,13 @@
 .ob-ask-keys { display: flex; flex-wrap: wrap; gap: 10px; }
 .ob-ask .ob-go { justify-self: start; min-width: 0; padding: 0 22px; }
 .ob-ask .key-box { margin-top: 4px; }
+/* The screens that were begun and not finished, above the first question. */
+.ob-unfinished { width: 100%; display: grid; justify-items: center; gap: 12px; margin-bottom: 32px; }
+.ob-unfinished .ob-ask { margin-top: 0; }
+.ob-unfinished.here { margin: 24px 0 0; }
+.ob-unfinished, .ob-ask.unfinished { scroll-margin-bottom: 160px; }   /* the foot of the page lies over it */
+.ob-ask.unfinished h2 { overflow-wrap: anywhere; }
+.ob-ask.unfinished .ob-ask-keys { justify-content: flex-end; margin-top: 4px; }
 
 /* The key at the bottom, and the one quiet way out under it. */
 .ob-foot { position: sticky; bottom: 0; margin-top: auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 0 24px;

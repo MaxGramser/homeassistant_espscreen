@@ -342,8 +342,11 @@ inline std::string subtitle(const std::string &artist, const std::string &album)
   return artist.empty() ? album : artist;
 }
 
-// What the card says instead of a title when nothing plays.
+// What the card says instead of a title: when nothing plays, or of something that plays without one (a television's
+// input).
 inline const char *idle_text(const std::string &state) {
+  if (state == "playing") return screen_text::tr(screen_text::txt::ha_media_playing);
+  if (state == "paused") return screen_text::tr(screen_text::txt::ha_media_paused);
   if (state == "off") return screen_text::tr(screen_text::txt::ha_off);
   if (state == "standby") return screen_text::tr(screen_text::txt::ha_media_standby);
   if (state == "buffering") return screen_text::tr(screen_text::txt::media_loading);

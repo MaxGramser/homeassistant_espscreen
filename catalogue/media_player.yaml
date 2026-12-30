@@ -21,6 +21,16 @@ controls:
     rows: 2
     screen: {feature: media_rows, else: playback}
     one_row: volume
+  # The volume between - and + instead of on a slider, in steps of 5 % (tile_controls::VOLUME_STEP), and that over the
+  # playback keys. An older screen draws the same with the slider.
+  volume_stepper:
+    needs: {actions: [media_player.volume_up, media_player.volume_down]}
+    screen: {feature: volume_stepper, else: volume}
+  volume_stepper_playback:
+    of: [volume_stepper, playback]
+    rows: 2
+    screen: {feature: volume_stepper, else: volume_playback}
+    one_row: volume_stepper
 inline:
   control: volume
   needs: {actions: [media_player.volume_set]}

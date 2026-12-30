@@ -98,8 +98,8 @@ struct TileCheck {
     // The margin is the grid's padding now, and LVGL's lv_obj_get_x() reports a cell without it.
     const int end = screen.y2 - grid_margin;
     bool placed = geometry::upright(card, area) && area.y2 <= end && (!w.full || card.y2 == area.y2);
-    if (!applied_bar) placed = placed && area.y2 >= end - 3;
-    else if (nav_next) placed = placed && area.y2 < geometry::area(nav_next).y1;
+    if (applied_foot == Foot::NONE) placed = placed && area.y2 >= end - 3;
+    else if (applied_foot == Foot::BAR && nav_next) placed = placed && area.y2 < geometry::area(nav_next).y1;
     must(placed, "Card place", card, area);
   }
 

@@ -30,8 +30,8 @@ export type TileOptions = {
   plugin?: Record<string, PluginValue>;
   // The entity a plugin tile belongs to, when its manifest names a domain (`entity`).
   plugin_entity?: string;
-  // `false`: over the whole page it does not take the page over, which it does by itself where its plugin can
-  // (docs/PLUGINS.md "Takeover").
+  // `false`: over the whole page it does not take the page over, which a player does by itself (docs/MEDIA_SHOW.md) and a
+  // plugin's tile where its plugin can (docs/PLUGINS.md "Takeover").
   takeover?: boolean;
   display?: string;
   size?: string;
@@ -185,7 +185,7 @@ export type Page = {
     trailing: (HeaderItem & { id: string })[];
   };
   tiles: PageTile[];
-  // The page's own icon by name (a pickable MDI icon), which the Dock shows instead of its picture; left out, the picture.
+  // The page's own icon by name (a pickable MDI icon), for the Dock; left out, one that fits (model/page-icon.ts).
   icon?: string;
   // Sections (docs/PAGES.md "Sections"): blocks of cells with a title, an icon and a panel. Left out on a page without
   // any. Every tile of the page stands in `tiles`, as before sections; a tile belongs to the section whose block it lies
@@ -442,7 +442,9 @@ export type Screen = {
       watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
     // The grid in glass pixels (boards.json); its heights (gap_y, top, page_bar) and a card's circle from app 0.4.74, a
     // card's corner and its icon's face (fonts.icon) from app 0.4.90.
-    spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
+    spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number;
+      // The band of a Dock that always stands, lying down and standing up; only on a board that offers it.
+      dock?: number[] };
     // A section's band on this glass (boards.json, module_sections.h): its height and its title's top in it.
     section?: { band: number; title_top: number; ink_top?: number; line?: number };
     // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
@@ -452,6 +454,8 @@ export type Screen = {
   sections?: boolean; sections_drawn?: boolean; places_drawn?: boolean;
   // A plugin's tile over the whole page may take the page over (module takeover): its board can, and it does so now.
   takeover?: boolean; takeover_drawn?: boolean;
+  // A media player over the whole page that does the same (docs/MEDIA_SHOW.md).
+  media_takeover?: boolean; media_takeover_drawn?: boolean;
   // Which way it was built to hang (app 0.2.107): a screen standing up has another canvas and another grid, and
   // while it is offline only the YAML of its own profile says so.
   orientation?: Orientation;
@@ -461,7 +465,7 @@ export type Screen = {
   firmware_image?: { size: number; slot: number } | null;
   // Whether it has a battery the top bar can show (app 0.4.68, firmware 0.41.0): its hello said so, or its board has one.
   battery?: boolean;
-  // Whether its board has the Dock (boards.json `modules`, docs/MODULES.md): a page then offers Show in Dock.
+  // Whether its board has the Dock (boards.json `modules`, docs/MODULES.md): a page then says how it stands there.
   dock?: boolean;
   // Whether its board draws the template tile (boards.json `modules` has text_card, docs/TEXT_TILE.md).
   text_tiles?: boolean;
@@ -588,7 +592,8 @@ export type Inventory = {
   trackers?: Entity[];
   // `seen`: Home Assistant found it on the network, waiting to be paired (app 0.4.32). `pairing`: the app adds it itself
   // (app 0.4.73), `failed` when Home Assistant asked something only the person can answer.
-  pending?: { friendly: string; file: string; node?: string; installed?: boolean; downloaded?: boolean; api_key?: string; seen?: boolean; pairing?: "adding" | "failed" | null }[];
+  pending?: { friendly: string; file: string; node?: string; installed?: boolean; downloaded?: boolean; api_key?: string; seen?: boolean; pairing?: "adding" | "failed" | null;
+    reached?: "made" | "tried" | "downloaded" | "installed" | null; override?: boolean }[];
   // `channel`: the branch the screens build from, when the app was added from this repository (docs/RELEASING.md).
   // `reinstallable`: on the dev channel, how many screens Reinstall all from dev builds again (Updater.reinstallable).
   updates?: { target: string; busy?: boolean | string | null; pending?: number; auto?: boolean;

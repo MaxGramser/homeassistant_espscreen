@@ -107,6 +107,14 @@ class Sidecars:
         LOG.info('%s included %s, which was gone: wrote it again, empty', profile.name, path.name)
         return True
 
+    def has_override(self, name):
+        """Whether someone wrote lines of their own in a screen's Override YAML; New screen leaves it empty."""
+        try:
+            _, path = self.sidecar(name, self.OVERRIDE_SUFFIX)
+            return path.is_file() and path.read_text().strip() not in ('', '{}')
+        except (OSError, ValueError):
+            return False
+
     def save_override(self, name, content):
         profile, path = self.sidecar(name, self.OVERRIDE_SUFFIX)
         content = valid_override(content, self.OVERRIDE_LIMIT)
