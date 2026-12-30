@@ -7,7 +7,7 @@ import type { BrokenTile } from "../model/broken-tiles";
 import { dimensions, effectiveControls, newTile, sizeOf } from "../model/layout";
 import * as pages from "../model/pages";
 import { canonicalOptions } from "../model/tile-options";
-import { revealTile } from "../composables/revealTile";
+import { revealTile } from "../composables/reveal";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
 import { useInspectorStore } from "../stores/inspector";

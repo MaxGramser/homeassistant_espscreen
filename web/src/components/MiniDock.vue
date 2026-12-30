@@ -45,7 +45,7 @@ const pick = (id: string) => (id === props.id ? emit("icon") : emit("page", id))
 .mini-shelf { position: relative; display: flex; max-width: 100%; padding: 5px; overflow-x: auto; scrollbar-width: none; border-radius: 17px; background: var(--glass-dock); border: 1px solid var(--glass-line);
   box-shadow: 0 3px 10px rgb(20 24 40 / 0.12); }
 .mini-shelf::-webkit-scrollbar { display: none; }
-.mini-page { flex: 0 0 62px; min-width: 0; display: grid; justify-items: center; gap: 3px; padding: 7px 4px 6px; border-radius: 12px; color: var(--glass-muted); cursor: pointer; transition: background 0.12s, color 0.12s; }
+.mini-page { flex: 0 1 84px; min-width: 62px; display: grid; justify-items: center; gap: 3px; padding: 7px 4px 6px; border-radius: 12px; color: var(--glass-muted); cursor: pointer; transition: background 0.12s, color 0.12s; }
 .mini-page:hover { color: var(--glass-ink-soft); }
 .mini-page[aria-current] { background: var(--glass-dock-on); color: var(--glass-ink); }
 .mini-page:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

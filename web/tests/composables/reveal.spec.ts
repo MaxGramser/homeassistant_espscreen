@@ -1,9 +1,9 @@
-// A tile brought into sight (composables/revealTile.ts): the row of pages around it scrolls across to it, never the window.
+// A tile brought into sight (composables/reveal.ts): the row of pages around it scrolls across to it, never the window.
 import { describe, expect, it, vi } from "vitest";
-import { revealTile } from "../../src/composables/revealTile";
+import { revealPage, revealTile } from "../../src/composables/reveal";
 
 const box = (rect: Partial<DOMRect>) => () => ({ left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON() {}, ...rect }) as DOMRect;
-describe("revealTile", () => {
+describe("bringing into sight", () => {
   it("scrolls the row of pages to put the tile in its middle, and leaves a tile in sight where it is", async () => {
     document.body.innerHTML = `<div class="canvas"><div class="pages" style="overflow-x: auto"><div data-tile-id="00aa"></div></div></div>`;
     const row = document.querySelector<HTMLElement>(".pages")!, tile = document.querySelector<HTMLElement>("[data-tile-id]")!;
@@ -19,5 +19,9 @@ describe("revealTile", () => {
     // Not on the mockup (another view is open): nothing moves.
     await revealTile("ffff");
     expect(row.scrollBy).toHaveBeenCalledTimes(1);
+    // A page is brought into sight the same way.
+    tile.dataset.pageId = "00bb";
+    await revealPage("00bb");
+    expect(row.scrollBy).toHaveBeenLastCalledWith({ left: 1500, behavior: "smooth" });
   });
 });

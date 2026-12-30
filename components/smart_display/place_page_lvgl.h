@@ -9,10 +9,6 @@
 namespace runtime_tiles {
 // The Previous and Next bar and the page number between them (show_page binds them).
 inline lv_obj_t *nav_prev = nullptr, *nav_next = nullptr, *nav_number = nullptr, *nav_back_label = nullptr;
-inline unsigned page_count() {
-  std::array<Placement, TILES_MAX> placement;
-  return place(model, placement);
-}
 
 // The page an automation asked for (show_page), 1 up, and 0 for an id that is no page of this layout: by its id through
 // the pages the app sent (page_protocol::Pages::asked), by its number as it always was (open_page holds it to the

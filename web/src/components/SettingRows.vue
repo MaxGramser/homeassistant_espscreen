@@ -3,6 +3,7 @@
 // key: a switch, a choice or -/+ steps, each change applied at once like on the screen; no Save needed. The rows this
 // screen does not report are left out, and so is one whose place another has taken (`unless`), as on the screen.
 import { computed, nextTick, ref, watch } from "vue";
+import { scrollMotion } from "../composables/reveal";
 import { usePressRepeat } from "../composables/usePressRepeat";
 import { t } from "../i18n";
 import { glyph } from "../model/topbar";
@@ -58,7 +59,7 @@ watch(() => settings.spotlight, async (key) => {
   await nextTick();
   const row = document.querySelector<HTMLElement>(`[data-setting="${key}"]`);
   if (!row) return;
-  row.scrollIntoView?.({ block: "center", behavior: matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  row.scrollIntoView?.({ block: "center", behavior: scrollMotion() });
   row.querySelector<HTMLElement>(`#setting-${key}, button:not(:disabled)`)?.focus({ preventScroll: true });
   marked.value = key;
   clearTimeout(unmark);

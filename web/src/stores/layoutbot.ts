@@ -18,6 +18,7 @@ import { useInventoryStore } from "./inventory";
 import { useScreenStore } from "./screen";
 import { useSessionStore } from "./session";
 import { useUiStore } from "./ui";
+import { revealPage } from "../composables/reveal";
 import { usePreference } from "../composables/usePreference";
 
 /** The answer the editor understands (the add-on's LAYOUTBOT_PLAN): a checked plan to place. */
@@ -180,7 +181,7 @@ export const useLayoutbotStore = defineStore("layoutbot", () => {
   function show(message: BotMessage) {
     if (!message.page) return;
     doc.selectedPageId = message.page;
-    document.querySelector(`[data-page-id="${message.page}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    void revealPage(message.page);
   }
 
   /** Each other screen's plan placed on its saved document, as it would be placed if it were open: what it changes, for

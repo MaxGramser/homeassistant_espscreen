@@ -84,10 +84,15 @@ inline int previous_button_page(int page) {
   return model.page_data.detail(page) ? navigation_history.pop(model.page_data, page) : sequential_page(page, -1);
 }
 
+inline unsigned page_count() {
+  std::array<Placement, TILES_MAX> placement;
+  return place(model, placement);
+}
+
 // Whether the Dock stands under the tiles, in the place of the page bar: the setting, on a glass that can have it
-// (grid_bind), with two pages in it or more.
+// (grid_bind), where there are pages to choose from (Pages::has_dock).
 inline bool dock_stands() {
-  return settings_screen::dock_can_stand && settings_screen::dock_standing && model.page_data.docked() > 1;
+  return settings_screen::dock_can_stand && settings_screen::dock_standing && model.page_data.has_dock(page_count());
 }
 
 // Whether the page bar may stand there: its own setting, and no Dock in its place.

@@ -120,6 +120,8 @@ Where the screen's Dock can always stand at the bottom (**Dock always visible**,
 
 **In the Dock** (`PageDock.vue`) is in the page's settings and in those of the page bar, for a page a swipe reaches. It shows the Dock in small as the glass draws it (`MiniDock.vue`): every page with its icon and its name, this page marked. A click on another page goes to its settings, and a click on this one opens its icons. A page without a title of its own is there by its number (**Page 2**), and the Home page by the screen's title, so no two pages share a name. Under it stand the page's **Name**, which is its title, its icon, and **Show in the Dock**. The wizard for a new page asks for the icon and for **Show in the Dock** too (`DockField.vue`).
 
+The Dock needs two pages to choose from. With fewer in it there is none: a swipe up goes home, and nothing stands under the tiles.
+
 A page always has an icon. Without one of its own (`icon` in the page document) it is automatic, and the icons open with **Automatic** first, with the icon it gives. The rule is `screen_manager/app/page_icon.py`:
 
 1. what the page's title says, a room or a subject in any language of the app;

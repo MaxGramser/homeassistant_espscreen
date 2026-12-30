@@ -5,6 +5,7 @@
 // stands there (PagerInspector.vue) ask that themselves (PageFoot.vue).
 import { computed } from "vue";
 import { t } from "../i18n";
+import { revealPage } from "../composables/reveal";
 import { usePageTitle } from "../composables/usePageTitle";
 import { setPageIcon, showPageInDock } from "../editor/pages";
 import { automaticPageIcon, dockName } from "../model/page-icon";
@@ -29,8 +30,12 @@ const automatic = computed(() => automaticPageIcon(page.value!, doc.document?.ho
 // What the Dock says while the page has no title of its own.
 const name = computed(() => dockName(doc.document!, page.value!) || t("editor.page.label", { page: doc.document!.pages.indexOf(page.value!) + 1 }));
 const stands = computed(() => props.standing && !scr.currentScreen?.virtual && settings.settingsView()?.keys.includes("dock_standing"));
-// Another page's settings, of the kind that are open.
-const go = (id: string) => (insp.inspector?.kind === "pager" ? insp.openPager(id) : insp.openPage(id));
+// Another page's settings, of the kind that are open, with that page in sight beside them.
+const go = (id: string) => {
+  if (insp.inspector?.kind === "pager") insp.openPager(id);
+  else insp.openPage(id);
+  void revealPage(id);
+};
 </script>
 
 <template>

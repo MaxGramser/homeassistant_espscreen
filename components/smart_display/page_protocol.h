@@ -185,9 +185,14 @@ struct Pages {
     // Back through the leading top-bar control instead.
     return records.size() > 1 && page_buttons;
   }
-  // The pages the Dock shows.
-  int docked() const {
-    return static_cast<int>(std::count_if(records.begin(), records.end(), [](const Page &p) { return p.in_dock(); }));
+  // Whether the Dock shows this page. An app from before the page settings sends no records: then every page.
+  bool in_dock(int index) const { return static_cast<size_t>(index) >= records.size() || records[index].in_dock(); }
+  // Whether a screen of `pages` pages has a Dock, over the page or under it: with fewer than two there is nowhere to
+  // go.
+  bool has_dock(int pages) const {
+    int shown = 0;
+    for (int i = 0; i < pages && shown < 2; ++i) shown += in_dock(i);
+    return shown == 2;
   }
   bool detail(int index) const {
     return index >= 0 && static_cast<size_t>(index) < records.size() && records[index].excluded;

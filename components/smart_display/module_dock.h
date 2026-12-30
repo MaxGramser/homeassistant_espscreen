@@ -67,12 +67,11 @@ inline dock_layout::Glass glass_now() {
 }
 
 // The pages it shows: every page of the swipe (a detail page, left out of it, is reached by its tile) that its page
-// settings leave in the Dock. An app from before the page settings sends no records: then every page.
+// settings leave in the Dock.
 inline std::vector<int> pages_shown() {
   std::vector<int> shown;
-  const auto &records = model.page_data.records;
   for (int i = 0; i < static_cast<int>(page_count()); ++i)
-    if (static_cast<size_t>(i) >= records.size() || records[i].in_dock()) shown.push_back(i);
+    if (model.page_data.in_dock(i)) shown.push_back(i);
   return shown;
 }
 
@@ -546,10 +545,10 @@ inline void lift_release() {
 
 inline bool build(bool finger) {
   drop_leaving();
-  // Every page left out: nothing to show, and the swipe goes home as it does on a lite screen.
+  // No Dock on this screen: the swipe goes home as it does on a lite one.
+  if (!model.page_data.has_dock(page_count())) return false;
   auto shown = pages_shown();
   ESP_LOGI("dock", "shows %d of %u pages", static_cast<int>(shown.size()), page_count());
-  if (shown.empty()) return false;
   root = kit::page(lv_layer_top(), theme::scrim(), LV_OPA_TRANSP);
   lv_obj_add_event_cb(root, backdrop, LV_EVENT_CLICKED, nullptr);
   const auto glass = glass_now();
@@ -639,8 +638,10 @@ inline void stand(int page) {
 }
 
 inline bool moving() {
-  return lv_anim_get(over.panel, set_rise) || lv_anim_get(over.belt, set_belt) ||
-         lv_anim_get(standing.belt, set_belt) || lv_anim_get(standing.patch, set_patch);
+  // Asked of what is there alone: LVGL takes no NULL here, and the editor's preview stops at one.
+  const auto runs = [](lv_obj_t *part, lv_anim_exec_xcb_t step) { return part && lv_anim_get(part, step); };
+  return runs(over.panel, set_rise) || runs(over.belt, set_belt) || runs(standing.belt, set_belt) ||
+         runs(standing.patch, set_patch);
 }
 
 inline void drawn() {
