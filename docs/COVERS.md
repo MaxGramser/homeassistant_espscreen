@@ -90,8 +90,8 @@ is, and the handle where it was sent.** A line stands at the handle for as long 
 | It lets go | The handle stays. The cover glides back to where it really is and waits. The action goes out once. |
 | A finger taps the window | The handle goes to that place and the action goes out. |
 | Open or close is pressed | The handle goes to that end at once. |
-| Home Assistant reports a position | The cover glides there. Between reports it does not guess. |
-| It says `opening` or `closing` | Two chevrons drift the way it goes, also where the cover reports no positions. |
+| Home Assistant reports a position | The cover glides there. |
+| It says `opening` or `closing` | Two chevrons drift the way it goes, also where the cover reports no positions. The cover goes along by itself, slower and slower, and waits just before the end: many covers say their new position only when they stand still. The first position it does report on the way ends that, and what Home Assistant says when it stops is where it stands. |
 | A finger takes the handle on the way | It drags from where the handle stands, and sends the cover elsewhere. Nothing waits and nothing is disabled. |
 | Stop is pressed | The handle lets go of its goal and comes back to the cover. |
 | The cover stops short, or the action is refused | The same: the handle comes back to the cover. |
