@@ -77,6 +77,8 @@ int main() {
   { Motion m = at(0); m.asked = 40; m.heading = 1; run(m, 60); assert(m.drawn > 34 && m.drawn < 40 && m.handle.value == 40); m.real = 40; m.heading = 0; m.asked = NAN; run(m); assert(m.drawn == 40); }
   // Off the glass and back on: from what Home Assistant says, not from an old guess.
   { Motion m = at(0); m.heading = 1; run(m, 8); m.settle(); assert(m.drawn == 0); }
+  // Setting off and a new place in one message: that is a report on the way, and it waits there.
+  { Motion m = at(40); m.asked = 70; m.heading = 1; m.real = 50; run(m); assert(m.drawn == 50 && m.handle.value == 70); }
   // Stopped on its way: the handle comes back to the cover, quickly.
   {
     Motion m = at(100);

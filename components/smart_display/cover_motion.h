@@ -79,10 +79,12 @@ struct Guess {
   float step(float real, int heading, float end, float dt) {
     if (!heading || !std::isfinite(real)) {
       forget();
+      seen = real;
       return real;
     }
     if (heading != way) {
-      *this = Guess{std::isfinite(at) ? at : real, real, heading, false};
+      // Setting off with a place other than where it stood is a report on the way.
+      *this = Guess{std::isfinite(at) ? at : real, real, heading, std::isfinite(seen) && real != seen};
     } else if (real != seen) {
       seen = real;
       told = true;
@@ -114,6 +116,7 @@ struct Motion {
   // Stand as the caller says, without a way to it: a card just built, a page that was off the glass.
   void settle() {
     guess_.forget();
+    guess_.seen = real;
     cover.jump(known() ? real : cover.value);
     drawn = held() ? finger : cover.value;
     handle.jump(goal());
