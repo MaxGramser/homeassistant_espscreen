@@ -95,18 +95,26 @@ inline std::string icon_of(int page, const lv_font_t *font) {
 
 // ---- After each drawing of the glass ----
 inline dock_motion::Pace pace;
-inline bool stepped = false, glide_waits = false;
+inline bool stepped = false, glide_waits = false, leave_waits = false;
 inline void drawn();
+inline bool moving();
+
+inline uint32_t drawing_from = 0;
 
 inline void watch_glass() {
   static bool hooked = false;
-  if (!std::exchange(hooked, true))
-    lv_display_add_event_cb(lv_display_get_default(), [](lv_event_t *) { drawn(); }, LV_EVENT_REFR_READY, nullptr);
+  if (std::exchange(hooked, true)) return;
+  auto *display = lv_display_get_default();
+  lv_display_add_event_cb(
+      display, [](lv_event_t *) { drawing_from = esphome::millis(); }, LV_EVENT_REFR_START, nullptr);
+  lv_display_add_event_cb(display, [](lv_event_t *) { drawn(); }, LV_EVENT_REFR_READY, nullptr);
 }
 
 // Something of the Dock sets off: from here its pace counts (drawn).
 inline void sets_off() {
   watch_glass();
+  // One that stood still since its last drawing starts a count of its own.
+  if (!moving()) pace = {};
   if (!pace.frames) pace.drawn(esphome::millis());
 }
 
@@ -115,7 +123,10 @@ inline void sets_off() {
 inline std::string name_of(int page) {
   const auto &records = model.page_data.records;
   const bool own = static_cast<size_t>(page) < records.size() && !records[page].title.empty();
-  if (own || page == home_page()) return model.title_of(page);
+  if (own || page == home_page()) {
+    const std::string name = model.title_of(page);
+    if (!name.empty()) return name;  // a screen without a name of its own has none to give
+  }
   return fill(txt::tile_page, "n", page + 1);
 }
 
@@ -349,10 +360,14 @@ inline void gone(lv_anim_t *a) {
   auto *o = lv_obj_get_parent(static_cast<lv_obj_t *>(a->var));
   if (o == leaving) leaving = nullptr;
   cover_page_bar(false);
+  // Its layer lies over the whole glass and shows nothing any more, so it goes without a drawing: deleting it in sight
+  // drew the whole page again, 120 to 170 ms on a D1001.
+  screen_motion::quietly(o, [&] { lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); });
   lv_obj_delete_async(o);
 }
 
 inline void drop_leaving() {
+  leave_waits = false;
   if (!leaving) return;
   lv_obj_delete(leaving);  // with every animation on it
   leaving = nullptr;
@@ -372,7 +387,7 @@ inline bool lifting() { return lift.on && root; }
 
 // Down and off the glass from wherever the shelf is now, at the speed the finger let it go (px a second, down
 // positive): the dim goes at once, then only the shelf moves.
-inline void close_at(int speed) {
+inline void close_at(int speed, bool after_page = false) {
   lift.on = false;
   if (!root) return;
   drop_leaving();
@@ -381,6 +396,12 @@ inline void close_at(int speed) {
   lv_obj_remove_flag(leaving, LV_OBJ_FLAG_CLICKABLE);
   lv_anim_delete(over.panel, set_rise);
   lv_obj_remove_flag(over.panel, LV_OBJ_FLAG_CLICKABLE);
+  if (after_page && !screen_motion::still()) {
+    leave_waits = true;
+    watch_glass();
+    lv_obj_invalidate(over.panel);  // so there is a drawing to wait for, also when the page was already there
+    return;
+  }
   carry(risen(), way, speed, LEAVE_MS, gone);
 }
 
@@ -467,15 +488,19 @@ inline void on_drag(lv_event_t *e) {
   let_go(s, point());
 }
 
+inline bool glide_over = false;  // the patch of a shelf over the page has a way to go when that shelf leaves
+
 inline void pick(lv_event_t *e) {
   if (drag.moved || !screen_input::touch_guard.accept_repeat(esphome::millis(), 14)) return;
   const int page = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
   ESP_LOGI("touch", "dock: page %d", page + 1);
-  // The page goes on the glass under the shelf, whose patch goes there too while a shelf over the page slides off.
+  // The page goes on the glass under the shelf. A shelf over the page stays until it is there: drawing it took a D1001
+  // some 170 ms, nearly the whole way off the glass, and the shelf went in three steps. Then the patch glides to the
+  // page while the shelf leaves (drawn).
   go_to_page(page, false);
   if (!root) return;
-  if (mark(over, page)) glide(over);
-  close();
+  glide_over = mark(over, page);
+  close_at(0, true);
 }
 
 inline void backdrop(lv_event_t *e) {
@@ -616,12 +641,19 @@ inline bool moving() {
 }
 
 inline void drawn() {
-  if (std::exchange(stepped, false) && pace.frames) pace.drawn(esphome::millis());
+  if (std::exchange(stepped, false) && pace.frames) {
+    const uint32_t now = esphome::millis();
+    pace.drawn(now, static_cast<int>(now - drawing_from));
+  }
   if (pace.frames && !moving()) {
     if (pace.frames > 2)
-      ESP_LOGI("dock", "moved in %d drawings over %d ms, %d a second, longest wait %d ms", pace.frames - 1,
-               pace.lasted(), pace.a_second(), pace.longest);
+      ESP_LOGI("dock", "moved in %d drawings over %d ms, %d a second, longest wait %d ms, drawing %d ms (most %d)",
+               pace.frames - 1, pace.lasted(), pace.a_second(), pace.longest, pace.busy, pace.busiest);
     pace = {};
+  }
+  if (std::exchange(leave_waits, false) && leaving) {
+    if (glide_over) glide(over);
+    carry(risen(), way, 0, LEAVE_MS, gone);
   }
   // The patch leaves when the new page is on the glass: drawing a page takes the loop longer than the first steps of
   // the way, which nobody would see.

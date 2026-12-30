@@ -24,6 +24,9 @@
 #include "hw.h"
 #include "lvgl.h"
 #include "sheet_motion.h"
+#ifdef USE_ESP32
+#include "esphome/core/helpers.h"  // HighFrequencyLoopRequester
+#endif
 
 namespace screen_motion {
 
@@ -40,12 +43,44 @@ GLASS_KIND_ANSWER bool still() { return glass_kind::still(); }
 inline bool held = false;
 // Whether what moves by itself stands: a still glass, or a picture being taken.
 inline bool rests() { return held || still(); }
+// For the next `ms` the main loop takes no rest between two rounds. It rests until 16 ms after it began and LVGL draws
+// every 16 ms, so a round a hair early left the drawing to the next: a drawing of 5 ms reached a D1001's glass 42 times
+// a second, and 61 times without the rest (the Dock's own log). A timer ends it, so a movement that is
+// stopped halfway keeps no loop awake.
+inline void hurry(uint32_t ms) {
+#ifdef USE_ESP32
+  static esphome::HighFrequencyLoopRequester loop;
+  static uint32_t ends = 0;
+  static lv_timer_t *watch = nullptr;
+  const uint32_t now = lv_tick_get(), until = now + ms;
+  if (!watch) {
+    watch = lv_timer_create(
+        [](lv_timer_t *t) {
+          if (static_cast<int32_t>(ends - lv_tick_get()) > 0) return;
+          loop.stop();
+          lv_timer_pause(t);
+        },
+        50, nullptr);
+    ends = until;
+  } else if (lv_timer_get_paused(watch) || static_cast<int32_t>(until - ends) > 0) {
+    ends = until;
+  }
+  loop.start();
+  lv_timer_resume(watch);
+#endif
+}
+
+// What an eye follows from one place to another is over within a second; what runs for ever, or creeps, can do without.
+constexpr uint32_t FOLLOWED_MS = 1000;
+
 // An animation, started the way this glass does it: LVGL's own on a glass that is lit. On a still glass it does not
 // run: what would run for ever (a heartbeat, a ring that turns) is left standing as it was made, and what would end
 // stands at its end at once, with its last call made, so whatever the end hides or opens still happens. An animation
 // that keeps time for something (a key held long enough) is not motion and is started with LVGL's own call.
 inline void start(lv_anim_t *a) {
   if (!still()) {
+    const uint32_t ms = a->duration + lv_anim_get_delay(a);
+    if (a->repeat_cnt != LV_ANIM_REPEAT_INFINITE && ms <= FOLLOWED_MS) hurry(ms + 50);
     lv_anim_start(a);
     return;
   }

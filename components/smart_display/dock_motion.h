@@ -134,7 +134,10 @@ struct Pace {
   uint32_t first = 0, last = 0;
   int frames = 0;
   int longest = 0;
-  void drawn(uint32_t now) {
+  int busy = 0, busiest = 0;  // of that time, what the drawing itself took, and its slowest
+  void drawn(uint32_t now, int took = 0) {
+    busy += took;
+    busiest = std::max(busiest, took);
     if (frames++) longest = std::max(longest, static_cast<int>(now - last));
     else first = now;
     last = now;
