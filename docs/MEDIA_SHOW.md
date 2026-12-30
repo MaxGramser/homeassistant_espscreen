@@ -58,4 +58,10 @@ right, 4 downwards. So the screen mixes nothing while a page turns.
 The dark colour is the cover's own: its strongest hue, dark enough for light words whatever the cover is; a cover without a
 colour gives a plain dark grey. The screen reads it off the picture's last pixels (`read_ground`), so the ground beside the
 picture meets it without a seam and no colour travels twice. The key and the bar take a light tint of the same hue
-(`media_show::tint`). The bars choose the ink that reads on it, as over a plugin's drawing (docs/PLUGINS.md "Takeover").
+(`media_show::tint`).
+
+All words are white, whatever the cover and in both looks: the player's own, and every word and sign of the top bar and the
+page bar (`module_takeover.h whiten`). An item of the top bar with a colour of its own keeps it. So the app also takes the
+cover into its dark at the head of the glass, and at its foot, as far as the brightest of the cover there needs for a
+contrast of 4.5 under the quietest of those words (`picture_paint.py _depth`). A dark cover is hardly touched, and the
+middle is the cover itself. Over a plugin's drawing the bars still choose their ink (docs/PLUGINS.md "Takeover").
