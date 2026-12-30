@@ -1,0 +1,57 @@
+############################################################
+# ESP Screens - Guition ESP32-2432S024C (2.4-inch capacitive touch "CYD")
+# Built-in ILI9341 240x320 SPI display and CST820 capacitive touch over I2C,
+# ESP32-D0WD-V3 rev 3.1 with 4 MB flash and no PSRAM.
+#
+# Its hardware is packages/hardware/cyd-2432s024c.yaml. Verified on hardware
+# (2026-12-28/29) with ESPHome 2026.11.1 and Tessera screens-v0.4.135:
+# - Works: ILI9341 display (colors, edges, no flicker), GPIO27 backlight dimming,
+#   CST820 touch (4 corners & swipe in landscape via 50 ms I2C polling), standby
+#   and waking, BOOT key (GPIO0), Wi-Fi after restart, Home Assistant connection,
+#   RGB LED entity on the front light; 93.7% of 4 MB wide OTA slot, 139 KB lowest
+#   internal RAM free, 5m21s run with no restarts.
+# - Known limits: interrupt_pin GPIO21 did not fire; 50 ms polling feels sluggish
+#   (faster poll intervals not yet tested); rear RGB LED has no separate entity.
+# - Not tested: portrait orientation, MicroSD/TF slot, speaker header (P4),
+#   battery header (P5) and power switch (SW1).
+############################################################
+packages:
+  hardware: !include ../hardware/cyd-2432s024c.yaml
+  build: !include ../hardware/esp-idf.yaml
+  flash: !include ../hardware/flash-4mb.yaml
+  look: !include ../looks/compact.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+  led: !include ../features/rgb-led.yaml
+  standby_key: !include ../features/standby-key.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "cyd2432s024c"
+  DEVICE_NAME: "cyd2432s024c-new"
+  DEVICE_FRIENDLY_NAME: "My CYD 2432S024C"
+  STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
+  # The bedside clock draws with the display step this board has anyway: its own digits cost ~40 KB on 4 MB flash.
+  BEDSIDE_OWN_DIGITS: "0"
+
+  # Panel native pixels and 2.4-inch density (400 diagonal px / 2.4 in = 166.7 dpi).
+  PANEL_W: "240"
+  PANEL_H: "320"
+  DISPLAY_DPI: "167"
+  # The LVGL angle that lays this panel out lying down (320 x 240). Standing up is a quarter further.
+  ROTATION_LANDSCAPE: "90"
+  # CST820 uses ESPHome's cst816 driver; report the real chip name in Tessera.
+  TOUCH_CONTROLLER: "CST820"
+  # Proposed by tools/propose_grid.py for 2.4-inch 320x240 (167 dpi).
+  GRID_COLS: "2"
+  GRID_ROWS: "2"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  LVGL_BUFFER_SIZE: "12%"
+
+  # Hardware overrides a screen's own YAML may change.
+  DISPLAY_MODEL: "ILI9341"
+  DISPLAY_DATA_RATE: "40MHz"
+  DISPLAY_INVERT_COLORS: "false"
+  BACKLIGHT_FREQUENCY: "1000Hz"

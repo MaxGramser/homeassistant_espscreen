@@ -47,6 +47,13 @@ cyd9342:
   status: experimental
   # The same board with an ILI9342 display controller (GitHub #50): the CYD's own file with only the display changed.
 
+cyd2432s024c:
+  file: cyd-2432s024c.yaml
+  name: Guition
+  model: ESP32-2432S024C
+  status: experimental
+  # 2.4-inch capacitive touch "CYD" (ILI9341 240x320, CST820 over I2C, 4 MB flash, no PSRAM).
+
 guition:
   file: guition-4848s040.yaml
   name: Guition
