@@ -357,6 +357,9 @@ inline void gone(lv_anim_t *a) {
   auto *o = lv_obj_get_parent(static_cast<lv_obj_t *>(a->var));
   if (o == leaving) leaving = nullptr;
   cover_page_bar(false);
+  // Its layer lies over the whole glass and shows nothing any more, so it goes without a drawing: deleting it in sight
+  // drew the whole page again, 120 to 170 ms on a D1001.
+  screen_motion::quietly(o, [&] { lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); });
   lv_obj_delete_async(o);
 }
 
