@@ -24,6 +24,8 @@ ROOT2 = math.sqrt(2)
 SIZE = 256               # the picture is read at this size: a P1S's 512 pixels say no more, and it takes a fifth of a second
 # The air the slicer leaves around the model's box: its width and depth, its height, and around the whole.
 WIDER, HIGHER, MARGIN = 1.2, 1.4, 1.025
+KEPT = 512               # and kept and drawn at this one at most, whatever came
+MOST = 2048 * 2048       # a slicer's picture never has more pixels: refused from its header
 SLACK = 3                # how far a point may lie beside what stands on the plate, in steps of the view from above
 HOT = (255, 150, 40)     # the layer being laid: molten, whatever the filament's colour
 MAX_LINES = 60           # more layer lines than this are noise at any size
@@ -104,14 +106,28 @@ def _level(alpha, light):
     return 255
 
 
+def _kept(image):
+    """A picture as RGBA, square with nothing beside it, and never larger than what is drawn."""
+    image, side = image.convert('RGBA'), max(image.size)
+    if side > KEPT:
+        image = image.resize([max(1, round(n * KEPT / side)) for n in image.size], Image.Resampling.BOX)
+    if image.width == image.height:
+        return image
+    side = max(image.size)
+    out = Image.new('RGBA', (side, side))
+    out.paste(image, ((side - image.width) // 2, (side - image.height) // 2))
+    return out
+
+
 def read(picture, above=None):
     """The Model of a plate's picture and its view from above, both Pillow images; None for a picture that shows nothing."""
-    picture = picture.convert('RGBA')
+    square = picture.width == picture.height and above is not None and above.width == above.height
+    picture = _kept(picture)
     mask = solid(picture)
     if mask.getbbox() is None:
         return None
-    if above is not None and picture.width == picture.height and above.width == above.height:
-        found = _heights(picture, above)
+    if square:
+        found = _heights(picture, _kept(above))
         if found is not None:
             return found
     # Its own picture, a level line that rises: the lowest point the plate, the highest the top.
@@ -125,13 +141,17 @@ def read(picture, above=None):
 
 def read_bytes(picture, above=None):
     """`read` of the two pictures as they come from Home Assistant; a view from above that cannot be opened is none."""
-    with picture_paint.opened(picture) as image:
-        image = image.convert('RGBA')
+    def pixels(raw):
+        width, height = picture_paint.size_of(raw)
+        if width * height > MOST:
+            raise ValueError('no slicer\'s picture is this large')
+        with picture_paint.opened(raw) as image:
+            return image.convert('RGBA')
+    image = pixels(picture)
     seen = None
     if above:
         try:
-            with picture_paint.opened(above) as view:
-                seen = view.convert('RGBA')
+            seen = pixels(above)
         except Exception:  # noqa: BLE001 - whatever is wrong with it, the model goes without
             seen = None
     return read(image, seen)

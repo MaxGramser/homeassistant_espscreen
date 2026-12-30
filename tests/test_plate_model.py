@@ -119,5 +119,51 @@ class Moments(unittest.TestCase):
         self.assertIsNone(self.module.read_bytes(png(self.plate.picture), b'no picture').camera)
 
 
+@unittest.skipUnless(HAS_PIL, 'Pillow')
+class Strange(unittest.TestCase):
+    """The pictures come from a printer or its cloud: whatever they are, a model or none, soon and small."""
+
+    def test_any_picture_gives_a_drawing_or_nothing(self):
+        import random
+        import plate_model
+        from PIL import Image, ImageDraw
+
+        def block(side, *box):
+            image = Image.new('RGBA', (side, side))
+            ImageDraw.Draw(image).rectangle([round(v * side) for v in box], (230, 120, 40, 255))
+            return image
+        dice = random.Random(7)
+        noise = [Image.frombytes('RGBA', (512, 512), dice.randbytes(512 * 512 * 4)) for _ in range(2)]
+        for picture, above in ((block(512, 0, 0, 1, 1), block(512, .5, .5, .501, .501)), (block(512, .5, .5, .501, .501), block(512, 0, 0, 1, 1)),
+                               (block(1, 0, 0, 1, 1), block(1, 0, 0, 1, 1)), (block(1600, .5, .5, .5, .5), None), noise,
+                               (block(1600, .1, .1, .9, .9), block(1600, 0, 0, 1, 1)), (Image.new('L', (40, 900), 200), None)):
+            model = plate_model.read(picture, above)
+            if model is None:
+                continue
+            self.assertLessEqual(max(model.picture.size), plate_model.KEPT)
+            if model.camera:
+                self.assertLessEqual(max(model.camera.footprint.size), plate_model.KEPT)
+            for done in (0, .001, .5, 1):
+                self.assertEqual(plate_model.draw(model, done, 90, layers=99999).size, (90, 90))
+
+    def test_a_picture_that_is_not_square_keeps_its_shape(self):
+        import plate_model
+        from PIL import Image
+        drawn = plate_model.draw(plate_model.read(Image.new('RGB', (900, 300), (200, 90, 40))), 1, 300).getchannel('A')
+        left, high, right, low = drawn.point(lambda v: 255 * (v > 127)).getbbox()
+        self.assertAlmostEqual((right - left) / (low - high), 3, delta=.15)
+
+    def test_a_giant_is_refused_from_its_header(self):
+        import struct
+        import zlib
+        import plate_model
+
+        def chunk(kind, data):
+            return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+        giant = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 9000, 9000, 8, 6, 0, 0, 0)) + chunk(b'IDAT', b'')
+        with self.assertRaises(ValueError):
+            plate_model.read_bytes(giant)
+
+
 if __name__ == '__main__':
     unittest.main()
