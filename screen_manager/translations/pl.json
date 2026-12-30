@@ -3087,6 +3087,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Sekundy",
+      "takeover_hint": "Okładka wypełnia cały ekran, za górnym paskiem i przyciskami stron. Te nadal działają.",
       "refresh": {
         "label": "Odświeżanie",
         "seconds": "Co {n} s",

@@ -951,6 +951,8 @@ api:
                     // takeover (module takeover, docs/PLUGINS.md "Takeover"): a plugin's tile over the whole page may
                     // draw to the edges of the glass.
                     features.add("takeover");
+                    // media_takeover (docs/MEDIA_SHOW.md): a media player's does, with its cover to the edges.
+                    if (!screen_motion::still()) features.add("media_takeover");
                     #endif
                     // caps (hw.h, docs/PLATFORM_PLAN.md 3.3): what this screen's hardware can do, in one record: live
                     // video, speaker, microphone, echo cancellation, a camera of its own, the live tiles it runs at

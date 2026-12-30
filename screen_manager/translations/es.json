@@ -3087,6 +3087,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Segundos",
+      "takeover_hint": "La carátula llena toda la pantalla, detrás de la barra superior y los botones de página. Estos siguen funcionando.",
       "refresh": {
         "label": "Actualizar",
         "seconds": "Cada {n} s",

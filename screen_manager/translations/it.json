@@ -3087,6 +3087,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Secondi",
+      "takeover_hint": "La copertina riempie tutto lo schermo, dietro la barra in alto e i pulsanti di pagina. Questi continuano a funzionare.",
       "refresh": {
         "label": "Aggiorna",
         "seconds": "Ogni {n} s",

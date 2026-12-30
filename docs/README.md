@@ -108,6 +108,8 @@
 - [KEPT_PAGES.md](KEPT_PAGES.md): pages kept whole, prepared ahead, pictures kept until they change, and a page's picture put on the glass at a turn.
 - [OPTIMISTIC.md](OPTIMISTIC.md): a finger's change shown at once and squared with Home Assistant afterwards, the one
   way every control does it.
+- [MEDIA_SHOW.md](MEDIA_SHOW.md): a media player over the whole page, whose cover fills the glass: when, what is on it,
+  and where its colours come from.
 - [MOTION.md](MOTION.md): the one layer for what moves or changes the whole glass, and which screens have it.
 - [GLASS_KINDS.md](GLASS_KINDS.md): where a glass that is lit and a glass of ink part: the one fact, the parts a
   card asks for and their two stylesheets, the rules for a card, and the ink audit that holds them (also a recipe).

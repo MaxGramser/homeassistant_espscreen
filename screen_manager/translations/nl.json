@@ -2590,6 +2590,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Seconden",
+      "takeover_hint": "De hoes vult het hele scherm, achter de bovenbalk en de paginaknoppen. Die blijven gewoon werken.",
       "refresh": {
         "label": "Verversen",
         "seconds": "Elke {n} s",

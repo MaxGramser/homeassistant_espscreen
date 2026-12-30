@@ -3087,6 +3087,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Segundos",
+      "takeover_hint": "A capa preenche todo o ecrã, atrás da barra superior e dos botões de página. Estes continuam a funcionar.",
       "refresh": {
         "label": "Atualizar",
         "seconds": "A cada {n} s",

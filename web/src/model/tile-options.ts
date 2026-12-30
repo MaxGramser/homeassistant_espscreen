@@ -140,12 +140,17 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   // A Go to page tile has a name, an icon, a colour and a width, nothing else.
   if (pageTile(entity)) for (const key of ["display", "inline", "controls", "history_hours"]) delete out[key];
   if (rules.wideOnly.includes(String(out.display)) && !isWideSize(out.size ?? "single")) out.size = "wide";
-  // A plugin's tile over the whole page takes the page over where it can; only that it does not is stored (option_rules.py).
-  if (out.takeover !== false || out.size !== "full" || !PLUGIN_TILE.test(entity)) delete out.takeover;
+  // A plugin's or a player's tile over the whole page takes the page over; only that it does not is stored (option_rules.py).
+  if (out.takeover !== false || out.size !== "full" || !takesPage(entity, out.display)) delete out.takeover;
   // A plugin's tile keeps only what the add-on takes for one (GitHub #224: growing to a tall size gave it `controls`).
   if (PLUGIN_TILE.test(entity)) for (const key of Object.keys(out)) if (!PLUGIN_TILE_OPTIONS.includes(key)) delete out[key];
   return out;
 }
+
+/** Whether a tile is of a kind that can take the page over: a plugin's (its manifest says more), or a player, which a
+ * favourite is not. */
+export const takesPage = (entity: string, display?: unknown) =>
+  PLUGIN_TILE.test(entity) || (entity.startsWith("media_player.") && display !== "favorite");
 
 /** What else changes with one choice, as the inspector applies it: a watch face has no slider or controls, a slider
  * no controls, direct controls the standard face. `controlled`: the domain has direct controls at all. */

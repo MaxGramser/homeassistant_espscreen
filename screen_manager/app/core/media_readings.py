@@ -46,13 +46,23 @@ def media_cover(attrs):
     return ''
 
 
+def media_by(attrs):
+    """Who a track is by, or what a film's episode is of: the artist, else the series with its season and episode ("Slow
+    Horses · S2 E4")."""
+    said = lambda name: value.strip() if isinstance(value := attrs.get(name), str) else ''
+    if said('media_artist') or not said('media_series_title'):
+        return said('media_artist')
+    number = lambda name: str(value).strip() if isinstance(value := attrs.get(name), (str, int)) and str(value).strip().isdigit() else ''
+    place = ' '.join(letter + number(name) for letter, name in (('S', 'media_season'), ('E', 'media_episode')) if number(name))
+    return ' · '.join(part for part in (said('media_series_title'), place) if part)
+
+
 def media_extras(attrs):
     """The media card (app 0.2.77, firmware 0.2.64+): the artist and the album, the track's length and where it was
     when Home Assistant last said so (seconds; that moment as an epoch), and a short mark of the cover picture. The
     mark changes with the picture and says nothing else: the screen asks the app for the picture itself."""
     result = {}
-    for key, name in (('artist', 'media_artist'), ('album', 'media_album_name')):
-        value = attrs.get(name)
+    for key, value in (('artist', media_by(attrs)), ('album', attrs.get('media_album_name'))):
         if isinstance(value, str) and value.strip():
             result[key] = words(value.strip(), 80)
     for key, name in (('dur', 'media_duration'), ('pos', 'media_position')):

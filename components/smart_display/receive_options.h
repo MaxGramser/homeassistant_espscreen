@@ -201,7 +201,8 @@ OWN_STACK void read_options(Tile &tile, JsonVariant options) {
   tile.controls = string(options["controls"], 24);  // the longest, brightness_presets, is 18
   read_size(tile, string(options["size"]));
 #ifdef SD_MOD_TAKEOVER
-  tile.takeover = tile.full && tile.is_plugin() && yes(options["takeover"]);
+  // A plugin's or a player's, and the app says it only to a glass that draws it (docs/MEDIA_SHOW.md).
+  tile.takeover = tile.full && yes(options["takeover"]) && (tile.is_plugin() || tile.domain() == Domain::MEDIA_PLAYER);
 #endif
 }
 

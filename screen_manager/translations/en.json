@@ -2590,6 +2590,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Seconds",
+      "takeover_hint": "The cover fills the whole screen, behind the top bar and the page buttons. Those keep working.",
       "refresh": {
         "label": "Refresh",
         "seconds": "Every {n} s",

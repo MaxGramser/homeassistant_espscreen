@@ -374,10 +374,15 @@ inline void media_tile_key_event(lv_event_t *e) {
   unsigned slot = code / 16, n = code % 16;
   if (slot >= widgets.size() || n > 2) return;
   auto &w = widgets[slot];
-  if (!enabled || !fresh() || w.index >= model.count || w.drawn != Drawn::MEDIA) return;
+  if (!enabled || !fresh() || w.index >= model.count ||
+      (w.drawn != Drawn::MEDIA && w.drawn != Drawn::MEDIA_SHOW))
+    return;
   if (lv_obj_has_state(lv_event_get_target_obj(e), LV_STATE_DISABLED)) return;
   const uint32_t now = esphome::millis();
   auto &t = model.tiles[w.index];
+#ifdef SD_MOD_TAKEOVER
+  media_show_view::key_tapped(w);
+#endif
   // Play or pause and the track keys are wishes; power is not.
   if (!(n != 1 || !media_off(t) ? allowed_wish(now, 500 + slot * 16 + n, "media key " + std::to_string(slot))
                                 : allowed(now, 500 + slot * 16 + n, "media key " + std::to_string(slot))))
