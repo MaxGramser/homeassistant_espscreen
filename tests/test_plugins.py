@@ -451,6 +451,9 @@ class Pictures(unittest.IsolatedAsyncioTestCase):
         cover = pq.Source('cover', 'media_player.kitchen')
         self.assertIn('shows no entity', plugin_pictures.refused_source(cover, 1, checked, tile))
         self.assertIsNone(plugin_pictures.refused_source(cover, 1, checked, entity_tile))
+        model = pq.source('model:image.print?done=500')   # a print being built (0.40)
+        self.assertIn('shows no entity', plugin_pictures.refused_source(model, 1, checked, tile))
+        self.assertIsNone(plugin_pictures.refused_source(model, 1, checked, entity_tile))
         self.assertIsNone(plugin_pictures.refused_source(cover, 1, checked, tile, True))
 
     async def test_a_picture_is_fetched_once_and_a_failure_waits(self):

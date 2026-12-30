@@ -104,6 +104,8 @@ class Snapshots:
         # The maps that could not be had: entity -> (the mark whose picture could not be read, or None when fetching it
         # failed; when it may be tried again).
         self.vacuum_failed = {}
+        # A print being built (plate_model.py): (its picture, its view from above) -> the model read once.
+        self.models = {}
 
     def watch(self, entity):
         now = self.clock()
@@ -318,6 +320,37 @@ class Snapshots:
                 del self.vacuum_maps[next(iter(self.vacuum_maps))]
         return held['drawing'], held['digest']
 
+    # ----- a print being built -----
+    async def model(self, entity, above, marks):
+        """(plate_model.Model, digest) of a slicer's picture and its view from above ('' without one), fetched and read
+        once per `marks` (what both entities say in their state: when their picture changed); None when it cannot be had.
+        Without the view from above the picture still makes a model, and the view is asked for again later."""
+        kept = self.models.setdefault((entity, above), {'lock': asyncio.Lock()})
+        async with kept['lock']:   # two places of one tile ask at once: read once
+            if kept.get('marks') == marks and (kept['whole'] or self.clock() < kept['again']):
+                return kept['held']
+            import plate_model
+            held, whole = None, False
+            try:
+                raws = [await asyncio.wait_for(self.fetch(entity), FETCH_SECONDS), None]
+                if not raws[0]:
+                    raise ValueError('empty picture')
+                if above:
+                    try:
+                        raws[1] = await asyncio.wait_for(self.fetch(above), FETCH_SECONDS)
+                    except Exception as error:  # noqa: BLE001 - the model goes without it
+                        LOG.info('The view from above %s cannot be fetched (%s)', above, type(error).__name__)
+                read = await asyncio.get_running_loop().run_in_executor(None, plate_model.read_bytes, *raws)
+                if read is not None:
+                    held = read, hashlib.sha1(raws[0] + (raws[1] or b'')).hexdigest()[:12]
+                    whole = not above or raws[1] is not None
+            except Exception as error:  # noqa: BLE001 - any picture's trouble leaves the place without one
+                LOG.info('No model of the print from %s (%s)', entity, type(error).__name__)
+            kept.update(marks=marks, held=held, whole=whole, again=self.clock() + MAP_AGAIN_SECONDS)
+            while len(self.models) > 4:
+                del self.models[next(iter(self.models))]
+            return held
+
     def vacuum_waits(self, entity, mark):
         """Whether a map that failed is left alone for now. Every tile message and every load asks for it, so without this
         a map in a format Pillow does not read was fetched and tried each time (538 times in one app's log, report
@@ -489,9 +522,13 @@ class Sources:
             problem = m.plugin_refused(inbox, screen, question, source)
             if problem:
                 return problem
-            if kind in ('camera', 'cover', 'entity') and source.ref not in self._plugin_entities(inbox, question):
+            if kind in ('camera', 'cover', 'entity', 'model') and source.ref not in self._plugin_entities(inbox, question):
                 return f'{source.ref} is not this plugin place\'s entity'
-            return None if kind in ('camera', 'cover', 'entity', 'step', 'url', 'ha') else f'a {kind} picture is not a plugin\'s'
+            # The view from above of a print is a picture of the same printer (plugin API 0.40).
+            above = source.param('above') if kind == 'model' else ''
+            if above and above != source.ref and not any(e.get('entity_id') == above for e in m.device_entries(source.ref)):
+                return f'{above} is not of the device of {source.ref}'
+            return None if kind in ('camera', 'cover', 'entity', 'model', 'step', 'url', 'ha') else f'a {kind} picture is not a plugin\'s'
         if kind == 'tile':
             tile = self._tile(inbox, source)
             if tile is None or not self.pictured(tile):
@@ -553,6 +590,8 @@ class Sources:
             return await self._map(inbox, screen, question, source, place)
         if kind == 'vacuum':
             return await self._vacuum(inbox, question, source, place)
+        if kind == 'model':
+            return await self._model(source, place)
         if kind == 'library':
             entity, token = source.ref.split('/', 1)
             shelf = m.shelf(inbox)
@@ -666,8 +705,29 @@ class Sources:
         return Resolved(_Drawn(draw), f'vacuum:{digest}:{"d" if dark else "l"}{"b" if bare else ""}')
 
 
+    async def _model(self, source, place):
+        """A print at the moment the address names (plate_model), whole in its place on what lies under it."""
+        import plate_model
+        above = source.param('above')
+        state = lambda entity: (self.app.state(entity) or {}).get('state', '') if entity else ''
+        held = await self.snapshots.model(source.ref, above, (state(source.ref), state(above)))
+        if held is None:
+            return NONE
+        model, digest = held
+        done, layers = int(source.param('done', '0')), int(source.param('layers', '0'))
+        # Made for the ground it stands on, which is not the screen's look on a card in a colour of its own.
+        red, green, blue = (place.ground >> shift & 0xFF for shift in (16, 8, 0))
+        dark = .299 * red + .587 * green + .114 * blue < 128
+
+        async def draw(width, height):
+            return await asyncio.get_running_loop().run_in_executor(
+                None, plate_model.draw, model, done / pq.MODEL_DONE, min(width, height), dark, layers)
+        return Resolved(_Drawn(draw), f'model:{digest}:{done}:{layers}:{"d" if dark else "l"}', fit='within')
+
+
 class _Drawn:
-    """A picture a source draws itself at its place's size (a map, the covers of a player at rest, a vacuum's map), and
+    """A picture a source draws itself at its place's size (a map, the covers of a player at rest, a vacuum's map, a print
+    being built), and
     what goes with it (`meta(width, height)`: a map's markers)."""
 
     def __init__(self, draw, meta=None):

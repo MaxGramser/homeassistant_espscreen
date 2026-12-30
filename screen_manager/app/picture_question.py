@@ -49,6 +49,10 @@ COVER_DOMAINS = ('media_player',)
 HA_PICTURES = ('/api/image/serve/', '/api/image_proxy/', '/local/')
 # The screensaver step's own picture (plugin API 0.17).
 STEP = 'step:'
+# A print as it is being built (plugin API 0.40, plate_model.py): `model:<the slicer's picture>?done=<of MODEL_DONE>`, with
+# `above` the picture's view from above, `layers` how many it has, and `at` whatever a screen adds to be asked again.
+MODEL_PARAMS = ('above', 'done', 'layers', 'at')
+MODEL_DONE = 1000
 MAX_ADDRESS = 512
 
 
@@ -101,9 +105,17 @@ def source(text):
     if query:
         for part in query.split('&'):
             name, eq, value = part.partition('=')
-            if not eq or name not in ('focus', 'move') or len(value) > 120:
+            if not eq or name not in (MODEL_PARAMS if kind == 'model' else ('focus', 'move')) or len(value) > 120:
                 return None
             params.append((name, value))
+    if kind == 'model':
+        given = dict(params)
+        numbers = (given.get('done', '0'), given.get('layers', '0'))
+        above = given.get('above')
+        if not valid_entity(ref, CAMERA_DOMAINS) or above is not None and not valid_entity(above, CAMERA_DOMAINS) or \
+                not all(re.fullmatch(r'[0-9]{1,5}', n) for n in numbers) or int(numbers[0]) > MODEL_DONE:
+            return None
+        return Source(kind, ref, tuple(params))
     if kind == 'tile' or kind == 'map':
         if not ref.isdigit() or len(ref) > 3 or int(ref) >= 256:
             return None

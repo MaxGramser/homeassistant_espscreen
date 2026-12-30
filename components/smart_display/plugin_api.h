@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 39;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 40;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -899,7 +899,9 @@ int pager_step(lv_obj_t *pager);
 // /local/...), or (0.17) one of the core's own sources for a place of that entity: `cover:<entity>` what a media player
 // plays (through Home Assistant's own proxy for it, as the media card's cover), `camera:<entity>` a camera's or image
 // entity's still, `entity:<entity>` an entity's own picture (a person's); and `step:` the screensaver step's own picture
-// (docs/PICTURES.md "Sources"); and (0.33) `sd:/...` a JPEG of the SD card, which the screen reads itself (tessera::sd).
+// (docs/PICTURES.md "Sources"); and (0.40) `model:<entity>?above=<entity>&done=<0 to 1000>&layers=<n>&at=<state>`, a
+// print as it is being built, drawn from the slicer's picture of the plate (the place's entity) and its view from above
+// (of the same device; without it a level line rises over the picture); and (0.33) `sd:/...` a JPEG of the SD card, which the screen reads itself (tessera::sd).
 // The app fetches nothing else. The manifest's `pictures` of the tile says how many places
 // it has at most.
 // A card (0.13) does the same in its room (CardContext::parent): its places, made in open(), come as one picture while it

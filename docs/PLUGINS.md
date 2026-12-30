@@ -5,7 +5,7 @@ from a web service, hardware on one board, a feature not everyone needs. How to 
 [github.com/MaxGramser/tessera-plugins](https://github.com/MaxGramser/tessera-plugins) (its `docs/` and `AGENTS.md`).
 This page is the core's side: what the firmware, the add-on and the editor do, and the rules a change here keeps.
 
-Plugins are on in every app since 0.4.87 (the plugin API is 0.39 now); before, only in the dev app.
+Plugins are on in every app since 0.4.87 (the plugin API is 0.40 now); before, only in the dev app.
 `core.plugins_enabled()` is the one switch: false takes the Plugins page, its routes and its loops out of the app.
 
 **The API's number.** A plugin builds on every core with the same major and at least its minor. From 1.0 on that is a
@@ -654,6 +654,14 @@ a media player's cover, `camera:<entity>`, a camera's picture, and `entity:<enti
 only for the entity the tile, card or step shows (`picture_sources`, `_plugin_entities`), and `step:`, the screensaver
 step's own picture. The app answers them as it answers a tile of that entity: the same
 fetching, the same newest frame of a camera's stream while one runs, no permission of the network needed.
+
+**A print being built (0.40).** `model:<image entity>?above=<image entity>&done=<0 to 1000>&layers=<how many>&at=<text>`
+is drawn by the app (`plate_model.py`): the slicer's picture of the plate, of which the part that is there already stands
+in its own colour, the layer being laid glows, and the rest is glass. It needs the picture Bambu Studio and Orca make
+(the integrations of these printers have it as an image entity) and their view from above (`above`, an image of the same
+device), from which the app works out how high every point of the picture lies. Without `above` a level line rises over
+the picture. `at` is a text of the plugin's own, usually the image entity's state, so a new print is asked for at once.
+Each address is one drawing: a plugin names `done` in steps a person sees (one percent), not every second.
 
 **Live (0.17).** A tile's place with the address `camera:<entity>` of its own entity that the tile set live
 (`ui::live`) streams on a screen that streams, as a camera tile set to Live does (`runtime_tiles`, live places): while
