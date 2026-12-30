@@ -81,11 +81,11 @@ const barExamples = computed(() => [...new Set((doc.document?.pages ?? []).flatM
 const made = computed(() => (live.value && scr.currentScreen
   ? `${scr.currentScreen.id}:${live.value.width}x${live.value.height}:${live.value.columns}x${live.value.rows}:${profileOf(live.value)?.key}:${live.value.dark ? "dark" : "light"}:${live.value.inks ? `ink${live.value.inks}:` : ""}${inv.inventory.language?.effective || "en"}`
   : ""));
-// The glass a face is keyed by: that, and whether the pages have the bar under them, without which every card is a
-// little higher (a screen of one page, or with its page buttons off). The cards of another glass are other cards, and
+// The glass a face is keyed by: that, and what stands under the pages, without which every card is a
+// little higher (a screen of one page, or with its page buttons off) and under a Dock a little lower. The cards of another glass are other cards, and
 // the cards kept at the last visit to this one stand at once (stores/faces.ts drawFor). The bar comes and goes in the
 // firmware that runs, so a second page does not start another one.
-const glass = computed(() => (made.value ? `${made.value}${canvas.pageBarShown ? "" : ":bare"}` : ""));
+const glass = computed(() => (made.value ? `${made.value}${{ bar: "", dock: ":dock", none: ":bare" }[canvas.foot ?? "none"]}` : ""));
 watch(glass, (now) => void faces.drawFor(now), { immediate: true });
 
 // ---- What the firmware runs (model/face-layout.ts) ----

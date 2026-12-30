@@ -214,7 +214,8 @@
       "do_not_disturb": "Niet storen",
       "call_voice_switching": "Stemschakeling",
       "echo_cancellation": "Echo-onderdrukking",
-      "loop_pages": "Pagina's rondlopen"
+      "loop_pages": "Pagina's rondlopen",
+      "dock_standing": "Dock altijd zichtbaar"
     },
     "doorbell": {
       "sound_on": "Geluid aan",
@@ -3437,7 +3438,8 @@
         "page_buttons": "Paginaknoppen",
         "home_button": "Thuisknop tonen",
         "rotation": "Rotatie",
-        "loop_pages": "Pagina's rondlopen"
+        "loop_pages": "Pagina's rondlopen",
+        "dock_standing": "Dock altijd zichtbaar"
       },
       "actions": {
         "calibrate": {
@@ -4550,15 +4552,26 @@
       "start_fresh_confirm": "Beginnen met één lege pagina op dit scherm? De oorspronkelijke indeling blijft in de migratieback-up bewaard. Andere schermen blijven ongewijzigd.",
       "offline_notice": "Wachten tot het scherm weer verbonden is. De editor gebruikt de laatst gecontroleerde mogelijkheden.",
       "include_navigation_hint": "Als dit uit staat, blijft de pagina bereikbaar via directe links. Terug verschijnt in de onderbalk, of vervangt Thuis als die balk verborgen is.",
-      "dock_picture": "Afbeelding van de pagina",
       "in_dock": "In het Dock",
-      "in_dock_hint": "Het Dock opent met een veeg omhoog vanaf de onderrand en toont elke pagina om naartoe te springen.",
-      "dock_mode_picture": "Afbeelding",
-      "dock_mode_icon": "Icoon",
-      "dock_mode_hidden": "Verborgen",
-      "dock_hint_picture": "Het Dock toont een kleine afbeelding van deze pagina.",
-      "dock_hint_icon": "Het Dock toont dit icoon voor de pagina in plaats van de afbeelding.",
-      "dock_hint_hidden": "De pagina blijft in vegen en paginabolletjes; alleen het Dock laat hem weg.",
+      "in_dock_hint": "Het Dock toont elke pagina met zijn icoon en naam, één tik ver. Een veeg omhoog vanaf de onderrand haalt het tevoorschijn; op een groter scherm kan het er ook altijd staan.",
+      "dock_automatic": "Automatisch",
+      "dock_shown": "Toon in het Dock",
+      "dock_shown_hint": "Uit: alleen het Dock laat deze pagina weg. Met vegen en in de paginabolletjes blijft hij bereikbaar.",
+      "dock_name": "Naam",
+      "dock_name_hint": "De titel van de pagina. Hij staat onder het icoon in het Dock en in de bovenbalk van de pagina.",
+      "dock_change_icon": "Icoon wijzigen",
+      "dock_go_to": "Ga naar {page}",
+      "dock_empty": "Er staat geen pagina in het Dock.",
+      "dock_standing_hint": "Voor elke pagina: het Dock staat onderaan in plaats van de paginaknoppen, en de tegels maken er ruimte voor.",
+      "foot": {
+        "label": "Onderaan het scherm",
+        "buttons": "Paginaknoppen",
+        "dock": "Dock",
+        "none": "Niets",
+        "hint_buttons": "Pijltjes en paginabolletjes. Een veeg omhoog vanaf de onderrand haalt het Dock tevoorschijn.",
+        "hint_dock": "Elke pagina met zijn icoon en naam. De tegels maken er ruimte voor.",
+        "hint_none": "De tegels krijgen alle ruimte. Een veeg omhoog vanaf de onderrand haalt het Dock tevoorschijn."
+      },
       "wizard_home": "Thuisknop",
       "home_control": "Toon een thuisknop op deze pagina",
       "order": "Paginavolgorde",

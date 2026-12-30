@@ -309,7 +309,8 @@ inline void restyle() {
     w.paint_again();
     w.panel_dirty = true;
   });
-  if (nav_number && applied_bar && applied_page >= 0)
+  if (applied_page >= 0) dock_stand(applied_page);
+  if (nav_number && applied_foot == Foot::BAR && applied_page >= 0)
     page_bar::dots(nav_number, model.page_data.ordinal(applied_page), model.page_data.count());
   header_renderer.restyle();
 #ifdef SD_MOD_SECTIONS

@@ -645,6 +645,64 @@ class Run:
         self.warnings.append('Pager: the page bar with 2, 5 and 8 pages, light and dark')
         return 1
 
+    async def dock_standing(self, pages):
+        """Dock always visible, on a glass that can have it: it stands under the tiles, which make room, a tap goes to
+        a page and its patch glides there, a flick or an arrow brings the next pages where they do not all fit, and off
+        again the page is what it was."""
+        shapes = json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board]
+        width, height = self.canvas
+        tenths = (width ** 2 + height ** 2) ** 0.5 * 10 / shapes['dpi']
+        if 'dock' not in shapes['modules'] or round(tenths) < 42 or shapes.get('inks') or pages < 2 or not self.dock_switch:
+            return
+        await self.call('render_page', page=0)
+        await self.page_done(0)
+        await asyncio.sleep(0.5)
+        before = await self.render('_standing-before', keep=False)
+        start = len(self.lines)
+        self.client.switch_command(self.dock_switch.key, True)
+        await self.until(lambda l: 'stands at ' in l, 6, 'Dock always visible never brought the Dock', start)
+        await asyncio.sleep(1)
+        await self.render('dock-standing')
+        left, top, wide, high, count, cell = (int(n) for n in re.search(
+            r'stands at (-?\d+),(\d+) (\d+)x(\d+), (\d+) pages of (\d+) px',
+            next(l for l in reversed(self.lines) if 'stands at ' in l)).groups())
+        room = left + (wide - min(count, wide // cell) * cell) // 2
+        start = len(self.lines)
+        await self.call('render_finger', x=room + cell + cell // 2, y=top + high // 2, down=True)
+        await asyncio.sleep(0.08)
+        await self.call('render_finger', x=room + cell + cell // 2, y=top + high // 2, down=False)
+        frames, clock = [], time.monotonic()
+        while time.monotonic() - clock < 1.0:
+            frames.append((time.monotonic() - clock, await self.snapshot(self.out / '_frame.ppm')))
+        (self.out / '_frame.ppm').unlink(missing_ok=True)
+        await self.until(lambda l: 'dock: page ' in l, 6, 'a tap on the standing Dock went to no page', start)
+        frames[0][1].save(self.out / 'dock-glide.gif', save_all=True, append_images=[f for _, f in frames[1:]], loop=0,
+                          duration=[max(20, int(1000 * (b[0] - a[0]))) for a, b in zip(frames, frames[1:])] + [1200])
+        await self.render('dock-standing-page')
+        self.client.switch_command(self.dark_switch.key, True)
+        await asyncio.sleep(1)
+        await self.render('dock-standing-dark')
+        self.client.switch_command(self.dark_switch.key, False)
+        await asyncio.sleep(1)
+        if count * cell > wide:
+            start = len(self.lines)
+            await self.finger([(int(left + wide * 0.75 - width * 0.3 * (i / 9) ** 1.6), top + high // 2 + i) for i in range(10)], step=0.014)
+            await self.until(lambda l: 'dock: pages let go at' in l, 6, 'a flick over the standing Dock never moved its pages', start)
+            await asyncio.sleep(0.8)
+            await self.render('dock-standing-next')
+            start = len(self.lines)
+            await self.tap(left // 2, top + high // 2)
+            await self.until(lambda l: 'leafs to' in l, 6, 'the arrow beside the standing Dock did nothing', start)
+        # Up from the bottom edge goes home at once: there is no Dock to bring up.
+        start = len(self.lines)
+        await self.finger([(width // 2, int(height * (0.995 - 0.5 * i / 28))) for i in range(29)])
+        await self.until(lambda l: 'edge swipe up: close everything' in l, 6, 'swipe up over the standing Dock never went home', start)
+        await self.page_done(0)
+        self.client.switch_command(self.dock_switch.key, False)
+        await asyncio.sleep(1)
+        if (await self.render('_standing-after', keep=False)).tobytes() != before.tobytes():
+            self.failures.append('dock: page 1 looks different after the standing Dock was turned off')
+
     async def dock(self, pages):
         """Up from the bottom edge (docs/MODULES.md): on a board with the dock module the drawer with every
         page opens, is rendered, and a tap above it, or a drag down on it, leaves the page as it was; on a lite board
@@ -676,21 +734,24 @@ class Run:
             frames.append((time.monotonic() - clock, await self.snapshot(self.out / '_frame.ppm')))
         (self.out / '_frame.ppm').unlink(missing_ok=True)
         shown = await self.render('dock')
-        # Where the pages do not fit the drawer at once it has dots, and a key at each end of them: the right one
-        # leafs a drawer's width on, the left one back (module_dock.h, leaf). A glass that shows them all has none.
-        start_keys = len(self.lines)
-        await self.tap(width - 14, height - 14)
-        await asyncio.sleep(0.9)
-        if any('[dock' in l and 'view 2 of' in l for l in self.lines[start_keys:]):
-            if (await self.render('dock-next')).tobytes() == shown.tobytes():
-                self.failures.append('dock: the key at the end of the dots leafed, and the drawer looks the same')
-            await self.tap(14, height - 14)
-            await asyncio.sleep(0.9)
-            if (await self.render('_dock-back', keep=False)).tobytes() != shown.tobytes():
-                self.failures.append('dock: the key at the start of the dots did not bring the first pages back')
-        elif any('[dock' in l and 'shows' not in l for l in self.lines[start_keys:]) is False and self.only == 'dock' and \
-                shows and int(shows[2]) > 8:
-            self.failures.append('dock: more pages than a drawer holds, and the key at the end of the dots did nothing')
+        # Where not every page fits, a hand's flick to the left brings the next part and one to the right the first again:
+        # short, slanted and fastest as it lets go. A glass where nothing moves has an arrow at each end instead.
+        shelf = next(re.search(r'shelf (-?\d+),(\d+) (\d+)x(\d+), (more)?', l) for l in reversed(self.lines[start:]) if 'shelf ' in l)
+        left, top, wide, high = (int(shelf[i]) for i in range(1, 5))
+        if shelf[5]:
+            across, middle = min(wide * 0.45, width * 0.4), top + high // 2
+            for name, way in (('dock-next', -1), ('_dock-back', 1)):
+                since = len(self.lines)
+                if 'paper' in shapes.get('features', ()) or shapes.get('inks'):
+                    await self.tap(left + (wide - 12 if way < 0 else 12), middle)
+                else:
+                    from_x = left + wide * (0.75 if way < 0 else 0.3)
+                    await self.finger([(int(from_x + way * across * (i / 9) ** 1.6), int(middle + high * 0.12 * i / 9)) for i in range(10)], step=0.014)
+                    await self.until(lambda l: 'dock: pages let go at' in l, 6, 'a flick over the Dock never moved its pages', since)
+                await asyncio.sleep(0.9)
+                picture = (await self.render(name, keep=way < 0)).tobytes()
+                if (picture == shown.tobytes()) != (way > 0):
+                    self.failures.append('dock: ' + ('a flick on did not bring the next pages' if way < 0 else 'a flick back did not bring the first pages back'))
         if len(frames) > 1:
             durations = [max(20, int(1000 * (b[0] - a[0]))) for a, b in zip(frames, frames[1:])] + [1200]
             frames[0][1].save(self.out / 'dock-open.gif', save_all=True, append_images=[f for _, f in frames[1:]],
@@ -768,10 +829,12 @@ class Run:
         await self.until(lambda l: 'edge swipe up over the Dock: back home' in l, 6, 'a second swipe up never went home', start)
         await self.page_done(0)
         await asyncio.sleep(0.5)
-        # A clock drawn in parts rounds its edges one step differently from one drawn whole; nothing an eye sees.
+        # A clock drawn in parts rounds its edges a little differently from one drawn whole: up to 15 of 255 on the
+        # rim of a minute's stroke of a large clock (a 10.1-inch). Anything of the Dock left behind differs far more.
         home = await self.render('_dock-home', keep=False)
-        if max(most for _, most in ImageChops.difference(home.convert('RGB'), before.convert('RGB')).getextrema()) > 2:
-            self.failures.append('dock: a second swipe up did not leave page 1 as it was, Dock closed')
+        moved = ImageChops.difference(home.convert('RGB'), before.convert('RGB'))
+        if max(most for _, most in moved.getextrema()) > 20:
+            self.failures.append(f'dock: a second swipe up did not leave page 1 as it was, Dock closed: {moved.getbbox()}')
 
     async def moments(self, pages):
         """A page change by a finger, forward and back to page 1, with the title read back in the moment after it."""
@@ -6869,6 +6932,7 @@ class Run:
         self.inbox = next(e for e in entities if type(e).__name__ == 'TextInfo' and e.name == 'Tile settings')
         dark = next(e for e in entities if getattr(e, 'name', '') == 'Dark mode')
         self.dark_switch = dark
+        self.dock_switch = next((e for e in entities if getattr(e, 'name', '') == 'Dock always visible'), None)
         self.swipe_switch = next(e for e in entities if getattr(e, 'name', '') == 'Swipe between pages')
         self.subscribe_logs()
         # The board's setting Greys (features/paper-greys.yaml), where the board has it: set as this run wants it, off
@@ -6982,7 +7046,8 @@ class Run:
         if self.only == 'pager':
             return 1, await self.pager_round(grid)
         if self.only == 'dock':
-            return 1, await self.dock(pages)
+            await self.dock(pages)
+            return 1, await self.dock_standing(pages)
         if self.only == 'plugin':
             return 1, await self.plugin_round(grid)
         if self.only == 'standby':
@@ -6998,6 +7063,7 @@ class Run:
         checks = await self.self_test()
         await self.moments(pages)
         await self.dock(pages)
+        await self.dock_standing(pages)
         shown = []
         for page in range(pages):
             tiles, image = await self.page_picture(page, f'page-{page + 1}')

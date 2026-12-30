@@ -214,7 +214,8 @@
       "do_not_disturb": "Nicht stören",
       "call_voice_switching": "Sprachumschaltung",
       "echo_cancellation": "Echounterdrückung",
-      "loop_pages": "Seiten im Kreis"
+      "loop_pages": "Seiten im Kreis",
+      "dock_standing": "Dock immer sichtbar"
     },
     "doorbell": {
       "sound_on": "Ton an",
@@ -3934,7 +3935,8 @@
         "page_buttons": "Seitentasten",
         "home_button": "Home-Taste zeigen",
         "rotation": "Drehung",
-        "loop_pages": "Seiten im Kreis"
+        "loop_pages": "Seiten im Kreis",
+        "dock_standing": "Dock immer sichtbar"
       },
       "actions": {
         "calibrate": {
@@ -5047,15 +5049,26 @@
       "start_fresh_confirm": "Mit einer leeren Seite auf diesem Bildschirm beginnen? Das ursprüngliche Layout bleibt in der Migrationssicherung erhalten. Andere Bildschirme bleiben unverändert.",
       "offline_notice": "Warten auf die erneute Verbindung des Bildschirms. Der Editor verwendet die zuletzt geprüften Funktionen.",
       "include_navigation_hint": "Wenn ausgeschaltet, bleibt die Seite über direkte Links erreichbar. Zurück erscheint unten oder ersetzt das Haus, wenn die untere Leiste ausgeblendet ist.",
-      "dock_picture": "Bild der Seite",
       "in_dock": "Im Dock",
-      "in_dock_hint": "Das Dock öffnet sich mit einem Wisch vom unteren Rand nach oben und zeigt jede Seite zum Springen.",
-      "dock_mode_picture": "Bild",
-      "dock_mode_icon": "Symbol",
-      "dock_mode_hidden": "Ausgeblendet",
-      "dock_hint_picture": "Das Dock zeigt ein kleines Bild dieser Seite.",
-      "dock_hint_icon": "Das Dock zeigt dieses Symbol statt des Bildes der Seite.",
-      "dock_hint_hidden": "Die Seite bleibt beim Wischen und in den Seitenpunkten; nur das Dock lässt sie weg.",
+      "in_dock_hint": "Das Dock zeigt jede Seite mit Symbol und Namen, nur einen Fingertipp entfernt. Ein Wisch vom unteren Rand nach oben holt es hervor; auf einem größeren Display kann es auch immer dort stehen.",
+      "dock_automatic": "Automatisch",
+      "dock_shown": "Im Dock zeigen",
+      "dock_shown_hint": "Aus: Nur das Dock lässt diese Seite weg. Beim Wischen und in den Seitenpunkten bleibt sie erreichbar.",
+      "dock_name": "Name",
+      "dock_name_hint": "Der Titel der Seite. Er steht unter dem Symbol im Dock und in der oberen Leiste der Seite.",
+      "dock_change_icon": "Symbol ändern",
+      "dock_go_to": "Zu {page}",
+      "dock_empty": "Keine Seite ist im Dock.",
+      "dock_standing_hint": "Für jede Seite: Das Dock steht unten anstelle der Seitentasten, und die Kacheln machen ihm Platz.",
+      "foot": {
+        "label": "Unten auf dem Display",
+        "buttons": "Seitentasten",
+        "dock": "Dock",
+        "none": "Nichts",
+        "hint_buttons": "Pfeile und Seitenpunkte. Ein Wisch vom unteren Rand nach oben holt das Dock hervor.",
+        "hint_dock": "Jede Seite mit Symbol und Namen. Die Kacheln machen ihm Platz.",
+        "hint_none": "Die Kacheln bekommen den ganzen Platz. Ein Wisch vom unteren Rand nach oben holt das Dock hervor."
+      },
       "wizard_home": "Home-Taste",
       "home_control": "Startseiten-Schaltfläche auf dieser Seite anzeigen",
       "order": "Seitenreihenfolge",

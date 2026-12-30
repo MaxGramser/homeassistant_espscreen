@@ -17,6 +17,7 @@ using settings_screen::auto_home_seconds;
 using settings_screen::page_buttons;
 inline esphome::ESPPreferenceObject rotation_preference;
 inline esphome::ESPPreferenceObject buttons_preference, loop_preference;
+inline esphome::ESPPreferenceObject dock_preference;         // Dock always visible (0x44434B31, 0.87.0+)
 inline esphome::ESPPreferenceObject home_button_preference;  // the home button in the top bar (0x48425431, 0.60.0+)
 inline esphome::ESPPreferenceObject swipe_preference;
 inline esphome::ESPPreferenceObject home_preference;
@@ -128,6 +129,9 @@ inline void load_settings() {
   home_button_preference = esphome::global_preferences->make_preference<uint32_t>(0x48425431);
   uint32_t house_saved = 1;
   if (home_button_preference.load(&house_saved)) settings_screen::home_button = house_saved != 0;
+  dock_preference = esphome::global_preferences->make_preference<uint32_t>(0x44434B31);
+  uint32_t dock_saved = 0;
+  if (dock_preference.load(&dock_saved)) settings_screen::dock_standing = dock_saved == 1;
   uint32_t debug_saved = 0;
   if (debug_preference.load(&debug_saved)) settings_screen::debug_mode = debug_saved == 1;
   apply_debug_mode();
@@ -172,6 +176,8 @@ inline void persist_settings() {
   loop_preference.save(&looping);
   uint32_t house = settings_screen::home_button ? 1 : 0;
   home_button_preference.save(&house);
+  uint32_t dock = settings_screen::dock_standing ? 1 : 0;
+  dock_preference.save(&dock);
   uint32_t debug = settings_screen::debug_mode ? 1 : 0;
   debug_preference.save(&debug);
   uint32_t turned = (uint32_t) rotation;

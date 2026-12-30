@@ -17,7 +17,8 @@ WORDS = {
     'standby_brightness': 'percent in standby', 'night_enabled': 'the night brightness between two times', 'night_start': 'the night starts, HH:MM', 'night_end': 'the night ends, HH:MM',
     'night_brightness': 'percent in standby at night', 'clock_24h': 'a 24-hour clock', 'home_on_standby': 'standby also goes to the first page', 'swipe_pages': 'swiping between pages',
     'rotation': 'degrees the picture is turned', 'auto_home': 'goes back to the first page by itself', 'auto_home_seconds': 'after so many seconds without a touch',
-    'dark_mode': 'the dark look', 'page_buttons': 'the bar with Previous and Next', 'loop_pages': 'past the last page comes the first', 'home_button': 'the key to the first page in the top bar'}
+    'dark_mode': 'the dark look', 'page_buttons': 'the bar with Previous and Next; not shown while dock_standing is on',
+    'dock_standing': 'the Dock with every page always at the bottom, in place of that bar; the tiles make room', 'loop_pages': 'past the last page comes the first', 'home_button': 'the key to the first page in the top bar'}
 
 
 def clock(minutes):

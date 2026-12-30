@@ -6,13 +6,16 @@
 // What it knows nothing of: which tile takes which cell (place_page_lvgl.h).
 // What proves it: tests/test_layout_audit.py, tests/test_grid_orientation.cpp.
 #ifdef RUNTIME_TILES_PARTS
+#ifdef SD_MOD_DOCK
+#include "dock_layout.h"
+#endif
 namespace runtime_tiles {
 // The tile area. Its cells are an LVGL grid of grid.columns by grid.rows free units: LVGL divides the room
 // over the cells and keeps the gaps (the container's pad_row and pad_column) and the side margin (its padding),
 // so a board states columns and rows and nothing here computes a coordinate. place_page only says which cell a
 // card takes and how many it spans. The descriptors live as long as the grid does.
 inline lv_obj_t *tile_grid = nullptr;
-inline int grid_margin = 0, grid_base_height = 0;
+inline int grid_margin = 0;
 inline std::array<int32_t, DIM_MAX + 1> grid_columns_dsc{};
 inline std::array<int32_t, DIM_MAX + 1> grid_rows_dsc{};
 // Bind the tile area and lay out its cells (firmware 0.2.92+: from the canvas, not from the board file). The
@@ -36,8 +39,11 @@ inline void grid_bind(lv_obj_t *container, int margin, int page_bar_height) {
   // laid out before that coordinate means anything: read straight after boot it is still zero, and the tile
   // area then runs a top bar too far down, over the page bar.
   lv_obj_update_layout(container);
-  grid_base_height = canvas_h - lv_obj_get_y(container) - page_bar_height;
-  lv_obj_set_height(container, grid_base_height);
+  lv_obj_set_height(container, canvas_h - lv_obj_get_y(container) - page_bar_height);
+#ifdef SD_MOD_DOCK
+  // A Dock that always stands takes a glass with room for it, and one that is lit: on ink nothing glides.
+  settings_screen::dock_can_stand = dock_layout::large_enough() && !screen_motion::still();
+#endif
   grid_cells();
 }
 
@@ -52,12 +58,20 @@ inline void grid_cells() {
   lv_obj_update_layout(tile_grid);
 }
 
-// The pixels of a card's height that the page bar takes: its rows' share of the band, less the margin that is there
-// without one (place_page). 0 on a layout of one page.
-inline bool applied_bar = true;  // whether the layout on the glass has a page bar (place_page)
+// What stands at the foot of the glass, under the tiles, of the layout on it (place_page): the margin alone, the page
+// bar with its chevrons and dots, or the Dock.
+enum class Foot : uint8_t { NONE, BAR, DOCK };
+inline Foot applied_foot = Foot::BAR;
+inline int dock_band();  // module dock; 0 without it
+inline int foot_height(Foot foot) {
+  return foot == Foot::DOCK ? dock_band() : foot == Foot::BAR ? page_bar::band : grid_margin;
+}
+
+// The pixels of a card's height that the page bar or the Dock takes: its rows' share of that band, less the margin that
+// is there without one. 0 on a layout of one page.
 inline int page_bar_takes(const Tile &t) {
   const int rows = t.full ? (int) grid.rows : (int) t.row_span();
-  return applied_bar && grid.rows ? std::max(0, page_bar::band - grid_margin) * rows / (int) grid.rows : 0;
+  return grid.rows ? std::max(0, foot_height(applied_foot) - grid_margin) * rows / (int) grid.rows : 0;
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

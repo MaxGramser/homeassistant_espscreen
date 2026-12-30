@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { validateCardOptions } from "../src/model/page-validation";
 import { i18n, loadLanguage } from '../src/i18n';
 import type { Page, PageGrid, PageLayout, PageTile } from "../src/types";
-import { arrangeTiles, changePages, clone, connections, deletePage, duplicatePage, emptyLayout, emptyPage, initialPositions, instanceId, navigationFooter, navigationTarget, pagination, projectLayout, reachability, remapLayout, reorderPage, replaceBar, sameValue, sequentialTarget, setBarItems, validatePages } from "../src/model/pages";
+import { arrangeTiles, changePages, clone, connections, deletePage, duplicatePage, emptyLayout, emptyPage, initialPositions, instanceId, navigationFoot, navigationTarget, pagination, projectLayout, reachability, remapLayout, reorderPage, replaceBar, sameValue, sequentialTarget, setBarItems, validatePages } from "../src/model/pages";
 import { adaptGrid } from "../src/model/adapt-grid";
 import { savedDraft } from "../src/model/page-conflict";
 
@@ -175,10 +175,18 @@ describe("page-owned document operations", () => {
     second.tiles = [press({ tap: { local: 'standby' } })];
     expect(reachability(layout, settings).noWayHome).toEqual([second.id]);
   });
-  it('has a page bar with more than one page, unless the screen turned it off', () => {
+  it('has a page bar with more than one page, unless the screen turned it off or its Dock always stands there', () => {
     const layout = fixture(), settings = { pageButtons: true, swipe: true, homeButton: true };
-    expect(navigationFooter(layout, settings)).toBe(true);
-    expect(navigationFooter(layout, { ...settings, pageButtons: false })).toBe(false);
+    expect(navigationFoot(layout, settings)).toBe("bar");
+    expect(navigationFoot(layout, { ...settings, pageButtons: false })).toBeNull();
+    for (const pageButtons of [true, false]) expect(navigationFoot(layout, { ...settings, pageButtons, dock: true })).toBe("dock");
+    expect(navigationFoot(emptyLayout("One page"), { ...settings, dock: true })).toBeNull();
+  });
+  it('reaches every page of a Dock that always stands, and not the one it leaves out', () => {
+    const layout = emptyLayout("House"), second = emptyPage(), third = emptyPage();
+    layout.pages.push(second, third);
+    third.navigation.showInDock = false;
+    expect(reachability(layout, { pageButtons: true, swipe: false, homeButton: false, dock: true })).toEqual({ unreachable: [third.id], noWayHome: [] });
   });
   it("preserves a wide card's controls on a one-column portrait screen", () => {
     const portrait = { columns: 1, rows: 4 };

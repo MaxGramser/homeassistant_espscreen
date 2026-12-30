@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // The page bar under a page, clicked on the canvas (docs/PAGES.md "The page bar"): how you go from page to page. First what is
-// this page's (its place in the row, how it stands in the Dock), then what is the screen's for every page (the bar
-// itself, swiping, going round). The first is part of the draft, the second are the screen's own settings, which apply
+// this page's (its place in the row, how it stands in the Dock), then what is the screen's for every page (what stands
+// there, swiping, going round). The first is part of the draft, the second are the screen's own settings, which apply
 // at once, as on the Settings tab, and the line under them says so.
 import { computed } from "vue";
 import { t } from "../i18n";
 import { pageReachWarning, pageTitleShown } from "../editor/pages";
 import PageDock from "./PageDock.vue";
+import PageFoot from "./PageFoot.vue";
 import PagePlace from "./PagePlace.vue";
 import SettingRows from "./SettingRows.vue";
 import Icon from "./ui/Icon.vue";
@@ -27,9 +28,11 @@ const ui = useUiStore();
 const index = computed(() => doc.document?.pages.findIndex((item) => item.id === props.id) ?? -1);
 const label = computed(() => t("editor.page.label", { page: index.value + 1 }));
 const title = computed(() => pageTitleShown(index.value) || label.value);
-const KEYS = ["page_buttons", "swipe_pages", "loop_pages"];
 const view = computed(() => settings.settingsView());
-const shown = computed(() => !scr.currentScreen?.virtual && KEYS.some((key) => view.value?.keys.includes(key)));
+// A screen whose Dock can always stand there chooses between that and the page buttons.
+const chooses = computed(() => ["page_buttons", "dock_standing"].every((key) => view.value?.keys.includes(key)));
+const keys = computed(() => [...(chooses.value ? [] : ["page_buttons"]), "swipe_pages", "loop_pages"]);
+const shown = computed(() => !scr.currentScreen?.virtual && keys.value.some((key) => view.value?.keys.includes(key)));
 const offline = computed(() => view.value?.owner === "screen" && !scr.currentScreen?.online);
 const reach = computed(() => pageReachWarning());
 function allNavigation() { insp.closeInspector(); ui.tab = "settings"; ui.openScreenSettings("navigation"); }
@@ -42,7 +45,8 @@ function allNavigation() { insp.closeInspector(); ui.tab = "settings"; ui.openSc
       <Section :title="label" icon="view-column-outline"><PagePlace :id="id" /></Section>
       <PageDock :id="id" />
       <Section v-if="shown" id="pager-screen" :title="t('editor.pages.every_page')" icon="gesture-swipe-horizontal">
-        <div class="pager-rows"><SettingRows :keys="KEYS" /></div>
+        <PageFoot v-if="chooses" />
+        <div class="pager-rows"><SettingRows :keys="keys" /></div>
         <small v-if="reach" class="help warn">{{ reach }}</small>
         <small class="help">{{ t(offline ? "editor.screen_settings.status.offline" : "editor.screen_settings.status.screen") }}</small>
         <button type="button" class="nav-row" id="pager-all" @click="allNavigation">

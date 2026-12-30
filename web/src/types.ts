@@ -185,7 +185,7 @@ export type Page = {
     trailing: (HeaderItem & { id: string })[];
   };
   tiles: PageTile[];
-  // The page's own icon by name (a pickable MDI icon), which the Dock shows instead of its picture; left out, the picture.
+  // The page's own icon by name (a pickable MDI icon), for the Dock; left out, one that fits (model/page-icon.ts).
   icon?: string;
   // Sections (docs/PAGES.md "Sections"): blocks of cells with a title, an icon and a panel. Left out on a page without
   // any. Every tile of the page stands in `tiles`, as before sections; a tile belongs to the section whose block it lies
@@ -442,7 +442,9 @@ export type Screen = {
       watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
     // The grid in glass pixels (boards.json); its heights (gap_y, top, page_bar) and a card's circle from app 0.4.74, a
     // card's corner and its icon's face (fonts.icon) from app 0.4.90.
-    spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
+    spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number;
+      // The band of a Dock that always stands, lying down and standing up; only on a board that offers it.
+      dock?: number[] };
     // A section's band on this glass (boards.json, module_sections.h): its height and its title's top in it.
     section?: { band: number; title_top: number; ink_top?: number; line?: number };
     // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
@@ -463,7 +465,7 @@ export type Screen = {
   firmware_image?: { size: number; slot: number } | null;
   // Whether it has a battery the top bar can show (app 0.4.68, firmware 0.41.0): its hello said so, or its board has one.
   battery?: boolean;
-  // Whether its board has the Dock (boards.json `modules`, docs/MODULES.md): a page then offers Show in Dock.
+  // Whether its board has the Dock (boards.json `modules`, docs/MODULES.md): a page then says how it stands there.
   dock?: boolean;
   // Whether its board draws the template tile (boards.json `modules` has text_card, docs/TEXT_TILE.md).
   text_tiles?: boolean;

@@ -73,7 +73,7 @@ inline void mark_minute() {
 // The settings were applied, as they are after a change and as standby begins (apply_screen_settings in
 // packages/core.yaml): what they change of the drawing. The top bar always, for its clock and its house. A card reads
 // one setting only, the clock's 12 or 24 hours; every other one leaves the cards as they stand. Dark mode, the page
-// buttons and paper's page at rest draw their own change (restyle, page_buttons_changed, calm), and what a card does
+// buttons and paper's page at rest draw their own change (restyle, foot_changed, calm), and what a card does
 // only while somebody looks follows the tick. Every step of the brightness drew every card until 2026-12-22: 0.7 s a
 // step on a 10.1 inch, so a held key crawled. A setting that a card starts to read gets its line here.
 inline void mark_settings() {

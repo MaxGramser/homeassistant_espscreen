@@ -24,13 +24,16 @@ export const SETTING_GROUPS = [
     { key: "auto_home_seconds", kind: "duration", min: 30, max: 3600, needs: "auto_home" },
     { key: "home_on_standby", kind: "toggle" },
     { key: "swipe_pages", kind: "toggle" },
-    { key: "page_buttons", kind: "toggle" },
+    { key: "page_buttons", kind: "toggle", unless: "dock_standing" },
+    { key: "dock_standing", kind: "toggle" },
     { key: "loop_pages", kind: "toggle" },
     { key: "home_button", kind: "toggle" },
     { key: "rotation", kind: "choice", options: [0, 90, 180, 270] },
   ] },
 ] as const;
-export type SettingRow = (typeof SETTING_GROUPS)[number]["rows"][number] & { min?: number; max?: number; step?: number; unit?: string; needs?: string; cap?: string; options?: readonly unknown[] };
+export type SettingRow = (typeof SETTING_GROUPS)[number]["rows"][number] & { min?: number; max?: number; step?: number; unit?: string; needs?: string; unless?: string; cap?: string; options?: readonly unknown[] };
+// `needs`: the switch a row works with; `unless`: the one that takes its place while on, as the Dock that stands takes
+// the page buttons' (the row is then not there, as on the screen).
 export const settingLabel = (row: SettingRow) => t(`editor.screen_settings.rows.${row.key}`);
 // A choice in the same words in every language: the rotation's angle. The clock left this page for Settings → Language
 // & region, one choice for every screen (app 0.2.90).

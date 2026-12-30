@@ -15,6 +15,7 @@ import calendar_feed
 import todo_feed
 import meter
 import button
+import page_icon
 import page_layout
 import plugin_manifest
 
@@ -43,6 +44,8 @@ def rules():
             # A button's colours (button.py, docs/BUTTON.md): Home Assistant's theme colours by name.
             'buttonColors': list(button.COLORS),
             'buttonPure': list(button.PURE),
+            # The icon the Dock shows for a page without one of its own (page_icon.py): by its name, else by its tiles.
+            'pageIcon': page_icon.RULES,
             'keyHolders': KEY_HOLDERS, 'keyDomains': sorted(KEY_DOMAINS),
             # A favourite's own shuffle and repeat (app 0.4.84).
             'favoriteShuffles': list(FAVORITE_SHUFFLES), 'favoriteRepeats': list(FAVORITE_REPEATS),

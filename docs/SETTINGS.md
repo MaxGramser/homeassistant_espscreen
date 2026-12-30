@@ -30,6 +30,7 @@ changes them with the entity's own action, and leaves them out of the layout mes
 | Swipe between pages | `switch.<screen>_swipe_between_pages` | `swipe_pages` |
 | Page buttons (0.2.69+) | `switch.<screen>_page_buttons` | `page_buttons` |
 | Loop pages | `switch.<screen>_loop_pages` | `loop_pages` (on by default: past the last page comes the first, by swipe and by the bar) |
+| Dock always visible (0.87.0+) | `switch.<screen>_dock_always_visible` | `dock_standing` (off by default: a swipe up brings the Dock; on: it always stands at the bottom in place of the page buttons. Only on a lit screen larger than 4 inches with the Dock, [MODULES.md](MODULES.md)) |
 | Show home button (0.2.100+) | `switch.<screen>_show_home_button` | `home_button` |
 | Rotation | `select.<screen>_rotation` | `rotation` (0.2.80+ on every board: a half turn on any glass, the quarter turns as well on a square one; standing up or lying down on other glass is the editor's Grid button, firmware 0.53.0+, because it changes the grid) |
 | Debug mode (This screen) | `switch.<screen>_debug_mode`, a diagnostic entity | none: the screen and Home Assistant only, and the troubleshooting report, which turns it on for its own read of the log |
@@ -108,7 +109,7 @@ app's words). A part opens a page of its own:
 |---|---|
 | Display | Brightness (dimmable backlight), Dark mode, Rotation (the half turn, or the quarter turns on a square glass) |
 | Standby & night (boards that can go dark; Standby on a glass without a light, which has no night) | Standby: Auto standby, After, Standby brightness or Screen on in standby. Night (a glass with a light): Night mode, Starts, Ends, Night brightness or Screen on at night. Screensaver (a board with 8 MB of flash or more, once the app sent it): Show in standby, Shows first and a face per step, docs/SCREENSAVER.md "On the screen itself" |
-| Navigation | Back to Home, After, Also on standby (boards that can go dark), Swipe between pages, Page buttons, Loop pages, Show home button |
+| Navigation | Back to Home, After, Also on standby (boards that can go dark), Swipe between pages, Page buttons, Dock always visible, Loop pages, Show home button |
 | This screen | Screen, Address, Wi-Fi (network and signal), Firmware, Home Assistant, Tessera; apart from them Debug mode, Calibrate touch (a resistive panel that has a wizard), Restart. The rows say their values again every two seconds while the page is open |
 | Extras (a board with settings of its own) | the board's own rows (below, "A board's own settings") |
 | Plugins (a plugin that adds settings) | a row per plugin, each opening its page |
@@ -273,7 +274,7 @@ key crawled. `web/wasm/test_settings_redraw.mjs` holds it, for the cards on the 
   in that tuple; `tests/test_settings_page.py` compares the tuples with the rows of `settings_screen.h`.
 - `screen_manager/app/manager/settings.py`: `settings_view` already leaves a key out for a screen whose device has no
   entity for it. Leave it out for a screen that does not own its settings too (`owner` `'layout'`): add the key to
-  the list there with `dark_mode`, `page_buttons`, `loop_pages` and `home_button`, since such firmware cannot have it.
+  the list there with `dark_mode`, `page_buttons`, `loop_pages`, `home_button` and `dock_standing`, since such firmware cannot have it.
 - `web/src/model/settings.ts`: one row in `SETTING_GROUPS`; its label is `editor.screen_settings.rows.<key>` in
   `screen_manager/translations/en.json`, in the words the screen uses. The key also goes in the part of the editor's
   Settings tab that shows it, `SCREEN_PART_ROWS` in `web/src/model/settings-parts.ts` (`web/tests/settings-parts.spec.ts`

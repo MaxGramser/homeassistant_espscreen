@@ -34,7 +34,7 @@ FULL_FLASH_MB = 8
 MODULES = {
     # Up from the bottom edge opens a window of every page to pick from; lite goes home as before. It says nothing in
     # its hello: a page left out of it says `"dock": false` in its own message, which a screen without it reads past.
-    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": False, "hello": ()},
+    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": True, "hello": ()},
     # The vacuum card with its map, its rooms and its routines; lite keeps the card it had.
     # Its larger tile (the map, the rooms and the keys) is the module's second unit, module_vacuum_tile.cpp, and what moves
     # on it (the floor, the robot on its map) the third, module_vacuum_floor.cpp.

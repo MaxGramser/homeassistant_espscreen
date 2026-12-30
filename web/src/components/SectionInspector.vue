@@ -61,7 +61,7 @@ const short = computed(() => (grid.value?.rows ?? 9) <= 3);
 const heights = computed(() => {
   const shape = doc.screenShape, rows = grid.value?.rows ?? 3, m = sectionMetrics(shape as Parameters<typeof sectionMetrics>[0]);
   const dpi = (shape as { dpi?: number }).dpi || 170, mm = (px: number) => Math.round((px * 25.4) / dpi);
-  const cell = cardHeight(shape, rows, 1, 0, canvas.pageBarShown), room = insideMargins(m, block.value?.rows ?? 1, 0, 0);
+  const cell = cardHeight(shape, rows, 1, 0, canvas.foot), room = insideMargins(m, block.value?.rows ?? 1, 0, 0);
   return { without: mm(cell), with: mm(cell - room.top - room.bottom) };
 });
 const loose = computed(() => (block.value && grid.value && doc.layout ? looseBeside(doc.layout, grid.value, block.value.page).length : 0));

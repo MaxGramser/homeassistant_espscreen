@@ -12,6 +12,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { t } from "../i18n";
 import { keepFace, keptFaces, storeFaces } from "../model/face-cache";
 import { faceName, shareFace, sharedFaces, sharedNames, showsCamera } from "../model/shared-faces";
+import { automaticPageIcon, inDock } from "../model/page-icon";
 import { letGo } from "../model/canvas-room";
 import { unfold } from "../model/pixels";
 import { turns } from "../model/turns";
@@ -37,7 +38,9 @@ const hash = (text: string) => { let h = 2166136261; for (let i = 0; i < text.le
 const key = computed(() => {
   const { pluginsOf, board, width, height, columns, rows, inks, dark } = props.glass, { layout } = props;
   const home = layout.pages.find((page) => page.id === layout.homePageId) ?? layout.pages[0];
-  const shown = [home, layout.title, layout.pages.length > 1, props.glass.values.page_buttons, inv.inventory.language?.effective ?? "en", FIRMWARE_MARK];
+  // A Dock that always stands shows every page by its name and icon.
+  const dock = props.glass.values.dock_standing === true ? layout.pages.map((page) => [page.topbar.title, page.icon ?? automaticPageIcon(page, page.id === layout.homePageId), inDock(page)]) : [];
+  const shown = [home, layout.title, layout.pages.length > 1, props.glass.values.page_buttons, inv.inventory.language?.effective ?? "en", FIRMWARE_MARK, ...dock];
   return JSON.stringify([KEPT, pluginsOf.id, board, width, height, columns, rows, inks, dark, hash(JSON.stringify(shown))]);
 });
 // Whether the picture may be kept by the app for other browsers (model/shared-faces.ts): not one whose page names a

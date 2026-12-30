@@ -28,11 +28,12 @@ FLAT = ('weather', 'sun')   # their other looks need a card of two columns
 
 
 class Glass:
-    """What a screen's glass has room for. `shape`: the screen's (core.shape_of); `bar`: whether it shows the page bar where there
-    is more than one page; `draws`: whether its board has these places at all; `plugin(entity)`: a plugin tile's manifest."""
+    """What a screen's glass has room for. `shape`: the screen's (core.shape_of); `foot`: what stands under the tiles where
+    there is more than one page, the page bar ('bar'), the Dock ('dock') or nothing (None); `draws`: whether its board has
+    these places at all; `plugin(entity)`: a plugin tile's manifest."""
 
-    def __init__(self, shape=None, bar=True, draws=False, plugin=lambda entity: None):
-        self.shape, self.bar, self.draws, self.plugin = shape or {}, bar, draws, plugin
+    def __init__(self, shape=None, foot='bar', draws=False, plugin=lambda entity: None):
+        self.shape, self.foot, self.draws, self.plugin = shape or {}, foot, draws, plugin
 
     def mm(self, pixels):
         return pixels * 25.4 / (self.shape.get('dpi') or 170)
@@ -46,9 +47,14 @@ class Glass:
         if not self.draws or not space:
             return 0
         gap = space.get('gap_y', space['gap'])
-        free = max(0, self.shape['height'] - space['top'] - (space['page_bar'] if paged and self.bar else space['margin']) - (grid.rows - 1) * gap)
+        free = max(0, self.shape['height'] - space['top'] - (self.under(space) if paged and self.foot else space['margin']) - (grid.rows - 1) * gap)
         row, gap = self.mm((free + grid.rows // 2) // grid.rows), self.mm(gap)
         return next((n for n in range(1, grid.rows) if n * row + (n - 1) * gap >= CONSOLE_MM), 0)
+
+    def under(self, space):
+        """The height of what stands under the tiles. The Dock's differs with the way the glass hangs: [lying, standing]."""
+        dock = space.get('dock') if self.foot == 'dock' else None
+        return dock[self.shape['height'] > self.shape['width']] if dock else space['page_bar']
 
     def columns(self, grid):
         """The columns of the sidebar, 0 where the glass is too narrow."""

@@ -63,7 +63,8 @@ MOVES = {
     'tile_layout_lvgl.h': 'a tile\'s second line that rolls',
     'swipe_glow_lvgl.h': 'the swipe\'s glow',
     'saver_choice_lvgl.h': 'a clock face\'s minute hand where the app does not say (it asks for a drawing every minute)',
-    'module_dock.h': 'the strip\'s glide to its next view when a key at an end of the dots is pressed',
+    'module_dock.h': 'the pages that go by and the patch that glides: there they stand at their end at once, with an arrow at '
+                     'each end of the shelf',
     'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
                        'otherwise tap through',
     'core.yaml': 'the hello\'s vacuum_floor and vacuum_live: the robot that drives over a tile is not offered there',
@@ -85,6 +86,7 @@ MOVES = {
 # A few ask it for a form: a control whose lit form works by moving (a finger drags through a gradient and watches it
 # follow) takes another where a change is a print. Each and what it takes instead.
 FORMS = {
+    'tile_grid_lvgl.h': 'no Dock that always stands under the tiles: it takes room for what glides',
     'light_controls.h': 'named keys for a colour and a white shade in place of the two sliders a finger drags',
     'light_card_lvgl.h': 'no icon on the foot of a level, where its minus key stands',
     'wait_sign_lvgl.h': 'words for a tile that waits, in place of its icon that breathes',

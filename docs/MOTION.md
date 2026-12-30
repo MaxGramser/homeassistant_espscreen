@@ -158,6 +158,8 @@ small steps and adds nothing.
 ## Who uses it
 
 The Dock (`dim`, `settle`), and alerts, plugin popups and the modes of a console's instrument (`show`, `hide`). What
+moves on the Dock itself, its pages under a finger and the patch that glides to the page on the glass, has its rules in
+`dock_motion.h`; the patch leaves once the new page is on the glass, so none of its way is lost to drawing it. What
 moves on an instrument itself (a flame, a fan, the bars of music) stands still where motion rests (`rests`).
 
 The screensaver does not: a finger on it takes it off at once, the light comes up without a fade and the page is drawn

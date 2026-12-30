@@ -87,7 +87,8 @@ class Home:
             name, tile = core.plugin_tile(entity) or (None, None)
             entry = name and self.manager.plugins.known(name, self.inbox(screen))
             return next((one for one in entry.manifest['tiles'] if one['id'] == tile), None) if entry else None
-        return Glass(core.shape_of(screen), values.get('page_buttons') is not False, self.sections(screen), plugin)
+        foot = 'dock' if values.get('dock_standing') else 'bar' if values.get('page_buttons') is not False else None
+        return Glass(core.shape_of(screen), foot, self.sections(screen), plugin)
 
     def sections(self, screen):
         return core.has_module(screen, 'sections')

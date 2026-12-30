@@ -756,7 +756,7 @@ PROBES = '''    - action: render_finger
             const auto *mark = static_cast<const lv_image_dsc_t *>(runtime_tiles::header_home_mark);
             ESP_LOGI("render", "leading heights home=%u back=%u", mark ? (unsigned) mark->header.h : 0u, (unsigned) chevron.box_h);
             ESP_LOGI("render", "navigation page=%d footer=%d back=%d grid_height=%d tile=%d,%d prev=%d,%d header=%d,%d",
-                     (int) id(tile_page), (int) runtime_tiles::applied_bar, (int) runtime_tiles::header_back(),
+                     (int) id(tile_page), (int) (runtime_tiles::applied_foot == runtime_tiles::Foot::BAR), (int) runtime_tiles::header_back(),
                      (int) lv_obj_get_height(id(tile_scroll)), (int) tile.x, (int) tile.y,
                      (int) prev.x, (int) prev.y, (int) header.x, (int) header.y);
     - action: render_slots

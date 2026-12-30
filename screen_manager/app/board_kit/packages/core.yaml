@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.86.0"
+  SCREEN_FIRMWARE_VERSION: "0.87.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -2183,6 +2183,20 @@ switch:
       - lambda: 'settings_screen::set("page_buttons", 1);'
     turn_off_action:
       - lambda: 'settings_screen::set("page_buttons", 0);'
+  # On, the Dock always stands under the tiles, in the place of the page buttons (docs/SETTINGS.md). Only on a
+  # glass larger than 4 inches that is lit.
+  - platform: template
+    id: setting_dock_standing
+    name: "Dock always visible"
+    icon: "mdi:dock-bottom"
+    entity_category: config
+    internal: ${ (((PANEL_W | float) ** 2 + (PANEL_H | float) ** 2) ** 0.5 * 10 / (DISPLAY_DPI | float)) | round | int < 42 or (PAPER_INKS | int) > 0 }
+    restore_mode: DISABLED
+    lambda: return settings_screen::dock_standing != 0;
+    turn_on_action:
+      - lambda: 'settings_screen::set("dock_standing", 1);'
+    turn_off_action:
+      - lambda: 'settings_screen::set("dock_standing", 0);'
   # On, the last page leads to the first and the first to the last, by swipe and by chevron (docs/SETTINGS.md).
   - platform: template
     id: setting_loop_pages
@@ -2853,8 +2867,8 @@ script:
             const auto wanted = id(setting_rotation)->index_of(std::to_string(settings_screen::rotation) + "°");
             if (!id(setting_rotation)->has_state() || !shown.has_value() || !wanted.has_value() || *shown != *wanted) id(setting_rotation)->update();
           }
-          // The Page buttons setting moves the cards into the bar's room or back (firmware 0.2.69+).
-          if (runtime_tiles::enabled) runtime_tiles::page_buttons_changed();
+          // Page buttons and Dock always visible give the cards the room at the foot of the glass, or take it.
+          if (runtime_tiles::enabled) runtime_tiles::foot_changed();
           if (runtime_tiles::enabled) runtime_tiles::loop_pages_changed();
           settings_screen::refresh();
           // What is drawn again: at a minute the cards that show the time, for a setting only what that setting changes.

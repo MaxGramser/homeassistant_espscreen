@@ -635,7 +635,7 @@ def validate_document(data, grid):
         raise LayoutError(t('addon.errors.pages.pages_full'))
     seen = set()
     for page in pages:
-        # `icon` (optional): a pickable MDI icon by name, which the Dock shows for the page instead of its picture.
+        # `icon` (optional): a pickable MDI icon by name for the page in the Dock; left out, page_icon.py picks one.
         _object(page, {"id", "navigation", "topbar", "tiles", "icon", "sections"}, {"id", "navigation", "topbar", "tiles"})
         if "icon" in page and (not isinstance(page["icon"], str) or not tile_icons.known(page["icon"])):
             raise LayoutError(t('addon.errors.pages.fields'))

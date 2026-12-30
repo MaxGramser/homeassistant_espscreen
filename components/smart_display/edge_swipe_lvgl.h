@@ -25,6 +25,24 @@ inline void page_dots_fit(lv_obj_t *number, int shown) {
 #endif
 }
 
+// The band at the foot of the glass that the Dock takes where it always stands, and that Dock for the page on the glass
+// (place_page). A page built off the glass (warm_page) leaves it alone.
+inline int dock_band() {
+#ifdef SD_MOD_DOCK
+  return dock_layout::band(dock::glass_now());
+#else
+  return 0;
+#endif
+}
+
+inline void dock_stand(int page) {
+#ifdef SD_MOD_DOCK
+  if (!warming) dock::stand(page);
+#else
+  (void) page;
+#endif
+}
+
 namespace touch_input {
 
 // The edge swipe of every board, in the touchscreen's own coordinates: where a touch starts, where it goes, and when

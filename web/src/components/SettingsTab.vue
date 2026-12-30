@@ -109,7 +109,7 @@ const saverLine = computed(() => (!screensaver.saver ? ""
 const clockAtRest = computed(() => saverSteps.value.find((step) => step !== "media") === "clock");
 const navigationLine = computed(() => [
   ...(on("auto_home") ? [t("editor.screen_settings.parts.navigation.home_after", { time: valueText("auto_home_seconds") })] : []),
-  ...["swipe_pages", "page_buttons", "loop_pages", "home_button"].filter(on).map((key) => settingLabel(row(key))),
+  ...["swipe_pages", on("dock_standing") ? "dock_standing" : "page_buttons", "loop_pages", "home_button"].filter(on).map((key) => settingLabel(row(key))),
 ].join(" · "));
 const boardLine = computed(() => [
   ...(ownBoard.value ? [`${ownBoard.value.maker} ${ownBoard.value.version}`] : []),

@@ -214,7 +214,8 @@
       "do_not_disturb": "Nie przeszkadzać",
       "call_voice_switching": "Przełączanie głosu",
       "echo_cancellation": "Usuwanie echa",
-      "loop_pages": "Strony w pętli"
+      "loop_pages": "Strony w pętli",
+      "dock_standing": "Dock zawsze widoczny"
     },
     "doorbell": {
       "sound_on": "Dźwięk wł.",
@@ -3934,7 +3935,8 @@
         "page_buttons": "Przyciski stron",
         "home_button": "Pokaż przycisk strony głównej",
         "rotation": "Obrót",
-        "loop_pages": "Strony w pętli"
+        "loop_pages": "Strony w pętli",
+        "dock_standing": "Dock zawsze widoczny"
       },
       "actions": {
         "calibrate": {
@@ -5047,15 +5049,26 @@
       "start_fresh_confirm": "Zacząć od jednej pustej strony na tym ekranie? Oryginalny układ pozostaje w kopii migracji. Pozostałe ekrany nie zmienią się.",
       "offline_notice": "Oczekiwanie na ponowne połączenie ekranu. Edytor używa ostatnio sprawdzonych możliwości.",
       "include_navigation_hint": "Po wyłączeniu stronę nadal otwierają bezpośrednie linki. Wstecz pojawia się na dolnym pasku lub zastępuje przycisk strony głównej, gdy pasek jest ukryty.",
-      "dock_picture": "Podgląd strony",
       "in_dock": "W Docku",
-      "in_dock_hint": "Dock otwiera się przesunięciem w górę od dolnej krawędzi i pokazuje każdą stronę, by do niej przejść.",
-      "dock_mode_picture": "Podgląd",
-      "dock_mode_icon": "Ikona",
-      "dock_mode_hidden": "Ukryta",
-      "dock_hint_picture": "Dock pokazuje mały podgląd tej strony.",
-      "dock_hint_icon": "Dock pokazuje tę ikonę zamiast podglądu strony.",
-      "dock_hint_hidden": "Strona zostaje w przewijaniu i kropkach stron; pomija ją tylko Dock.",
+      "in_dock_hint": "Dock pokazuje każdą stronę z ikoną i nazwą, na jedno dotknięcie. Pojawia się po przesunięciu w górę od dolnej krawędzi; na większym ekranie może też stać tam zawsze.",
+      "dock_automatic": "Automatycznie",
+      "dock_shown": "Pokaż w Docku",
+      "dock_shown_hint": "Wyłączone: tylko Dock pomija tę stronę. Przewijanie i kropki stron nadal do niej prowadzą.",
+      "dock_name": "Nazwa",
+      "dock_name_hint": "Tytuł strony. Stoi pod ikoną w Docku i na górnym pasku strony.",
+      "dock_change_icon": "Zmień ikonę",
+      "dock_go_to": "Przejdź do {page}",
+      "dock_empty": "W Docku nie ma żadnej strony.",
+      "dock_standing_hint": "Dla każdej strony: Dock stoi na dole zamiast przycisków stron, a kafelki robią mu miejsce.",
+      "foot": {
+        "label": "Na dole ekranu",
+        "buttons": "Przyciski stron",
+        "dock": "Dock",
+        "none": "Nic",
+        "hint_buttons": "Strzałki i kropki stron. Przesunięcie w górę od dolnej krawędzi pokazuje Dock.",
+        "hint_dock": "Każda strona z ikoną i nazwą. Kafelki robią mu miejsce.",
+        "hint_none": "Kafelki zajmują całe miejsce. Przesunięcie w górę od dolnej krawędzi pokazuje Dock."
+      },
       "wizard_home": "Przycisk strony głównej",
       "home_control": "Pokaż przycisk strony głównej na tej stronie",
       "order": "Kolejność stron",

@@ -65,7 +65,7 @@ export function usePageCells(page: () => number, entries: () => readonly Entry[]
       const block = bySlot.value.has(slot) ? undefined : placeOf(slot);
       if (!block) return true;
       if (block.place === "widgets") return slot % grid.columns === block.column;
-      if (open.has(block.id) || ringsOn(block) >= placeRoom(doc.screenShape, doc.draftGrid!, canvas.pageBarShown).slots(block.columns)) return false;
+      if (open.has(block.id) || ringsOn(block) >= placeRoom(doc.screenShape, doc.draftGrid!, canvas.foot).slots(block.columns)) return false;
       open.add(block.id);
       return true;
     });

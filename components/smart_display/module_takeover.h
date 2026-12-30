@@ -294,6 +294,10 @@ inline void show(int page, bool placed) {
       other[bar] = cover ? !theme::screen_dark
                          : bars[bar].now.ink >= 0 && (bars[bar].now.ink == bar_ink::LIGHT) != theme::screen_dark;
   }
+#ifdef SD_MOD_DOCK
+  // A Dock under the tiles stands on the drawing, in the look its top bar reads in.
+  dock::look_to(room && other[TOP]);
+#endif
 #ifdef SD_MOD_SECTIONS
   // Without a backdrop the top bar is the page's own: sections::show placed it.
   if (room && header_other_look != other[TOP]) sections::look_to_bar(other[TOP], other[TOP]);

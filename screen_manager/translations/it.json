@@ -214,7 +214,8 @@
       "do_not_disturb": "Non disturbare",
       "call_voice_switching": "Alternanza voce",
       "echo_cancellation": "Cancellazione eco",
-      "loop_pages": "Pagine in ciclo"
+      "loop_pages": "Pagine in ciclo",
+      "dock_standing": "Dock sempre visibile"
     },
     "doorbell": {
       "sound_on": "Audio attivo",
@@ -3934,7 +3935,8 @@
         "page_buttons": "Pulsanti pagina",
         "home_button": "Mostra il pulsante home",
         "rotation": "Rotazione",
-        "loop_pages": "Pagine in ciclo"
+        "loop_pages": "Pagine in ciclo",
+        "dock_standing": "Dock sempre visibile"
       },
       "actions": {
         "calibrate": {
@@ -5047,15 +5049,26 @@
       "start_fresh_confirm": "Iniziare con una pagina vuota su questo schermo? Il layout originale rimane nel backup di migrazione. Gli altri schermi non cambiano.",
       "offline_notice": "In attesa che lo schermo si riconnetta. L’editor usa le ultime funzionalità verificate.",
       "include_navigation_hint": "Se disattivato, i collegamenti diretti aprono comunque questa pagina. Indietro appare nella barra inferiore o sostituisce Home se la barra è nascosta.",
-      "dock_picture": "Anteprima della pagina",
       "in_dock": "Nel Dock",
-      "in_dock_hint": "Il Dock si apre scorrendo verso l'alto dal bordo inferiore e mostra ogni pagina per raggiungerla.",
-      "dock_mode_picture": "Anteprima",
-      "dock_mode_icon": "Icona",
-      "dock_mode_hidden": "Nascosta",
-      "dock_hint_picture": "Il Dock mostra una piccola anteprima di questa pagina.",
-      "dock_hint_icon": "Il Dock mostra questa icona per la pagina invece dell'anteprima.",
-      "dock_hint_hidden": "La pagina resta nello scorrimento e nei punti di pagina; solo il Dock la esclude.",
+      "in_dock_hint": "Il Dock mostra ogni pagina con la sua icona e il suo nome, a portata di tocco. Appare scorrendo verso l'alto dal bordo inferiore; su uno schermo più grande può anche restare lì.",
+      "dock_automatic": "Automatica",
+      "dock_shown": "Mostra nel Dock",
+      "dock_shown_hint": "Se disattivato, solo il Dock esclude questa pagina: lo scorrimento e i punti di pagina la raggiungono ancora.",
+      "dock_name": "Nome",
+      "dock_name_hint": "Il titolo della pagina. Sta sotto l'icona nel Dock e nella barra superiore della pagina.",
+      "dock_change_icon": "Cambia l'icona",
+      "dock_go_to": "Vai a {page}",
+      "dock_empty": "Nessuna pagina è nel Dock.",
+      "dock_standing_hint": "Per tutte le pagine: il Dock resta in basso al posto dei pulsanti pagina e i riquadri gli fanno spazio.",
+      "foot": {
+        "label": "Nella parte bassa dello schermo",
+        "buttons": "Pulsanti pagina",
+        "dock": "Dock",
+        "none": "Niente",
+        "hint_buttons": "Frecce e punti di pagina. Scorrendo verso l'alto dal bordo inferiore appare il Dock.",
+        "hint_dock": "Ogni pagina con la sua icona e il suo nome. I riquadri gli fanno spazio.",
+        "hint_none": "I riquadri prendono tutto lo spazio. Scorrendo verso l'alto dal bordo inferiore appare il Dock."
+      },
       "wizard_home": "Tasto Home",
       "home_control": "Mostra un pulsante Home su questa pagina",
       "order": "Ordine delle pagine",

@@ -6,7 +6,7 @@ import { computed, ref } from "vue";
 import { usePreference } from "../composables/usePreference";
 import * as pages from "../model/pages";
 import { barMetricsFor } from "../model/topbar";
-import { frameOf } from "../model/ui-scale";
+import { footHeight, frameOf } from "../model/ui-scale";
 import { useDocumentStore } from "./document";
 import { useSettingsStore } from "./settings";
 import { useUiStore } from "./ui";
@@ -43,9 +43,9 @@ export const useCanvasStore = defineStore("canvas", () => {
 
   // The top bar at the screen's own width and density (model/topbar.ts): which items fit.
   const barMetrics = computed(() => barMetricsFor(doc.screenShape));
-  // Whether the screen keeps room for its page bar under the tiles: on every page, once the layout has more than one
-  // (page_protocol.h footer), so a card is lower on all of them.
-  const pageBarShown = computed(() => Boolean(doc.document && pages.navigationFooter(doc.document, settings.navigationSettings())));
+  // What the screen keeps room for under the tiles, its page bar or its Dock: on every page, once the layout has more
+  // than one (page_protocol.h footer), so a card is lower on all of them.
+  const foot = computed(() => (doc.document ? pages.navigationFoot(doc.document, settings.navigationSettings()) : null));
   // The glass's own sizes as CSS variables at a scale: `glass` editor pixels to one of the screen's, on a page `width` wide.
   // The page mockup takes its scale from its room (deviceStyle); the library's shelf draws its tiles at a scale of its
   // own (shelfGlass, styleFor), the same way.
@@ -55,14 +55,14 @@ export const useCanvasStore = defineStore("canvas", () => {
     // starts, the margins and gaps of the grid, and the page bar where the layout has one, so a card is as high against
     // its page as on the screen (ui-scale cardHeight). Before, the mockup's own 10 px frame, 8 px gaps and 24 px page bar
     // left a card of a 4-inch Guition with three rows and three pages 65 px high where the glass's is 117 x 0.625.
-    const frame = frameOf(shape), paged = pageBarShown.value;
+    const frame = frameOf(shape);
     const g = (n: number) => `${(n * glass).toFixed(2)}px`;
     return {
       "--glass": String(glass),
       "--frame-top": g(frame.top),
       "--frame-side": g(frame.margin),
-      "--frame-bottom": g(paged ? 0 : frame.margin),
-      "--frame-bar": g(frame.page_bar),
+      "--frame-bottom": g(foot.value ? 0 : frame.margin),
+      "--frame-bar": g(footHeight(shape, foot.value ?? "bar")),
       "--frame-gap-x": g(frame.gap),
       "--frame-gap-y": g(frame.gap_y),
       "--card-corner": g(frame.radius),
@@ -104,5 +104,5 @@ export const useCanvasStore = defineStore("canvas", () => {
   const pageScale = computed(() => pageWidth.value / Math.max(1, layoutGlass.value * doc.screenShape.width));
   /** The glass's sizes for a page's layout (`--mockup-width` is the width it is laid out at, not the width it is shown at). */
   const deviceStyle = computed(() => styleFor(layoutGlass.value));
-  return { barMetrics, pageBarShown, deviceStyle, styleFor, lifeGlass, pageWidth, pageScale, zoom, zoomBy, room };
+  return { barMetrics, foot, deviceStyle, styleFor, lifeGlass, pageWidth, pageScale, zoom, zoomBy, room };
 });

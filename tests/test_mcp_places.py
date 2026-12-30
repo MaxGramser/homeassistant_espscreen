@@ -35,7 +35,7 @@ class TheRule(unittest.TestCase):
             self.assertEqual((glass.rows(grid, True), side, glass.slots(grid, grid.columns), glass.slots(grid, grid.columns - side)), wanted, board)
         shape = core.SHAPES['waveshare43']
         self.assertEqual(Glass(shape, draws=True).rows(core.Grid(3, 3), False), 2)       # one page: no bar
-        self.assertEqual(Glass(shape, bar=False, draws=True).rows(core.Grid(3, 3), True), 2)   # the bar is off
+        self.assertEqual(Glass(shape, foot=None, draws=True).rows(core.Grid(3, 3), True), 2)   # the bar is off
         self.assertEqual(Glass(shape).rows(core.Grid(3, 3), False), 0)                   # a board without them
 
 

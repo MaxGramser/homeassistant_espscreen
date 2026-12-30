@@ -214,7 +214,8 @@
       "do_not_disturb": "Do not disturb",
       "call_voice_switching": "Call voice switching",
       "echo_cancellation": "Echo cancellation",
-      "loop_pages": "Loop pages"
+      "loop_pages": "Loop pages",
+      "dock_standing": "Dock always visible"
     },
     "doorbell": {
       "sound_on": "Sound on",
@@ -3437,7 +3438,8 @@
         "page_buttons": "Page buttons",
         "home_button": "Show home button",
         "rotation": "Rotation",
-        "loop_pages": "Loop pages"
+        "loop_pages": "Loop pages",
+        "dock_standing": "Dock always visible"
       },
       "actions": {
         "calibrate": {
@@ -4550,15 +4552,26 @@
       "start_fresh_confirm": "Start with one empty page on this screen? The original layout remains in the migration backup. Other screens are unchanged.",
       "offline_notice": "Waiting for the screen to reconnect. Editing uses its last verified capabilities.",
       "include_navigation_hint": "When off, direct links still open this page. Back appears in the bottom bar, or replaces Home when that bar is hidden.",
-      "dock_picture": "Picture of the page",
       "in_dock": "In the Dock",
-      "in_dock_hint": "The Dock opens with a swipe up from the bottom edge and shows every page to jump to.",
-      "dock_mode_picture": "Picture",
-      "dock_mode_icon": "Icon",
-      "dock_mode_hidden": "Hidden",
-      "dock_hint_picture": "The Dock shows a small picture of this page.",
-      "dock_hint_icon": "The Dock shows this icon for the page instead of its picture.",
-      "dock_hint_hidden": "The page stays in swipes and page dots; only the Dock leaves it out.",
+      "in_dock_hint": "The Dock shows every page with its icon and its name, one tap away. A swipe up from the bottom edge brings it up; a larger screen can also keep it there.",
+      "dock_automatic": "Automatic",
+      "dock_shown": "Show in the Dock",
+      "dock_shown_hint": "Off, only the Dock leaves this page out: swiping and the page dots still reach it.",
+      "dock_name": "Name",
+      "dock_name_hint": "The title of the page. It stands under the icon in the Dock and in the top bar of the page.",
+      "dock_change_icon": "Change the icon",
+      "dock_go_to": "Go to {page}",
+      "dock_empty": "No page is in the Dock.",
+      "dock_standing_hint": "For every page: the Dock stands at the bottom in place of the page buttons, and the tiles make room for it.",
+      "foot": {
+        "label": "At the bottom of the screen",
+        "buttons": "Page buttons",
+        "dock": "Dock",
+        "none": "Nothing",
+        "hint_buttons": "Arrows and page dots. A swipe up from the bottom edge brings up the Dock.",
+        "hint_dock": "Every page with its icon and its name. The tiles make room for it.",
+        "hint_none": "The tiles take all the room. A swipe up from the bottom edge brings up the Dock."
+      },
       "wizard_home": "Home key",
       "home_control": "Show a Home control on this page",
       "order": "Page order",

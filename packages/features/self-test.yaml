@@ -44,9 +44,9 @@ script:
                 }
                 // Sequential arrows become Back on an excluded page. Its tile
                 // area keeps the same height; hiding the footer uses top-bar Back.
-                const bool bar = paginated && (!runtime_tiles::enabled || settings_screen::page_buttons);
+                const bool bar = paginated && (!runtime_tiles::enabled || runtime_tiles::page_bar_wanted());
                 const bool detail = runtime_tiles::enabled && runtime_tiles::model.page_data.detail(id(tile_page));
-                const bool footer = runtime_tiles::enabled ? runtime_tiles::model.page_data.footer(settings_screen::page_buttons) : bar;
+                const bool footer = runtime_tiles::enabled ? runtime_tiles::model.page_data.footer(runtime_tiles::page_bar_wanted()) : bar;
                 ok = ok && (lv_obj_has_flag(id(page_prev), LV_OBJ_FLAG_HIDDEN) != (bar || (detail && footer)));
                 for (lv_obj_t* control : {id(page_next), id(page_number)})
                   ok = ok && (lv_obj_has_flag(control, LV_OBJ_FLAG_HIDDEN) != bar);

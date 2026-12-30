@@ -34,7 +34,7 @@ the editor's firmware preview is built with it, and the features its screens say
 
 ```python
 MODULES = {
-    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": False, "hello": ()},
+    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": True, "hello": ()},
     "todo": {"min_tier": "full", "define": "SD_MOD_TODO", "preview": True, "hello": ("todo_card",)},
 }
 ```
@@ -138,40 +138,32 @@ the add-on and the editor offer a module's options only on boards that have it.
   (docs/TEXT_ENTITY.md, `module_text_edit.cpp` with its headers). Its screens say `text_edit` in their hello; the editor
   reads the module in `boards.json` and says on a lite board that its text tiles show the value only, which lite draws
   on the tile and on its plain card.
-- **dock** (full, nothing in the hello): up from the bottom edge on a page of tiles opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
-  wide, the full width on a 4-inch glass) with every page as a small picture and its name, in one row or two. Two rows
-  stand only where they leave a finger's room of the page above the drawer (7 mm, `ui::touch_min()`): on a small glass
-  stood up (a 3.5-inch board, a reTerminal Sticky) two rows of pictures in the glass's own proportions are higher than
-  the glass, so there the Dock is one row and its pages leaf. The numbers are `dock_layout.h`'s, which
-  `tests/test_dock_layout.cpp` runs on every glass that has a Dock. On a glass of ink the Dock takes its form from the
-  parts of the glass layer (docs/GLASS_KINDS.md): the page above the drawer is solid black while it stands
-  (`theme::solid`), the dots are ink with the view on the glass a short bar (`theme::pager_dot`), and the grab line, each page's picture and its
-  tiles have a line around them.
-  Over anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
-  plugin's card) the same swipe is Back alone: it closes that and goes home, and the Dock opens only with a second
-  swipe up from the page (`over_page` in `edge_swipe_lvgl.h`, `edge_move`).
-  The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
-  more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.
-  Let go, it goes on at the finger's speed and comes to rest at its place (`sheet_motion.h`). The page behind it dims in
-  one step on the moment the finger lifts: on a board with a frame buffer the pixels on the glass are darkened where
-  they are (`screen_motion.h`, to the bit what LVGL would draw), so no tile is drawn again; elsewhere, or while a stream
-  writes the glass, LVGL draws the dim once the drawer stands open.
-  A tap on the page dots in the middle of the page bar opens it too: the dots are a key of their own over the inner
-  ends of the two halves, as wide as the dots it shows (or "3 / 12") and never less than a finger needs
-  (`dock::dots_fit`), so all the rest of the bar is the chevrons'. It was a fixed third of a 4-inch glass, and someone
-  leafing quickly, whose taps land well inside the chevron, opened the Dock. For the same reason a tap on the dots
-  within `LEAFING_MS` of one on a chevron is that chevron's.
-  Sideways leafs through the pages when they do not all fit, a tap goes to a page, a tap above the Dock or a drag
-  down closes it, and a second swipe up goes home. Where the pages do not all fit, the row of dots under them has a
-  key at each end, a third of the drawer wide, that leafs a drawer's width back or on (`leaf` in `module_dock.h`,
-  made with the page bar's `page_bar::half`). On a still glass a swipe is no way to leaf, since nothing follows the
-  finger there, so the keys are the way and the strip goes to its place at once; on a lit glass they are a second
-  way, and the strip slides. A page's **Show in Dock** setting (`navigation.showInDock` in the page document, on unless set
-  off) leaves it out, and a page left out of swiping is never in it; its page message says `"dock": false` only for
-  a page left out, which older firmware reads past. With every page left out, the swipe goes home. A page may have an
-  icon of its own (`icon` in the page document, one of the pickable MDI icons, sent as its codepoint): the Dock then
-  shows that icon instead of the page's picture. On lite, up from
-  the bottom goes home.
+- **dock** (full, nothing in the hello): the pages as icons with their names on a floating shelf, the page on the glass on a
+  patch of its own (`module_dock.h`). A tap goes to a page and the patch glides there. The shelf is a whole number of
+  tiles wide, two at least and one more until every page fits, in the middle of the glass and a little off its foot. Every
+  size is `dock_layout.h`'s, and every rule of what a finger does to it `dock_motion.h`'s; both are free of LVGL, and
+  `tests/test_dock_layout.cpp` and `tests/test_dock_motion.cpp` run them on every glass that has a Dock.
+  - *Over the page*, on every glass: up from the bottom edge on a page of tiles brings it, and so does a tap on the page
+    dots, whose key is as wide as the dots it shows (`dock::dots_fit`), so all the rest of the bar is the chevrons'; a tap
+    on them within `LEAFING_MS` of one on a chevron is that chevron's. The shelf rides on the finger until it lets go; a
+    flick, or more than a quarter of it in view, opens it, and it goes on at the finger's speed (`sheet_motion.h`). The
+    page dims in one step the moment the finger lifts, on the pixels on the glass where a board has a frame buffer
+    (`screen_motion.h`), else through LVGL once the shelf stands. The page bar is away while the shelf lies over it. A tap
+    beside it or a drag down closes it, and a second swipe up goes home. Over anything that covers the page (a card, a
+    camera, the settings page) the swipe is Back alone (`edge_move` in `edge_swipe_lvgl.h`).
+  - *Under the tiles*, where the setting **Dock always visible** is on (docs/SETTINGS.md): a lit glass larger than 4 inches
+    (`dock_layout::large_enough`). It stands in the place of the page bar, and the tiles leave it the room
+    (`Foot` in `tile_grid_lvgl.h`, `dock_layout::band`); with the setting off the page bar keeps its own, lower band. A
+    detail page has Back in the top bar then. The swipe up from the bottom goes home.
+  - *More pages than fit.* A shelf over the page shows the last one half, as a phone does; one that stands has an arrow in
+    the free room at each side. On both a flick goes one part on, never more, however hard it was: where the pages come to
+    rest follows from the speed the finger lets go at, as Apple's "Designing Fluid Interfaces" (WWDC 2018) has it. A slow
+    drag stops at the nearest page, and past an end the pages give and come back. On a still glass (paper) nothing follows
+    a finger, so there the arrows stand on the shelf itself.
+  - *What it shows.* A page's icon is the one its page settings choose (`icon` in its message), else the one the app finds
+    for it from its name or its tiles (`dock_icon`, docs/PAGES.md). An app that sends neither gets the house for page 1 and
+    the first tile's icon for the others. A page left out (`"dock": false`, **Show in Dock**) or out of swiping is not in
+    it; with every page left out the swipe goes home. On lite, up from the bottom goes home.
 - **sections** (full): sections on a page, blocks of cells with a title, an icon, a panel and a summary (docs/PAGES.md
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their
   hello and ESP Screens sends them each page's sections and their summaries (`sums`); the editor offers sections where

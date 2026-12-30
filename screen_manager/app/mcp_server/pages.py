@@ -20,7 +20,7 @@ SECTION = {
     'columns': number('How many columns wide. Left out: as its tiles need.', 1), 'rows': number('How many rows high.', 1)}
 BAR = 'clock, date, wifi, battery, link, or an entity id; or an object: {"type": "entity", "entity": "sensor.x", "content": "state" or "icon", "icon": "auto", "show": "always"}'
 LOOK = {
-    'title': text('The title in the top bar. Empty: the title of the screen.'), 'icon': text('The icon of the page in the dock.'),
+    'title': text('The title in the top bar. Empty: the title of the screen.'), 'icon': text('The icon of the page in the dock. auto: one that fits its title and its tiles.'),
     'in_swipe': flag('false: swiping skips the page; only a tile or the dock goes to it.'), 'in_dock': flag('false: the page is not in the dock.'),
     'home_key': flag('false: without the key to the first page.'), 'top_bar': several(f'What stands at the right of the top bar, in order: {BAR}.', {})}
 CONTENT = {

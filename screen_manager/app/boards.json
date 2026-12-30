@@ -72,7 +72,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -187,6 +187,10 @@
   },
   "spacing": {
    "circle": 37,
+   "dock": [
+    79,
+    79
+   ],
    "gap": 8,
    "gap_y": 8,
    "margin": 11,
@@ -230,7 +234,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -359,7 +363,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -488,7 +492,7 @@
   "dpi": 144,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -635,7 +639,7 @@
   "features": [
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -787,7 +791,7 @@
   "dpi": 146,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -970,7 +974,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -1085,6 +1089,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -1173,7 +1181,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -1288,6 +1296,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -1336,7 +1348,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -1538,7 +1550,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -1652,6 +1664,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -1740,7 +1756,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -1855,6 +1871,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -1943,7 +1963,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -2058,6 +2078,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -2146,7 +2170,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -2261,6 +2285,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -2309,7 +2337,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -2423,6 +2451,10 @@
   },
   "spacing": {
    "circle": 59,
+   "dock": [
+    102,
+    125
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -2512,7 +2544,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -2627,6 +2659,10 @@
   },
   "spacing": {
    "circle": 60,
+   "dock": [
+    128,
+    128
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -2678,7 +2714,7 @@
   "dpi": 124,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -2850,7 +2886,7 @@
   "dpi": 235,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -3040,7 +3076,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -3202,7 +3238,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -3317,6 +3353,10 @@
   },
   "spacing": {
    "circle": 42,
+   "dock": [
+    88,
+    88
+   ],
    "gap": 9,
    "gap_y": 9,
    "margin": 13,
@@ -3410,7 +3450,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -3524,6 +3564,10 @@
   },
   "spacing": {
    "circle": 93,
+   "dock": [
+    154,
+    193
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -3612,7 +3656,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -3727,6 +3771,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -3815,7 +3863,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -3930,6 +3978,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -3968,7 +4020,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -4115,7 +4167,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -4229,6 +4281,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 13,
    "margin": 16,
@@ -4277,7 +4333,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -4391,6 +4447,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 13,
    "margin": 16,
@@ -4439,7 +4499,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4601,7 +4661,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4763,7 +4823,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -4877,6 +4937,10 @@
   },
   "spacing": {
    "circle": 59,
+   "dock": [
+    102,
+    125
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -4925,7 +4989,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -5040,6 +5104,10 @@
   },
   "spacing": {
    "circle": 42,
+   "dock": [
+    88,
+    88
+   ],
    "gap": 9,
    "gap_y": 9,
    "margin": 13,
@@ -5088,7 +5156,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -5203,6 +5271,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -5296,7 +5368,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -5498,7 +5570,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -5612,6 +5684,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -5700,7 +5776,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -5815,6 +5891,10 @@
   },
   "spacing": {
    "circle": 67,
+   "dock": [
+    138,
+    138
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -5903,7 +5983,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -6018,6 +6098,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -6066,7 +6150,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -6228,7 +6312,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -6427,7 +6511,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -6542,6 +6626,10 @@
   },
   "spacing": {
    "circle": 37,
+   "dock": [
+    79,
+    79
+   ],
    "gap": 8,
    "gap_y": 8,
    "margin": 11,
@@ -6585,7 +6673,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -6714,7 +6802,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -6843,7 +6931,7 @@
   "dpi": 144,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -6990,7 +7078,7 @@
   "features": [
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -7142,7 +7230,7 @@
   "dpi": 146,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -7325,7 +7413,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -7440,6 +7528,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -7528,7 +7620,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -7643,6 +7735,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -7691,7 +7787,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -7893,7 +7989,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -8007,6 +8103,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -8095,7 +8195,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -8210,6 +8310,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -8298,7 +8402,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -8413,6 +8517,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -8501,7 +8609,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -8616,6 +8724,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -8664,7 +8776,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -8778,6 +8890,10 @@
   },
   "spacing": {
    "circle": 59,
+   "dock": [
+    102,
+    125
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -8863,7 +8979,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -8978,6 +9094,10 @@
   },
   "spacing": {
    "circle": 37,
+   "dock": [
+    79,
+    79
+   ],
    "gap": 8,
    "gap_y": 8,
    "margin": 11,
@@ -9021,7 +9141,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -9150,7 +9270,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -9279,7 +9399,7 @@
   "dpi": 144,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -9426,7 +9546,7 @@
   "features": [
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -9578,7 +9698,7 @@
   "dpi": 146,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -9761,7 +9881,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -9876,6 +9996,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -9964,7 +10088,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -10079,6 +10203,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -10127,7 +10255,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -10329,7 +10457,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -10443,6 +10571,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -10531,7 +10663,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -10646,6 +10778,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -10734,7 +10870,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -10849,6 +10985,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -10937,7 +11077,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -11052,6 +11192,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -11100,7 +11244,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -11214,6 +11358,10 @@
   },
   "spacing": {
    "circle": 59,
+   "dock": [
+    102,
+    125
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -11303,7 +11451,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -11418,6 +11566,10 @@
   },
   "spacing": {
    "circle": 60,
+   "dock": [
+    128,
+    128
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -11469,7 +11621,7 @@
   "dpi": 124,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -11641,7 +11793,7 @@
   "dpi": 235,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -11831,7 +11983,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -11993,7 +12145,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -12108,6 +12260,10 @@
   },
   "spacing": {
    "circle": 42,
+   "dock": [
+    88,
+    88
+   ],
    "gap": 9,
    "gap_y": 9,
    "margin": 13,
@@ -12201,7 +12357,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -12315,6 +12471,10 @@
   },
   "spacing": {
    "circle": 93,
+   "dock": [
+    154,
+    193
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -12403,7 +12563,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -12518,6 +12678,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -12606,7 +12770,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -12721,6 +12885,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -12759,7 +12927,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -12906,7 +13074,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -13020,6 +13188,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 13,
    "margin": 16,
@@ -13068,7 +13240,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -13182,6 +13354,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 13,
    "margin": 16,
@@ -13230,7 +13406,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -13392,7 +13568,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -13554,7 +13730,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -13668,6 +13844,10 @@
   },
   "spacing": {
    "circle": 59,
+   "dock": [
+    102,
+    125
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -13716,7 +13896,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -13831,6 +14011,10 @@
   },
   "spacing": {
    "circle": 42,
+   "dock": [
+    88,
+    88
+   ],
    "gap": 9,
    "gap_y": 9,
    "margin": 13,
@@ -13879,7 +14063,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -13994,6 +14178,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -14087,7 +14275,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -14289,7 +14477,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -14403,6 +14591,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -14491,7 +14683,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -14606,6 +14798,10 @@
   },
   "spacing": {
    "circle": 67,
+   "dock": [
+    138,
+    138
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -14694,7 +14890,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -14809,6 +15005,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -14857,7 +15057,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -15019,7 +15219,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -15222,7 +15422,7 @@
    "bluetooth",
    "sd_card"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -15337,6 +15537,10 @@
   },
   "spacing": {
    "circle": 60,
+   "dock": [
+    128,
+    128
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -15388,7 +15592,7 @@
   "dpi": 124,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -15560,7 +15764,7 @@
   "dpi": 235,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -15750,7 +15954,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -15912,7 +16116,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -16027,6 +16231,10 @@
   },
   "spacing": {
    "circle": 42,
+   "dock": [
+    88,
+    88
+   ],
    "gap": 9,
    "gap_y": 9,
    "margin": 13,
@@ -16120,7 +16328,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -16234,6 +16442,10 @@
   },
   "spacing": {
    "circle": 93,
+   "dock": [
+    154,
+    193
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -16322,7 +16534,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -16437,6 +16649,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -16525,7 +16741,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -16640,6 +16856,10 @@
   },
   "spacing": {
    "circle": 47,
+   "dock": [
+    101,
+    101
+   ],
    "gap": 11,
    "gap_y": 11,
    "margin": 14,
@@ -16678,7 +16898,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -16825,7 +17045,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -16939,6 +17159,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 13,
    "margin": 16,
@@ -16987,7 +17211,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -17101,6 +17325,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 13,
    "margin": 16,
@@ -17149,7 +17377,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -17311,7 +17539,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -17473,7 +17701,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -17587,6 +17815,10 @@
   },
   "spacing": {
    "circle": 59,
+   "dock": [
+    102,
+    125
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -17635,7 +17867,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -17750,6 +17982,10 @@
   },
   "spacing": {
    "circle": 42,
+   "dock": [
+    88,
+    88
+   ],
    "gap": 9,
    "gap_y": 9,
    "margin": 13,
@@ -17798,7 +18034,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -17913,6 +18149,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -18006,7 +18246,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -18208,7 +18448,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -18322,6 +18562,10 @@
   },
   "spacing": {
    "circle": 69,
+   "dock": [
+    113,
+    144
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -18410,7 +18654,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -18525,6 +18769,10 @@
   },
   "spacing": {
    "circle": 67,
+   "dock": [
+    138,
+    138
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -18613,7 +18861,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -18728,6 +18976,10 @@
   },
   "spacing": {
    "circle": 54,
+   "dock": [
+    117,
+    117
+   ],
    "gap": 12,
    "gap_y": 12,
    "margin": 16,
@@ -18776,7 +19028,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -18938,7 +19190,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.86.0",
+  "firmware": "0.87.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
