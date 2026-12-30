@@ -49,7 +49,8 @@ inline Shelf shelf(const Glass &g, int pages, Kind kind) {
   Shelf s;
   s.pages = std::max(1, pages);
   const bool stands = kind == Kind::STANDS;
-  const int mm1 = ui::mm(1), least = ui::mm(stands ? 14 : 12), columns = std::max(1, g.columns);
+  const int mm1 = ui::mm(1), columns = std::max(1, g.columns);
+  int least = ui::mm(stands ? 14 : 12);
   s.pad = std::max(3, mm1 * 9 / 10);
   // High enough for the icon, the name and air; the large icons only where the shelf stays a small part of the glass.
   const int air = mm1 * 13 / 10, between = mm1 * 35 / 100;
@@ -74,11 +75,16 @@ inline Shelf shelf(const Glass &g, int pages, Kind kind) {
   if (s.more && stands) {
     // Room for an arrow at each side, on the tiles' margin.
     const int arrow = std::max(ui::touch_min(), ui::mm(7));
-    while (k > 1 && (g.w - wide(k)) / 2 < arrow + g.margin / 2) --k;
+    while (k > fewest && (g.w - wide(k)) / 2 < arrow + g.margin / 2) --k;
     s.key = (g.w - wide(k)) / 2;
-    if (s.key < arrow) {  // a grid of one column: the shelf itself gives way
-      s.key = arrow;
-      s.w = g.w - 2 * arrow;
+    if (s.key < arrow) {
+      // A narrow glass has no room for two tiles with an arrow at each side: seen on a 4.3-inch stood up, where one
+      // tile was left, and so one page of five. There the pages stand a little closer, and where they still do not all
+      // fit the shelf itself gives way to the arrows.
+      least = ui::mm(12);
+      s.more = fits(k) < s.pages;
+      s.key = s.more ? arrow : 0;
+      s.w = s.more ? g.w - 2 * arrow : 0;
     }
   }
   if (!s.w) s.w = wide(k);

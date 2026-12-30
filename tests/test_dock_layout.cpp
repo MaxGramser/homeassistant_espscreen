@@ -53,7 +53,7 @@ int main() {
           for (int k = 1; k <= columns; ++k) whole = whole || std::abs(s.w - (k * tile + (k - 1) * gap)) <= 1;
           assert(whole || (kind == Kind::STANDS && s.more && s.key));
           // Every page has its width, the icon and the name fit on the shelf, and the pages stand inside it.
-          assert(s.cell >= ui::mm(kind == Kind::STANDS ? 14 : 12) || s.pages == 1);
+          assert(s.cell >= ui::mm(12) || s.pages == 1);
           assert(s.name_y + g.line < s.h && s.icon_y < s.name_y);
           assert(s.from >= s.pad && s.from + s.window <= s.w - s.pad);
           assert(s.more == (s.belt() > s.window));
@@ -62,6 +62,8 @@ int main() {
             continue;
           }
           assert(s.step >= 1 && s.step * s.cell <= s.window);
+          // One page at a time is no Dock.
+          if (kind == Kind::STANDS) assert(s.step >= 2);
           // What tells the eye that there is more: an arrow a finger can hit, or half a page.
           if (kind == Kind::OVER) assert(s.key == 0 && s.window % s.cell > s.cell / 4 && s.window % s.cell < s.cell * 3 / 4);
           else assert(s.key >= ui::touch_min() && s.window % s.cell == 0);
