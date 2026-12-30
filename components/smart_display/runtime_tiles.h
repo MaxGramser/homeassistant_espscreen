@@ -182,7 +182,8 @@ inline void look();
 namespace runtime_tiles {
 struct Widgets;
 struct Tile;
-// The player's (media_show_lvgl.h, media_show_picture_lvgl.h): its backdrop and the colour that has, and its cover, as a tile's own picture.
+// The player's (media_show_lvgl.h, media_show_picture_lvgl.h): its backdrop and the colour that has, and its cover, as
+// a tile's own picture.
 namespace media_show_view {
 inline lv_obj_t *backdrop(const Widgets &w);
 inline uint32_t ground(const Widgets &w);

@@ -166,8 +166,8 @@ inline int range_chip(Widgets &w, const Tile &t, int x, int y, int cw, int ch, i
 
 // The number between a stepper's keys is read whole at a glance, and the keys keep their size for the finger (Max,
 // 2026-12-30: "20.0 °C" lay under the - of a narrow tile on a 10.1). Where `face` leaves its widest value too wide for
-// `room`: a smaller face of `faces`, then the number without its unit, which the line under the name says, and only then
-// the line rolls by. Decided by the widest value, so a tap on + never changes it. Returns the face.
+// `room`: a smaller face of `faces`, then the number without its unit, which the line under the name says, and only
+// then the line rolls by. Decided by the widest value, so a tap on + never changes it. Returns the face.
 inline const lv_font_t *whole_number(Widgets &w, const Tile &t, const lv_font_t *face,
                                      std::initializer_list<const lv_font_t *> faces, int room, int height) {
   auto fits = [&](const lv_font_t *f, bool unit) {
@@ -239,8 +239,12 @@ inline void stepper_keys(Widgets &w, int width, int height, const lv_font_t *tex
 // Build (once per control set) and lay out the panel; returns the width it takes
 // from the text, including the gap, or 0 when the card shows no panel.
 // `standing`: the height of a player's volume standing at the right of its card (volume_playback on a card wider than
-// high, render_tall draws it among the card's parts): the panel holds the keys alone; -1 the keys alone, without room
-// for the volume; 0 lays the volume over the keys.
+// high, render_tall draws it among the card's parts): the panel holds the keys alone; VOLUME_NONE the keys alone,
+// without room for the volume; VOLUME_BESIDE its - and + at the right of the keys, in their row; 0 lays the volume over
+// the keys.
+constexpr int VOLUME_NONE = -1, VOLUME_BESIDE = -2;
+// The side of the keys that leave the volume beside them as wide a block as the three of them are.
+inline int volume_beside_key(int width, int gap) { return ((width - 2 * gap) / 2 - 2 * gap) / 3; }
 // Compiled on its own (tile_panel.cpp): on Xtensa main.cpp's literal pool is at the edge of its reach.
 int layout_panel(Widgets &w, const Tile &t, int content_w, int content_h, int standing = 0);
 inline theme::Face card_face(const Widgets &w) {
@@ -283,7 +287,7 @@ inline void style_panel(Widgets &w, const Tile &t, lv_color_t accent, lv_color_t
   if (w.pill) {
     set_color(w.pill, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
     theme::rim(w.pill, true);
-    if (w.pill_value) set_color(w.pill_value, LV_STYLE_TEXT_COLOR, t.muted ? theme::color(theme::MUTED) : text);
+    if (w.pill_value) set_color(w.pill_value, LV_STYLE_TEXT_COLOR, text);
   }
   if (w.control_slider) {
     bool on = fresh() && t.slider_active();
@@ -327,8 +331,8 @@ inline void control_event(lv_event_t *e) {
     }
   } else if (n >= Widgets::VOLUME_KEYS) return;
   else if (tile_controls::wanted(t, command, w.key_args[n]).valid
-                 ? !allowed_wish(now, 400 + slot * 16 + n, "control " + std::to_string(slot))
-                 : !allowed(now, 400 + slot * 16 + n, "control " + std::to_string(slot)))
+               ? !allowed_wish(now, 400 + slot * 16 + n, "control " + std::to_string(slot))
+               : !allowed(now, 400 + slot * 16 + n, "control " + std::to_string(slot)))
     return;
   if (!t.available()) return;
   if (held)
@@ -408,8 +412,7 @@ inline void media_tile_key_event(lv_event_t *e) {
   unsigned slot = code / 16, n = code % 16;
   if (slot >= widgets.size() || n > 2) return;
   auto &w = widgets[slot];
-  if (!enabled || !fresh() || w.index >= model.count ||
-      (w.drawn != Drawn::MEDIA && w.drawn != Drawn::MEDIA_SHOW))
+  if (!enabled || !fresh() || w.index >= model.count || (w.drawn != Drawn::MEDIA && w.drawn != Drawn::MEDIA_SHOW))
     return;
   if (lv_obj_has_state(lv_event_get_target_obj(e), LV_STATE_DISABLED)) return;
   const uint32_t now = esphome::millis();

@@ -208,11 +208,13 @@ inline bool media_volume_selected(const Tile &t) {
   return t.domain() == Domain::MEDIA_PLAYER &&
          (t.controls == "volume_playback" || t.controls == "volume_stepper_playback");
 }
+
 // The volume between - and + instead of on a slider, alone or over the playback keys.
 inline bool media_volume_steps(const Tile &t) {
   return t.domain() == Domain::MEDIA_PLAYER &&
          (t.controls == "volume_stepper" || t.controls == "volume_stepper_playback");
 }
+
 // Whether the player has what the chosen volume needs: a level to set for a slider, for - and + a step is enough.
 inline bool media_volume_able(const Tile &t) {
   return t.supported & (feature::MEDIA_VOLUME_SET | (media_volume_steps(t) ? feature::MEDIA_VOLUME_STEP : 0));
@@ -524,6 +526,7 @@ inline float edit_target(const Tile &t) {
   if (t.domain() == Domain::MEDIA_PLAYER) return t.volume * 100;
   return thermostat(t) ? t.target : numeric_state(t);
 }
+
 // The ends it stays between.
 inline float edit_least(const Tile &t) { return t.domain() == Domain::MEDIA_PLAYER ? 0 : t.minimum; }
 inline float edit_most(const Tile &t) { return t.domain() == Domain::MEDIA_PLAYER ? 100 : t.maximum; }
@@ -1619,7 +1622,8 @@ inline std::string widest_setpoint(const Tile &t) {
   return (std::isfinite(t.minimum) && t.minimum < 0 ? "-" : "") + format_value(eights, step, setpoint_suffix(t));
 }
 
-// What a stepper says: its value with its unit, a thermostat's as its own number. A player that says no volume has none.
+// What a stepper says: its value with its unit, a thermostat's as its own number. A player that says no volume has
+// none.
 inline std::string step_text(const Tile &t, float value) {
   const bool volume = t.domain() == Domain::MEDIA_PLAYER;
   if (volume && !std::isfinite(value)) return {};

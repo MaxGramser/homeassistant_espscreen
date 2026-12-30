@@ -26,8 +26,9 @@ struct Panel {
   int keys_room = 0;  // what a row of keys has
   int key_w = 0;      // one key of three in it
   int track = 0;      // a slider's length
-  // A player's volume over its keys, as wide as the wider of the two. Its form is 1, 2 where the volume stands at the
-  // card's right, 3 where there is no room for it and the keys are alone, or 4 where it is - and + over the keys.
+  // A player's volume with its keys, as wide as each other. Its form is 1, 2 where the volume stands at the
+  // card's right, 3 where there is no room for it and the keys are alone, or 4 and 5 where it is - and +, over the keys
+  // or at their right.
   int pair_w = 0;
   uint8_t pair_form = 0;
   int knob_pad = 0;
@@ -104,8 +105,18 @@ static Panel plan_panel(Widgets &w, const Tile &t, int content_w, int content_h,
   else p.track = p.over_card() ? p.m.slider_w : std::max(ui::touch_min(), p.fill - p.m.gap - p.m.key_h);
   // A player's volume over its playback keys (volume_playback) on a taller card: one panel, the slider a row above.
   if (p.taller && p.mode == "playback" && tile_controls::media_volume_selected(t)) {
-    p.pair_w = std::max(3 * p.key_w + 2 * p.m.gap, p.m.pill_w);
-    p.pair_form = standing > 0 ? 2 : standing < 0 ? 3 : tile_controls::media_volume_steps(t) ? 4 : 1;
+    p.pair_form = standing > 0                           ? 2
+                  : standing == VOLUME_BESIDE            ? 5
+                  : standing < 0                         ? 3
+                  : tile_controls::media_volume_steps(t) ? 4
+                                                         : 1;
+    // The two are as wide as each other, as a thermostat's number and its modes are (climate_tile.h): from edge to edge
+    // over each other, or half the card each. The keys are as wide as that makes them.
+    if ((p.pair_form == 1 || p.pair_form >= 4) && tile_controls::media_volume_able(t)) {
+      p.key_w = p.pair_form == 5 ? volume_beside_key(content_w, p.m.gap) : (p.m.pill_w - 2 * p.m.gap) / 3;
+      p.m.key_h = p.m.slider_h = std::min(p.m.key_h, p.key_w);
+    }
+    p.pair_w = 3 * p.key_w + 2 * p.m.gap;
   }
   p.knob_pad = p.taller ? ui::px(p.large ? 4 : 3) : 4;
   p.height = p.m.key_h;
@@ -135,8 +146,8 @@ static void make_slider(Panel &p, int width) {
                                                .user = (void *) (uintptr_t) p.w.index});
 }
 
-// The grey pill of a stepper, `width` by `height`: - and + at its ends, keys `first` and the next of the card's, and the
-// number between them. Holding -/+ keeps stepping (LVGL repeats while pressed); one call goes out after the finger
+// The grey pill of a stepper, `width` by `height`: - and + at its ends, keys `first` and the next of the card's, and
+// the number between them. Holding -/+ keeps stepping (LVGL repeats while pressed); one call goes out after the finger
 // rests.
 static void make_pill(Panel &p, int width, int height, unsigned first) {
   Widgets &w = p.w;
@@ -168,7 +179,7 @@ static void make_key_row(Panel &p) {
   }
   // Standing at the card's right (form 2), the volume is one of the card's own parts (render_tall, media_standing).
   if (p.pair_form == 1) make_slider(p, p.pair_w);
-  if (p.pair_form == 4) make_pill(p, p.pair_w, p.m.slider_h, Widgets::VOLUME_KEYS);
+  if (p.pair_form >= 4) make_pill(p, p.pair_w, p.m.slider_h, Widgets::VOLUME_KEYS);
 }
 
 // A thermostat's range (firmware 0.19.0): in the number's place the end the -/+ move, its heat or cool icon
@@ -265,13 +276,14 @@ static void show_value(Panel &p, int y) {
   slider_follow(slider, p.t);
 }
 
-// The number on a stepper's pill, and its keys beside it; a thermostat's on a taller card are climate_controls' to place.
+// The number on a stepper's pill, and its keys beside it; a thermostat's on a taller card are climate_controls' to
+// place.
 static void show_pill(Panel &p, int width, int height, unsigned first) {
   const Tile &t = p.t;
   // A range: the chip says the chosen end (range_chip); the number keeps it too, which the tall form measures by.
-  label(p.w.pill_value, tile_controls::step_text(t, tile_controls::climate_range(t)
-                                                        ? tile_controls::range_end(t, t.range_end)
-                                                        : tile_controls::edit_target(t)));
+  label(p.w.pill_value,
+        tile_controls::step_text(t, tile_controls::climate_range(t) ? tile_controls::range_end(t, t.range_end)
+                                                                    : tile_controls::edit_target(t)));
   if (!p.taller || p.mode != "setpoint") stepper_keys(p.w, width, height, p.text_font, t, p.taller, first);
 }
 
@@ -280,11 +292,11 @@ static void show_key_row(Panel &p) {
   const Tile &t = p.t;
   std::array<tile_controls::Key, 3> keys;
   unsigned count = tile_controls::keys_for(t, keys, esphome::millis());
-  // With the volume above them, the keys stand centred under its slider, a row lower.
-  auto *over = p.pair_form == 1 ? w.control_slider : p.pair_form == 4 ? w.pill : nullptr;
-  const bool volume = over && tile_controls::media_volume_able(t);
+  // With the volume above them, the keys stand centred under it, a row lower; beside it they start the row.
+  auto *level = p.pair_form == 1 ? w.control_slider : p.pair_form >= 4 ? w.pill : nullptr;
+  const bool volume = level && tile_controls::media_volume_able(t), over = volume && p.pair_form != 5;
   const int row_w = count ? count * p.key_w + (count - 1) * p.m.gap : 0;
-  const int key_x = volume ? (p.pair_w - row_w) / 2 : 0, key_y = volume ? p.m.slider_h + p.m.gap : 0;
+  const int key_x = over ? (p.pair_w - row_w) / 2 : 0, key_y = over ? p.m.slider_h + p.m.gap : 0;
   for (unsigned n = 0; n < 3; ++n) {
     if (n >= count) {
       lv_obj_add_flag(w.keys[n], LV_OBJ_FLAG_HIDDEN);
@@ -306,12 +318,13 @@ static void show_key_row(Panel &p) {
     set_disabled(w, n, keys[n].disabled);
   }
   p.width = row_w;
-  if (over) {
-    set_hidden(over, !volume);
+  if (level) {
+    set_hidden(level, !volume);
     if (volume) {
-      if (over == w.pill) show_pill(p, p.pair_w, p.m.slider_h, Widgets::VOLUME_KEYS);
+      if (level == w.pill) show_pill(p, p.pair_w, p.m.slider_h, Widgets::VOLUME_KEYS);
       else show_value(p, 0);
-      p.width = p.pair_w;
+      p.width = over ? p.pair_w : p.content_w;
+      if (!over) lv_obj_set_x(level, p.width - p.pair_w);
       p.height = key_y + p.m.key_h;
     }
   }

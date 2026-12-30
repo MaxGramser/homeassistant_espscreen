@@ -34,7 +34,13 @@ for (const [controls, size] of [['volume_stepper', 'wide'], ['volume_stepper', '
   const minus = s.key(MINUS), plus = s.key(PLUS);
   assert.ok(minus && plus && minus.x2 < plus.x1 && Math.abs(minus.y1 - plus.y1) < 3, `${what}: - and + on one line`);
   assert.equal(!!s.key(PAUSE), controls.endsWith('playback'), `${what}: the playback keys`);
-  if (s.key(PAUSE)) assert.ok(s.key(PAUSE).y1 > plus.y2, `${what}: the volume over them`);
+  const pause = s.key(PAUSE), middle = (o) => (o.y1 + o.y2) / 2;
+  if (pause && size === 'square') assert.ok(Math.abs(middle(pause) - middle(plus)) < 3 && pause.x2 < minus.x1, `${what}: one row, the volume at the right`);
+  if (pause && size === 'tall') {
+    assert.ok(pause.y1 > plus.y2, `${what}: the volume over the keys`);
+    // As wide as each other: the pause key stands in the middle under the number.
+    assert.ok(Math.abs(minus.x1 + plus.x2 - pause.x1 - pause.x2) < 6, `${what}: both rows from edge to edge`);
+  }
   assert.match(s.percent() ?? '', /^42/, what);
   s.tap(PLUS); s.tap(PLUS);
   assert.match(s.percent() ?? '', /^50/, `${what}: the number follows the finger`);

@@ -1,5 +1,5 @@
-// The cover of a player that takes the whole page (media_show_lvgl.h): which picture its tile asks the app for, and where
-// that goes once it is there.
+// The cover of a player that takes the whole page (media_show_lvgl.h): which picture its tile asks the app for, and
+// where that goes once it is there.
 //
 // It belongs to runtime_tiles.h's translation unit, behind the picture store, whose pictures it shows; ESPHome also
 // includes every header of a component on its own (esphome.h): there this file is empty, which is what

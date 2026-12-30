@@ -220,6 +220,7 @@ inline lv_obj_t *backdrop_of(const Widgets &w) {
   lv_obj_t *player = media_show_view::backdrop(w);
   return player ? player : plugin_host::backdrop(w);
 }
+
 inline uint32_t ground_of(const Widgets &w) {
   return media_show_view::backdrop(w) ? media_show_view::ground(w) : theme::surface(card_face(w));
 }
@@ -262,7 +263,8 @@ inline void whiten(int page, bool on) {
   // Whoever drew the count or the dots last did so in the page's own tones; a dot that is not this page's stays faint.
   for (uint32_t i = 0; i < lv_obj_get_child_count(nav_number); ++i) {
     auto *part = lv_obj_get_child(nav_number, i);
-    set_color(part, lv_obj_check_type(part, &lv_label_class) ? LV_STYLE_TEXT_COLOR : LV_STYLE_BG_COLOR, lv_color_hex(ink));
+    set_color(part, lv_obj_check_type(part, &lv_label_class) ? LV_STYLE_TEXT_COLOR : LV_STYLE_BG_COLOR,
+              lv_color_hex(ink));
   }
 }
 

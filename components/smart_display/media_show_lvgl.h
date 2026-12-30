@@ -7,9 +7,9 @@
 // It belongs to runtime_tiles.h's translation unit: it is included there in its place and uses what stands before it
 // there (the model, the widgets, the media card's keys and bar). ESPHome also includes every header of a component on
 // its own (esphome.h): there this file is empty, which is what RUNTIME_TILES_PARTS is for.
-// What it knows nothing of: where the parts go (media_show.h), how the cover is painted (the app) and how the bars stand
-// on it (the module takeover). Its cover comes in media_show_picture_lvgl.h, which stands behind the picture store.
-// What proves it: tests/test_media_show.cpp, web/wasm/test_media_show.mjs.
+// What it knows nothing of: where the parts go (media_show.h), how the cover is painted (the app) and how the bars
+// stand on it (the module takeover). Its cover comes in media_show_picture_lvgl.h, which stands behind the picture
+// store. What proves it: tests/test_media_show.cpp, web/wasm/test_media_show.mjs.
 #ifdef RUNTIME_TILES_PARTS
 #ifdef SD_MOD_TAKEOVER
 namespace runtime_tiles {
@@ -23,12 +23,12 @@ struct Show : FaceState {
   std::array<lv_obj_t *, DUSK_PARTS> dusk{};
   std::array<lv_obj_t *, media_show::RINGS> rings{};
   media_show::Layout l;
-  uint32_t ground = 0;              // what the cover went over into, or the player's own dark
-  uint32_t touched = 0;             // when a finger last asked for the keys; 0: they are away
-  float volume = NAN;               // what it was at the last drawing, and when that changed
+  uint32_t ground = 0;   // what the cover went over into, or the player's own dark
+  uint32_t touched = 0;  // when a finger last asked for the keys; 0: they are away
+  float volume = NAN;    // what it was at the last drawing, and when that changed
   uint32_t volume_at = 0;
-  bool pictured = false;            // a cover is on it: this track's, or the one before until its own comes
-  std::string cover;                // the cover that was asked for, and how many seconds on the glass it stayed away
+  bool pictured = false;  // a cover is on it: this track's, or the one before until its own comes
+  std::string cover;      // the cover that was asked for, and how many seconds on the glass it stayed away
   int waited = 0;
   ~Show() override { ::takeover::drop(room); }
 };
@@ -43,7 +43,8 @@ inline lv_obj_t *picture(const Widgets &w) { return show_of(w) ? show_of(w)->ima
 
 // ---- What lies on the backdrop beside it ----
 // A box that goes from clear to `colour`, from `from` to `to` strength.
-inline void fade_box(lv_obj_t *box, const ui::Rect &at, uint32_t colour, lv_grad_dir_t way, lv_opa_t from, lv_opa_t to) {
+inline void fade_box(lv_obj_t *box, const ui::Rect &at, uint32_t colour, lv_grad_dir_t way, lv_opa_t from,
+                     lv_opa_t to) {
   kit::place(box, at);
   set_color(box, LV_STYLE_BG_COLOR, theme::rgb(colour));
   set_color(box, LV_STYLE_BG_GRAD_COLOR, theme::rgb(colour));
@@ -76,9 +77,11 @@ inline void lay_shades(Show &s, int height) {
   const int soft = ui::mm(3);
   const bool beside = s.pictured && l.shape == Shape::SIDE, under = s.pictured && l.shape == Shape::FOOT;
   if (beside)
-    fade_box(s.seam, {l.picture.w - soft, 0, soft, l.picture.h}, s.ground, LV_GRAD_DIR_HOR, LV_OPA_TRANSP, LV_OPA_COVER);
+    fade_box(s.seam, {l.picture.w - soft, 0, soft, l.picture.h}, s.ground, LV_GRAD_DIR_HOR, LV_OPA_TRANSP,
+             LV_OPA_COVER);
   if (under)
-    fade_box(s.seam, {0, l.picture.h - soft, l.picture.w, soft}, s.ground, LV_GRAD_DIR_VER, LV_OPA_TRANSP, LV_OPA_COVER);
+    fade_box(s.seam, {0, l.picture.h - soft, l.picture.w, soft}, s.ground, LV_GRAD_DIR_VER, LV_OPA_TRANSP,
+             LV_OPA_COVER);
   set_hidden(s.seam, !beside && !under);
   constexpr lv_opa_t EASE[DUSK_PARTS + 1] = {0, 46, 138, 222, 230};
   const bool dusk = s.pictured && l.dusk > 0;
@@ -127,8 +130,8 @@ inline std::string second_line(const Stage &p) {
   return p.track && !x.media_source.empty() ? says + " · " + x.media_source : says;
 }
 
-// The title in the board's large face where it fits in its lines (one over a cover, two beside or under it) and leaves the
-// rest its room, else in the headline's in two, which ends in dots. `m` takes its height.
+// The title in the board's large face where it fits in its lines (one over a cover, two beside or under it) and leaves
+// the rest its room, else in the headline's in two, which ends in dots. `m` takes its height.
 inline MediaLargeTitle title_face(const std::string &title, const lv_font_t *headline, media_show::Metrics &m) {
   const int width = media_show::words_w(m), lines = media_show::shape(m.width, m.height) == Shape::GLASS ? 1 : 2;
   for (const auto *f : {static_cast<const lv_font_t *>(large_title_font), headline}) {
@@ -333,8 +336,8 @@ inline void render(Widgets &w, const Tile &t, int width, int height) {
           .faces = MediaLargeFaces(w)};
   auto m = metrics(p, glass_w, glass_h, width, height);
   const std::string title = track && !t.extra().media_title.empty() ? t.extra().media_title
-                            : t.name.empty()                       ? t.entity
-                                                                   : t.name;
+                            : t.name.empty()                        ? t.entity
+                                                                    : t.name;
   const auto face = title_face(title, p.faces.headline, m);
   s.l = media_show::layout(m);
   if (s.cover != t.extra().media_picture) {
