@@ -79,6 +79,7 @@ class Camera:
     base: float              # the height of the picture's middle
     scale: float             # pixels of a SIZE picture per pixel of the view from above
     top: float               # the model's height
+    tops: Image.Image = None  # how high it reaches over every part of `box`, on the scale of Model.height
 
 
 def solid(image):
@@ -206,7 +207,39 @@ def _heights(picture, above):
     raw = Image.frombytes('L', (SIZE, SIZE), bytes(walk.run(level)[0]))
     height = raw.filter(ImageFilter.MedianFilter(5))
     height.paste(raw, mask=mask.point(lambda v: 255 - v))
-    return Model(picture, height, level, Camera(footprint, box, across, base, scale, top))
+    camera = Camera(footprint, box, across, base, scale, top)
+    camera.tops = _tops(camera, height, cut)
+    return Model(picture, height, level, camera)
+
+
+def _tops(camera, height, cut):
+    """How high the model reaches over every part of the plate it stands on: every point of the picture put back where it
+    stands, the highest there. What something in front of it hides takes what it borders on. A layer of the print is then
+    what reaches that high, and not all that stands on the plate."""
+    coarse = max(1.0, 1.5 / camera.scale)     # so the picture has a point for every step
+    wide, deep = (max(2, math.ceil(side / coarse)) for side in cut.size)
+    step, middle, values, tops = ROOT2 / camera.scale, SIZE / 2, height.tobytes(), bytearray(wide * deep)
+    for v in range(SIZE):
+        up = (middle - v - .5) * step + camera.base
+        for u in range(SIZE):
+            value = values[v * SIZE + u]
+            if not value:
+                continue
+            a, t = (u + .5 - middle) * step + camera.across, (up - (value - 1) / 254 * camera.top) * ROOT2
+            k = (deep - 1 - int((a + t) / 2 / coarse)) * wide + int((a - t) / 2 / coarse)
+            if 0 <= a - t < 2 * coarse * wide and 0 <= a + t < 2 * coarse * deep and tops[k] < value:
+                tops[k] = value
+    seen = Image.frombytes('L', (wide, deep), bytes(tops))
+    stands = cut.resize((wide, deep), Image.Resampling.BOX).point(lambda v: 255 * (v > 100))
+    for _ in range(wide + deep):
+        holes = ImageChops.multiply(seen.point(lambda v: 0 if v else 255), stands)
+        if holes.getbbox() is None:
+            break
+        grown = ImageChops.multiply(seen.filter(ImageFilter.MaxFilter(3)), holes)
+        if grown.getbbox() is None:
+            break
+        seen = ImageChops.lighter(seen, grown)
+    return seen.filter(ImageFilter.MedianFilter(3))
 
 
 class _Walk:
@@ -307,12 +340,19 @@ def _body(picture, shade, colour, dark):
     return own
 
 
-def _layer(camera, height, size):
-    """The view from above laid into the picture at a height: what the print's layer there covers at most."""
+def _layer(camera, at, size):
+    """The layer of the print at `at` (on the scale of Model.height) as the picture sees it: all that reaches that high."""
+    height = (at - 1) / 254 * camera.top
+    cut = camera.footprint.crop(camera.box)
+    # A wall of one step wide stays, a lone point goes, and an edge is no staircase.
+    reach = camera.tops.point(lambda v: 255 if v > at - 5 else 0).filter(ImageFilter.GaussianBlur(1)).resize(cut.size, Image.Resampling.BICUBIC)
+    reach = reach.point(lambda v: max(0, min(255, (v - 80) * 6 + 128)))
+    layer = Image.new('L', camera.footprint.size)
+    layer.paste(ImageChops.multiply(cut, reach), camera.box[:2])
     step, middle, box = ROOT2 * SIZE / (camera.scale * size), size / 2, camera.box
     t = (middle * step + camera.base - height) * ROOT2
     a = camera.across - middle * step
-    return camera.footprint.transform((size, size), Image.Transform.AFFINE, (
+    return layer.transform((size, size), Image.Transform.AFFINE, (
         step / 2, step * ROOT2 / 2, (a - t) / 2 + box[0], -step / 2, step * ROOT2 / 2, box[3] - (a + t) / 2),
         Image.Resampling.BILINEAR)
 
@@ -358,7 +398,7 @@ def draw(model, done, side, dark=True, layers=0):
     moving = 0 < done < 1
     near = height.point(lambda v: 255 if abs(v - at) <= 3 else 0)
     if moving and model.camera:
-        slab = ImageChops.multiply(_layer(model.camera, done * model.camera.top, size), alpha)
+        slab = ImageChops.multiply(_layer(model.camera, at, size), alpha)
         cap = ImageChops.multiply(slab, ImageChops.invert(built))
         lay(_mix(tuple(min(255, round(v * 215 / level)) for v in colour), HOT, .35), cap.point(lambda v: round(v * .8)))
         rim = ImageChops.multiply(ImageChops.subtract(slab.filter(ImageFilter.MaxFilter(3)), slab.filter(ImageFilter.MinFilter(3))), alpha)
