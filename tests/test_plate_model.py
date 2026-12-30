@@ -153,6 +153,36 @@ class Strange(unittest.TestCase):
         left, high, right, low = drawn.point(lambda v: 255 * (v > 127)).getbbox()
         self.assertAlmostEqual((right - left) / (low - high), 3, delta=.15)
 
+    def test_a_filter_in_strips_is_the_same_picture(self):
+        import random
+        import plate_model
+        from PIL import Image, ImageFilter
+        for wide, size in ((9, (150, 200)), (5, (64, 65)), (9, (20, 3))):
+            image = Image.frombytes('L', size, random.Random(3).randbytes(size[0] * size[1]))
+            self.assertEqual(plate_model._strips(image, wide).tobytes(), image.filter(ImageFilter.MedianFilter(wide)).tobytes(), size)
+
+    def test_one_at_a_time_however_many_ask(self):
+        import asyncio
+        import threading
+        import time
+        import picture_sources
+        at_once, most, lock = 0, 0, threading.Lock()
+
+        def work():
+            nonlocal at_once, most
+            with lock:
+                at_once += 1
+                most = max(most, at_once)
+            time.sleep(.01)
+            with lock:
+                at_once -= 1
+
+        async def ask():
+            snapshots = picture_sources.Snapshots(None)
+            await asyncio.gather(*(snapshots.model_work(work) for _ in range(6)))
+        asyncio.run(ask())
+        self.assertEqual(most, 1)
+
     def test_a_giant_is_refused_from_its_header(self):
         import struct
         import zlib

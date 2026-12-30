@@ -378,6 +378,16 @@ def _layer(camera, at, size):
         Image.Resampling.BILINEAR)
 
 
+def _strips(image, wide, high=64):
+    """A median of `wide` pixels, a strip at a time: the same picture as in one go."""
+    out, more = Image.new('L', image.size), wide // 2
+    for y in range(0, image.height, high):
+        above, under = min(more, y), min(more, max(0, image.height - y - high))
+        part = image.crop((0, y - above, image.width, min(image.height, y + high) + under)).filter(ImageFilter.MedianFilter(wide))
+        out.paste(part.crop((0, above, image.width, part.height - under)), (0, y))
+    return out
+
+
 @dataclass
 class _Ready:
     """What stays the same through a whole print, at one size and on one ground: nearly all of the work."""
@@ -391,8 +401,10 @@ class _Ready:
 def _ready(model, size, dark, layers):
     picture = model.picture.resize((size, size), Image.Resampling.LANCZOS) if model.picture.size != (size, size) else model.picture
     alpha = picture.getchannel('A')
-    smooth = ImageFilter.MedianFilter(9 if size == 512 else 5)
-    height = model.height.filter(smooth).resize((size, size), Image.Resampling.BICUBIC).filter(smooth)
+    # Pillow lets nothing else of the app run while one filter runs, so the large ones go in strips (_strips).
+    wide = 9 if size == 512 else 5
+    height = _strips(model.height, wide).resize((size, size), Image.Resampling.BICUBIC)
+    height = _strips(height, wide)
     level = max(1, model.level)
     shade = picture.convert('RGB').convert('HSV').getchannel('V').point(lambda v: min(255, round(215 * v / level)))
     tones = sorted((c[:3] for n, c in picture.resize((64, 64), Image.Resampling.BOX).getcolors(64 * 64) if c[3] > 250
@@ -444,7 +456,7 @@ def draw(model, done, side, dark=True, layers=0):
         cap = ImageChops.multiply(slab, ImageChops.invert(built))
         lay(ready.molten, cap.point(lambda v: round(v * .8)))
         rim = ImageChops.multiply(ImageChops.subtract(slab.filter(ImageFilter.MaxFilter(3)), slab.filter(ImageFilter.MinFilter(3))), alpha)
-        rim = ImageChops.multiply(rim, ImageChops.lighter(near.filter(ImageFilter.MaxFilter(5)), cap.filter(ImageFilter.MaxFilter(3))))
+        rim = ImageChops.multiply(rim, ImageChops.lighter(near.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MaxFilter(3)), cap.filter(ImageFilter.MaxFilter(3))))
     elif moving:
         rim = ImageChops.multiply(height.point(lambda v: 255 if abs(v - at) <= 1 else 0), alpha)
     part = ready.body.convert('RGBA')

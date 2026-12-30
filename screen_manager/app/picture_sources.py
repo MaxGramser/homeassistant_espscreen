@@ -106,6 +106,7 @@ class Snapshots:
         self.vacuum_failed = {}
         # A print being built (plate_model.py): (its picture, its view from above) -> the model read once.
         self.models = {}
+        self.model_turn = asyncio.Lock()
 
     def watch(self, entity):
         now = self.clock()
@@ -321,6 +322,12 @@ class Snapshots:
         return held['drawing'], held['digest']
 
     # ----- a print being built -----
+    async def model_work(self, work, *args):
+        """plate_model's own work, in a thread and one at a time however many screens ask: the app goes on answering them on
+        a small computer too."""
+        async with self.model_turn:
+            return await asyncio.get_running_loop().run_in_executor(None, work, *args)
+
     async def model(self, entity, above, marks):
         """(plate_model.Model, digest) of a slicer's picture and its view from above ('' without one), fetched and read
         once per `marks` (what both entities say in their state: when their picture changed); None when it cannot be had.
@@ -341,7 +348,7 @@ class Snapshots:
                     except Exception as error:  # noqa: BLE001 - the model goes without it
                         LOG.info('The view from above %s cannot be fetched (%s)', above, type(error).__name__)
                 began = self.clock()
-                read = await asyncio.get_running_loop().run_in_executor(None, plate_model.read_bytes, *raws)
+                read = await self.model_work(plate_model.read_bytes, *raws)
                 LOG.info('The model of the print of %s was read in %.1f s', entity, self.clock() - began)
                 if read is not None:
                     held = read, hashlib.sha1(raws[0] + (raws[1] or b'')).hexdigest()[:12]
@@ -723,8 +730,8 @@ class Sources:
 
         async def draw(width, height):
             began, first = self.snapshots.clock(), not model.ready
-            drawn = await asyncio.get_running_loop().run_in_executor(
-                None, plate_model.draw, model, done / pq.MODEL_DONE, min(width, height), dark, layers)
+            drawn = await self.snapshots.model_work(
+                plate_model.draw, model, done / pq.MODEL_DONE, min(width, height), dark, layers)
             LOG.log(logging.INFO if first else logging.DEBUG, 'The print of %s was drawn in %.2f s', source.ref, self.snapshots.clock() - began)
             return drawn
         return Resolved(_Drawn(draw), f'model:{digest}:{done}:{layers}:{"d" if dark else "l"}', fit='within')
