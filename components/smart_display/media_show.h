@@ -188,14 +188,13 @@ inline Scene scene(bool pictured, bool track, bool has_cover, int waited) {
   return has_cover && waited < COVER_WAIT_S ? Scene::COMING : Scene::BARE;
 }
 
-// As a panel of 16 bits shows it, the same steps for all three, so a grey stays one.
+// The nearest a panel of 16 bits shows. It has twice the steps for green: a colour takes them and keeps its hue, a grey
+// does without and stays one.
 inline uint32_t panel(uint32_t rgb) {
-  uint32_t out = 0;
-  for (int s : {16, 8, 0}) {
-    const uint32_t step = ((rgb >> s & 255) * 31 + 127) / 255;
-    out |= (step << 3 | step >> 2) << s;
-  }
-  return out;
+  const auto near = [&](int s, int most) { return ((rgb >> s & 255) * most + 127) / 255; };
+  const uint32_t r = near(16, 31), g = near(8, 63), b = near(0, 31);
+  const bool grey = (rgb >> 16 & 255) == (rgb >> 8 & 255) && (rgb >> 16 & 255) == (rgb & 255);
+  return (r << 3 | r >> 2) << 16 | (grey ? r << 3 | r >> 2 : g << 2 | g >> 4) << 8 | (b << 3 | b >> 2);
 }
 
 // The page's colour for something that plays without a cover: always the same for the same maker, as dark as a cover's
