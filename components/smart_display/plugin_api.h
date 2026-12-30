@@ -962,6 +962,7 @@ void set_badge(lv_obj_t *badge, uint32_t icon, Hue hue);
 lv_obj_t *value(lv_obj_t *parent, Font font);
 void set_value(lv_obj_t *value, const std::string &number, const std::string &unit = "", bool before = false);
 void set_value_font(lv_obj_t *value, Font font);
+// The digits of a whole number stand nearer to each other than in a label ("11"), so measure it with this, not with text_width.
 int value_width(const std::string &number, const std::string &unit, Font font);
 // A part that is there or not: a sentence without words, a graph without data. What stands around it is placed again by
 // the caller, so no hole is left.

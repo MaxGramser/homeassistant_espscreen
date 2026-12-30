@@ -544,19 +544,43 @@ Sides sides_of(const std::string &text, const lv_font_t *face) {
   return {air(first).left, air(last).right};
 }
 
+// How much nearer the digits of a large number stand than their font sets them. A font gives every digit the same
+// width, so that columns line up; alone and large, "11" falls apart into two ones and its unit seems to belong to the
+// last. The narrowest gap of the number becomes half as wide again as between two zeros. A time keeps its columns: it
+// ticks.
+int nearer(const std::string &number, Font f) {
+  const lv_font_t *face = font(f);
+  if (f == Font::HEADLINE || f == Font::TITLE || f == Font::BODY_LARGE || f == Font::BODY || !face ||
+      number.size() < 2 || number.find_first_not_of("0123456789") != std::string::npos)
+    return 0;
+  const auto gap = [face](char left, char right) {
+    lv_font_glyph_dsc_t a, b;
+    if (!lv_font_get_glyph_dsc(face, &a, left, 0) || !lv_font_get_glyph_dsc(face, &b, right, 0)) return 0;
+    return int(a.adv_w) - a.ofs_x - a.box_w + b.ofs_x;
+  };
+  int least = gap(number[0], number[1]);
+  for (size_t i = 2; i < number.size(); ++i) least = std::min(least, gap(number[i - 1], number[i]));
+  return std::max(0, least - gap('0', '0') * 3 / 2);
+}
+
 // How wide a number is by what is seen of it.
-int number_width(const std::string &number, const lv_font_t *face) {
-  if (!face) return 0;
+int number_width(const std::string &number, Font f) {
+  const lv_font_t *face = font(f);
+  if (!face || number.empty()) return 0;
   const Sides air = sides_of(number, face);
-  return std::max(0, rt::text_width(number, face) - air.left - air.right);
+  return std::max(0,
+                  rt::text_width(number, face) - air.left - air.right - nearer(number, f) * (int(number.size()) - 1));
 }
 
 void lay_value(lv_obj_t *o, ValuePart &v) {
   const lv_font_t *big = font(v.face), *small = font(unit_font(v.face));
   const Cap cap = cap_of(big), low = cap_of(small);
   const std::string number = lv_label_get_text(v.number), unit = lv_label_get_text(v.unit);
-  const int wide = number_width(number, big), more = unit.empty() ? 0 : rt::text_width(unit, small);
+  const int wide = number_width(number, v.face), closer = nearer(number, v.face),
+            more = unit.empty() ? 0 : rt::text_width(unit, small);
   const int gap = unit.empty() ? 0 : unit_gap(v.face);
+  if (lv_obj_get_style_text_letter_space(v.number, LV_PART_MAIN) != -closer)
+    lv_obj_set_style_text_letter_space(v.number, -closer, LV_PART_MAIN);
   // A currency stands at the number's top, a unit behind it on its foot.
   lv_obj_set_pos(v.number, (v.before ? more + gap : 0) - sides_of(number, big).left, -cap.above);
   lv_obj_set_pos(v.unit, v.before ? 0 : wide + gap, v.before ? -low.above : cap.height - low.height - low.above);
@@ -720,7 +744,7 @@ void set_value_font(lv_obj_t *o, Font f) {
 
 int value_width(const std::string &number, const std::string &unit, Font f) {
   const int gap = unit.empty() ? 0 : unit_gap(f);
-  return number_width(number, font(f)) + gap + (unit.empty() ? 0 : text_width(unit, unit_font(f)));
+  return number_width(number, f) + gap + (unit.empty() ? 0 : text_width(unit, unit_font(f)));
 }
 
 int cap_height(Font f) { return cap_of(font(f)).height; }
