@@ -69,7 +69,8 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
    whole. A list of objects never goes as it is: `fields` with `as: numbers` turns `raw_today[*].value` into one list
    of numbers.
    An option of kind `entity` (0.15) names its `domains` and the `attributes` the tile reads, and the editor offers
-   the entities of those domains in a searchable picker. The add-on adds the chosen entity under
+   the entities of those domains in a searchable picker. `texts` (0.40) names attributes that are sentences, spelled as
+   Home Assistant spells them (`1-Error`): they arrive up to 240 bytes long where any other text ends at 48. The add-on adds the chosen entity under
    `x.entities.<option id>` with the same bounded state, name and named attributes, and `updated`, when Home Assistant
    last heard from it (seconds since 1970), so a tile of several sources can say how old its values are. The chosen
    entities, the tile's own entity and its data share the room by one rule (`plugins.shared`): the smallest parts go

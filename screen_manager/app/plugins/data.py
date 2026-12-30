@@ -21,6 +21,7 @@ LOG = logging.getLogger('plugins')
 
 # How long the answer to what a person typed in a searched list stays (0.12): the next search asks again anyway.
 SEARCH_EVERY = 600
+SENTENCE_BYTES = 240   # an entity option's `texts` (0.40): nine in ten of a printer's own fault texts are shorter
 LOOP_SECONDS = 15
 
 
@@ -166,6 +167,7 @@ class Data:
                 bounded[name] = [core.short(v, plugin_fetch.TEXT_BYTES) if isinstance(v, str) else v for v in value[:1000]
                                  if isinstance(v, str) or (isinstance(v, (int, float)) and not isinstance(v, bool)
                                                            and math.isfinite(v))]
+        texts = {name: attrs[name] for name in spec.get('texts', ()) if isinstance(attrs.get(name), str)}
         zone = self.zone()
         for name, field in (spec.get('fields') or {}).items():
             bounded[name] = plugin_fetch.field_value(attrs, field, zone)
@@ -177,6 +179,8 @@ class Data:
         for items in LIST_STEPS:
             shaped = {**part, 'attributes': {name: value if not isinstance(value, list) or items is None else value[:items]
                                              for name, value in bounded.items()}}
+            for name, value in texts.items():
+                shaped['attributes'][name] = core.short(value, SENTENCE_BYTES if items is None else plugin_fetch.TEXT_BYTES)
             if json_size(shaped) <= budget:
                 return entity, shaped
         return entity, {'wait': 'too_large'}

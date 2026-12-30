@@ -107,6 +107,7 @@ FORBIDDEN_COMMANDS = ('auth', 'config', 'subscribe_events', 'subscribe_trigger',
                       'fire_event', 'render_template', 'supervisor', 'hassio', 'get_config', 'lovelace', 'person', 'backup',
                       'cloud', 'application_credentials', 'repairs', 'blueprint', 'trace', 'validate_config')
 MAX_ATTRIBUTES = 16
+MAX_TEXTS = 6                # attributes of an entity option that are sentences
 MAX_HAS_ATTRIBUTES = 8      # attributes an entity must have to be offered for a tile
 MAX_ANSWERS = 8             # answers of Home Assistant commands a plugin maps
 MAX_TILES = 8
@@ -148,6 +149,7 @@ MAX_FILTER = 8              # device classes, or words, an entity option names
 WORD = re.compile(r'^[a-z0-9_]{1,64}$')
 DOMAIN = re.compile(r'^[a-z_]+$')
 ATTRIBUTE = re.compile(r'^[a-z_][a-z0-9_]{0,47}$')
+TEXT_NAME = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9 _-]{0,47}$')
 # What a fetch may send and do more (0.27): a placeholder of an attribute of the entity a person chose for an option
 # (`{place.latitude:2}`, ATTRIBUTE_PLACEHOLDER), a fetch the screen asks for with values of its own (`asked`, through
 # tessera::send as `fetch:<id>`), up to MAX_FIELDS fields of a mapped item instead of eight, an entity option with a
@@ -434,6 +436,11 @@ def _entity_option(option, where, keys, fetch_ids):
     out['attributes'] = _strings(option.get('attributes', []), f'{where}.attributes', MAX_ATTRIBUTES)
     if any(not ID.fullmatch(name) for name in out['attributes']):
         raise ManifestError(f'{where}.attributes', f'up to {MAX_ATTRIBUTES} attribute names')
+    # Attributes that are sentences (0.40): longer than any other text, and named as Home Assistant spells them ("1-Error").
+    if 'texts' in option:
+        out['texts'] = _strings(option['texts'], f'{where}.texts', MAX_TEXTS)
+        if not out['texts'] or any(not TEXT_NAME.match(name) for name in out['texts']):
+            raise ManifestError(f'{where}.texts', f'1 to {MAX_TEXTS} attribute names, as Home Assistant spells them')
     # Which entities it is for (0.26, entity_fits): Home Assistant's device classes, and words for sensors that have
     # none (an entity's translation key, or the end of its id). Only the editor's list: a tile keeps any entity of
     # its domains a person chose.
@@ -448,7 +455,7 @@ def _entity_option(option, where, keys, fetch_ids):
 
 # What an option of a kind has beside what every kind has, and the fields that belong to one kind only.
 OF_KIND = {'choice': _choice_option, 'number': _number_option, 'entity': _entity_option}
-KIND_FIELDS = ('choices', 'options_from', 'min', 'max', 'step', 'unit', 'search', 'domains', 'attributes', 'device_class',
+KIND_FIELDS = ('choices', 'options_from', 'min', 'max', 'step', 'unit', 'search', 'domains', 'attributes', 'texts', 'device_class',
                'matches', 'optional', 'placeholder_from')
 
 

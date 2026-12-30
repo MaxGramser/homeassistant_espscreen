@@ -1330,6 +1330,46 @@ class EntityOptions(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('updated', x)
         self.assertEqual(self.service.option_entities(self.kind, {'grid': 'sensor.grid', 'solar': ''}), ('sensor.grid',))
 
+    async def test_a_sentence_arrives_whole_under_the_name_home_assistant_gives_it(self):
+        # Plugin API 0.40, `texts`: a printer's own words for a fault, where any other text ends at 48 bytes.
+        import plugin_fetch
+        words = 'The filament ran out. Put a new spool of the same filament in the slot, then choose Resume.'
+        solar = self.kind['options'][1]
+        solar['attributes'], solar['texts'] = ['unit_of_measurement'], ['1-Error', '2-Error']
+        for said, most in ((words, 240), (words * 9, 240)):
+            self.states['sensor.solar']['attributes'].update({'1-Error': said, 'Error': 'not named'})
+            got = (await self.message({'solar': 'sensor.solar'}))['x']['entities']['solar']['attributes']
+            self.assertEqual(set(got), {'unit_of_measurement', '1-Error'})
+            self.assertTrue(said.startswith(got['1-Error'].rstrip('.\u2026 ')) and len(got['1-Error'].encode()) <= most)
+        self.assertGreater(len(got['1-Error']), 200)
+        # Without the room for it the sentence is short, and the state still comes.
+        _, tight = self.service.state_part(solar, 'sensor.solar', 200)
+        self.assertEqual(tight['state'], '850')
+        self.assertLessEqual(len(tight['attributes']['1-Error'].encode()), plugin_fetch.TEXT_BYTES)
+
+    def test_the_names_of_sentences_are_checked(self):
+        def texts(names):
+            return lambda: pm._entity_option({'domains': ['sensor'], 'texts': names}, 'options[0]', set(), set())
+        self.assertEqual(texts(['1-Error', 'code'])()['texts'], ['1-Error', 'code'])
+        for wrong in ([], [''], ['a"b'], ['x' * 49], [f'e{n}' for n in range(7)], 'error', [3]):
+            self.assertRaises(pm.ManifestError, texts(wrong))
+
+    async def test_a_camera_and_a_sentence_leave_the_message_within_its_room(self):
+        # Every entity with sentences as long as they go, of letters of two bytes: the whole stays within X_BUDGET, each is cut
+        # on a letter, and every state is there.
+        for option in self.kind['options']:
+            option['attributes'], option['texts'] = [], ['1-Error', '2-Error', '3-Error', '4-Error', '5-Error', '6-Error']
+        for entity in ('sensor.grid', 'sensor.solar'):
+            self.states[entity]['attributes'].update({f'{n}-Error': '\u00e9' * 500 for n in range(1, 7)})
+        message = await self.message({'grid': 'sensor.grid', 'solar': 'sensor.solar'})
+        x = message['x']
+        self.assertLessEqual(len(json.dumps(x, separators=(',', ':'), ensure_ascii=False).encode()), plugin_service_budget())
+        self.assertLess(len(json.dumps(message, separators=(',', ':'), ensure_ascii=False).encode()), 4096)
+        self.assertEqual([x['entities'][name]['state'] for name in ('grid', 'solar')], ['120', '850'])
+        for part in x['entities'].values():
+            for said in part['attributes'].values():
+                self.assertFalse(set(said) - set('\u00e9\u2026.'), said)
+
     async def test_one_with_long_attributes_shares_the_room_and_never_takes_the_tile_with_it(self):
         x = (await self.message({'grid': 'sensor.grid', 'solar': 'sensor.solar'}))['x']
         self.assertEqual(x['entities']['grid']['state'], '120')
