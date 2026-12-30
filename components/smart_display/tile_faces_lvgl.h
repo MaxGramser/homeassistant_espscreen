@@ -43,7 +43,8 @@ inline constexpr TileFace FACES[] = {
                   (w.spot == spot_view::WIDGET && spot_view::widget(t));
          },
      .render = drawn_by<spot_view::render>,
-     .tap = spot_view::tap},
+     .tap = spot_view::tap,
+     .tap_wishes = spot_view::tap_wishes},
 #endif
     // The energy card (firmware 0.47.0+): the house's flow, or its rows.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_energy(); },

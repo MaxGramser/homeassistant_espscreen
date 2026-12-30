@@ -113,6 +113,8 @@ struct TileFace {
   bool (*part_at)(const Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, int &radius) = nullptr;
   // A short tap: true when a part of the face took it, false for the tile's own tap. Null where no part takes one.
   bool (*tap)(Widgets &w, const Tile &t) = nullptr;
+  // Whether that tap changes a value as a wish (docs/OPTIMISTIC.md), so every clean tap counts. Null: it does not.
+  bool (*tap_wishes)(const Widgets &w, const Tile &t) = nullptr;
   // The part of it that breathes while the tile waits (wait_sign_lvgl.h). Null: all it draws.
   lv_obj_t *(*waits)(const Widgets &w) = nullptr;
 };

@@ -48,6 +48,15 @@ class OneWish(unittest.TestCase):
         for old in ('optimistic_tap', 'undo_optimistic', 'tap_held', 'optimistic_on', 'press_key('):
             self.assertNotIn(old, TILES + MODEL, f'{old}: use wish() (docs/OPTIMISTIC.md)')
 
+    def test_the_console_wishes(self):
+        # Rule: a tap on a player's ring is its card's play key, never a bare action the glass does not show (until
+        # 0.4.138 it sent media_play_pause and stood still). One that is off is asked without a wish, for its state
+        # after that only the player knows (docs/OPTIMISTIC.md, "On the console").
+        spot = (ROOT / 'components/smart_display/spot_view.cpp').read_text()
+        self.assertIn('rt::media_play(', function(spot, '\nbool tap('))
+        self.assertEqual(re.findall(r'rt::action\(.*', spot),
+                         ['rt::action("media_player.media_play_pause", rt::media_entity(t));'])
+
     def test_no_quiet_tap(self):
         # Rule: a choice goes out at once and taps on its way fold into one (tests/test_optimistic.cpp); no quiet time
         # before a tap goes out comes back.

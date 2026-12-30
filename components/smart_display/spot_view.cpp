@@ -446,7 +446,7 @@ static std::string thermostat(Widgets &w, const Tile &t, View &v, uint32_t ink, 
 
 static std::string player(Widgets &w, const Tile &t, View &v) {
   const std::string icon = media_card::playing(t.state) ? "\U000F03E4" : "\U000F040A";
-  v.level = level_of(t);
+  v.level = v.turns ? level_of(t) : NAN;
   v.plays = media_card::playing(t.state);
   v.disc = disc_in(v);
   v.disc_ink = theme::hex(theme::INK);
@@ -461,7 +461,7 @@ static std::string lock(Widgets &w, const Tile &t, View &v) {
   const bool shut = t.state == "locked";
   v.works = t.state == "locking" || t.state == "unlocking";
   v.whole = shut || v.works;
-  v.light = theme::foreground(lock_panel::color(t.state));
+  v.light = theme::foreground(rt::lock_accent(t));  // orange while it waits for the second tap, as on its tile
   v.level = 1;
   v.ring = v.works ? v.rail : v.light;
   v.disc = disc_in(v);
@@ -480,7 +480,7 @@ static std::string round_key(Widgets &w, const Tile &t, View &v, bool on, uint32
   const bool runs = rt::says_last_run(t) || t.is_button();
   v.disc_ink = on || runs || std::isfinite(battery) ? ink : theme::hex(theme::KEY);
   const uint32_t glyph = on || runs || std::isfinite(battery) ? theme::hex(theme::CARD) : theme::hex(theme::MUTED);
-  v.works = t.domain() == Domain::VACUUM && (t.state == "cleaning" || t.state == "returning");
+  v.works = t.domain() == Domain::VACUUM && tile_controls::at_work(t);  // from the tap that starts it
   v.light = theme::mix(theme::scene::BRIGHT, theme::foreground(own), 60);
   if (v.works) v.ring = v.rail;  // the light goes round where the battery stands at rest
   if (t.domain() == Domain::VACUUM) living(w, icon, glyph_on(v.disc, icon), glyph, v.cx, v.cy, v.works);
@@ -515,23 +515,33 @@ static void line_under(Widgets &w, View &v, const std::string &s, const lv_font_
   rt::label(label, s);
 }
 
+// What came of a finger (docs/OPTIMISTIC.md), where the ring cannot show it: "No response", "Refused", a lock that asks
+// for its second tap, a robot on its way to what it was told, and the wait on a glass that keeps still. Empty when
+// there is nothing to say.
+static std::string told(const Widgets &w, const Tile &t) {
+  const bool asks = t.domain() == Domain::LOCK && (rt::lock_asking(t, false) || rt::lock_noting(t));
+  const bool sent = t.domain() == Domain::VACUUM && rt::state_said(t) != t.state;
+  return asks || sent || t.refused_at || rt::says_wait(t) ? rt::tile_line(t, w.index, false).text : std::string();
+}
+
 // Under the ring its name, and its state in the quieter ink: always words, never the drawing alone.
+// `news`: the state is what came of a finger, which is read before the name where the two do not fit side by side.
 // `asks`: the colour of what a robot asks for, where that is the state it says; 0 for any other.
 static void caption(Widgets &w, const Tile &t, View &v, const std::string &state, const lv_font_t *f, int y, bool live,
-                    uint32_t asks) {
+                    bool news, uint32_t asks) {
   const std::string name = t.name.empty() ? t.entity : t.name;
   const int space = ui::px(6), room = v.w - 2 * ui::px(14);
   const uint32_t ink = theme::hex(theme::INK), muted = theme::hex(theme::MUTED);
   // Something is wrong with it: that is what to read, before its name (its icon says what it is).
   const bool wrong = !live || t.state == "error" || t.state == "jammed" || t.state == "problem" || asks;
-  const uint32_t state_ink = !live || !wrong ? muted : asks ? asks : theme::foreground(theme::ha::RED);
+  const uint32_t state_ink = !live || news || !wrong ? muted : asks ? asks : theme::foreground(theme::ha::RED);
   const int name_w = rt::text_width(name, f), state_w = state.empty() ? 0 : rt::text_width(state, f);
   // Side by side where both fit, else the name alone: a ring already says how much.
   if (state_w && name_w + space + state_w <= room) {
     const int x = (v.w - name_w - space - state_w) / 2;
     v.words.push_back({name, f, x, y, name_w + 1, ink});
     v.words.push_back({state, f, x + name_w + space, y, state_w + 1, state_ink});
-  } else if (wrong && state_w) line_under(w, v, state, f, y, state_ink, true);
+  } else if ((wrong || news) && state_w) line_under(w, v, state, f, y, state_ink, true);
   else line_under(w, v, name, f, y, ink, t.name_scroll);
 }
 
@@ -543,7 +553,10 @@ static void instrument(Widgets &w, const Tile &t, View &v) {
   const int foot = line_of(f), gap = ui::px(6);
   v.dial = true;
   v.turns = live && can_turn(t);
-  v.whole = !can_turn(t) && !warm(t);
+  // A player is its play key, also one that says no volume: its ring then has nothing to turn, and what a tap does
+  // shows on it all the same. One that is off and says none is a round key.
+  const bool plays = live && t.domain() == Domain::MEDIA_PLAYER && (v.turns || !rt::media_off(t));
+  v.whole = !can_turn(t) && !warm(t) && !plays;
   // Every ring of a console is the same size on the same line, open or whole, with room for a handle outside it.
   const int room = v.h - foot - 2 * gap, across = std::min(v.w - 2 * gap, room);
   v.thick = std::max(6, across * 9 / 100);
@@ -562,12 +575,13 @@ static void instrument(Widgets &w, const Tile &t, View &v) {
     using namespace rt;
     state = tr(txt::ha_unavailable);
   } else if (warm(t)) state = thermostat(w, t, v, ink, muted);
-  else if (t.domain() == Domain::MEDIA_PLAYER && v.turns) state = player(w, t, v);
+  else if (plays) state = player(w, t, v);
   else if (v.turns) {
     v.level = level_of(t);
     if (v.level > 0.004f) centre(v, said(t, v.level), number_font(v, t, said(t, v.level)), ink);
     else {
-      centre(v, icon, glyph_alone(icon), theme::hex(theme::OFF));
+      // Just switched on, its level still to come from Home Assistant: on, in its own colour.
+      centre(v, icon, glyph_alone(icon), t.state == "on" ? v.ring : theme::hex(theme::OFF));
       state = rt::tile_line(t, w.index, false).text;
     }
   } else if (t.domain() == Domain::LOCK) state = lock(w, t, v);
@@ -586,7 +600,8 @@ static void instrument(Widgets &w, const Tile &t, View &v) {
       asks = rt::vacuum_notices::ink(n->level);
     }
   }
-  caption(w, t, v, state, f, v.cy + across / 2 + gap, live, asks);
+  const std::string news = live ? told(w, t) : std::string();
+  caption(w, t, v, news.empty() ? state : news, f, v.cy + across / 2 + gap, live, !news.empty(), asks);
 }
 
 // ---- A finger on the ring
@@ -673,9 +688,18 @@ static void finger(lv_event_t *e) {
   }
 }
 
+// A tap on a player plays or pauses it, as the play key of its card does (rt::media_play): at once on the glass. One
+// that is off is asked the same without a wish, for what it does then only the player knows.
+static bool plays_on_tap(const Widgets &w, const Tile &t) {
+  return w.spot == CONSOLE && t.domain() == Domain::MEDIA_PLAYER && t.tap == "auto";
+}
+
+bool tap_wishes(const Widgets &w, const Tile &t) { return plays_on_tap(w, t) && !rt::media_off(t); }
+
 bool tap(Widgets &w, const Tile &t) {
-  if (w.spot != CONSOLE || t.domain() != Domain::MEDIA_PLAYER || t.tap != "auto") return false;
-  rt::command(rt::model.tiles[w.index], "media_player.media_play_pause");
+  if (!plays_on_tap(w, t)) return false;
+  if (rt::media_off(t)) rt::action("media_player.media_play_pause", rt::media_entity(t));
+  else rt::media_play(rt::model.tiles[w.index]);
   return true;
 }
 

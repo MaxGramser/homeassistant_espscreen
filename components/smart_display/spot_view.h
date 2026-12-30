@@ -29,6 +29,8 @@ struct ColumnRoom {
 ColumnRoom column_room(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
 // A tap on an instrument that is more than the tile's own (a player plays or pauses).
 bool tap(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t);
+// Whether that tap is a wish (docs/OPTIMISTIC.md), which takes every clean tap.
+bool tap_wishes(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t);
 // `s` in `width` pixels: whole, or ending in dots, never in half a letter.
 std::string shortened(std::string s, const lv_font_t *font, int width);
 }  // namespace spot_view

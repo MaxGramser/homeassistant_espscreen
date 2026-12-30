@@ -150,8 +150,9 @@ inline void tap_plugin(Widgets &w, const Tile &t, bool held) {
 // something keeps the guard. A part of the card under the finger (a to-do item) is a button of its own to it.
 inline bool take_entity_tap(Widgets &w, const Tile &t, bool held) {
   const auto route = tile_controls::tap_route(t, held);
-  const bool switches = route.route == tile_controls::TapRoute::ACTION &&
-                        (toggle_tap(t, route.service) || tile_controls::meant(t, route.service).valid);
+  const bool switches = (route.route == tile_controls::TapRoute::ACTION &&
+                         (toggle_tap(t, route.service) || tile_controls::meant(t, route.service).valid)) ||
+                        (!held && w.face && w.face->tap_wishes && w.face->tap_wishes(w, t));
   int guard = TILE_TOUCH + static_cast<int>(w.index), radius = 0;
   lv_point_t at;
   lv_area_t part;
