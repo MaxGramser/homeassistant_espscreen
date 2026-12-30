@@ -6,6 +6,7 @@
 - **A plugin's tile can have a colour too.** Its settings now have **Background**, as every other tile. Until now you could only set it by choosing several tiles at once. A plugin whose colour says something, such as the air quality, keeps its own. Updating the app is enough.
 - **A plugin can show a 3D print while it is being built.** From the picture your slicer makes, Tessera draws the model up to the layer the printer is at: what is there stands in its own colour, the layer being laid glows, and the rest is glass. The app does the drawing, so updating the app is enough (plugin API 0.40).
 - **A plugin's window can have keys in its top bar.** For a lamp or a fault that belongs to the whole device, where Tessera's own windows have their power key (plugin API 0.40). Update your screens to get this.
+- **A plugin's tile with many sensors no longer loses one of them.** When everything about them does not fit in one message, their names stay behind and every value arrives. Updating the app is enough.
 - **A plugin can open a camera.** It opens in Tessera's own full view, live where your screen streams, and only a camera you chose for the plugin's tile (plugin API 0.40). Update your screens to get this.
 - **Fill from a device takes along what belongs to it.** For a plugin's tile that reads several sensors of one device, choosing a printer now also fills in the spools of the filament changer that hangs under it.
 
