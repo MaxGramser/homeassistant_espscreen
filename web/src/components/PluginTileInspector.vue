@@ -13,6 +13,7 @@ import type { PluginValue, Tile } from "../types";
 import PluginOptions from "./PluginOptions.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
+import BackgroundRow from "./inspector/BackgroundRow.vue";
 import NameField from "./inspector/NameField.vue";
 import TilePresses from "./inspector/TilePresses.vue";
 import TitleButton from "./inspector/TitleButton.vue";
@@ -22,7 +23,7 @@ import UiPicker from "./ui/UiPicker.vue";
 import UiSelect from "./ui/UiSelect.vue";
 import { usePluginsStore } from "../stores/plugins";
 import { usePluginCodeStore } from "../stores/plugin-code";
-import { removeTile, setTileOption, tileSizeChoices } from "../editor/tiles";
+import { removeTile, setTileOption, tilePanel, tileSizeChoices } from "../editor/tiles";
 import SwitchRow from "./ui/SwitchRow.vue";
 import { useUiStore } from "../stores/ui";
 import { useInspectorStore } from "../stores/inspector";
@@ -82,6 +83,8 @@ const isPage = computed(() => props.tile.options?.size === "full");
 const canTakeOver = computed(() => kind.value.tile.takeover === true && scr.currentScreen?.takeover !== false);
 const takeoverHint = computed(() => t(scr.currentScreen?.online && scr.currentScreen.takeover_drawn === false
   ? "editor.plugin_tile.takeover_update" : "editor.plugin_tile.takeover_hint"));
+// The colour of its card, as any tile's: not in a column or console, which draw no card, nor where the tile takes the page over.
+const hasCard = computed(() => !tilePanel(props.tile).place && !(isPage.value && canTakeOver.value && props.tile.options?.takeover !== false));
 const setPage = (on: boolean) => setTileOption(props.tile, "size", on ? "full" : sizes.value.find((choice) => choice !== "full"));
 // Its entity gone from Home Assistant, or away for a while (stores/broken.ts): said under the choice of another.
 const broken = useBrokenStore();
@@ -123,6 +126,10 @@ const openPlugin = () => void (scr.selected && session.openTab(scr.selected, "pl
     <!-- A tap and a hold of someone's choice, before the plugin's own (docs/BUTTON.md). -->
     <Section :title="t('editor.tile.sections.controls')">
       <TilePresses :tile="tile" />
+    </Section>
+
+    <Section v-if="hasCard" :title="t('editor.tile.sections.style')" class="style-section">
+      <BackgroundRow :tile="tile" />
     </Section>
 
     <Section :title="t('editor.plugin_tile.on_screen')">

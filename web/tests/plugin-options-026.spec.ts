@@ -257,4 +257,23 @@ describe("the tile's inspector", () => {
     usePluginsStore().index = [{ ...plugin, tiles: [{ ...plugin.tiles![0], from_device: false }] }];
     expect(inspector().find("#plugin-fill-device-open").exists()).toBe(false);
   });
+
+  it("gives a plugin's tile the colour of its card, as any tile", async () => {
+    useInventoryStore().inventory.backgrounds = { auto: { label: "Standard" }, none: { label: "None" }, red: { label: "Red", color: "#ffcccc" } } as any;
+    const card = inspector();
+    const colours = () => card.findAll<HTMLButtonElement>(".sw button");
+    expect(colours().map((button) => button.attributes("title"))).toEqual(["Standard", "None", "Red"]);
+    await colours()[2].trigger("click");
+    expect(tile().options?.background).toBe("red");
+    await card.setProps({ tile: tile() });
+    expect(colours()[2].attributes("aria-pressed")).toBe("true");
+  });
+
+  it("offers no colour for a tile that takes the page over: it has no card", async () => {
+    usePluginsStore().index = [{ ...plugin, tiles: [{ ...plugin.tiles![0], full: true, takeover: true }] } as any];
+    tile().options = { ...tile().options, size: "full" };
+    expect(inspector().find(".sw").exists()).toBe(false);
+    tile().options = { ...tile().options, takeover: false };
+    expect(inspector().find(".sw").exists()).toBe(true);
+  });
 });
