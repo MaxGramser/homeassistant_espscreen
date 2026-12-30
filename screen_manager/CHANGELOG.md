@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.137 (firmware 0.85.0)
 - **The tiles of plugins keep their margin.** On the 2.8-inch screens (the CYD) and the 4-inch Hosyond their words and drawings stood only a few pixels from the top and the foot of a tile, and twice as far from its sides. That goes for every plugin you already have. On a tile of one row the margin at the top and the foot is a little smaller, so three lines of words still fit. A plugin's tile has slightly less height on these screens, so one that is full to the edge may leave a line out. Update your screens to get this.
 - **A plugin's words read well after a change between light and dark.** A tile of a plugin could keep dark words on a dark card until its page was drawn again. Update your screens to get this.
 - **A plugin can have parts you drag.** A dial you turn, a level you pull up, the hand of a clock: until now a plugin's tile only knew a tap. A swipe to the next page keeps working beside them (plugin API 0.39).
