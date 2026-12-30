@@ -99,7 +99,8 @@ inline void plan_media_volume(TallPlan &plan, const Tile &t, int key) {
   const int lane = key, inner = plan.width - lane - plan.gap;
   auto beside = plan.m;
   beside.width = inner;
-  if (plan.width * 4 >= plan.height * 5 && inner >= 3 * key + 2 * plan.gap && tall_tile::layout(beside).fits) {
+  // Between - and + it lies over the keys on every card: a number is read level.
+  if (!tile_controls::media_volume_steps(t) && plan.width * 4 >= plan.height * 5 && inner >= 3 * key + 2 * plan.gap && tall_tile::layout(beside).fits) {
     plan.m = beside;
     plan.standing = plan.height;
     plan.width = inner;
@@ -222,8 +223,7 @@ inline TallPlan tall_plan(const Widgets &w, const Tile &t, bool selected, int wi
                       ui::control_max_width(),
                       {key + 2, 0},
                       selected ? 1 : 0}};
-  if (selected && !w.full && tile_controls::media_volume_selected(t) &&
-      (t.supported & tile_controls::feature::MEDIA_VOLUME_SET))
+  if (selected && !w.full && tile_controls::media_volume_selected(t) && tile_controls::media_volume_able(t))
     plan_media_volume(plan, t, key);
   if (selected) plan_light_presets(plan, t);
   plan_cover(plan, w, t);

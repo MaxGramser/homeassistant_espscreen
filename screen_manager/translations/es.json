@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Volumen y silenciar",
           "playback": "Anterior, reproducir/pausa, siguiente",
-          "volume_playback": "Volumen y anterior, reproducir/pausa, siguiente"
+          "volume_playback": "Volumen y anterior, reproducir/pausa, siguiente",
+          "volume_stepper": "Volumen − / +",
+          "volume_stepper_playback": "Volumen − / + y anterior, reproducir/pausa, siguiente"
         },
         "number": {
           "stepper": "Valor − / +",

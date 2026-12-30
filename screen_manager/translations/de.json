@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Lautstärke und Stumm",
           "playback": "Zurück, Wiedergabe/Pause, Weiter",
-          "volume_playback": "Lautstärke und Zurück, Wiedergabe/Pause, Weiter"
+          "volume_playback": "Lautstärke und Zurück, Wiedergabe/Pause, Weiter",
+          "volume_stepper": "Lautstärke − / +",
+          "volume_stepper_playback": "Lautstärke − / + und Zurück, Wiedergabe/Pause, Weiter"
         },
         "number": {
           "stepper": "Wert − / +",

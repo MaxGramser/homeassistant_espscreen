@@ -45,6 +45,7 @@ node web/wasm/test_app_draws.mjs
 node web/wasm/test_alarm_card.mjs
 node web/wasm/test_media_card.mjs
 node web/wasm/test_media_show.mjs
+node web/wasm/test_volume_stepper.mjs
 node web/wasm/test_automation_tile.mjs
 # A time of day the firmware writes is the browser's, not UTC's.
 node web/wasm/test_last_run.mjs

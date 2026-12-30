@@ -220,7 +220,7 @@ within the device's limits, is `tile_controls::stepped`. A held key asks `step_h
 | `NUMBER` | the number | the state of a number or input_number (its slider, its -/+, a plugin's step) |
 | `TEMPERATURE` | degrees | a thermostat's, water heater's or humidifier's target (its slider, its -/+, a plugin's step) |
 | `RANGE` | `20\|24.5` | a thermostat's two ends, sent together (its -/+); one end that arrived before the other is on the way |
-| `VOLUME` | 0-100 | a player's volume (its slider, a plugin's step) |
+| `VOLUME` | 0-100 | a player's volume (its slider, its -/+, a plugin's step) |
 | `TEXT` | the text | the state: text, input_text (their field, docs/TEXT_ENTITY.md) |
 | `LOCK` | `locking`, `unlocking`, `opening` | the state ("A command to a device") |
 | `ROBOT` | `starting`, `paused`, `returning`, `idle` | the state; `starting` is the screen's own word (`vacuum_live::starting`) |
@@ -247,7 +247,7 @@ player's play, pause, mute, shuffle and repeat (card, tile over the whole page, 
 every lamp of a light group's lamp page (on and off, brightness, colour, white shade), a light's colour and white shade
 on its colour card (`HUE`, `KELVIN`) every row of a light's effects page
 (the effect, the device's selects and numbers), a text's value sent from its field (docs/TEXT_ENTITY.md), the -/+ of a
-thermostat, water heater, humidifier or number, and the commands to a lock, a robot vacuum, a timer and a player's track. The
+thermostat, water heater, humidifier, number or player's volume, and the commands to a lock, a robot vacuum, a timer and a player's track. The
 screensaver's player keeps the same rules in a pool of its own (`saver_wishes`): it is no tile of a page.
 
 Not a wish, and why:
