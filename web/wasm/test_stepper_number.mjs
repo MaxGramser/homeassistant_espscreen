@@ -42,7 +42,8 @@ for (const g of grids.values()) {
     if (!minus || !plus) continue;  // a card too narrow for its control beside a name (test_controls_drawn)
     const number = objects.find((o) => o.type === 'label' && o.parent === minus.parent && /\d/.test(o.text ?? ''));
     const room = plus.x1 - minus.x2 - 1;
-    if (number.text_width <= room) /[°%W]/.test(number.text) ? ++whole : ++short;
+    if (number.text_width <= room && /[°%W]/.test(number.text)) ++whole;
+    else if (number.text_width <= room) ++short;
     else if (number.mode === 'marquee') ++rolls;
     else cut.push(`${g.name} ${domain} "${number.text}": ${number.text_width} px in ${room}`);
   }
