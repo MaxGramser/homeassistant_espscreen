@@ -2987,7 +2987,8 @@ static void hand_drag(Drag::Phase phase) {
 }
 
 // Whether the touch guard takes the contact that ends now, as it does for Tessera's own controls: a drag by a slider's
-// rule, a finger that did not move by a tap's. Bounce on resistive glass or a contact something else used moves nothing.
+// rule, a finger that did not move by a tap's. Bounce on resistive glass or a contact something else used moves
+// nothing.
 static bool drag_counts(lv_obj_t *part) {
   lv_area_t area;
   lv_obj_get_coords(part, &area);
@@ -3017,16 +3018,19 @@ static void drag_touch(lv_event_t *event) {
     return;
   }
   if (dragged.part != part) return;
-  if (code == LV_EVENT_PRESSING) {
-    if (!known || (at.x == dragged.at.x && at.y == dragged.at.y)) return;
-    if (!dragged.moved) {
-      const int dx = std::abs(at.x - dragged.from.x), dy = std::abs(at.y - dragged.from.y), far = ::ui::mm(1) * 7 / 5;
-      if (dx < far && dy < far) return;  // a finger that lands is never quite still
-      if ((way == Drags::ACROSS && dy > dx) || (way == Drags::UP_DOWN && dx > dy)) return hand_drag(Drag::LOST);
+  // LVGL sends no PRESSING for the last stretch when the finger moves and lets go between two readings, which are far
+  // apart while a chip draws: the end is a movement first, so UP stands where the finger was.
+  if (known && (code == LV_EVENT_PRESSING || code == LV_EVENT_RELEASED) &&
+      (at.x != dragged.at.x || at.y != dragged.at.y)) {
+    const int dx = std::abs(at.x - dragged.from.x), dy = std::abs(at.y - dragged.from.y), far = ::ui::mm(1) * 7 / 5;
+    if (dragged.moved || dx >= far || dy >= far) {  // a finger that lands is never quite still
+      if (!dragged.moved && ((way == Drags::ACROSS && dy > dx) || (way == Drags::UP_DOWN && dx > dy)))
+        return hand_drag(Drag::LOST);
       dragged.moved = true;
+      dragged.at = at;
+      hand_drag(Drag::MOVE);
+      if (dragged.part != part) return;  // the plugin closed what it lies in
     }
-    dragged.at = at;
-    return hand_drag(Drag::MOVE);
   }
   if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST)
     hand_drag(code == LV_EVENT_RELEASED && drag_counts(part) ? Drag::UP : Drag::LOST);
