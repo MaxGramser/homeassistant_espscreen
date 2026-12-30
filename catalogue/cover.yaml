@@ -54,7 +54,7 @@ tilt_open: ['100', '50']
 # from, by itself the first of its kind in `sides`, which is every edge that kind has. `cover_look`: its style, by
 # itself a window, or flat on a board with 4 MB of flash. `fabric`: the colour of its cloth, by itself the style's own.
 drawn:
-  cover_kind: [auto, curtain, shade, blind, shutter, awning, garage, gate, panel]
+  cover_kind: [auto, curtain, shade, blind, shutter, awning, garage, gate, window, panel]
   closes: [auto, sides, left, right, top, bottom]
   cover_look: [auto, flat, window, real]
   fabric: [auto, red, orange, yellow, green, mint, blue, purple, pink, gray]
@@ -66,4 +66,5 @@ drawn:
     awning: [top]
     garage: [top]
     gate: [left, right, sides]
+    window: [top, bottom, left, right, sides]
     panel: [top, bottom, left, right, sides]

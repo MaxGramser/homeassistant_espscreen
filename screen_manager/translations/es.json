@@ -3286,6 +3286,7 @@
           "awning": "Toldo",
           "garage": "Puerta de garaje",
           "gate": "Portón",
+          "window": "Ventana",
           "panel": "Panel liso"
         },
         "closes": "Se cierra desde",

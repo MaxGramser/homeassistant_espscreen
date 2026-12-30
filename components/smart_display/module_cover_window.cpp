@@ -61,10 +61,11 @@ static cover_scene::Palette palette(const Shown &s) {
   p.cloud = v.cloud;
   p.road = v.road;
   p.lamp = tone::LAMP;
-  const uint32_t own = s.kind == SHUTTER  ? tone::ALUMINIUM
-                       : s.kind == GARAGE ? tone::DOOR
-                       : s.kind == GATE   ? tone::GATE
-                                          : tone::CLOTH;
+  const uint32_t own = s.kind == SHUTTER    ? tone::ALUMINIUM
+                       : s.kind == GARAGE   ? tone::DOOR
+                       : s.kind == GATE     ? tone::GATE
+                       : s.kind == CASEMENT ? tone::PAINT
+                                            : tone::CLOTH;
   if (real) {
     auto room = [&](uint32_t c) {
       return theme::dark ? theme::mix(c, tone::UNLIT, 188) : c;
@@ -75,8 +76,9 @@ static cover_scene::Palette palette(const Shown &s) {
     p.second = room(tone::CANVAS);
     p.metal = room(across(s.way) ? tone::STEEL : s.kind == SHUTTER ? tone::ALUMINIUM : tone::PAINT);
   } else {
-    const uint32_t cloth = s.fabric ? s.fabric : theme::ha::PURPLE;
     p.frame = theme::dark ? tone::FRAME_DARK : tone::FRAME;
+    // A window's sash has the colour of the frame it swings in.
+    const uint32_t cloth = s.fabric ? s.fabric : s.kind == CASEMENT ? p.frame : theme::ha::PURPLE;
     p.frame_low = theme::dark ? tone::FRAME_DARK_LOW : tone::FRAME_LOW;
     p.cloth = cloth;
     p.cloth_dark = theme::mix(cloth, tone::UNLIT, 165);

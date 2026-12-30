@@ -2812,6 +2812,7 @@
           "awning": "Zonwering",
           "garage": "Garagedeur",
           "gate": "Poort",
+          "window": "Raam",
           "panel": "Effen paneel"
         },
         "closes": "Sluit vanaf",

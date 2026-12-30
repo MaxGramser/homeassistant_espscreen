@@ -1,8 +1,8 @@
 # Covers
 
-A curtain, a roller shade, a blind, a shutter, an awning, a garage door and a gate each look like what they are, close
-from the side they close from, and move as the real one moves. This document says what is drawn, who decides it, how it
-moves under a finger and from Home Assistant, and what to change where.
+A curtain, a roller shade, a blind, a shutter, an awning, a garage door, a gate and a window each look like what they
+are, close from the side they close from, and move as the real one moves. This document says what is drawn, who decides
+it, how it moves under a finger and from Home Assistant, and what to change where.
 
 ## What a cover looks like
 
@@ -28,7 +28,8 @@ its dialog draws one, so the screen starts with two and the tile can say left or
 | Awning | `awning` | top (open is out, so its arrows and its fill run the other way) |
 | Garage door | `garage` | top |
 | Gate | `gate` | left, right, both |
-| Plain panel | `door`, `window`, `damper` and no class | any |
+| Window | `window` | any: the side its hinges are on, or both for two sashes |
+| Plain panel | `door`, `damper` and no class | any |
 
 The three styles:
 
@@ -37,6 +38,13 @@ The three styles:
 - **Window**: the cover before a window with the light outside.
 - **Almost real**: woven cloth with folds, a wall, a sill and a garden. The room darkens as it closes. Never by itself,
   only where a tile chose it.
+
+A window is the cover itself, so nothing hangs before it: its sash swings out on its hinges. Shut, it fills its frame. As
+it opens, its free side comes nearer to the hinges and grows a little smaller, and the open air shows past it; wide open
+it still shows a third of itself. Its handle stands on the free side, so it is dragged as every cover is. Hinges at the
+top are what it has by itself, as a roof window with a motor has them. The sash has the colour of the frame, or the
+colour chosen for the cloth, and the room stays as light when it is shut. Flat draws it as Home Assistant does, as a
+plain panel, and so does a screen whose firmware does not know the kind yet.
 
 Outside it is day, dusk or night, from the sunrise and sunset Home Assistant reports, else from the clock. A blind's
 slats stand at the angle the blind reports, in the window and in a narrower window beside it that a finger turns them

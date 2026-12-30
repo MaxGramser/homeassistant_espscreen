@@ -18,11 +18,13 @@ const SHAPES = JSON.parse(readFileSync("../screen_manager/app/boards.json", "utf
 describe("what a cover does by itself", () => {
   it("follows Home Assistant's device class, and a curtain closes from both sides", () => {
     expect([coverKind(undefined, "curtain"), coverKind(undefined, "door"), coverKind(undefined, undefined)]).toEqual(["curtain", "panel", "panel"]);
+    expect([coverKind(undefined, "window"), coverCloses(undefined, "window"), coverKind({ cover_kind: "panel" }, "window")]).toEqual(["window", "top", "panel"]);
     expect([coverCloses(undefined, "curtain"), coverCloses(undefined, "gate"), coverCloses(undefined, "blind")]).toEqual(["sides", "left", "top"]);
   });
   it("takes the tile's own choice, where its kind has that side", () => {
     expect(coverCloses({ closes: "right" }, "curtain")).toBe("right");
     expect(coverCloses({ closes: "right" }, "blind")).toBe("top");
+    expect(coverCloses({ closes: "sides" }, "window")).toBe("sides");
     expect(coverCloses({ cover_kind: "curtain", closes: "left" }, "blind")).toBe("left");
   });
   it("starts flat without windows and with a window elsewhere; almost real is only a choice", () => {

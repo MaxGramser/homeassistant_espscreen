@@ -13,8 +13,9 @@
 namespace cover_look {
 
 // What hangs there. Home Assistant's frontend draws seven device classes with a shape of their own and the rest (a
-// door, a window, a damper) as a plain panel (src/state-control/cover/shapes); these are the same.
-enum Kind : uint8_t { PANEL = 0, CURTAIN, SHADE, BLIND, SHUTTER, AWNING, GARAGE, GATE };
+// door, a window, a damper) as a plain panel (src/state-control/cover/shapes); these are the same, but for a window
+// (CASEMENT, its word is "window"): before a view of its own a plain panel reads as a shade, so its sash swings there.
+enum Kind : uint8_t { PANEL = 0, CURTAIN, SHADE, BLIND, SHUTTER, AWNING, GARAGE, GATE, CASEMENT };
 // The edges that stand still while it closes: a curtain of two halves comes from both sides.
 enum Way : uint8_t { DOWN = 0, UP, SIDES, LEFT, RIGHT };
 // LEVEL: the steps of a glass of ink (still_glass_lvgl.h), which shows no movement and takes no shades.
@@ -28,6 +29,7 @@ inline Kind kind_of(const std::string &word) {
   if (word == "awning") return AWNING;
   if (word == "garage") return GARAGE;
   if (word == "gate") return GATE;
+  if (word == "window") return CASEMENT;
   return PANEL;
 }
 
@@ -35,10 +37,11 @@ inline Kind kind_of(const std::string &word) {
 // arrows for one show two halves, its drawing one), a gate from the left as Home Assistant slides it, the rest falls.
 inline Way usual_way(Kind kind) { return kind == CURTAIN ? SIDES : kind == GATE ? LEFT : DOWN; }
 // The sides a kind can close from. A curtain and a gate stand, a garage door and an awning come from above; a shade, a
-// blind and a shutter also exist from below (a top-down shade). A plain panel may be any of them.
+// blind and a shutter also exist from below (a top-down shade). A plain panel may be any of them, and so may a window:
+// the side it closes from is the side its hinges are on, and from both sides it has two sashes.
 inline bool takes(Kind kind, Way way) {
   if (kind == CURTAIN || kind == GATE) return way >= SIDES;
-  if (kind == PANEL) return true;
+  if (kind == PANEL || kind == CASEMENT) return true;
   return way == DOWN || (way == UP && (kind == SHADE || kind == BLIND || kind == SHUTTER));
 }
 

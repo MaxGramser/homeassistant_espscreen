@@ -3286,6 +3286,7 @@
           "awning": "Markise",
           "garage": "Garagentor",
           "gate": "Tor",
+          "window": "Fenster",
           "panel": "Glatte Fläche"
         },
         "closes": "Schließt von",

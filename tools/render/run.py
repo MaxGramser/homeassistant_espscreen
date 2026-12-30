@@ -6253,10 +6253,12 @@ class Run:
                   'cover.turnshut': unit('Bedroom', 'blind', None, 240, state='closed', tilt=0),
                   'cover.shutter': unit('Shutter', 'shutter', 40), 'cover.gate': unit('Gate', 'gate', 50),
                   'cover.awning': unit('Awning', 'awning', 60), 'cover.garage': unit('Garage', 'garage', 45),
-                  'cover.window': unit('Roof window', 'window', 30), 'cover.motor': unit('Motor', 'curtain', None, 11, state='open'),
+                  'cover.window': unit('Roof window', 'window', 30), 'cover.sash': unit('Kitchen window', 'window', 60),
+                  'cover.sashes': unit('Garden windows', 'window', 45), 'cover.winshut': unit('Attic window', 'window', 0),
+                  'cover.winopen': unit('Attic window', 'window', 100), 'cover.motor': unit('Motor', 'curtain', None, 11, state='open'),
                   'cover.gone': unit('Unavailable', 'curtain', None, 15, state='unavailable'),
                   'cover.unsaid': unit('No position yet', 'curtain', None, 15, state='open')}
-        closes = {'cover.left': 'left', 'cover.right': 'right', 'cover.up': 'bottom', 'cover.gate': 'sides'}
+        closes = {'cover.left': 'left', 'cover.right': 'right', 'cover.up': 'bottom', 'cover.gate': 'sides', 'cover.sash': 'left', 'cover.sashes': 'sides'}
         show, card = self.thermostat_round(grid, states, 'Covers')
         look = {'cover_look': os.environ['COVER_LOOK']} if os.environ.get('COVER_LOOK') else {}
         def e(entity, **options):
@@ -6277,6 +6279,9 @@ class Run:
         if 'kinds' in only:
             await show('cover-wide', [e(k, size='wide', controls='position') for k in ('curtains', 'left', 'right', 'shade', 'up', 'shutter', 'awning', 'garage', 'gate')])
             await show('cover-square', [e(k, size='square', controls='position') for k in ('curtains', 'blind', 'gate')])
+            for style in ('window', 'real'):
+                await both(f'cover-windows-{style}', [e(k, size='square', controls='buttons', cover_look=style) for k in ('window', 'sash', 'sashes')])
+            await show('cover-windows-tall', [e(k, size='tall', controls='buttons') for k in ('winshut', 'window', 'winopen')])
             await show('cover-keys', [e(k, size='square', controls='buttons') for k in ('curtains', 'shade', 'motor', 'unsaid')])
             await show('cover-tall', [e(k, size='tall', controls='position') for k in ('curtains', 'shade', 'left', 'gone')])
             await show('cover-slats', [e(k, size='square', controls='position_tilt') for k in ('blind', 'slats')])

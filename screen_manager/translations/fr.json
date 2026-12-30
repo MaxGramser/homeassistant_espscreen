@@ -3286,6 +3286,7 @@
           "awning": "Auvent",
           "garage": "Porte de garage",
           "gate": "Portail",
+          "window": "Fenêtre",
           "panel": "Panneau uni"
         },
         "closes": "Se ferme depuis",
