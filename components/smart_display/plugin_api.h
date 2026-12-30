@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 39;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 40;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -205,6 +205,8 @@ class Card : public InPsram {
   virtual void on_tap() {}
   // A finger drags a part made with ui::takes_drag (0.39).
   virtual void on_drag(const Drag &drag) {}
+  // A tap on a key the card put in its top bar (0.40, tessera::set_bar_key), by its place.
+  virtual void on_bar_key(int place) {}
   // What came of the picture of one of its places (0.17), as Tile::on_picture.
   virtual void on_picture(lv_obj_t *place, PictureState state) {}
 };
@@ -624,6 +626,18 @@ bool open_card(const char *plugin_id, const char *card, const std::string &entit
                const std::string &title = "");
 // Close the card that is open, as Back does.
 void close_card();
+// A round key in the top bar of the plugin's card that is open (0.40), across from the back key, as Tessera's own cards
+// have their power key there: for what belongs to the whole card and not to a part of it (a lamp, a camera, a fault).
+// `place` counts from the edge, 0 to 2, without a gap; `icon` a codepoint of Tessera's set, 0 takes the key away. ACCENT is
+// a key that is lit (a lamp that is on), NORMAL the page's grey, the other tones colour its icon. Call it in open() and
+// again whenever it changed: the same again does nothing, and the title makes room. A tap comes to Card::on_bar_key.
+constexpr int BAR_KEYS = 3;
+void set_bar_key(int place, uint32_t icon, Tone tone = Tone::NORMAL);
+// Open Tessera's own full view of a camera (0.40), over the page and over the card that is open, which is there again
+// after it: live where the screen streams (the ESP32-P4 boards), else picture after picture. The entity is one somebody
+// chose for a tile of this plugin, in an option of kind entity with the domain camera; the app shows a screen no other.
+// `name`: its title. A board without pictures (ui::pictures()) does nothing and answers false: show no key for it there.
+bool open_camera(const std::string &entity, const std::string &name = "");
 // Show a popup of this plugin over the glass (0.18), made by `make` (the core deletes it), in place of the popup shown
 // now. A dark screen lights up first, as wake() does: a popup is something to see. Call it from the plugin's own calls
 // (the screen's loop). False when nothing could show (`make` returned none).
@@ -899,7 +913,9 @@ int pager_step(lv_obj_t *pager);
 // /local/...), or (0.17) one of the core's own sources for a place of that entity: `cover:<entity>` what a media player
 // plays (through Home Assistant's own proxy for it, as the media card's cover), `camera:<entity>` a camera's or image
 // entity's still, `entity:<entity>` an entity's own picture (a person's); and `step:` the screensaver step's own picture
-// (docs/PICTURES.md "Sources"); and (0.33) `sd:/...` a JPEG of the SD card, which the screen reads itself (tessera::sd).
+// (docs/PICTURES.md "Sources"); and (0.40) `model:<entity>?above=<entity>&done=<0 to 1000>&layers=<n>&at=<state>`, a
+// print as it is being built, drawn from the slicer's picture of the plate (the place's entity) and its view from above
+// (of the same device; without it a level line rises over the picture); and (0.33) `sd:/...` a JPEG of the SD card, which the screen reads itself (tessera::sd).
 // The app fetches nothing else. The manifest's `pictures` of the tile says how many places
 // it has at most.
 // A card (0.13) does the same in its room (CardContext::parent): its places, made in open(), come as one picture while it

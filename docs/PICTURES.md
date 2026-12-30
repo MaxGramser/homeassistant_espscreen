@@ -40,6 +40,7 @@ A source is a short text. The kinds:
 | `entity:<entity>` | an entity's own picture (`entity_picture`: a person, an image) | a plugin tile or card of that entity |
 | `map:<index>` | a map tile drawn by ESP Screen Manager, with `focus` and `move` as the screen asks | the full view of that map tile |
 | `vacuum:<entity>` | a vacuum's map, cleaned up and in the screen's look | a vacuum card of that entity |
+| `model:<entity>?above=<entity>&done=<0 to 1000>&layers=<n>&at=<text>` | a 3D print as it is being built, drawn by ESP Screen Manager (`plate_model.py`) from the slicer's picture of the plate (`camera.*` or `image.*`) and its view from above | a plugin tile or card of that entity, `above` an entity of the same device (plugin API 0.40) |
 | `library:<entity>/<page>` | a page of a player's library, its covers in one picture | the library of that player on this screen |
 | `photos:` | the photo the screensaver's photos step shows now | the screensaver |
 | `step:` | the screensaver step's own picture (the cover of the music step, the photo of the photos step) | a screensaver face of that step (a plugin's `backdrop` or place) |
