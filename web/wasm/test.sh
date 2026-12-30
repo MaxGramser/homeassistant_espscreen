@@ -74,6 +74,7 @@ node web/wasm/test_climate_keys.mjs
 node web/wasm/test_grid.mjs
 # Every control the editor draws on a wide tile is on the glass: every board, both ways up, every grid.
 node web/wasm/test_controls_drawn.mjs
+node web/wasm/test_stepper_number.mjs
 node web/wasm/test_level_keys.mjs
 node web/wasm/test_slow_lamp.mjs
 node web/wasm/test_told.mjs

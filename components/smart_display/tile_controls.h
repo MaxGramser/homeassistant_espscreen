@@ -1606,6 +1606,12 @@ inline std::string step_text(const Tile &t, float value) {
                       thermostat(t) ? setpoint_suffix(t) : screen_text::unit_suffix(t.unit).c_str());
 }
 
+// A stepper's text without its unit ("20.0 °C" is "20.0"): the number alone, for a row too narrow for both.
+inline std::string without_unit(const std::string &text) {
+  const size_t last = text.find_last_of("0123456789");
+  return last == std::string::npos ? text : text.substr(0, last + 1);
+}
+
 // The widest a stepper's number gets between its ends, as `width` measures a text: what its - and + stay clear of.
 template <class F>
 inline int widest_step(const Tile &t, F &&width) {

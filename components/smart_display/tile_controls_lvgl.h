@@ -164,6 +164,32 @@ inline int range_chip(Widgets &w, const Tile &t, int x, int y, int cw, int ch, i
   return (with_icon ? icon_w + pad / 2 : 0) + text_width(widest, face) + pad;
 }
 
+// The number between a stepper's keys is read whole at a glance, and the keys keep their size for the finger (Max,
+// 2026-12-30: "20.0 °C" lay under the - of a narrow tile on a 10.1). Where `face` leaves its widest value too wide for
+// `room`: a smaller face of `faces`, then the number without its unit, which the line under the name says, and only then
+// the line rolls by. Decided by the widest value, so a tap on + never changes it. Returns the face.
+inline const lv_font_t *whole_number(Widgets &w, const Tile &t, const lv_font_t *face,
+                                     std::initializer_list<const lv_font_t *> faces, int room, int height) {
+  auto fits = [&](const lv_font_t *f, bool unit) {
+    return tile_controls::widest_step(t, [&](const std::string &text) {
+             return text_width(unit ? text : tile_controls::without_unit(text), f);
+           }) <= room;
+  };
+  if (fits(face, true)) return face;
+  const std::string text = lv_label_get_text(w.pill_value);
+  for (const bool unit : {true, false})
+    for (const auto *f : faces) {
+      if (!f || !face_covers(f, text) || (int) lv_font_get_line_height(f) > height) continue;
+      face = f;
+      if (!fits(f, unit)) continue;
+      if (!unit) label(w.pill_value, tile_controls::without_unit(text));
+      return f;
+    }
+  // On a glass of ink nothing rolls, and dots would stand in the text this row measures: there it stays cut.
+  if (!screen_motion::still()) marquee(w.pill_value, true);
+  return face;
+}
+
 // The - and + keys of a stepper inside its grey pill, the number or a range's chip between them. The number takes its
 // face between round keys first; then the keys fill what its widest value leaves (ui::wide_key). `taller`: a number on
 // a card of more than one row, whose body already says the value large, so it stays in the controls' face.
@@ -187,9 +213,13 @@ inline void stepper_keys(Widgets &w, int width, int height, const lv_font_t *tex
       face = candidate;
       break;
     }
-  set_font(w.pill_value, face);
   const bool range = most > 0;
-  if (!range) most = tile_controls::widest_step(t, [&](const std::string &text) { return text_width(text, face); });
+  if (!range) {
+    face = whole_number(w, t, face, {text_font, small_font}, room, height);
+    most = tile_controls::widest_step(t, [&](const std::string &text) { return text_width(text, face); });
+    most = std::min(most, room);
+  }
+  set_font(w.pill_value, face);
   const int key = ui::wide_key(width - 2 * in, d, most, air);
   if (range && key != d) chip(key);
   for (int n = 0; n < 2; ++n) {
