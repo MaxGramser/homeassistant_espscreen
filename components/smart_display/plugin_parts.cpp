@@ -453,7 +453,7 @@ struct TapePart : Part {
     p.over = ::ui::px(4);
     p.ruler = {p.pointer, p.over, lv_area_get_width(&at) - 2 * p.pointer, lv_area_get_height(&at) - p.over};
     const float span = high - low;
-    if (!(span > 0) || p.ruler.w < 20 || p.ruler.h < 8) return;
+    if (!(span > 0) || !std::isfinite(span) || p.ruler.w < 20 || p.ruler.h < 8) return;
     mc::ruler_steps(p, span);
     v.value = std::isfinite(value) ? std::clamp(value, low, high) : NAN;
     v.low = low;
@@ -682,9 +682,15 @@ void set_ring(lv_obj_t *o, float share) {
 }
 
 lv_obj_t *level(lv_obj_t *parent, Hue h) { return put(parent, new LevelPart(h)); }
-void set_level(lv_obj_t *o, float share, const LevelLook &look) {
+void set_level(lv_obj_t *o, float share, const LevelLook &given) {
   auto *l = part_of<LevelPart>(o, Part::LEVEL);
   if (!l) return;
+  // A week of seven equal days divides by zero, and a value may be missing: without its start a stretch is not drawn,
+  // and a scale without its ends lies on the whole track.
+  LevelLook look = given;
+  if (!std::isfinite(look.from)) look.from = 0, share = NAN;
+  const auto far = [](float v) { return !(std::fabs(v) <= 1000); };
+  if (far(look.low) || far(look.high)) look.low = 0, look.high = 1;
   const auto &was = l->look;
   if (same(l->share, share) && was.from == look.from && was.mark == look.mark && was.steps == look.steps &&
       was.scale == look.scale && was.range == look.range && was.low == look.low && was.high == look.high)
@@ -697,7 +703,7 @@ void set_level(lv_obj_t *o, float share, const LevelLook &look) {
 lv_obj_t *tape(lv_obj_t *parent, Hue h) { return put(parent, new TapePart(h)); }
 void set_tape(lv_obj_t *o, float value, float low, float high) {
   auto *t = part_of<TapePart>(o, Part::TAPE);
-  if (!t || (same(t->value, value) && t->low == low && t->high == high)) return;
+  if (!t || (same(t->value, value) && same(t->low, low) && same(t->high, high))) return;
   t->value = value;
   t->low = low;
   t->high = high;
