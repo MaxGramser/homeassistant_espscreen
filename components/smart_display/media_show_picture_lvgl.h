@@ -56,7 +56,8 @@ inline void picture_place(Widgets &w, const Tile &t) {
   if (!s || !s->image) return;
   const bool mine = t.media_show() && tile_picture::belongs(w.art_key, w.index, t.entity);
   lv_image_dsc_t *src = mine ? picture_of(w.art_key) : nullptr;
-  if (!src && mine && pictures_kept()) {
+  if (src) s->waited = 0;
+  if (!src && mine && s->waited < media_show::COVER_WAIT_S && pictures_kept()) {
     auto *held = pictures.holder(static_cast<const lv_image_dsc_t *>(lv_image_get_src(s->image)));
     if (held && tile_picture::place_of(held->key) == tile_picture::place_of(w.art_key)) src = &held->image;
   }
@@ -64,7 +65,6 @@ inline void picture_place(Widgets &w, const Tile &t) {
   if (!src) {
     lv_image_set_src(s->image, nullptr);
     set_hidden(s->image, true);
-    s->ground = media_ground(t);
     return;
   }
   if (lv_image_get_src(s->image) != src) {

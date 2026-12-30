@@ -32,10 +32,22 @@ words draw the glass ten times a second. An episode says its series and its numb
 is said for a moment in that line. A key that a player does not have is not there.
 
 A radio or another live stream has no bar. Its logo, see-through or a wide strip or small, stands whole on its colour
-and never larger than twice its own size.
+and never larger than twice its own size. On a dark ground of its own, or see-through, that ground is the page's and
+nothing goes over it.
 
-With nothing playing, or without a cover, the page is the player's own dark ground, with its icon where the cover would be,
-its name, what it says of itself, and the key that is of use then.
+## Without a cover
+
+Four things can stand where the cover would be (`media_show::scene`):
+
+- **The cover.** Until a new track's own is there, the one before stays, under the new words.
+- **On its way**, and none before it: its place stays empty, so nothing comes and goes in that moment.
+- **Bare**: something plays that has no cover, or whose cover stayed away for eight seconds. The page takes a colour of its
+  own from who made it (else from the title), so the same station or artist always has the same one. The player's icon stands
+  in three soft discs, as a record and as sound. The hues leave out the yellows, which are olive when dark.
+- **Idle**: nothing plays. The same discs, grey on black, the player's name, what it says of itself, and the key that is of
+  use then.
+
+The screen draws all of it, so there is nothing to download, and the words and the keys stand where they stand over a cover.
 
 ## The picture
 
@@ -47,5 +59,3 @@ The dark colour is the cover's own: its strongest hue, dark enough for light wor
 colour gives a plain dark grey. The screen reads it off the picture's last pixels (`read_ground`), so the ground beside the
 picture meets it without a seam and no colour travels twice. The key and the bar take a light tint of the same hue
 (`media_show::tint`). The bars choose the ink that reads on it, as over a plugin's drawing (docs/PLUGINS.md "Takeover").
-
-Until a new track's picture is there, the one before stays, under the new words.

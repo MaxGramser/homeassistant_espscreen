@@ -117,4 +117,23 @@ for (const glass of GLASSES) {
   }
 }
 
-console.log(`media show: the cover to the edges of ${GLASSES.length} glasses, the keys a tap brings, the volume, the next track, a stream and a player without a cover`);
+{ // Without a cover: a colour of what plays, the same each time, and grey while nothing does. One on its way leaves its
+  // place empty, and one that never comes is none after a while, also on the cover before it.
+  const corner = (s) => s.at(3, 300), middle = (s) => s.at(240, 120), spread = (c) => Math.max(...c) - Math.min(...c);
+  const bare = async (artist) => { const s = await screen(GLASSES[0], { x: { artist } }); return [corner(s), middle(s)]; };
+  const [ground, disc] = await bare('Nova Coast');
+  assert.ok(spread(ground) > 15 && Math.max(...disc) > Math.max(...ground), `a colour with a lighter disc on it: ${ground}, ${disc}`);
+  assert.deepEqual(await bare('Nova Coast'), [ground, disc]);
+  const off = await screen(GLASSES[0], { state: 'off', x: {} });
+  assert.ok(spread(corner(off)) === 0 && spread(middle(off)) === 0, 'grey while it is off');
+  const late = await screen(GLASSES[0]);
+  assert.deepEqual(corner(late), middle(late), 'nothing in the place of a cover that comes');
+  late.answer();
+  near(corner(late), RED, 'and there it is');
+  late.say({ x: { ...PLAYER.x, pic: 'lost' } });
+  near(corner(late), RED, 'the cover before stays a while');
+  late.tick(12000);
+  near(corner(late), ground, 'and goes when no other comes');
+}
+
+console.log(`media show: the cover to the edges of ${GLASSES.length} glasses, the keys a tap brings, the volume, the next track, a stream, no cover, a late and a lost one`);

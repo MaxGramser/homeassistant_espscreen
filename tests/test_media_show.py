@@ -115,6 +115,33 @@ class Cover(unittest.TestCase):
         self.assertLess(min(hue, 1 - hue), 0.05)
         r, g, b = painted(self.WHITE, pq.SHOW_FOOT).getpixel((120, 239))
         self.assertLess(max(r, g, b) - min(r, g, b), 8)   # without a colour, none is made up
+        # Nor of a white with a breath of cream, which is no yellow, and a grey is one on a panel of 16 bits.
+        cream = Image.new('RGB', (300, 300), (246, 244, 240))
+        for side in (True, False):
+            colour = picture_paint.stage_colour(cream, side)
+            self.assertEqual(len({colour >> 16, colour >> 8 & 255, colour & 255}), 1)
+
+    def test_a_logo_on_a_dark_ground_stands_on_the_stage_already(self):
+        logo = Image.new('RGBA', (400, 400), (0, 0, 0, 0))
+        logo.paste((240, 100, 40, 255), (50, 50, 350, 350))
+        for shade in pq.SHOWS:
+            made = painted(logo, shade).convert('RGB')
+            self.assertEqual(made.getpixel((2, 2)), made.getpixel((237, 237)))   # no step between its ground and the screen's
+            self.assertEqual(len(set(made.getpixel((2, 2)))), 1)                 # and a grey
+            across = {made.getpixel((x, 108)) for x in range(70, 170)}
+            self.assertEqual(len(across), 1, 'the logo itself is not darkened')
+
+    def test_256_colours_keep_the_dark_as_it_is(self):
+        # The screen carries the ground on beside the picture from these pixels.
+        cover = Image.radial_gradient('L').resize((300, 300)).convert('RGB')
+        cover.paste((90, 40, 120), (200, 0, 300, 300))
+        for shade, box in ((pq.SHOW_SIDE, (236, 0, 240, 240)), (pq.SHOW_FOOT, (0, 236, 240, 240))):
+            place = pq.Place(0, 0, 240, 240, 0, shade)
+            question = pq.Question(pq.Owner('tile', 0), (pq.Source('tile', '0'),), (240, 240), (place,), formats=('bmp8',))
+            edge = Image.open(io.BytesIO(picture_paint.paint(question, (raw(cover),)))).convert('RGB').crop(box)
+            colours = edge.getcolors(1000)
+            self.assertGreater(max(colours)[0], 0.9 * sum(count for count, _ in colours))
+            self.assertLessEqual(max(abs(a - b) for a, b in zip(max(colours)[1], painted(cover, shade).getpixel((239, 239)))), 2)
 
     def test_a_logo_is_shown_whole_and_sharp(self):
         logo = Image.new('RGBA', (300, 300))

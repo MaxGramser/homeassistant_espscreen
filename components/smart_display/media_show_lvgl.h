@@ -21,14 +21,20 @@ constexpr int DUSK_PARTS = 4;
 struct Show : FaceState {
   lv_obj_t *room = nullptr, *image = nullptr, *seam = nullptr, *line = nullptr, *played = nullptr;
   std::array<lv_obj_t *, DUSK_PARTS> dusk{};
+  std::array<lv_obj_t *, media_show::RINGS> rings{};
   media_show::Layout l;
   uint32_t ground = 0;              // what the cover went over into, or the player's own dark
   uint32_t touched = 0;             // when a finger last asked for the keys; 0: they are away
   float volume = NAN;               // what it was at the last drawing, and when that changed
   uint32_t volume_at = 0;
-  bool pictured = false;
+  bool pictured = false;            // a cover is on it: this track's, or the one before until its own comes
+  std::string cover;                // the cover that was asked for, and how many seconds on the glass it stayed away
+  int waited = 0;
   ~Show() override { ::takeover::drop(room); }
 };
+
+// Now as a mark of when, where 0 is never.
+inline uint32_t mark(uint32_t now) { return now ? now : 1; }
 
 inline Show *show_of(const Widgets &w) { return state_of<Show>(w, Drawn::MEDIA_SHOW); }
 inline lv_obj_t *backdrop(const Widgets &w) { return show_of(w) ? show_of(w)->room : nullptr; }
@@ -55,6 +61,7 @@ inline Show &stage(Widgets &w) {
   s.image = lv_image_create(s.room);
   lv_obj_add_flag(s.image, LV_OBJ_FLAG_HIDDEN);
 #endif
+  for (auto *&ring : s.rings) ring = kit::room(s.room);
   s.seam = kit::room(s.room);
   for (auto *&band : s.dusk) band = kit::room(s.room);
   s.line = kit::room(s.room);
@@ -116,18 +123,23 @@ inline std::string second_line(const Stage &p) {
   if (p.s.volume_at)
     return p.t.muted ? std::string(tr(txt::media_muted)) : screen_text::percent((int) std::lround(p.t.volume * 100));
   if (p.track && !x.media_title.empty()) return media_card::subtitle(x.media_artist, x.media_album);
-  return media_card::idle_text(p.usable ? p.t.state : "unavailable");
+  const std::string says = media_card::idle_text(p.usable ? p.t.state : "unavailable");
+  return p.track && !x.media_source.empty() ? says + " · " + x.media_source : says;
 }
 
-// The title in the board's large face where it fits in `lines`, else in the headline's in two, which ends in dots.
-inline MediaLargeTitle title_face(const std::string &title, const lv_font_t *headline, int width, int lines) {
+// The title in the board's large face where it fits in its lines (one over a cover, two beside or under it) and leaves the
+// rest its room, else in the headline's in two, which ends in dots. `m` takes its height.
+inline MediaLargeTitle title_face(const std::string &title, const lv_font_t *headline, media_show::Metrics &m) {
+  const int width = media_show::words_w(m), lines = media_show::shape(m.width, m.height) == Shape::GLASS ? 1 : 2;
   for (const auto *f : {static_cast<const lv_font_t *>(large_title_font), headline}) {
     if (!f || !face_covers(f, title)) continue;
     lv_point_t need;
     lv_text_get_size(&need, title.c_str(), f, 0, 0, width, LV_TEXT_FLAG_NONE);
     const int high = lv_font_get_line_height(f), took = std::max(1, ((int) need.y + high / 2) / high);
-    if (took <= lines || f == headline) return {f, std::min(2, took)};
+    m.title_h = std::min(2, took) * high;
+    if (f == headline || (took <= lines && media_show::title_fits(m))) return {f, std::min(2, took)};
   }
+  m.title_h = lv_font_get_line_height(headline);
   return {headline, 1};
 }
 
@@ -202,6 +214,7 @@ inline void draw_progress(const Stage &p) {
     media_box(p.s.room, p.s.line, l.line, p.ink, 0);
     set_number(p.s.line, LV_STYLE_BG_OPA, LV_OPA_20);
     media_box(p.s.room, p.s.played, fill(l.line), p.tint, 0);
+    set_number(p.s.played, LV_STYLE_BG_OPA, LV_OPA_COVER);
   }
   set_hidden(p.s.line, !line);
   set_hidden(p.s.played, !line);
@@ -230,17 +243,26 @@ inline void draw_progress(const Stage &p) {
   }
 }
 
-// The player's icon, large, where the cover would be.
-inline void draw_glyph(const Stage &p) {
+// Where no cover is: the player's icon in its discs, in a colour of what plays, or grey while nothing does.
+inline void draw_bare(const Stage &p, media_show::Scene scene, int glass_w, int glass_h) {
+  using media_show::Scene;
+  const bool shown = scene == Scene::BARE || scene == Scene::IDLE;
+  for (int n = 0; n < media_show::RINGS; ++n) {
+    if (shown)
+      media_box(p.s.room, p.s.rings[n], media_show::ring(glass_w, glass_h, n), media_show::ring_colour(p.s.ground, n),
+                LV_RADIUS_CIRCLE);
+    if (shown) set_number(p.s.rings[n], LV_STYLE_BG_OPA, LV_OPA_COVER);
+    set_hidden(p.s.rings[n], !shown);
+  }
+  if (!shown) return;
   auto *&icon = p.w.parts[media_part::GLYPH];
-  if (p.s.pictured) return;
   const std::string glyph = icon_for(p.t);
   const lv_font_t *large = large_icon_face(glyph), *font = large ? large : p.w.icon_font;
-  const int high = lv_font_get_line_height(font), foot = p.s.l.shape == Shape::GLASS ? p.s.l.title.y : p.s.l.picture.h;
-  const int top = p.s.l.shape == Shape::SIDE ? 0 : p.y;
-  const ui::Rect at = p.on_card({0, top + (foot - top - high) / 2, p.s.l.picture.w, high});
+  const auto ring = media_show::ring(glass_w, glass_h, media_show::RINGS - 1);
+  const int high = lv_font_get_line_height(font);
+  const ui::Rect at = p.on_card({ring.x, ring.y + (ring.h - high) / 2, ring.w, high});
   icon = part_label(p.w, media_part::GLYPH, font, at.x, at.y, at.w, LV_TEXT_ALIGN_CENTER, glyph);
-  set_color(icon, LV_STYLE_TEXT_COLOR, theme::rgb(p.soft));
+  set_color(icon, LV_STYLE_TEXT_COLOR, theme::rgb(scene == Scene::BARE ? p.tint : p.soft));
   set_hidden(icon, false);
 }
 
@@ -257,9 +279,9 @@ inline media_show::Metrics metrics(const Stage &p, int glass_w, int glass_h, int
   m.play = ui::mm(ui::large_glass() ? 14 : 12);
   m.disc = ui::mm(10);
   m.bar = std::max(4, ui::mm(1) * 4 / 5);
-  m.artist_h = lv_font_get_line_height(p.faces.name);
+  m.artist_h = second_line(p).empty() ? 0 : lv_font_get_line_height(p.faces.name);
   const lv_font_t *small = small_font ? small_font : p.w.title_font;
-  m.time_h = lv_font_get_line_height(small);
+  m.time_h = p.track && (p.live || p.t.extra().media_duration) ? lv_font_get_line_height(small) : 0;
   lv_point_t need;
   const std::string longest = media_card::clock_text(std::max<int>(600, p.t.extra().media_duration));
   lv_text_get_size(&need, longest.c_str(), small, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
@@ -272,8 +294,8 @@ inline media_show::Metrics metrics(const Stage &p, int glass_w, int glass_h, int
 // The keys stay a while after a finger, and the line says a volume that changed for a moment.
 inline void follow_finger(Show &s, const Tile &t, uint32_t now) {
   if (std::isfinite(t.volume) && std::isfinite(s.volume) && s.volume != t.volume) {
-    s.volume_at = now | 1;
-    if (s.touched) s.touched = now | 1;
+    s.volume_at = mark(now);
+    if (s.touched) s.touched = mark(now);
   }
   s.volume = t.volume;
   if (s.volume_at && now - s.volume_at >= media_show::VOLUME_MS) s.volume_at = 0;
@@ -313,16 +335,25 @@ inline void render(Widgets &w, const Tile &t, int width, int height) {
   const std::string title = track && !t.extra().media_title.empty() ? t.extra().media_title
                             : t.name.empty()                       ? t.entity
                                                                    : t.name;
-  const auto face = title_face(title, p.faces.headline, media_show::words_w(m),
-                               media_show::shape(glass_w, glass_h) == Shape::GLASS ? 1 : 2);
-  m.title_h = face.lines * lv_font_get_line_height(face.face);
+  const auto face = title_face(title, p.faces.headline, m);
   s.l = media_show::layout(m);
+  if (s.cover != t.extra().media_picture) {
+    s.cover = t.extra().media_picture;
+    s.waited = 0;
+  }
   picture_place(w, t);
+  const auto scene = media_show::scene(s.pictured, track, t.media_show(), s.waited);
+  if (scene == media_show::Scene::BARE) {
+    const auto &x = t.extra();
+    s.ground = media_show::bare_ground(!x.media_artist.empty() ? x.media_artist : title);
+  } else if (scene == media_show::Scene::IDLE) {
+    s.ground = theme::hex(theme::MEDIA_GROUND);
+  }
   p.soft = media_soft(s.ground);
   p.tint = media_show::tint(s.ground);
   set_color(s.room, LV_STYLE_BG_COLOR, theme::rgb(s.ground));
   lay_shades(s, glass_h);
-  draw_glyph(p);
+  draw_bare(p, scene, glass_w, glass_h);
   media_fades(words(p, media_part::TITLE, face.face, s.l.title, p.ink, title), t);
   media_fades(words(p, media_part::ARTIST, p.faces.name, s.l.artist, p.soft, second_line(p)), t);
   draw_progress(p);
@@ -337,13 +368,13 @@ inline void render(Widgets &w, const Tile &t, int width, int height) {
 inline bool tap(Widgets &w, const Tile &t) {
   Show *s = show_of(w);
   if (!s || s->touched || s->l.shape != Shape::GLASS || !fresh() || !media_card::has_track(t.state)) return false;
-  s->touched = esphome::millis() | 1;
+  s->touched = mark(esphome::millis());
   refresh_tile(w.index, redraw_log::TileWhy::finger);
   return true;
 }
 
 inline void key_tapped(Widgets &w) {
-  if (Show *s = show_of(w); s && s->touched) s->touched = esphome::millis() | 1;
+  if (Show *s = show_of(w); s && s->touched) s->touched = mark(esphome::millis());
 }
 
 inline void tick(Widgets &w, const Tile &t, bool second) {
@@ -355,8 +386,11 @@ inline void tick(Widgets &w, const Tile &t, bool second) {
     if (fill && !lv_obj_has_flag(fill, LV_OBJ_FLAG_HIDDEN))
       media_progress(t, fill, line ? nullptr : w.parts[media_part::ELAPSED], w.media_bar_w);
   }
+  // A cover that stays away: counted while its page is on the glass, for only then is it asked for.
+  const bool away = second && t.media_show() && s->waited < media_show::COVER_WAIT_S && !picture_of(w.art_key) &&
+                    ++s->waited == media_show::COVER_WAIT_S;
   const uint32_t now = esphome::millis();
-  if ((s->touched && now - s->touched >= media_show::KEYS_MS) ||
+  if (away || (s->touched && now - s->touched >= media_show::KEYS_MS) ||
       (s->volume_at && now - s->volume_at >= media_show::VOLUME_MS) || media_live(t) != w.media_live)
     refresh_tile(w.index, redraw_log::TileWhy::picture);
 }
