@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Volume e silenciar",
           "playback": "Anterior, reproduzir/pausa, seguinte",
-          "volume_playback": "Volume e anterior, reproduzir/pausa, seguinte"
+          "volume_playback": "Volume e anterior, reproduzir/pausa, seguinte",
+          "volume_stepper": "Volume − / +",
+          "volume_stepper_playback": "Volume − / + e anterior, reproduzir/pausa, seguinte"
         },
         "number": {
           "stepper": "Valor − / +",
@@ -3087,6 +3089,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Segundos",
+      "takeover_hint": "A capa preenche todo o ecrã, atrás da barra superior e dos botões de página. Estes continuam a funcionar.",
       "refresh": {
         "label": "Atualizar",
         "seconds": "A cada {n} s",

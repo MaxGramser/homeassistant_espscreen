@@ -24,7 +24,7 @@ LIKED = {
     'climate': [(2, 2, 4, 'controls', ('setpoint_mode', 'setpoint')), (1, 2, 3, 'controls', ('setpoint_mode', 'setpoint')), (2, 1, 0, 'controls', ('setpoint', 'mode'))],
     'humidifier': [(1, 2, 3, 'controls', ('setpoint_mode', 'setpoint')), (2, 1, 0, 'controls', ('slider', 'setpoint'))],
     'water_heater': [(1, 2, 3, 'controls', ('setpoint_mode', 'setpoint')), (2, 1, 0, 'controls', ('setpoint', 'mode'))],
-    'media_player': [(2, 2, 4, 'display', ('cover',)), (2, 2, 4, 'controls', ('volume_playback', 'playback', 'volume')), (2, 1, 0, 'controls', ('playback', 'volume'))],
+    'media_player': [(2, 2, 4, 'display', ('cover',)), (2, 2, 4, 'controls', ('volume_playback', 'volume_stepper_playback', 'playback', 'volume', 'volume_stepper')), (2, 1, 0, 'controls', ('playback', 'volume', 'volume_stepper'))],
     'fan': [(2, 1, 0, 'controls', ('speed',))],
     'number': [(2, 1, 0, 'controls', ('slider',))], 'input_number': [(2, 1, 0, 'controls', ('slider',))],
     'select': [(2, 1, 0, 'controls', ('stepper',))], 'input_select': [(2, 1, 0, 'controls', ('stepper',))],
@@ -140,7 +140,7 @@ class Looks:
         state = self.ha.states.get(entity) or {}
         attributes = state.get('attributes') or {}
         if name == 'cover' and entity.startswith('media_player.'):
-            keys = next((one for one in ('volume_playback', 'playback', 'volume') if self.draws(entity, 'controls', one, rows)), None)
+            keys = next((one for one in ('volume_playback', 'volume_stepper_playback', 'playback', 'volume', 'volume_stepper') if self.draws(entity, 'controls', one, rows)), None)
             return {'controls': keys} if keys else {}
         if name == 'brightness_presets':
             return {'presets': presets(attributes)}
@@ -217,14 +217,21 @@ async def dress(home, wanted, tiles, edit):
     tiles = [tile for tile in tiles if tile.get('id') is None]
     screen = home.screen(wanted)
     looks = Looks(home, screen)
-    kinds = {}
+    kinds, plain = {}, []
     for tile in tiles:
         entity = tile.get('entity')
         ladder = await looks.ladder(tile) if isinstance(entity, str) and (entity in home.ha.states or entity in LIKED or entity in ONLY) else []
         if ladder:
             put_on(tile, ladder[-1])
+            plain.append((tile, ladder[-1]))
             if len(ladder) > 1:
                 kinds.setdefault((looks.kind(entity), repr(ladder)), (ladder, []))[1].append(tile)
+    # A tile of the console or the sidebar has the look of that place: none of a card's.
+    seated = in_places(home, screen, edit)
+    for tile, look in plain:
+        if id(tile) in seated:
+            take_off(tile, look)
+    kinds = {key: (ladder, left) for key, (ladder, mine) in kinds.items() if (left := [tile for tile in mine if id(tile) not in seated])}
     order = sorted(kinds.items(), key=lambda kind: FIRST.index(kind[0][0]) if kind[0][0] in FIRST else len(FIRST))
     if not order or not holds(home, screen, edit):
         return
@@ -253,6 +260,16 @@ def put_on(tile, look):
 def take_off(tile, look):
     for key in look:
         tile.pop(key, None)
+
+
+def in_places(home, screen, edit):
+    """The tiles of a change, by their id(), that go into a console or a sidebar."""
+    try:
+        draft = home.draft(screen)
+        edit(draft)
+    except ValueError:
+        pass   # refused with its reason when the change is made
+    return draft.placed
 
 
 def holds(home, screen, edit):

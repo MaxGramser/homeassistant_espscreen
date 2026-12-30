@@ -1468,6 +1468,32 @@ class Run:
         if of(quiet)[0] != of(pressed)[0] or (of(quiet)[1] == of(pressed)[1]) != bool(self.build.inks):
             self.failures.append(f'a key of a plugin tile pressed: card and key were {of(quiet)}, are {of(pressed)}')
         await self.flick_over_card(probe, start)
+        # A part a finger drags (plugin API 0.39, ui::takes_drag UP_DOWN): along its way it hears every move and one end, a
+        # tap on it is an end that did not move and no on_tap, and a movement across is handed back at once.
+        pull = (where[0] + wide * 3 // 8, where[1] - high // 2 + 10)
+        async def dragged(points):
+            start = len(self.lines)
+            await self.finger(points, step=0.04)
+            await asyncio.sleep(0.5)
+            said = [l for l in self.lines[start:] if probe(l, 'tile=0 drag')]
+            return [re.search(r'drag (\w+) by=(-?\d+),(-?\d+) moved=(\d)', l).groups() for l in said], start
+        far = max(40, high // 2)
+        along, _ = await dragged([(pull[0], pull[1] + far * i // 10) for i in range(11)])
+        across, _ = await dragged([(pull[0] - far * i // 10, pull[1]) for i in range(11)])
+        tapped, start = await dragged([pull])
+        # A contact the touch guard refuses, a tap or a drag, is handed back and never an end the plugin acts on.
+        await self.call('render_min_press', ms=5000)
+        short_tap, _ = await dragged([pull])
+        short_drag, _ = await dragged([(pull[0], pull[1] + far * i // 10) for i in range(11)])
+        await self.call('render_min_press', ms=0)
+        self.warnings.append(f'a part dragged: {along}, across {across}, tapped {tapped}, too short {short_tap}, {short_drag}')
+        if [m[0] for m in short_tap] != ['down', 'lost'] or short_drag[0][0] != 'down' or short_drag[-1][0] != 'lost' \
+                or any(m[0] == 'up' for m in short_drag):
+            self.failures.append(f'a refused contact on a dragged part: tap {short_tap}, drag {short_drag}')
+        if [along[0][0], along[-1][0], along[-1][3]] != ['down', 'up', '1'] or not any(m[0] == 'move' for m in along) \
+                or abs(int(along[-1][2]) - far) > 4 or [m[0] for m in across] != ['down', 'lost'] \
+                or [(m[0], m[3]) for m in tapped] != [('down', '0'), ('up', '0')] or said(start, 'tile=0 tap at'):
+            self.failures.append(f'a part of a plugin tile dragged: {along}, across {across}, tapped {tapped}')
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll'}})
         await asyncio.sleep(1.4 + 4)   # its reading pause, then a part of its round where a curve differs most from a line
         start = len(self.lines)

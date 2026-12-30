@@ -15,7 +15,7 @@ import text_tile
 import todo_feed
 import zoom_calls
 from core import (alert_service, BOARD_KEYS, board_of, can_standby, COVER_WINDOW, firmware_features, has_module, is_paper,
-    SCENE_TILES, PLACES_FEATURE, SCREENSAVER_MIN_FIRMWARE, SECTIONS_FEATURE, shape_of, SHAPES, TAKEOVER_FEATURE, update_in_tessera, version_text)
+    SCENE_TILES, MEDIA_TAKEOVER_FEATURE, PLACES_FEATURE, SCREENSAVER_MIN_FIRMWARE, SECTIONS_FEATURE, shape_of, SHAPES, TAKEOVER_FEATURE, update_in_tessera, version_text)
 from i18n import screen_t, shown, t
 from page_layout import fingerprint
 
@@ -209,6 +209,9 @@ class ScreenView:
         # A plugin's tile over the whole page that draws behind the bars too; `takeover_drawn`: the screen does it now.
         screen['takeover'] = has_module(screen, 'takeover')
         screen['takeover_drawn'] = TAKEOVER_FEATURE in said
+        # A media player over the whole page that does the same (docs/MEDIA_SHOW.md); never on a glass of ink.
+        screen['media_takeover'] = screen['takeover'] and not inks
+        screen['media_takeover_drawn'] = MEDIA_TAKEOVER_FEATURE in said
         # A vacuum's larger tile (docs/VACUUM.md, "A larger tile"): its map, rooms and routines. A screen whose hello
         # lacks vacuum_tile gets the keys (catalogue screen else). Its floor ("A floor") moves, so a glass of ink has none.
         screen['vacuum_tile'] = has_module(screen, 'vacuum_card')

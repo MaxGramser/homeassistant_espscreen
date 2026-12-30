@@ -451,6 +451,9 @@ class Pictures(unittest.IsolatedAsyncioTestCase):
         cover = pq.Source('cover', 'media_player.kitchen')
         self.assertIn('shows no entity', plugin_pictures.refused_source(cover, 1, checked, tile))
         self.assertIsNone(plugin_pictures.refused_source(cover, 1, checked, entity_tile))
+        model = pq.source('model:image.print?done=500')   # a print being built (0.40)
+        self.assertIn('shows no entity', plugin_pictures.refused_source(model, 1, checked, tile))
+        self.assertIsNone(plugin_pictures.refused_source(model, 1, checked, entity_tile))
         self.assertIsNone(plugin_pictures.refused_source(cover, 1, checked, tile, True))
 
     async def test_a_picture_is_fetched_once_and_a_failure_waits(self):
@@ -1327,12 +1330,110 @@ class EntityOptions(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('updated', x)
         self.assertEqual(self.service.option_entities(self.kind, {'grid': 'sensor.grid', 'solar': ''}), ('sensor.grid',))
 
+    async def test_a_sentence_arrives_whole_under_the_name_home_assistant_gives_it(self):
+        # Plugin API 0.40, `texts`: a printer's own words for a fault, where any other text ends at 48 bytes.
+        import plugin_fetch
+        words = 'The filament ran out. Put a new spool of the same filament in the slot, then choose Resume.'
+        solar = self.kind['options'][1]
+        solar['attributes'], solar['texts'] = ['unit_of_measurement'], ['1-Error', '2-Error']
+        for said, most in ((words, 240), (words * 9, 240)):
+            self.states['sensor.solar']['attributes'].update({'1-Error': said, 'Error': 'not named'})
+            got = (await self.message({'solar': 'sensor.solar'}))['x']['entities']['solar']['attributes']
+            self.assertEqual(set(got), {'unit_of_measurement', '1-Error'})
+            self.assertTrue(said.startswith(got['1-Error'].rstrip('.\u2026 ')) and len(got['1-Error'].encode()) <= most)
+        self.assertGreater(len(got['1-Error']), 200)
+        # Without the room for it the sentence is short, and the state still comes.
+        _, tight = self.service.state_part(solar, 'sensor.solar', 200)
+        self.assertEqual(tight['state'], '850')
+        self.assertLessEqual(len(tight['attributes']['1-Error'].encode()), plugin_fetch.TEXT_BYTES)
+
+    def test_the_names_of_sentences_are_checked(self):
+        def texts(names):
+            return lambda: pm._entity_option({'domains': ['sensor'], 'texts': names}, 'options[0]', set(), set())
+        self.assertEqual(texts(['1-Error', 'code'])()['texts'], ['1-Error', 'code'])
+        for wrong in ([], [''], ['a"b'], ['x' * 49], [f'e{n}' for n in range(7)], 'error', [3]):
+            self.assertRaises(pm.ManifestError, texts(wrong))
+
+    async def test_a_camera_and_a_sentence_leave_the_message_within_its_room(self):
+        # Every entity with sentences as long as they go, of letters of two bytes: the whole stays within X_BUDGET, each is cut
+        # on a letter, and every state is there.
+        for option in self.kind['options']:
+            option['attributes'], option['texts'] = [], ['1-Error', '2-Error', '3-Error', '4-Error', '5-Error', '6-Error']
+        for entity in ('sensor.grid', 'sensor.solar'):
+            self.states[entity]['attributes'].update({f'{n}-Error': '\u00e9' * 500 for n in range(1, 7)})
+        message = await self.message({'grid': 'sensor.grid', 'solar': 'sensor.solar'})
+        x = message['x']
+        self.assertLessEqual(len(json.dumps(x, separators=(',', ':'), ensure_ascii=False).encode()), plugin_service_budget())
+        self.assertLess(len(json.dumps(message, separators=(',', ':'), ensure_ascii=False).encode()), 4096)
+        self.assertEqual([x['entities'][name]['state'] for name in ('grid', 'solar')], ['120', '850'])
+        for part in x['entities'].values():
+            for said in part['attributes'].values():
+                self.assertFalse(set(said) - set('\u00e9\u2026.'), said)
+
+    def test_a_plugin_may_open_only_a_camera_somebody_chose_for_its_tile(self):
+        # tessera::open_camera (0.40): the app's own check, on that screen's saved layout, at the moment of the question.
+        from manager.cameras import Cameras
+        self.kind['options'] += [
+            {'id': 'eye', 'kind': 'entity', 'domains': ['camera'], 'attributes': []},
+            {'id': 'note', 'kind': 'text'},
+            {'id': 'other', 'kind': 'entity', 'domains': ['sensor'], 'attributes': []}]
+        layouts = {'text.a': [{'entity': 'plugin:bus.flow', 'options': {'plugin': {'eye': 'camera.printer', 'grid': 'sensor.grid'}}}],
+                   'text.b': [{'entity': 'light.hall', 'options': {'plugin': {'eye': 'camera.printer'}}}]}
+        app = Cameras()
+        app.alert_cameras, app.saver_entities, app.plugins = {}, lambda inbox: set(), self.service
+        app.layout_tiles = lambda inbox: layouts.get(inbox, [])
+
+        def options(**chosen):
+            layouts['text.a'][0]['options'] = {'plugin': chosen}
+        self.assertTrue(app.camera_allowed('text.a', 'camera.printer'))
+        self.assertFalse(app.camera_allowed('text.a', 'camera.garden'), 'a camera nobody chose')
+        self.assertFalse(app.camera_allowed('text.a', 'sensor.grid'), 'an entity that is no camera')
+        self.assertFalse(app.camera_allowed('text.b', 'camera.printer'), 'a tile that is no plugin\'s, on another screen')
+        self.assertFalse(app.camera_allowed('text.c', 'camera.printer'), 'a screen without a layout')
+        options(note='camera.printer')
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'words in an option of another kind')
+        options(other='camera.printer')
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'an option that is not for cameras')
+        options(gone='camera.printer')
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'an option the plugin does not have')
+        options(eye='')
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'chosen before, and no longer')
+        layouts['text.a'][0]['options'] = {'plugin_entity': 'camera.printer', 'plugin': {}}
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'the tile\'s own entity is no option')
+        options(eye='camera.printer')
+        self.service.known = lambda plugin, inbox=None: None
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'a plugin this screen does not have')
+
     async def test_one_with_long_attributes_shares_the_room_and_never_takes_the_tile_with_it(self):
         x = (await self.message({'grid': 'sensor.grid', 'solar': 'sensor.solar'}))['x']
         self.assertEqual(x['entities']['grid']['state'], '120')
         self.assertEqual(x['entities']['solar']['state'], '850')
         self.assertLess(len(x['entities']['solar']['attributes']['forecast']), 2000)
+        self.assertEqual(x['entities']['grid']['name'], 'Grid', 'a list gives way by itself, and takes no name with it')
         self.assertLessEqual(len(json.dumps(x, separators=(',', ':')).encode()), plugin_service_budget())
+
+    async def test_names_stay_behind_before_a_value_does(self):
+        # A printer: two dozen sensors with long ids, and a fault in a whole sentence. No value and no word of it is lost.
+        self.kind['options'] = [{'id': f'part_{n}', 'kind': 'entity', 'label': 'stop', 'domains': ['sensor'],
+                                 'attributes': ['type', 'color'], 'texts': ['error']} for n in range(20)]
+        words = 'The nozzle is covered with filament, or the plate does not lie straight. ' * 3
+        for n in range(20):
+            self.states[f'sensor.workshop_printer_{n}'] = {
+                'state': str(n), 'last_updated': '2026-10-19T06:00:00+00:00',
+                'attributes': {'friendly_name': f'Workshop printer part number {n}', 'type': 'PLA', 'color': '#161616FF'}}
+        few = {f'part_{n}': f'sensor.workshop_printer_{n}' for n in range(6)}
+        every = {f'part_{n}': f'sensor.workshop_printer_{n}' for n in range(20)}
+        got = (await self.message(few))['x']['entities']
+        self.assertEqual(got['part_1']['name'], 'Workshop printer part number 1')
+        self.assertIn('updated', got['part_1'])
+        self.states['sensor.workshop_printer_0']['attributes']['error'] = words
+        x = (await self.message(every))['x']
+        self.assertLessEqual(len(json.dumps(x, separators=(',', ':')).encode()), plugin_service_budget())
+        self.assertEqual(len(x['entities']), 20)
+        for n, part in enumerate(x['entities'].values()):
+            self.assertEqual((part['state'], part['attributes']['color']), (str(n), '#161616FF'))
+            self.assertNotIn('name', part)
+        self.assertEqual(x['entities']['part_0']['attributes']['error'], words, 'the whole sentence')
 
     async def test_a_place_keeps_its_room_beside_a_long_list_whose_last_items_give_way(self):
         # A radar's sky fills the room on its own; its place (an entity option) still goes, and the sky loses items.
@@ -1568,7 +1669,7 @@ class MoreOptions(unittest.TestCase):
                   'sensor.two_air': {'state': '80', 'attributes': {}},
                   'sensor.yaml_co2': {'state': '500', 'attributes': {'device_class': 'carbon_dioxide'}},
                   'number.one_co2': {'state': '1', 'attributes': {'device_class': 'carbon_dioxide'}}}
-        devices = [{'id': 'd1', 'name': 'airgradient-one', 'name_by_user': 'AirGradient ONE'}, {'id': 'd2', 'name': 'Sensirion'},
+        devices = [{'id': 'd1', 'name': 'airgradient-one', 'name_by_user': 'AirGradient ONE'}, {'id': 'd2', 'name': 'Sensirion', 'via_device_id': 'd1'},
                    {'id': 'd3', 'name': 'A lamp'}]
         facts, names = plugin_service.store_page.entity_facts([entry], states, registry, devices)
         self.assertEqual(facts, {
@@ -1576,7 +1677,7 @@ class MoreOptions(unittest.TestCase):
             'sensor.one_pm25': {'device': 'd1', 'device_class': 'pm25'},
             'sensor.one_raw_pm25': {'device': 'd1', 'device_class': 'pm25', 'translation_key': 'raw_pm25', 'disabled': True},
             'sensor.one_voc_index': {'device': 'd1', 'category': 'diagnostic'},
-            'sensor.two_air': {'device': 'd2', 'translation_key': 'voc_index'},
+            'sensor.two_air': {'device': 'd2', 'via': 'd1', 'translation_key': 'voc_index'},
             'sensor.yaml_co2': {'device_class': 'carbon_dioxide'}})
         self.assertEqual(names, {'d1': 'AirGradient ONE', 'd2': 'Sensirion'})
         # No plugin with such an option: nothing travels, however many sensors a home has.

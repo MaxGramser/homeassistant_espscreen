@@ -53,6 +53,9 @@ class Sources(unittest.TestCase):
             'entity:person.alex': Source('entity', 'person.alex'),
             'vacuum:vacuum.robo': Source('vacuum', 'vacuum.robo'),
             'library:media_player.spotify/12': Source('library', 'media_player.spotify/12'),
+            'model:image.print?above=image.pick&done=350&layers=450&at=2026-12-30T05:00:00+00:00':
+                Source('model', 'image.print', (('above', 'image.pick'), ('done', '350'), ('layers', '450'), ('at', '2026-12-30T05:00:00+00:00'))),
+            'model:image.print': Source('model', 'image.print'),
             'photos:': Source('photos'),
             'step:': Source('step'),
             'https://api.example.org/a.jpg': Source('url', 'https://api.example.org/a.jpg'),
@@ -70,7 +73,9 @@ class Sources(unittest.TestCase):
                     'map:2?zoom=1', 'map:2?focus', 'camera:media_player.kitchen', 'camera:Camera.porch', 'cover:camera.porch',
                     'vacuum:camera.porch', 'entity:nothing', 'library:media_player.spotify', 'library:media_player.spotify/abc',
                     'library:camera.porch/1', 'ftp://example.org/a.jpg', '/api/states', '/api/camera_proxy/camera.porch',
-                    '/api/image/serve/../x', '/local//x', 'camera:camera.porch?focus=person.sam'):
+                    '/api/image/serve/../x', '/local//x', 'camera:camera.porch?focus=person.sam',
+                    'model:sensor.print', 'model:image.print?done=1001', 'model:image.print?done=-1', 'model:image.print?above=light.hall',
+                    'model:image.print?focus=person.sam', 'map:2?done=3'):
             self.assertIsNone(pq.source(bad), bad)
 
 
@@ -589,6 +594,14 @@ class May(unittest.TestCase):
         # The core's sources only of the place's own entity (plugin API 0.17).
         for source in (Source('camera', 'camera.porch'), Source('cover', 'media_player.spotify')):
             self.assertIn("not this plugin place's entity", self.may(tile, source), source)
+        # A print being built (0.40): of the place's own entity, its view from above of the same device.
+        manager = Manager()
+        manager.tiles[6]['options']['plugin_entity'] = 'image.print'
+        manager.device_entries = lambda entity: [{'entity_id': 'image.print'}, {'entity_id': 'image.pick'}]
+        self.assertIsNone(self.may(tile, pq.source('model:image.print?above=image.pick&done=500'), manager))
+        self.assertIsNone(self.may(tile, pq.source('model:image.print?done=500'), manager))
+        self.assertIn('not of the device', self.may(tile, pq.source('model:image.print?above=image.doorbell'), manager))
+        self.assertIn("not this plugin place's entity", self.may(tile, pq.source('model:image.pick?above=image.print'), manager))
         # The layout's own pictures are no plugin's.
         for source in (Source('tile', '0'), Source('map', '2'), Source('library', 'media_player.kitchen/1'), Source('photos'),
                        Source('vacuum', 'vacuum.robo')):
@@ -648,6 +661,35 @@ class ProvidersAlone(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((still.raw, still.stream, still.mark.startswith('camera:camera.porch:')), (b'still of camera.porch', 'cover', True))
         cover = await sources.get('text.hall', GUITION, question(Owner('tile', 1), Source('tile', '1')), Source('tile', '1'), place)
         self.assertEqual((cover.raw, cover.mark.startswith('cover:')), (b'cover of media_player.spotify', True))
+
+    async def test_a_player_over_the_page_gets_its_cover_whatever_its_tile_shows(self):
+        tiles = [{'entity': 'media_player.spotify', 'name': '', 'options': {'size': 'full'}},
+                 {'entity': 'media_player.spotify', 'name': '', 'options': {'size': 'full', 'display': 'cover'}},
+                 {'entity': 'light.hall', 'name': '', 'options': {}},
+                 {'entity': 'media_player.spotify', 'name': '', 'options': {'display': 'favorite', 'play': {'title': 'x'}}}]
+
+        async def never(entity):
+            raise AssertionError('a player has no still')
+
+        async def fetch_cover(entity):
+            return b'cover of ' + entity.encode()
+        snapshots = picture_sources.Snapshots(never, fetch_cover=fetch_cover, picture=lambda e: '/api/media_player_proxy/' + e)
+        sources = picture_sources.Sources(self.providers(tiles=lambda inbox: tiles), snapshots)
+
+        def ask(n, shade):
+            place = Place(0, 0, 480, 480, 0, shade)
+            source = Source('tile', str(n))
+            return Question(Owner('tile', n), (source,), (480, 480), (place,)), source, place
+        for shade in pq.SHOWS:
+            for n in (0, 1):   # and one at rest never gives its mosaic for a page
+                question, source, place = ask(n, shade)
+                self.assertIsNone(sources.may('text.hall', GUITION, question, source))
+                self.assertEqual((await sources.get('text.hall', GUITION, question, source, place)).raw, b'cover of media_player.spotify')
+            for n in (2, 3):
+                question, source, _ = ask(n, shade)
+                self.assertIn('not a pictured tile', sources.may('text.hall', GUITION, question, source))
+        question, source, _ = ask(0, 0)   # an ordinary tile without a cover still has none
+        self.assertIn('not a pictured tile', sources.may('text.hall', GUITION, question, source))
 
     def test_the_manager_binding_reads_as_it_is_called(self):
         # Providers.of reads the Manager when a fact is asked, never before: its states as they are then, a method
@@ -810,6 +852,44 @@ class Service(unittest.IsolatedAsyncioTestCase):
 
     def read(self, request):
         return picture_legacy.read(request, self.manager.player, self.manager.sources.index_of('text.hall')).question
+
+    @unittest.skipUnless(HAS_PIL, 'Pillow')
+    async def test_a_print_being_built_in_a_plugins_place(self):
+        # The whole way of plugin API 0.40's `model:`: the two pictures fetched once per state, the print drawn at its
+        # moment, whole in its place on the card's colour.
+        from test_plate_model import STEP, Plate
+        from PIL import Image
+        plate, manager, asked = Plate(STEP), self.manager, []
+        manager.tiles[6]['options']['plugin_entity'] = 'image.print'
+        manager.device_entries = lambda entity: [{'entity_id': 'image.print'}, {'entity_id': 'image.pick'}]
+        manager.ha.states = {'image.print': {'state': '1'}, 'image.pick': {'state': '1'}}
+
+        async def fetch(entity):
+            asked.append(entity)
+            out = io.BytesIO()
+            (plate.picture if entity == 'image.print' else plate.above).save(out, 'PNG')
+            return out.getvalue()
+        manager.snapshots.fetch = fetch
+
+        async def shown(source, ground=0x1C1C1E):
+            question = Question(Owner('plugin_tile', 6, 'plugin:bus.next'), (pq.source(source),), (300, 200),
+                                (Place(0, 0, 300, 200, ground=ground),), formats=('jpeg', 'bmp24'))
+            self.assertIsNone(manager.sources.may('text.hall', P4, question, question.sources[0]))
+            return await self.service.picture('text.hall', P4, question)
+        half = await shown('model:image.print?above=image.pick&done=500&layers=300')
+        self.assertEqual((half.state, half.format, half.volatile), ('ok', 'bmp24', False))
+        image = Image.open(io.BytesIO(half.body)).convert('RGB')
+        self.assertEqual((image.size, image.getpixel((2, 100))), ((300, 200), (0x1C, 0x1C, 0x1E)))
+        more = await shown('model:image.print?above=image.pick&done=900&layers=300')
+        self.assertNotEqual(half.etag, more.etag)
+        self.assertEqual(asked, ['image.print', 'image.pick'], 'read once for every step of it')
+        manager.ha.states['image.print'] = {'state': '2'}   # another print
+        await shown('model:image.print?above=image.pick&done=0&layers=300')
+        self.assertEqual(asked, ['image.print', 'image.pick'] * 2)
+        # A light card's print is made for a light card.
+        light = Image.open(io.BytesIO((await shown('model:image.print?above=image.pick&done=0', 0xFFFFFF)).body)).convert('RGB')
+        self.assertEqual(light.getpixel((2, 100)), (255, 255, 255))
+        self.assertLess(min(light.convert('L').getextrema()), 240)
 
     async def test_a_vacuums_map_is_drawn_at_its_place(self):
         # The whole way of a vacuum card's map: its map entity, the map read once (Snapshots.vacuum), drawn at the place

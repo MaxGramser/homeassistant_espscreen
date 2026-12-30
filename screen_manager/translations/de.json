@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Lautstärke und Stumm",
           "playback": "Zurück, Wiedergabe/Pause, Weiter",
-          "volume_playback": "Lautstärke und Zurück, Wiedergabe/Pause, Weiter"
+          "volume_playback": "Lautstärke und Zurück, Wiedergabe/Pause, Weiter",
+          "volume_stepper": "Lautstärke − / +",
+          "volume_stepper_playback": "Lautstärke − / + und Zurück, Wiedergabe/Pause, Weiter"
         },
         "number": {
           "stepper": "Wert − / +",
@@ -3087,6 +3089,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Sekunden",
+      "takeover_hint": "Das Cover füllt den ganzen Bildschirm, hinter der oberen Leiste und den Seitentasten. Diese funktionieren weiter.",
       "refresh": {
         "label": "Auffrischen",
         "seconds": "Alle {n} s",

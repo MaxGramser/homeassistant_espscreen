@@ -9,7 +9,7 @@ holds the messages, and tools/mcp_try.py opens the server over a made-up home fo
 import json
 import logging
 
-from aiohttp import web
+from aiohttp import ClientError, web
 
 from mcp_server.tool import Answer
 from i18n import REQUEST_LANGUAGE
@@ -89,7 +89,7 @@ class Protocol:
         except ValueError as error:
             LOG.info('MCP: %s refused', tool.name)
             return result(Answer(str(error)), wrong=True)
-        except (ConnectionError, TimeoutError) as error:
+        except (ClientError, ConnectionError, TimeoutError) as error:
             LOG.info('MCP: %s got no answer from Home Assistant (%s)', tool.name, type(error).__name__)
             detail = getattr(error, 'detail', '')
             return result(Answer(f'Home Assistant refused it: {detail}' if detail else 'Home Assistant does not answer right now. Try again in a moment.'), wrong=True)

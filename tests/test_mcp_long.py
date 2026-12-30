@@ -13,6 +13,7 @@ from mcp_home import NAMED, Tried
 
 import core
 import page_layout
+from mcp_server.seats import CALLED as PLACE, Glass, Seats
 
 ROUNDS, SEED = int(os.environ.get('MCP_ROUNDS', '150')), int(os.environ.get('MCP_SEED', '20261229'))
 SCREENS = ('hall', 'kitchen', 'desk', 'attic')
@@ -45,8 +46,10 @@ class Work:
     def section(self):
         r = self.r
         out = {'title': r.choice(('Lights', 'Doors', 'More')), 'tiles': [self.tile() for _ in range(r.randint(0, 3))]}
-        if r.random() < .15:
-            out = {'place': r.choice(('console', 'widgets')), 'tiles': out['tiles']}
+        if r.random() < .3:
+            place = r.choice(('console', 'sidebar'))
+            fit = [entity for entity in ENTITIES if Glass().takes(PLACE[place], entity)]
+            out = {'place': place, 'tiles': [{**one, 'entity': r.choice(fit)} if r.random() < .9 else one for one in (self.tile() for _ in range(r.randint(1, 3)))]}
         if r.random() < .2:
             out |= {'columns': r.randint(1, 5), 'rows': r.randint(1, 3)}
         return out
@@ -73,7 +76,7 @@ class Work:
             'update_page': lambda: {'page': page['id'], 'title': r.choice('ABC'), 'position': r.randint(1, 9), 'in_swipe': r.random() < .5, 'in_dock': r.random() < .5, 'home_key': r.random() < .5},
             'replace_page': lambda: {'page': page['id'], **self.content(), 'confirm': True}, 'remove_page': lambda: {'page': page['id'], 'confirm': True},
             'arrange_page': lambda: {'page': page['id'], 'order': some(), 'group_by': r.choice((None, None, 'room', 'kind', 'none'))},
-            'set_section': lambda: {'page': page['id'], **({'section': r.choice(blocks)} if blocks and r.random() < .5 else {'title': 'New'}), 'tiles': some() if r.random() < .7 else [], **cell(),
+            'set_section': lambda: {'page': page['id'], **({'section': r.choice(blocks)} if blocks and r.random() < .5 else {'title': 'New'} if r.random() < .5 else {'place': r.choice(('console', 'sidebar'))}), 'tiles': some() if r.random() < .7 else [], **cell(),
                                     **({'columns': r.randint(1, 5), 'rows': r.randint(1, 5)} if r.random() < .4 else {})},
             'remove_section': lambda: {'section': r.choice(blocks or ['no']), 'tiles_too': r.random() < .3},
             'set_top_bar': lambda: {'items': r.sample(['clock', 'date', 'sensor.outside', 'wifi', 'battery'], r.randint(0, 4))},
@@ -113,6 +116,83 @@ class LongCase(unittest.TestCase):
         except ValueError as error:
             raise AssertionError(f'after {last}: what was read is refused: {error}') from error
         self.assertIn('Nothing changed', answer.said, f'after {last}: {work.t.call("list_changes", screen=screen).data["changes"][:1]}')
+
+
+class Seated:
+    """Random work on pages with a console and a sidebar."""
+    CONSOLE = ['light.hall', 'light.kitchen_ceiling', 'climate.living', 'media_player.living', 'lock.front_door', 'cover.garage']
+    SIDEBAR = ['screen.clock', 'weather.home', 'calendar.family', 'sensor.outside']
+
+    def __init__(self, work):
+        self.t, self.r = work.t, work.r
+
+    def cell(self):
+        return {'row': self.r.randint(1, 4), 'column': self.r.randint(1, 4)} if self.r.random() < .6 else {}
+
+    def place(self, name=None):
+        name = name or self.r.choice(('console', 'sidebar'))
+        among = self.CONSOLE if name == 'console' else self.SIDEBAR
+        return {'place': name, 'tiles': [{'entity': one, **({'size': '2x3'} if self.r.random() < .15 else {})} for one in self.r.sample(among, self.r.randint(1, 3))]}
+
+    def step(self, screen):
+        r, pages = self.r, self.t.home.record(self.t.home.screen(screen))['layout']['pages']
+        page, every = r.choice(pages), self.CONSOLE + self.SIDEBAR
+        ids, at = [tile['id'] for tile in page['tiles']] or ['x'], {'screen': screen, 'page': page['id']}
+        some = lambda most=2: r.sample(ids, min(len(ids), r.randint(1, most)))
+        blocks = lambda: r.choice(([self.place()], [self.place('console'), self.place('sidebar')], [self.place('sidebar'), self.place('console'), {'title': 'T', 'tiles': ['light.hall']}]))
+        return r.choice([
+            lambda: ('add_page', {'screen': screen, 'title': r.choice('PQR'), 'tiles': r.sample(ENTITIES[:12], r.randint(0, 4)), 'sections': blocks()}),
+            lambda: ('replace_page', {**at, 'confirm': True, 'tiles': r.sample(ENTITIES[:12], r.randint(0, 4)), 'sections': blocks()}),
+            lambda: ('add_tiles', {**at, 'section': r.choice(('console', 'sidebar')), 'tiles': [r.choice(every)]}),
+            lambda: ('add_tiles', {**at, 'tiles': [{'entity': r.choice(every), **self.cell()}]}),
+            lambda: ('move_tiles', {'screen': screen, 'tiles': [{'tile': one, **(self.cell() if r.random() < .6 else {'section': r.choice(('console', 'sidebar'))})} for one in some()]}),
+            lambda: ('move_tiles', {'screen': screen, 'tiles': [{'tile': some(1)[0], 'swap_with': r.choice(ids)}]}),
+            lambda: ('move_tiles', {'screen': screen, 'tiles': [{'tile': one, 'page': r.choice(pages)['id'], **self.cell()} for one in some(3)]}),
+            lambda: ('update_tiles', {'screen': screen, 'tiles': [{'tile': one, **r.choice(({'size': r.choice(('wide', '2x2', '2x3', 'single'))}, {'name': 'N'}, self.cell(), {'entity': r.choice(every)}))} for one in some()]}),
+            lambda: ('remove_tiles', {'screen': screen, 'tiles': some()}), lambda: ('remove_section', {**at, 'section': r.choice(('console', 'sidebar')), 'tiles_too': r.random() < .3}),
+            lambda: ('set_section', {**at, 'place': r.choice(('console', 'sidebar')), **({'tiles': some()} if r.random() < .4 else {})}),
+            lambda: ('set_section', {**at, 'title': 'New', 'tiles': some()}), lambda: ('arrange_page', {**at, 'order': some(), **({'group_by': r.choice(('room', 'kind', 'none'))} if r.random() < .6 else {})}),
+            lambda: ('copy_page', {**at, 'to_screen': r.choice(('hall', 'kitchen', 'desk', 'attic'))}), *[lambda: ('remove_page', {**at, 'confirm': True})] * 2])()
+
+
+class Places(LongCase):
+    def whole(self, work, screen, last):
+        """Every console and sidebar has the cells the glass gives it, and in it only what belongs there, one cell each or as wide as it is."""
+        draft = work.t.home.draft(work.t.home.screen(screen))
+        for page in draft.pages:
+            seats = Seats(draft, page)
+            for place, tiles in seats.on.items():
+                block = seats.sections[place]['placement']
+                self.assertEqual(seats.block(place), block, last)
+                self.assertTrue(tiles, last)
+                for tile in tiles:
+                    size = tile['placement']['columns'], tile['placement']['rows']
+                    self.assertTrue(draft.glass.takes(place, draft.entity_of(tile)), last)
+                    self.assertEqual(size, (1, 1) if place == 'console' else (block['columns'], size[1]), last)
+        return sum(len(Seats(draft, page).on) for page in draft.pages)
+
+    def test_work(self):
+        work = Work(self.tmp.name, SEED)
+        hands, seen = Seated(work), 0
+        for n in range(ROUNDS * 2):
+            screen = work.r.choice(('kitchen', 'kitchen', 'hall', 'desk'))
+            before = work.t.home.record(work.t.home.screen(screen))['layout']
+            step = hands.step(screen)
+            answer = work.do(*step)
+            now = work.t.home.record(work.t.home.screen(screen))['layout']
+            if answer is None:
+                self.assertEqual(now, before, f'{n}: {step} was refused, and changed something')
+                continue
+            if step[0] in ('move_tiles', 'arrange_page', 'set_section'):
+                self.assertLessEqual(ids(before), ids(now), f'{n}: {step} lost a tile')
+            goes_to = step[1].get('to_screen') or screen
+            self.holds(work, goes_to, (n, step))
+            seen += self.whole(work, goes_to, (n, step))
+        self.assertGreater(seen, ROUNDS // 4)
+
+
+def ids(layout):
+    return {tile['id'] for page in layout['pages'] for tile in page['tiles']}
 
 
 class Random(LongCase):

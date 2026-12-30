@@ -9,6 +9,7 @@ from copy import deepcopy
 import core
 from mcp_server import options as words
 from mcp_server.presses import opens, tile_does
+from mcp_server.seats import WORD
 from mcp_server.tool import Refused, unknown
 from page_layout import attach_keys, compile_tiles, new_id, placed_tiles, section_of, sections_of, tile_from_fields
 
@@ -64,7 +65,7 @@ def tile_out(page, tile, flat, pages, keys, ha):
         out['shown_as'] = friendly(ha, entity)
     if 'button' in tile['interaction']:
         options['button'] = deepcopy(tile['interaction']['button'])   # its pages by their ids, which stay with them
-        if 'ask' not in options['button'] and opens(tile, entity, ha.states):
+        if 'ask' not in options['button'] and opens(tile, entity, ha):
             options['button']['ask'] = False   # said, for a new one asks first (Draft.ask_first)
     if 'presets' in options:
         options['presets'] = words.preset_out(options['presets'])
@@ -75,8 +76,8 @@ def tile_out(page, tile, flat, pages, keys, ha):
                        for key in sorted(mine, key=lambda key: key['key'])]
     section = section_of(page, tile)
     if section:
-        out['section'] = section.get('title') or section['place']
-    if does := tile_does(tile, entity, pages, ha.states):
+        out['section'] = section_word(section)
+    if does := tile_does(tile, entity, pages, ha):
         out['does'] = does
     return out
 
@@ -87,9 +88,14 @@ def friendly(ha, entity):
     return name if isinstance(name, str) and name else entity
 
 
+def section_word(section):
+    """What a section is called: its title, or the word for the console or the sidebar."""
+    return WORD[section['place']] if 'place' in section else section['title']
+
+
 def section_out(section):
     place = section['placement']
-    out = {'id': section['id'], **({'place': section['place']} if 'place' in section else {'title': section['title']})}
+    out = {'id': section['id'], **({'place': WORD[section['place']]} if 'place' in section else {'title': section['title']})}
     out |= {key: section[key] for key in ('icon', 'summary', 'contrast', 'light') if key in section}
     if 'contrastTiles' in section:
         out['contrast_tiles'] = section['contrastTiles']
@@ -117,9 +123,15 @@ def page_out(layout, page, tiles):
 
 
 def drawing(page, grid):
-    """The page as text, a letter per tile: rows of cells, `.` for a free one, and which letter is which tile."""
+    """The page as text, a letter per tile: rows of cells, `.` for a free one, `-` for what is left of a console or a sidebar, and which
+    letter is which tile."""
     letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+*'
     lines = [['.'] * grid.columns for _ in range(grid.rows)]
+    for section in sections_of(page):
+        if 'place' in section:
+            block = section['placement']
+            for r in range(block['row'], block['row'] + block['rows']):
+                lines[r][block['column']:block['column'] + block['columns']] = ['-'] * block['columns']
     named = {}
     for n, (tile, row, column) in enumerate(placed_tiles(page)):
         letter = letters[n % len(letters)]
@@ -132,9 +144,9 @@ def drawing(page, grid):
 
 # ----- Into the document
 
-def options_in(data, current, entity, grid):
+def options_in(data, current, entity, grid, known=False):
     """The options of a tile, as the app keeps them, from what a tool was given on top of what the tile has. None takes one
-    away. The size as the grid has it."""
+    away. The size as the grid has it. `known`: the tile was on the screen before."""
     for key in data:
         if key not in words.known() and key not in OWN and key not in SAID:
             raise unknown('option of a tile', key, {*words.known(), *OWN})
@@ -154,6 +166,10 @@ def options_in(data, current, entity, grid):
     if data.get('action', '') is None and options.get('tap') == 'action':
         options.pop('tap')
     size = core.event_size(options.pop('size', 'single'), grid)
+    if known and data.get('size') is not None and options.get('display') not in core.WIDE_ONLY:
+        # An event's tile with a slider and no size is a wide one; here a size was said, and the editor keeps the slider of a
+        # tile that was made one cell for when it grows again.
+        size = core.event_size(data['size'], grid)
     return {**options, **({'size': size} if size != 'single' else {})}
 
 
@@ -174,7 +190,7 @@ def tile_in(data, grid, pages, tile_id=None, old=None):
     elif core.page_target(given):
         target = pages.target(str(core.page_target(given)))
     name, current = old or ('', None)
-    asked = options_in(data, current, entity, grid)
+    asked = options_in(data, current, entity, grid, bool(tile_id or old))
     if entity == 'screen.clock' and old is None:
         asked.setdefault('display', core.CLOCK_DEFAULT_DISPLAY)
     if isinstance(asked.get('button'), dict):

@@ -13,7 +13,9 @@ from layout_store import CommitUncertain, Conflict
 from mcp_server.draft import Draft
 from mcp_server.history import History
 from mcp_server.presses import check_action
+from mcp_server.seats import Glass
 from mcp_server.tool import Refused, line, unknown
+from mcp_server.within import Inside, scripts_in
 from page_layout import FORMAT, fingerprint, grid_of_record, sections_of
 
 LOG = logging.getLogger('screen_manager')
@@ -70,11 +72,22 @@ class Home:
             raise Refused(t('addon.errors.pages.migration_pending'))
         return record
 
-    def draft(self, screen, record=None):
+    def draft(self, screen, record=None, known=None):
+        """A layout to read or change. `known`: from `knowing`, for whoever says or judges what its presses do."""
         record, grid = record or self.record(screen), self.grid(screen)
         if grid != grid_of_record(record):
             raise Refused(t('addon.errors.pages.adaptation'))
-        return Draft(record['layout'], grid, self.ha)
+        return Draft(record['layout'], grid, known or Inside(self.ha), self.glass(screen))
+
+    def glass(self, screen):
+        """What this screen's glass has room for: a console, a sidebar."""
+        values = self.manager.settings_view(screen)['values']
+
+        def plugin(entity):
+            name, tile = core.plugin_tile(entity) or (None, None)
+            entry = name and self.manager.plugins.known(name, self.inbox(screen))
+            return next((one for one in entry.manifest['tiles'] if one['id'] == tile), None) if entry else None
+        return Glass(core.shape_of(screen), values.get('page_buttons') is not False, self.sections(screen), plugin)
 
     def sections(self, screen):
         return core.has_module(screen, 'sections')
@@ -90,8 +103,13 @@ class Home:
             screen = self.screen(wanted)
             for _ in range(ROUNDS):
                 record = self.record(screen)
-                draft = self.draft(screen, record)
-                answer = edit(draft)
+
+                def work(known, record=record):
+                    draft = self.draft(screen, record, known)
+                    answer = edit(draft)
+                    draft.tiles()   # what the answer tells of them later is known too
+                    return draft, answer
+                draft, answer = await self.knowing(work)
                 document = draft.document(self.sections(screen))
                 if in_order(document) == in_order(record['layout']):
                     return screen, draft, answer, None
@@ -99,7 +117,9 @@ class Home:
                     self.check(record['layout'], document)
                 await self.manager.check_supported(self.inbox(screen), {'format': FORMAT, 'layout': document})
                 try:
-                    return screen, draft, answer, self.save(screen, record, document, what, undoes)
+                    change = self.save(screen, record, document, what, undoes)
+                    self.left_behind(draft, record['layout'])
+                    return screen, draft, answer, change
                 except Conflict:
                     continue   # saved by someone else while Home Assistant was asked: from what is there now
             raise Refused('The layout of this screen is being changed by someone else right now. Read the screen again and try once more.')
@@ -150,6 +170,32 @@ class Home:
         for press in presses(after):
             if press not in known:
                 check_action(self.ha, press['action'], press.get('data'), press.get('target'), 'The action of a button')
+
+    async def knowing(self, work, scripts=()):
+        """`work(known)` with every script it asks about read from Home Assistant now: done again until there is none left to read, for
+        one script may start the next. `scripts`: configs that are not in Home Assistant yet."""
+        known = Inside(self.ha, scripts)
+        while True:
+            done = work(known)
+            if not known.missing:
+                return done
+            await known.read()
+
+    def left_behind(self, draft, before):
+        """A script Tessera made whose last button just went: it is still in Home Assistant."""
+        for script in sorted(scripts_in(before) - scripts_in(draft.layout)):
+            if script.startswith('script.tessera_') and script in self.ha.states and not self.places_of(script):
+                draft.note(f'{script} is on no screen any more, and is still in Home Assistant. Ask the person whether it may go too (remove_made).')
+
+    def places_of(self, script):
+        """Where a script is on the screens now: ["page 2 of Hall"]."""
+        found = []
+        for screen in self.screens():
+            record = self.manager.store.get(self.inbox(screen)) or {}
+            for n, page in enumerate((record.get('layout') or {}).get('pages') or ()):
+                if script in scripts_in(page):
+                    found.append(f'page {n + 1} of {self.name(screen)}')
+        return found
 
     async def publish(self):
         """The layout sensors in Home Assistant follow, without holding up an answer for long."""

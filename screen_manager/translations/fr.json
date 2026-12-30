@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Volume et sourdine",
           "playback": "Précédent, lecture/pause, suivant",
-          "volume_playback": "Volume et précédent, lecture/pause, suivant"
+          "volume_playback": "Volume et précédent, lecture/pause, suivant",
+          "volume_stepper": "Volume − / +",
+          "volume_stepper_playback": "Volume − / + et précédent, lecture/pause, suivant"
         },
         "number": {
           "stepper": "Valeur − / +",
@@ -3087,6 +3089,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Secondes",
+      "takeover_hint": "La pochette remplit tout l’écran, derrière la barre du haut et les boutons de page. Ceux-ci continuent de fonctionner.",
       "refresh": {
         "label": "Rafraîchir",
         "seconds": "Toutes les {n} s",

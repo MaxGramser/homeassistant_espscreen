@@ -20,6 +20,7 @@ class FirmwareTest(unittest.TestCase):
         allowed = {'icon_centre_lvgl.h',    # large_icon_face
                    'fonts_lvgl.h',          # its declaration
                    'meter_view.cpp',        # meter_card::ring_at asks each face for the glyph (Measure::has)
+                   'plugin_host.cpp',       # Font::ICON_LARGE: ui::badge asks ui::covers first, a plugin's own label is told to
                    'weather_view.cpp', 'weather_card_lvgl.h'}   # the weather alone, held below
         users = {path.name for path in FIRMWARE.iterdir() if path.suffix in ('.h', '.cpp') and 'big_icon_font' in path.read_text()}
         self.assertEqual(users, allowed)

@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Volume e muto",
           "playback": "Precedente, play/pausa, successivo",
-          "volume_playback": "Volume e precedente, play/pausa, successivo"
+          "volume_playback": "Volume e precedente, play/pausa, successivo",
+          "volume_stepper": "Volume − / +",
+          "volume_stepper_playback": "Volume − / + e precedente, play/pausa, successivo"
         },
         "number": {
           "stepper": "Valore − / +",
@@ -3087,6 +3089,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Secondi",
+      "takeover_hint": "La copertina riempie tutto lo schermo, dietro la barra in alto e i pulsanti di pagina. Questi continuano a funzionare.",
       "refresh": {
         "label": "Aggiorna",
         "seconds": "Ogni {n} s",

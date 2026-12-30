@@ -665,6 +665,15 @@ PROBES = '''    - action: render_finger
             sdl->mouse_x = ${TOUCH_SWAP_XY} ? ay : ax;
             sdl->mouse_y = ${TOUCH_SWAP_XY} ? ax : ay;
             sdl->mouse_down = down;
+    # The shortest contact the touch guard takes, for a round that needs one refused whatever the speed of this computer;
+    # 0 gives the board its own back.
+    - action: render_min_press
+      variables:
+        ms: int
+      then:
+        - lambda: |-
+            screen_input::touch_guard.configure(screen_input::touch_guard.move_limit(),
+                                                ms > 0 ? (uint32_t) ms : (uint32_t) ${TOUCH_MIN_PRESS_MS});
     - action: render_close_cards
       then:
         - lambda: |-

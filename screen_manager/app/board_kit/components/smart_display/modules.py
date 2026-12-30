@@ -75,8 +75,9 @@ MODULES = {
     "sections": {"min_tier": "full", "define": "SD_MOD_SECTIONS", "preview": True, "hello": ("sections", "places")},
     # A plugin's tile that takes the page over (docs/PLUGINS.md "Takeover"): its drawing runs on behind the top bar and
     # the page bar, which take the look that reads on it (the module sections' trade of looks, so never without it);
-    # lite draws the same tile as the whole page it is.
-    "takeover": {"min_tier": "full", "define": "SD_MOD_TAKEOVER", "preview": True, "hello": ("takeover",)},
+    # lite draws the same tile as the whole page it is. A media player's tile does the same (docs/MEDIA_SHOW.md).
+    "takeover": {"min_tier": "full", "define": "SD_MOD_TAKEOVER", "preview": True,
+                 "hello": ("takeover", "media_takeover")},
     # The energy history (docs/ENERGY_HISTORY.md): a day, a week, a month or a year of the house's use, its solar and its
     # devices, behind the energy card's circles and a device's tile; lite keeps the power graph a circle opens. It asks
     # the app for the numbers, which answers only a screen that says energy_history.
@@ -100,9 +101,9 @@ MODULES = {
 }
 
 
-# The features of a module's hello that a glass of ink does not say, though its board has the module: what they draw moves
-# (docs/PAPER.md, "A still glass").
-MOVING = ("vacuum_floor", "vacuum_live", "light_glow", "weather_sky")
+# The features of a module's hello that a glass of ink does not say, though its board has the module: what they draw moves,
+# or is a picture under words (docs/PAPER.md, "A still glass").
+MOVING = ("vacuum_floor", "vacuum_live", "light_glow", "weather_sky", "media_takeover")
 
 # What ESP-IDF leaves out of a lite screen, besides the modules: WPA3 (docs/MODULES.md, "What else lite leaves out").
 # It is 62.6 KB of the CYD's image (measured 2026-12-09 on ESPHome 2026.11.1). Without it a screen joins a WPA2 network

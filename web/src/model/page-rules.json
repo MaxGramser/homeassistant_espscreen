@@ -329,7 +329,9 @@
     "media_player": [
       "volume",
       "playback",
-      "volume_playback"
+      "volume_playback",
+      "volume_stepper",
+      "volume_stepper_playback"
     ],
     "number": [
       "stepper",

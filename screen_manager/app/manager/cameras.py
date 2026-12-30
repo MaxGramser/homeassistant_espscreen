@@ -119,7 +119,24 @@ class Cameras:
             return True
         if entity in self.saver_entities(inbox):
             return True
-        return entity in {tile['entity'] for tile in self.layout_tiles(inbox)}
+        tiles = self.layout_tiles(inbox)
+        if entity in {tile['entity'] for tile in tiles}:
+            return True
+        return any(entity in self.plugin_cameras(tile, inbox) for tile in tiles)
+
+    def plugin_cameras(self, tile, inbox):
+        """The cameras somebody chose for a plugin's tile, in its options of kind entity that are for a camera: these its
+        plugin may open full screen (plugin API 0.40, tessera::open_camera), whatever else it asks for."""
+        if not core.plugin_tile(tile['entity']):
+            return ()
+        plugin, tile_id = core.plugin_tile(tile['entity'])
+        entry = self.plugins.known(plugin, inbox)
+        kind = entry.tile(tile_id) if entry else None
+        if not kind:
+            return ()
+        chosen = self.plugins.values_of(entry, kind, (tile.get('options') or {}).get('plugin'))
+        cameras = {'options': [option for option in kind['options'] if option['kind'] == 'entity' and 'camera' in option['domains']]}
+        return tuple(value for value in self.plugins.option_entities(cameras, chosen) if value.startswith('camera.'))
 
     # ----- pictures (docs/PICTURES.md): every question a screen asks, answered by one service -----
     async def answer_camera(self, request):

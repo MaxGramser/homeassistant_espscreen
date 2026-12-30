@@ -40,6 +40,7 @@ A source is a short text. The kinds:
 | `entity:<entity>` | an entity's own picture (`entity_picture`: a person, an image) | a plugin tile or card of that entity |
 | `map:<index>` | a map tile drawn by ESP Screen Manager, with `focus` and `move` as the screen asks | the full view of that map tile |
 | `vacuum:<entity>` | a vacuum's map, cleaned up and in the screen's look | a vacuum card of that entity |
+| `model:<entity>?above=<entity>&done=<0 to 1000>&layers=<n>&at=<text>` | a 3D print as it is being built, drawn by ESP Screen Manager (`plate_model.py`) from the slicer's picture of the plate (`camera.*` or `image.*`) and its view from above | a plugin tile or card of that entity, `above` an entity of the same device (plugin API 0.40) |
 | `library:<entity>/<page>` | a page of a player's library, its covers in one picture | the library of that player on this screen |
 | `photos:` | the photo the screensaver's photos step shows now | the screensaver |
 | `step:` | the screensaver step's own picture (the cover of the music step, the photo of the photos step) | a screensaver face of that step (a plugin's `backdrop` or place) |
@@ -80,10 +81,10 @@ JSON in `q`. A camera tile set to Live on an ESP32-P4, as the firmware writes it
   (`plugin:<plugin>.<tile|card|saver>`), for a plugin's owner. `for`: the entity a tile, a map, a plugin's card or step
   shows. The app reads them first (`picture_question.owner_of`) and answers no question without a known owner.
 - `src`: one source per place, or one source for every place.
-- `box`: the picture's size in pixels. `at`: each place in it, `[x, y, w, h, radius, shade]` (shade 0, 1 or 170; 1 is dark at
-  the head and the foot alone, under the words of a large cover tile, asked only of an app whose hello says
-  `words_shade`; 170: the
-  dark band under words). One place covering the box is the common case.
+- `box`: the picture's size in pixels. `at`: each place in it, `[x, y, w, h, radius, shade]` (shade 0, 1, 2, 3, 4 or 170;
+  1 is dark at the head and the foot alone, under the words of a large cover tile, asked only of an app whose hello says
+  `words_shade`; 2, 3 and 4 go over into the cover's own dark at the foot, to the right and downwards, for a player that
+  takes the page over, docs/MEDIA_SHOW.md; 170: the dark band under words). One place covering the box is the common case.
 - `fit`, and where a place asks for more, `fx`: per place, `cover` (filled, cut to the place) or `contain` (whole, on
   the ground), and effects: `turn` (`left`, `right`), `mirror`, `dim` (a screensaver's darkening), `move` (a photo cut
   larger for slow motion).

@@ -1,5 +1,6 @@
-// A plugin's tile that takes the page over (module takeover, tier full; docs/PLUGINS.md "Takeover"): a tile over the
-// whole page whose drawing runs on behind the top bar, the page bar and the margins, to every edge of the glass.
+// A tile that takes the page over (module takeover, tier full), a plugin's (docs/PLUGINS.md "Takeover") or a player's
+// (docs/MEDIA_SHOW.md): a tile over the whole page whose drawing runs on behind the top bar, the page bar and the
+// margins, to every edge of the glass.
 //
 // It is a picture, never a hand: the backdrop the plugin draws on lies behind everything of the page, and nothing in it
 // takes a touch. The card stays where a full page tile's card is, without its ground, its line and its press, and a
@@ -8,9 +9,10 @@
 //
 // The top bar and the page bar stand on whatever the plugin drew. The points behind their words are read off the
 // drawing (read_ground) and bar_ink.h says which ink reads there. Only where neither does the drawing goes away into
-// the dark towards that edge of the glass (lay_dusk), under light words.
+// the dark towards that edge of the glass (lay_dusk), under light words. A player's cover comes with its dark at the
+// head and the foot in it (docs/MEDIA_SHOW.md), so there the bars are always white, clock and page count too (whiten).
 //
-// What it knows: the page's object, the backdrop a card has (plugin_host::backdrop) and where the bars' words are.
+// What it knows: the page's object, the backdrop a card has (backdrop_of) and where the bars' words are.
 // What it does not know: what a plugin draws, and what a page's sections are (a full page tile has none beside it).
 #if defined(SD_MOD_TAKEOVER) && defined(SMART_DISPLAY_MODULE_SITE) && !defined(SMART_DISPLAY_MODULE_TAKEOVER)
 #define SMART_DISPLAY_MODULE_TAKEOVER
@@ -213,28 +215,84 @@ inline void paint_page_bar(int page, bool other) {
     page_bar::dots(nav_number, model.page_data.ordinal(page), model.page_data.count());
 }
 
+// The backdrop a card that takes the page over has, whoever draws on it, and the colour under that drawing.
+inline lv_obj_t *backdrop_of(const Widgets &w) {
+  lv_obj_t *player = media_show_view::backdrop(w);
+  return player ? player : plugin_host::backdrop(w);
+}
+
+inline uint32_t ground_of(const Widgets &w) {
+  return media_show_view::backdrop(w) ? media_show_view::ground(w) : theme::surface(card_face(w));
+}
+
+// ---- The bars over a player's cover ----
+inline lv_obj_t *white = nullptr;  // the top bar that is white now
+
+inline void whiten_part(lv_obj_t *part, lv_style_t *style, bool on) {
+  if (!part) return;
+  if (on) lv_obj_add_style(part, style, 0);
+  else lv_obj_remove_style(part, style, 0);
+  for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i) whiten_part(lv_obj_get_child(part, i), style, on);
+}
+
+// Every word and sign of both bars in the stage's ink, as the player's own words are: also the clock, slate elsewhere,
+// and the page count, grey elsewhere. An item's own colour (a state's, a plugin's) is the item's and stays.
+inline void whiten(int page, bool on) {
+  static lv_style_t style;
+  static uint32_t is = UINT32_MAX;
+  const uint32_t ink = theme::stage_ink();
+  if (is == UINT32_MAX) lv_style_init(&style);
+  if (on && is != ink) {
+    is = ink;
+    for (auto prop : {LV_STYLE_TEXT_COLOR, LV_STYLE_BORDER_COLOR, LV_STYLE_LINE_COLOR}) {
+      lv_style_value_t value;
+      value.color = lv_color_hex(ink);
+      lv_style_set_prop(&style, prop, value);
+    }
+    lv_obj_report_style_change(&style);
+  }
+  lv_obj_t *bar = header_renderer.root();
+  if (on != (white && white == bar)) {
+    for (lv_obj_t *part : {bar, room_label, nav_prev ? page_bar::glyph(nav_prev) : nullptr,
+                           nav_next ? page_bar::glyph(nav_next) : nullptr})
+      whiten_part(part, &style, on);
+    if (!on) paint_page_bar(page, false);
+  }
+  white = on ? bar : nullptr;
+  if (!on || !nav_number) return;
+  // Whoever drew the count or the dots last did so in the page's own tones; a dot that is not this page's stays faint.
+  for (uint32_t i = 0; i < lv_obj_get_child_count(nav_number); ++i) {
+    auto *part = lv_obj_get_child(nav_number, i);
+    set_color(part, lv_obj_check_type(part, &lv_label_class) ? LV_STYLE_TEXT_COLOR : LV_STYLE_BG_COLOR,
+              lv_color_hex(ink));
+  }
+}
+
 // The backdrop of `page`, the page on the glass, and every other one off it; the bars in the look that reads on it.
 // Called when a page is placed (`placed`: its card may be a kept one, with its backdrop, and the dots were just
 // painted), when that card was drawn, when its pictures came, and once a second.
 inline void show(int page, bool placed) {
   const Widgets &w = widgets[0];
   const bool wanted = w.tile && w.index < model.count && model.tiles[w.index].takeover;
-  lv_obj_t *room = wanted ? plugin_host::backdrop(w) : nullptr;
+  lv_obj_t *room = wanted ? backdrop_of(w) : nullptr;
   if (shown != room) {
     if (shown) lv_obj_add_flag(glass_of(shown), LV_OBJ_FLAG_HIDDEN);
     if (room) lv_obj_remove_flag(glass_of(room), LV_OBJ_FLAG_HIDDEN);
     shown = room;
     bars = {};
   }
+  const bool cover = room && media_show_view::backdrop(w);
+  if (!cover && white) whiten(page, false);
   if (!room && !(nav_prev && lv_obj_has_flag(nav_prev, theme::OTHER_LOOK_FLAG))) return;
   bool other[2] = {false, false};
   if (room) {
-    set_color(room, LV_STYLE_BG_COLOR, lv_color_hex(theme::surface(card_face(w))));
+    set_color(room, LV_STYLE_BG_COLOR, lv_color_hex(ground_of(w)));
     hands_off(room);
     lv_obj_update_layout(lv_obj_get_parent(glass_of(room)));
-    read_bars(room);
+    if (!cover) read_bars(room);
     for (int bar : {TOP, FOOT})
-      other[bar] = bars[bar].now.ink >= 0 && (bars[bar].now.ink == bar_ink::LIGHT) != theme::screen_dark;
+      other[bar] = cover ? !theme::screen_dark
+                         : bars[bar].now.ink >= 0 && (bars[bar].now.ink == bar_ink::LIGHT) != theme::screen_dark;
   }
 #ifdef SD_MOD_SECTIONS
   // Without a backdrop the top bar is the page's own: sections::show placed it.
@@ -244,6 +302,10 @@ inline void show(int page, bool placed) {
   for (lv_obj_t *key : {nav_prev, nav_next}) sections::look_to(key, other[FOOT]);
   if (was != other[FOOT] || (placed && other[FOOT])) paint_page_bar(page, other[FOOT]);
 #endif
+  if (cover) whiten(page, true);
 }
+
+// The page on the glass once more: what was drawn of it changed.
+inline void look() { show(applied_page, false); }
 }  // namespace takeover
 #endif

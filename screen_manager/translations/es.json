@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Volumen y silenciar",
           "playback": "Anterior, reproducir/pausa, siguiente",
-          "volume_playback": "Volumen y anterior, reproducir/pausa, siguiente"
+          "volume_playback": "Volumen y anterior, reproducir/pausa, siguiente",
+          "volume_stepper": "Volumen − / +",
+          "volume_stepper_playback": "Volumen − / + y anterior, reproducir/pausa, siguiente"
         },
         "number": {
           "stepper": "Valor − / +",
@@ -3087,6 +3089,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Segundos",
+      "takeover_hint": "La carátula llena toda la pantalla, detrás de la barra superior y los botones de página. Estos siguen funcionando.",
       "refresh": {
         "label": "Actualizar",
         "seconds": "Cada {n} s",

@@ -11,6 +11,7 @@ import picture_question
 import tile_icons
 from mcp_server import form, options, screen as screen_tools
 from mcp_server.guide import TOPICS
+from mcp_server.ideas import ideas
 from mcp_server.looks import Looks
 from mcp_server.manual import Manual, SITE, Unreachable, shown
 from mcp_server.place import Room
@@ -77,13 +78,14 @@ class Read:
             draft = home.draft(screen)
         except ValueError as error:
             return {**out, 'problem': str(error)}
-        out |= self.limits(screen, draft.grid)
+        out |= self.limits(screen, draft)
         out['pages'] = [{'number': n + 1, 'id': page['id'], 'title': form.title_of(page), 'tiles': len(page['tiles']), 'free_cells': Room(page, draft.grid).free(),
                          **({'home': True} if page['id'] == draft.layout['homePageId'] else {})} for n, page in enumerate(draft.pages)]
         return out
 
-    def limits(self, screen, grid):
-        can = {'sections': self.home.sections(screen), 'pictures': bool(picture_question.board_boxes(core.board_of(screen))), 'colour': not core.is_paper(screen),
+    def limits(self, screen, draft):
+        grid, places = draft.grid, draft.glass.can(draft.grid, len(draft.pages) > 1)
+        can = {'sections': self.home.sections(screen), 'console': f'up to {places["console"]} things' if places['console'] else False, 'sidebar': places['sidebar'], 'pictures': bool(picture_question.board_boxes(core.board_of(screen))), 'colour': not core.is_paper(screen),
                'icons_beyond_the_set': bool((core.SHAPES.get(core.board_of(screen)) or {}).get('own_icons'))}
         out = {'columns': grid.columns, 'rows': grid.rows, 'most_pages': grid.pages, 'most_tiles': grid.max_tiles, 'most_bar_items': grid.bar_items,
                'sizes': core.sizes_of(grid), 'can_draw': can}
@@ -95,12 +97,12 @@ class Read:
     async def read_screen(self, screen=None, page=None):
         found = self.home.screen(screen)
         record = self.home.record(found)
-        draft = self.home.draft(found, record)
+        draft, tiles = await self.home.knowing(lambda known: ((draft := self.home.draft(found, record, known)), dict(draft.tiles())))
         only = draft.page(page) if page else None
-        tiles = dict(form.tiles_out(draft.layout, draft.grid, self.ha))
-        pages = [{**form.page_out(draft.layout, one, tiles[one['id']]), 'free_cells': Room(one, draft.grid).free(), 'map': form.drawing(one, draft.grid)}
+        pages = [{**form.page_out(draft.layout, one, tiles[one['id']]), 'free_cells': Room(one, draft.grid).free(), 'map': form.drawing(one, draft.grid),
+                  **({'ideas': offers} if (offers := ideas(draft, one)) else {})}
                  for one in draft.pages if only is None or one is only]
-        data = {'screen': self.home.name(found), 'online': bool(found.get('online')), 'title': draft.layout['title'], **self.limits(found, draft.grid), 'pages': pages}
+        data = {'screen': self.home.name(found), 'online': bool(found.get('online')), 'title': draft.layout['title'], **self.limits(found, draft), 'pages': pages}
         return Answer(f'{len(pages)} page{"" if len(pages) == 1 else "s"}, {sum(len(one["tiles"]) for one in pages)} tiles. Rows and columns count from 1.', data)
 
     # ----- The home

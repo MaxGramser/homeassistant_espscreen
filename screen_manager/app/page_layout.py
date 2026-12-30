@@ -50,7 +50,8 @@ APPEARANCE = {
     # A sensor's meter (firmware 0.56.0, meter.py): a ring, a tape or a bar, its own range and its colours.
     "meterStyle": "meter", "meterMin": "min", "meterMax": "max", "meterSegments": "segments", "meterColors": "colors",
     "meterThresholds": "thresholds",
-    # A plugin's tile over the whole page that does not take the page over, which it would (docs/PLUGINS.md "Takeover").
+    # A plugin's or a player's tile over the whole page that does not take the page over, which it would (docs/PLUGINS.md
+    # "Takeover", docs/MEDIA_SHOW.md).
     "takeover": "takeover",
     # A cover (docs/COVERS.md): what hangs there, the edge it closes from, its style and the colour of its cloth.
     "coverKind": "cover_kind", "coverCloses": "closes", "coverLook": "cover_look", "coverFabric": "fabric",
@@ -730,7 +731,7 @@ def legacy_compatible(layout, grid):
                     and bar_items(page) == items for page in pages)
             and all(footprint_size(tile['placement']['columns'], tile['placement']['rows'], grid, tile['appearance'].get('presentation'))
                     not in ('tall', 'square') and not span_of(footprint_size(tile['placement']['columns'], tile['placement']['rows'], grid, tile['appearance'].get('presentation')))
-                    and tile['interaction'].get('controls') not in ('tilt', 'buttons_tilt', 'position_tilt', 'setpoint_mode', 'volume_playback')
+                    and tile['interaction'].get('controls') not in ('tilt', 'buttons_tilt', 'position_tilt', 'setpoint_mode', 'volume_playback', 'volume_stepper_playback')
                     and not tile.get('children')
                     for page in pages for tile in all_tiles(page))
             and not any(sections_of(page) for page in pages))

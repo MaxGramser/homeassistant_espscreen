@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Głośność i wyciszenie",
           "playback": "Poprzedni, odtwórz/pauza, następny",
-          "volume_playback": "Głośność i poprzedni, odtwórz/pauza, następny"
+          "volume_playback": "Głośność i poprzedni, odtwórz/pauza, następny",
+          "volume_stepper": "Głośność − / +",
+          "volume_stepper_playback": "Głośność − / + i poprzedni, odtwórz/pauza, następny"
         },
         "number": {
           "stepper": "Wartość − / +",
@@ -3087,6 +3089,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Sekundy",
+      "takeover_hint": "Okładka wypełnia cały ekran, za górnym paskiem i przyciskami stron. Te nadal działają.",
       "refresh": {
         "label": "Odświeżanie",
         "seconds": "Co {n} s",

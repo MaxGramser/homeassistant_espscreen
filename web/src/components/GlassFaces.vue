@@ -21,6 +21,8 @@
 import { useDocumentVisibility, useIdle, useIntervalFn, useMediaQuery, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from "vue";
 import { withPageOnly } from "../model/faces";
+import { coversPage } from "../model/sizes";
+import { takesPage } from "../model/page-validation";
 import { isPluginTile } from "../model/plugins";
 import { draftLayout, faceLayout, placeFaces, type FaceRoom, type Placed } from "../model/face-layout";
 import { useCanvasStore } from "../stores/canvas";
@@ -146,10 +148,12 @@ const urgent = () => wanted().some((ask) => ask.tile.id && !isAhead(ask));
 // the library stand beside the draft in it.
 const room = (): FaceRoom | null => (doc.documentGrid && made.value
   ? { columns: grid.columns, rows: grid.rows, ...renderer.most } : null);
-// The draft as it is, and what of it makes a page look as it does around its cards. A plugin's tile that may take the page
-// over draws there too, by all its options.
+// The draft as it is, and what of it makes a page look as it does around its cards. A tile that may take the page over (a
+// plugin's, a player) draws there too, by all its options.
 const draft = computed(() => (made.value && doc.document ? JSON.stringify(doc.document) : ""));
-const mayTakeOver = ({ content, appearance }: PageTile) => content.kind === "plugin" && appearance.presentation === "full" && appearance.takeover !== false;
+const mayTakeOver = ({ content, appearance }: PageTile) => appearance.takeover !== false && (content.kind === "plugin"
+  ? appearance.presentation === "full"
+  : content.kind === "entity" && takesPage(content.entityId, appearance.display) && coversPage(appearance.presentation, grid));
 const around = computed(() => (draft.value ? JSON.stringify([glass.value, doc.document!.homePageId, doc.document!.title,
   doc.document!.pages.map((page) => [page.id, page.topbar, page.icon, page.navigation, page.sections, page.tiles.filter(mayTakeOver)])]) : ""));
 const asking = computed(() => [...faces.asks.values()].filter((ask) => !isAhead(ask)).map((ask) => ask.key).join("\n"));

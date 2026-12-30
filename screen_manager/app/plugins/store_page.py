@@ -85,8 +85,8 @@ def entity_facts(entries, states, registry, devices, most=2000):
     """(facts, devices): what the editor needs to offer the entities an entity option is for (plugin API 0.26,
     `device_class` and `matches`) and to fill a tile's options from one device (`from_device`). `facts` holds, for every
     entity that fits such an option of a plugin the app knows (pm.entity_fits) and no other, what the rule and the pick
-    among a device's entities read: {entity id: {device, device_class, translation_key, disabled, category}}, a field
-    only where it says something. `devices` names the devices those entities belong to, {device id: name}. Both are
+    among a device's entities read: {entity id: {device, via, device_class, translation_key, disabled, category}}, a field
+    only where it says something (`via`: the device its own hangs under, a filament changer's printer). `devices` names the devices those entities belong to, {device id: name}. Both are
     empty while no plugin has such an option, so a home's hundreds of sensors never travel for nothing."""
     options = [option for entry in entries for tile in entry.manifest['tiles'] for option in tile.get('options', [])
                if option.get('kind') == 'entity' and (option.get('device_class') or option.get('matches'))]
@@ -94,6 +94,7 @@ def entity_facts(entries, states, registry, devices, most=2000):
         return {}, {}
     registered = {item['entity_id']: item for item in registry or []
                   if isinstance(item, dict) and isinstance(item.get('entity_id'), str)}
+    under = {device['id']: device.get('via_device_id') for device in devices or [] if isinstance(device, dict) and device.get('id')}
     facts = {}
     for eid in sorted({*registered, *(eid for eid in states if isinstance(eid, str))}):
         item = registered.get(eid, {})
@@ -104,12 +105,12 @@ def entity_facts(entries, states, registry, devices, most=2000):
         key = item.get('translation_key')
         if not any(pm.entity_fits(option, eid, device_class, key) for option in options):
             continue
-        fact = {'device': item.get('device_id'), 'device_class': device_class, 'translation_key': key,
+        fact = {'device': item.get('device_id'), 'via': under.get(item.get('device_id')), 'device_class': device_class, 'translation_key': key,
                 'disabled': bool(item.get('disabled_by')), 'category': item.get('entity_category')}
         facts[eid] = {name: value for name, value in fact.items() if value and isinstance(value, (str, bool))}
         if len(facts) >= most:
             break
-    used = {fact['device'] for fact in facts.values() if fact.get('device')}
+    used = {fact[name] for fact in facts.values() for name in ('device', 'via') if fact.get(name)}
     names = {device['id']: str(device.get('name_by_user') or device.get('name') or '')
              for device in devices or [] if isinstance(device, dict) and device.get('id') in used}
     return facts, names

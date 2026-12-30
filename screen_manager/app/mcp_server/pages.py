@@ -6,6 +6,7 @@ from core.grid import Grid
 from mcp_server import form, looks
 from mcp_server.draft import PAGE_FIELDS
 from mcp_server.home import in_order
+from mcp_server.seats import place_of
 from mcp_server.tiles import PAGE, PAGE_TILE, REF, Writer, count
 from mcp_server.tool import SCREEN, Refused, Tool, brief, flag, number, several, text, thing
 from page_layout import sections_of, tiles_in
@@ -13,7 +14,7 @@ from page_layout import sections_of, tiles_in
 SECTION = {
     'title': text('The title of the block.'), 'icon': text('An icon by its name.'), 'summary': text('An entity whose state stands beside the title.'),
     'contrast': flag('true: a darker block, that stands out.'), 'contrast_tiles': flag('true: with contrast, darker tiles too.'),
-    'place': text('Instead of a titled block: console (keys along the top, right) or widgets (a column at the left, the full height).', ['console', 'widgets']),
+    'place': text('Instead of a titled block: console (a band at the top with a large ring to turn per thing) or sidebar (a column at the left with the clock, the weather, an agenda). Their place and size are the screen\'s.'),
     'light': flag('Only for the console: true for a light one.'),
     'row': number('The row of its top left cell, from 1. Left out: where it fits.', 1), 'column': number('The column of its top left cell, from 1.', 1),
     'columns': number('How many columns wide. Left out: as its tiles need.', 1), 'rows': number('How many rows high.', 1)}
@@ -63,7 +64,7 @@ class Pages(Writer):
                   'confirm': CONFIRM}, ('pages',), destroys=True, again=True),
             Tool('undo', 'Take a change back', 'Put a screen back as it was before a change made here: the last one, or the one named by `change` with everything after it. '
                  'An undo can be undone too, by its own id. It is about pages and tiles: change_settings, set_screensaver and rename_screen answer what was there `before`, to put back with the same tool.', self.undo,
-                 {**screen, 'change': text('The id of the change (list_changes). Left out: the last one.'), 'confirm': flag('true: also when somebody changed the screen in Tessera since.')}, destroys=True),
+                 {**screen, 'change': text('The id of the change (list_changes). Left out: the last one.'), 'confirm': flag('true: also when somebody changed the screen in Tessera since, or a button comes back that opens something at one touch.')}, destroys=True),
         ]
 
     # ----- One page
@@ -124,9 +125,7 @@ class Pages(Writer):
         def edit(draft):
             found = draft.page(page)
             if group_by == 'none':
-                found.pop('sections', None)
-            if facts and any('place' in section for section in sections_of(found)):
-                raise Refused('This page has a console or a widget column; take that away first (remove_section), or arrange it without group_by.')
+                found['sections'] = [section for section in sections_of(found) if 'place' in section]
             draft.arrange(found, order)
             if facts:
                 draft.group(found, self.labels(draft, facts, group_by))
@@ -166,10 +165,7 @@ class Pages(Writer):
     async def unsection(self, section, screen=None, page=None, tiles_too=False):
         def edit(draft):
             there, found = draft.section(section, draft.page(page) if page else None)
-            if tiles_too:
-                gone = tiles_in(there, found)
-                there['tiles'] = [tile for tile in there['tiles'] if not any(tile is one for one in gone)]
-            there['sections'] = [one for one in there['sections'] if one is not found]
+            draft.remove_section(there, found, tiles_too)
             return [there]
         return await self.write(screen, f'Removed section {section}', edit, 'Removed the section.')
 
@@ -191,22 +187,25 @@ class Pages(Writer):
 
     async def copy(self, page, screen=None, to_screen=None, title=None):
         source = self.home.screen(screen)
-        origin = self.home.draft(source)
+        origin, tiles = await self.home.knowing(lambda known: ((origin := self.home.draft(source, None, known)), dict(origin.tiles())))
         found = origin.page(page)
-        shown = form.page_out(origin.layout, found, dict(form.tiles_out(origin.layout, origin.grid, self.ha))[found['id']])
+        shown = form.page_out(origin.layout, found, tiles[found['id']])
         same = to_screen is None or self.home.screen(to_screen)['id'] == source['id']
         target = source if same else self.home.screen(to_screen)
-        sections = self.home.sections(target)
         look = {key: value for key, value in shown.items() if key in PAGE_FIELDS} | ({'title': title} if title is not None else {})
 
         def edit(draft):
-            tiles = [portable(draft, tile, draft.grid) for tile in shown['tiles']] if not same else shown['tiles']
-            tiles = [tile for tile in tiles if tile]
-            if (draft.grid.columns, draft.grid.rows) == (origin.grid.columns, origin.grid.rows) and (sections or not shown['sections']):
-                made = draft.add_page(look, draft.pages.index(draft.page(found['id'])) + 2 if same else None)
-                draft.fill(made, tiles, shown['sections'])
-                return [made] if same else draft.for_the_empty([made])
-            return draft.for_the_empty(self.spread(draft, look, tiles, shown['sections'] if sections else []))
+            if same:
+                made = draft.add_page(look, draft.pages.index(draft.page(found['id'])) + 2)
+                draft.fill(made, shown['tiles'], shown['sections'])
+                return [made]
+            tiles, blocks = carried(draft, shown['tiles'], shown['sections'], (origin.grid.columns, origin.grid.rows))
+            tiles = [tile for tile in (portable(draft, tile, draft.grid) for tile in tiles) if tile]
+            if (draft.grid.columns, draft.grid.rows) == (origin.grid.columns, origin.grid.rows) and len(blocks) == len(shown['sections']):
+                made = draft.add_page(look)
+                draft.fill(made, tiles, blocks)
+                return draft.for_the_empty([made])
+            return draft.for_the_empty(self.spread(draft, look, tiles, blocks))
         name = form.title_of(found) or str(shown['number'])
         return await self.write(self.home.name(target) if not same else screen, f'Copied page {name}', edit,
                                 lambda draft, pages: f'Copied the page{f", on {len(pages)} pages" if len(pages) > 1 else ""}.')
@@ -215,7 +214,7 @@ class Pages(Writer):
         """The tiles of a page on a screen with another grid: with their sections when these fit one page, else one after the
         other, on as many pages as they need."""
         free = [{key: value for key, value in tile.items() if key not in ('row', 'column')} for tile in tiles]
-        blocks = [{key: section[key] for key in ('id', 'title', 'icon', 'summary', 'contrast', 'contrast_tiles') if key in section} for section in sections if 'title' in section]
+        blocks = [{key: section[key] for key in ('id', 'place', 'light', 'title', 'icon', 'summary', 'contrast', 'contrast_tiles') if key in section} for section in sections]
         page = draft.add_page(look)
         try:
             draft.fill(page, free, blocks)
@@ -228,6 +227,9 @@ class Pages(Writer):
         page.pop('sections', None)
         pages = [page]
         for tile in free:
+            if draft.glass.only_there(tile['entity']):
+                draft.note(f'{tile["entity"]} lives in a sidebar alone, so it did not come along.')
+                continue
             for one in pages:
                 try:
                     draft.put(one, tile)
@@ -293,11 +295,15 @@ class Pages(Writer):
                 raise Refused('This change was taken back already.')
             if entry['grid'] != {'columns': draft.grid.columns, 'rows': draft.grid.rows}:
                 raise Refused('The screen had another grid then, so its layout of that time does not fit it now.')
-            if not confirm and self.home.touched_by_hand(entries[:at + 1], draft.layout):
-                raise Refused('Somebody changed this screen in Tessera after that. Taking it back undoes that work too: ask the person, then use confirm: true.')
+            by_hand = self.home.touched_by_hand(entries[:at + 1], draft.layout)
             taken[:] = [one['id'] for one in entries[:at + 1]]
             counted[:] = [one for one in entries[:at + 1] if one is entry or (one['id'] not in gone and 'undoes' not in one)]
             draft.layout = deepcopy(entry['layout'])
+            why = [*(['Somebody changed this screen in Tessera after that, and taking it back undoes that work too.'] if by_hand else ()),
+                   *([f'It brings back {", ".join(opening)}, which now opens something at one touch, without a question: its script does something else than it did, or was put there like that.']
+                     if (opening := draft.reopened()) else ())]
+            if why and not confirm:
+                raise Refused(' '.join(why) + ' Ask the person, then use confirm: true.')
             return draft.pages
         return await self.write(self.home.name(found), 'Took a change back', edit, lambda draft, pages: f'Took back {len(counted)} change{"" if len(counted) == 1 else "s"}.',
                                 taken, trusted=True)
@@ -341,6 +347,22 @@ def lost(draft, before, given, confirm, tool):
                       f'Ask the person whether that is right, then call {tool} again with confirm: true. (undo brings them back as well.)')
 
 
+def carried(draft, tiles, sections, grid):
+    """A page's tiles and sections for another screen: without a console or a sidebar that screen has no room for, and the tiles
+    of one without the size it gave them."""
+    kept = [section for section in sections if (draft.has_room(place_of(section['place'])) if 'place' in section else draft.glass.draws)]
+    places, stay = ({section['place'] for section in some if 'place' in section} for some in (sections, kept))
+    if places - stay:
+        draft.note(f'That screen has no room for the {" and the ".join(sorted(places - stay))}, so its tiles stand among the others.')
+    out = []
+    for tile in tiles:
+        home = tile.get('section') if tile.get('section') in places else None
+        if home and (home not in stay or grid != (draft.grid.columns, draft.grid.rows)):
+            tile = {key: value for key, value in tile.items() if key not in ('row', 'column', 'size', *(() if home in stay else ('section',)))}
+        out.append(tile)
+    return out, kept
+
+
 def portable(draft, tile, grid: Grid):
     """A tile as another screen can take it: in a size that screen has, without ways to pages it does not have."""
     entity = tile['entity']
@@ -348,7 +370,7 @@ def portable(draft, tile, grid: Grid):
         draft.note('A tile that goes to a page of the other screen was left out.')
         return None
     out = {key: value for key, value in tile.items() if key != 'id'}
-    if out.get('size') not in core.sizes_of(grid):
+    if out.get('size', 'single') not in core.sizes_of(grid):
         wide, high = core.Grid(max(grid.columns, 8), max(grid.rows, 8)).dimensions(out['size']) if out.get('size') != 'full' else (2, 2)
         out['size'] = 'square' if wide >= 2 and high >= 2 and 'square' in core.sizes_of(grid) else 'wide' if wide >= 2 and 'wide' in core.sizes_of(grid) else 'single'
         draft.note(f'{entity} became {out["size"]}: this screen has no {tile["size"]}.')

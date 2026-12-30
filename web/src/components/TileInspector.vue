@@ -31,6 +31,7 @@ import VacuumMapSection from "./inspector/VacuumMapSection.vue";
 import NameField from "./inspector/NameField.vue";
 import PrecisionRow from "./inspector/PrecisionRow.vue";
 import TitleButton from "./inspector/TitleButton.vue";
+import BackgroundRow from "./inspector/BackgroundRow.vue";
 import PropRow from "./ui/PropRow.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
@@ -45,6 +46,8 @@ import { lineParts as linePartsOf, climateParts, climatePartsChoice, isDegrees }
 import { precisionOffered } from "../model/display-precision";
 import { hasSeconds } from "../model/clock-faces";
 import { looksInPlace } from "../model/places";
+import { takesPage } from "../model/page-validation";
+import { coversPage } from "../model/sizes";
 import { controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, offeredChoices, presetsOffered, roomHere, sliderOffered, subChoices,
   tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
 import { useUiStore } from "../stores/ui";
@@ -53,7 +56,7 @@ import { useEntitiesStore } from "../stores/entities";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useInventoryStore } from "../stores/inventory";
-import { moveTileAndFollow, otherPages, removeTile, retargetPageTile, setTileOption, tilePanel, withOption } from "../editor/tiles";
+import { moveTileAndFollow, otherPages, removeTile, retargetPageTile, setTileOption, setTileOptions, tilePanel } from "../editor/tiles";
 import { useTilePreview } from "../composables/useTilePreview";
 import TileMenuItems from "./TileMenuItems.vue";
 import { useDocumentStore } from "../stores/document";
@@ -160,6 +163,13 @@ const refreshChoices = computed(() => offer("refresh", rules.refresh.filter((sec
 const history = computed(() => current("history_hours", 24) as number);
 const historyChoices = computed(() => offer("history_hours", [1, 6, 24].map((hours) => [hours, t("editor.tile.history.hours", hours)] as [number, string]), history.value));
 const size = computed(() => current("size", "single") as string);
+// A player that is all there is on its page takes the page over, unless switched off here (docs/MEDIA_SHOW.md). Off is kept
+// with the whole page, whatever cells it stood on: the one size that means it on every grid.
+const canTakeOver = computed(() => domain.value === "media_player" && takesPage(props.tile.entity, display.value)
+  && scr.currentScreen?.media_takeover !== false && coversPage(size.value, grid));
+const takeoverHint = computed(() => t(scr.currentScreen?.online && scr.currentScreen.media_takeover_drawn === false
+  ? "editor.plugin_tile.takeover_update" : "editor.tile.takeover_hint"));
+const setTakeover = (on: boolean) => setTileOptions(props.tile, on ? { takeover: true } : { size: "full", takeover: false });
 const controls = computed(() => tileControls(props.tile, panel.value, inlineControlKind(domain.value)));
 const primaryControl = computed(() => domain.value === 'cover' ? coverPrimary(controls.value) : controls.value);
 const tiltSelected = computed(() => domain.value === 'cover' && hasCoverTilt(controls.value));
@@ -228,8 +238,6 @@ function writeSubText(value: string) {
 const inline = computed(() => current("inline", "none") as string);
 const showSlider = computed(() => sliderOffered(props.tile, panel.value));
 const sliderWarn = computed(() => inline.value === "slider" && caps.value && !caps.value.inline);
-const backgrounds = computed(() => scr.backgrounds);
-const background = computed(() => { const own = props.tile.options?.background || "auto"; return backgrounds.value.some(([key]) => key === own) ? own : "auto"; });
 const fromHA = computed(() => Boolean(inv.entityOf(props.tile.entity)?.icon));
 const showIcon = computed(() => panel.value.place !== "widgets" && Boolean(inv.inventory.icons) && (domain.value !== "screen" || goesTo.value > 0 || buttonTile.value) && !["forecast", "hourly", "sunpath"].includes(display.value));
 // The way up in the head: the page the tile stands on opens that page's settings.
@@ -257,15 +265,12 @@ const controlsShown = computed(() => pressable.value || (domain.value !== "scree
 const subSample = (kind: string) => kind === "attr" ? `attr:${subAttribute.value || "state"}` : kind === "text" ? `text:${subText.value || t("editor.tile.sub.text_placeholder")}` : kind;
 const controlSample = (key: string) => domain.value === "cover" ? withCoverTilt(key, tiltSelected.value) : key;
 const look = useTilePreview(() => props.tile);
-const previewBackground = (key: string | null) => look.show(key && key !== (props.tile.options?.background || "auto") ? withOption(props.tile, "background", key) : null);
-look.offer(() => (key.value || buttonTile.value ? [] : backgrounds.value.map(([name]) => withOption(props.tile, "background", name))));
 // What takes the place under the tile instead of its settings: its icons, the actions to perform, or another entity.
 const place = computed(() => (insp.entityPickerOpen && domain.value !== "screen" ? "entity"
   : insp.actionPickerOpen && tap.value === "action" && domain.value !== "screen" && !goesTo.value ? "action"
   : insp.iconPickerOpen && showIcon.value ? "icon" : ""));
 const placeTitle = computed(() => ({ entity: t("editor.broken.fix.choose"), action: t("editor.action.label"), icon: t("editor.icon.label") } as Record<string, string>)[place.value] || "");
 function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; insp.entityPickerOpen = false; look.show(null); }
-const backgroundName = computed(() => inv.inventory.backgrounds?.[background.value]?.label || "");
 </script>
 
 <template>
@@ -371,6 +376,10 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
       <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.overlay.label')" icon="format-title">
         <ChoiceField :choices="pictureChoices('overlay')" :value="current('overlay', 'name')" :tile="tile" preview-key="overlay" :aria-label="t('editor.tile.picture.overlay.label')" @pick="(v) => setTileOption(tile, 'overlay', v)" />
       </PropRow>
+      <template v-if="lookShown && canTakeOver">
+        <SwitchRow class="takeover-choice" :label="t('editor.plugin_tile.takeover')" :model-value="tile.options?.takeover !== false" @update:model-value="setTakeover" />
+        <p class="hint">{{ takeoverHint }}</p>
+      </template>
       <PropRow v-if="lookShown && domain === 'sensor'" :label="t('editor.tile.history.label')" icon="clock-outline">
         <ChoiceField :choices="historyChoices" :value="history" :tile="tile" preview-key="history_hours" :aria-label="t('editor.tile.history.label')" @pick="(v) => setTileOption(tile, 'history_hours', Number(v))" />
       </PropRow>
@@ -448,15 +457,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
         :auto-label="t(fromHA ? 'editor.tile.icon.auto_ha' : 'editor.tile.icon.auto_default')"
         :note="scr.supports(0, 2, 18) ? '' : t('editor.tile.icon.needs_firmware')"
         @pick="(n) => setTileOption(tile, 'icon', n)" />
-      <PropRow v-if="!key && !buttonTile && !inPlace" :label="t('editor.tile.background.label')" icon="palette-outline" stack>
-        <template #aside>{{ backgroundName }}</template>
-        <div class="sw" @pointerleave="previewBackground(null)">
-          <button v-for="[option, choice] in backgrounds" :key="option" type="button" :aria-label="t('editor.tile.background.aria', { name: choice.label })" :title="choice.label"
-            :aria-pressed="background === option ? 'true' : 'false'" @pointerenter="previewBackground(option)" @click="previewBackground(null); setTileOption(tile, 'background', option)">
-            <i :class="choice.color ? '' : option === 'none' ? 'none' : 'auto'" :style="choice.color ? { background: choice.color } : undefined"></i>
-          </button>
-        </div>
-      </PropRow>
+      <BackgroundRow v-if="!key && !buttonTile && !inPlace" :tile="tile" />
     </Section>
     <template v-if="ui.phone">
       <button v-if="!more" type="button" class="phone-more" @click="more = true">

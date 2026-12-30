@@ -44,6 +44,8 @@ node web/wasm/test_still_lines.mjs
 node web/wasm/test_app_draws.mjs
 node web/wasm/test_alarm_card.mjs
 node web/wasm/test_media_card.mjs
+node web/wasm/test_media_show.mjs
+node web/wasm/test_volume_stepper.mjs
 node web/wasm/test_automation_tile.mjs
 # A time of day the firmware writes is the browser's, not UTC's.
 node web/wasm/test_last_run.mjs
@@ -73,6 +75,7 @@ node web/wasm/test_climate_keys.mjs
 node web/wasm/test_grid.mjs
 # Every control the editor draws on a wide tile is on the glass: every board, both ways up, every grid.
 node web/wasm/test_controls_drawn.mjs
+node web/wasm/test_stepper_number.mjs
 node web/wasm/test_level_keys.mjs
 node web/wasm/test_slow_lamp.mjs
 node web/wasm/test_told.mjs

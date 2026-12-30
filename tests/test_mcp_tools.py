@@ -7,6 +7,7 @@ import re
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -28,7 +29,7 @@ class Case(unittest.TestCase):
         self.t = Tried(self.tmp.name)
         self.call = self.t.call
 
-    def refused(self, words, name, **given):
+    def refused(self, words, name, /, **given):
         before = {s: self.t.layout(s) for s in ('hall', 'kitchen', 'desk', 'attic')}
         with self.assertRaises(ValueError) as caught:
             self.call(name, **given)
@@ -63,11 +64,11 @@ class Schemas(Case):
             self.assertNotIn('\u2014', json.dumps(tool, ensure_ascii=False))
             look(tool['inputSchema'], tool['name'])
         # What an assistant carries along in every conversation; it should stay small enough for a small model.
-        self.assertLess(len(json.dumps(listed)), 38000)
+        self.assertLess(len(json.dumps(listed)), 44000)
 
     def test_what_only_reads_changes_nothing(self):
         reading = {name for name, tool in self.t.tools.items() if tool.reads}
-        self.assertEqual(reading, {'list_screens', 'read_screen', 'find_entities', 'describe_entity', 'find_icons', 'guide', 'read_manual', 'read_settings', 'list_plugins', 'list_changes'})
+        self.assertEqual(reading, {'list_screens', 'read_screen', 'find_entities', 'describe_entity', 'find_icons', 'guide', 'read_manual', 'read_settings', 'list_plugins', 'list_changes', 'list_made'})
         before = sorted((path.name, path.read_bytes()) for path in Path(self.tmp.name).iterdir() if path.is_file())
         for name in reading - {'read_manual'}:   # it goes to the website: TheManual
             self.call(name, **({'entity': 'light.hall'} if name == 'describe_entity' else {'screen': 'hall'} if name in ('read_screen', 'read_settings', 'list_changes') else {}))
@@ -507,7 +508,7 @@ class Pages(Case):
         self.call('add_page', screen='kitchen', title='Wall', tiles=['light.hall'], sections=[
             {'place': 'widgets', 'tiles': ['screen.clock']}, {'place': 'console', 'column': 2, 'tiles': ['light.kitchen_ceiling', 'light.kitchen_counter']}])
         self.assertEqual({tile['entity']: tile.get('section') for tile in self.t.page('kitchen', 'Wall')['tiles']},
-                         {'screen.clock': 'widgets', 'light.kitchen_ceiling': 'console', 'light.kitchen_counter': 'console', 'light.hall': None})
+                         {'screen.clock': 'sidebar', 'light.kitchen_ceiling': 'console', 'light.kitchen_counter': 'console', 'light.hall': None})
         self.refused('has no title', 'set_section', screen='kitchen', section='console', title='X')
 
     def test_the_top_bar(self):
@@ -933,11 +934,12 @@ class TheScreenItself(Case):
 
     def test_what_counts_as_opening(self):
         from mcp_server.presses import careful
+        from mcp_server.within import Inside
         states = {'cover.garage': {'attributes': {'device_class': 'garage'}}, 'cover.blind': {'attributes': {'device_class': 'blind'}}, 'light.hall': {}, 'valve.water': {}, 'lock.front': {}}
         for action, target, opens in (('valve.toggle', 'valve.water', True), ('valve.set_valve_position', 'valve.water', True), ('valve.close_valve', 'valve.water', False),
                                       ('homeassistant.turn_on', 'cover.garage', True), ('homeassistant.turn_off', 'lock.front', True), ('homeassistant.toggle', 'valve.water', True),
                                       ('homeassistant.turn_on', 'light.hall', False), ('cover.toggle', 'cover.blind', False), ('cover.close_cover', 'cover.garage', False)):
-            self.assertEqual(careful({'action': action, 'target': target}, states), opens, (action, target))
+            self.assertEqual(careful({'action': action, 'target': target}, Inside(SimpleNamespace(states=states, registry=[]))), opens, (action, target))
 
     def test_alerts_come_a_few_a_minute(self):
         for _ in range(6):

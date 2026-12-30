@@ -1346,7 +1346,9 @@
         "media_player": {
           "volume": "Hangerő és némítás",
           "playback": "Előző, lejátszás/szünet, következő",
-          "volume_playback": "Hangerő és előző, lejátszás/szünet, következő"
+          "volume_playback": "Hangerő és előző, lejátszás/szünet, következő",
+          "volume_stepper": "Hangerő − / +",
+          "volume_stepper_playback": "Hangerő − / + és előző, lejátszás/szünet, következő"
         },
         "number": {
           "stepper": "Érték − / +",
@@ -3087,6 +3089,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Másodpercek",
+      "takeover_hint": "A borító az egész képernyőt kitölti, a felső sáv és az oldalgombok mögött. Azok továbbra is működnek.",
       "refresh": {
         "label": "Frissítés",
         "seconds": "{n} mp-enként",
