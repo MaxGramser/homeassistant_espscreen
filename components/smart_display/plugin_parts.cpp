@@ -338,8 +338,10 @@ struct RingPart : Part {
     const int w = lv_area_get_width(&at), h = lv_area_get_height(&at);
     // An open ring stands lower in its room: its feet are at three quarters of its height.
     const int d = look.whole ? std::min(w, h) : std::min(w, int(h / 0.885f));
-    if (d < 12) return;
-    const int width = look.width > 0 ? look.width : std::max(::ui::px(4), int(std::lround(d * 0.095f)));
+    if (d < 4) return;
+    // As small as a word it is still a ring: a third of it at most is line, so its middle stays open.
+    const int suits = std::max(::ui::px(4), int(std::lround(d * 0.095f)));
+    const int width = std::min(look.width > 0 ? look.width : suits, (d + 2) / 3);
     const float cx = at.x1 + w / 2.0f, cy = at.y1 + (look.whole ? h : d) / 2.0f;
     const float start = look.whole ? 270 : 140, sweep = look.whole ? 360 : 260;
     const Wash rest = wash(hue, QUIET);
