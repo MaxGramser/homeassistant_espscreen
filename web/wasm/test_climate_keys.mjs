@@ -105,4 +105,22 @@ const HALVES = { temperature: 9.5, min_temp: 7, max_temp: 35, target_temp_step: 
   assert.match(number().text, /^19°$/, 'and at the outer end of - a step down');
   assert.equal(key(PLUS).x1, plus.x1, 'the keys stand still');
 }
-console.log("PASS a thermostat's wide - and +: mirrored, the sign in the middle, tapped at the inner end, held, swiped over and still");
+{
+  // Off is the first key of the mode bar: a tap sets the mode off, as on Home Assistant's own card, and lights it.
+  const s = await screen(UPRIGHT, 'tall', { ...HALVES, hvac_modes: ['off', 'heat', 'cool'] }, 1);
+  const POWER = '\u{f0425}', FIRE = '\u{f0238}';
+  const segment = (icon) => {
+    const objects = JSON.parse(s.m.ccall('preview_layout', 'string', [], [])).objects.filter((o) => o.card === 0);
+    return objects.find((o) => o.id === objects.find((g) => g.text === icon)?.parent);
+  };
+  const off = segment(POWER), heat = segment(FIRE);
+  assert.ok(off && heat && off.x2 <= heat.x1 + 1, 'off stands before the modes');
+  while (s.m.ccall('preview_next_action', 'string', [], []));
+  s.tap((off.x1 + off.x2) / 2, (off.y1 + off.y2) / 2);
+  const sent = [];
+  for (let a; (a = s.m.ccall('preview_next_action', 'string', [], []));) sent.push(JSON.parse(a));
+  const call = sent.find((a) => a.service.startsWith('climate.'));
+  assert.equal(call?.service, 'climate.set_hvac_mode', JSON.stringify(sent));
+  assert.equal(call.data.hvac_mode, 'off', 'a tap on it turns the thermostat off');
+}
+console.log("PASS a thermostat's wide - and +: mirrored, the sign in the middle, tapped at the inner end, held, swiped over and still; off on its mode bar");

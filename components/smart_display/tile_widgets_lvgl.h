@@ -197,8 +197,8 @@ inline void press_ground(lv_obj_t *tile, lv_color_t colour) {
 }
 
 // The circle of a thermostat card with controls switches it on and off (firmware 0.3.3), as the icon of a Home
-// Assistant tile does: off is no mode on the card's mode bar. Turning on restores the mode Home Assistant remembers,
-// as the card's power key does. render_slot makes the circle clickable for such a card only.
+// Assistant tile does, also where the mode bar has no room for off. Turning on restores the mode Home Assistant
+// remembers, as the card's power key does. render_slot makes the circle clickable for such a card only.
 inline void climate_circle_event(lv_event_t *e) {
   const unsigned slot = (uintptr_t) lv_event_get_user_data(e);
   if (slot >= widgets.size()) return;
