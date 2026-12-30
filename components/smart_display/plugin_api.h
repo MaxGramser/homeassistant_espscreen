@@ -633,6 +633,11 @@ void close_card();
 // again whenever it changed: the same again does nothing, and the title makes room. A tap comes to Card::on_bar_key.
 constexpr int BAR_KEYS = 3;
 void set_bar_key(int place, uint32_t icon, Tone tone = Tone::NORMAL);
+// Open Tessera's own full view of a camera (0.40), over the page and over the card that is open, which is there again
+// after it: live where the screen streams (the ESP32-P4 boards), else picture after picture. The entity is one somebody
+// chose for a tile of this plugin, in an option of kind entity with the domain camera; the app shows a screen no other.
+// `name`: its title. A board without pictures (ui::pictures()) does nothing and answers false: show no key for it there.
+bool open_camera(const std::string &entity, const std::string &name = "");
 // Show a popup of this plugin over the glass (0.18), made by `make` (the core deletes it), in place of the popup shown
 // now. A dark screen lights up first, as wake() does: a popup is something to see. Call it from the plugin's own calls
 // (the screen's loop). False when nothing could show (`make` returned none).

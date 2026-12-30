@@ -1370,6 +1370,40 @@ class EntityOptions(unittest.IsolatedAsyncioTestCase):
             for said in part['attributes'].values():
                 self.assertFalse(set(said) - set('\u00e9\u2026.'), said)
 
+    def test_a_plugin_may_open_only_a_camera_somebody_chose_for_its_tile(self):
+        # tessera::open_camera (0.40): the app's own check, on that screen's saved layout, at the moment of the question.
+        from manager.cameras import Cameras
+        self.kind['options'] += [
+            {'id': 'eye', 'kind': 'entity', 'domains': ['camera'], 'attributes': []},
+            {'id': 'note', 'kind': 'text'},
+            {'id': 'other', 'kind': 'entity', 'domains': ['sensor'], 'attributes': []}]
+        layouts = {'text.a': [{'entity': 'plugin:bus.flow', 'options': {'plugin': {'eye': 'camera.printer', 'grid': 'sensor.grid'}}}],
+                   'text.b': [{'entity': 'light.hall', 'options': {'plugin': {'eye': 'camera.printer'}}}]}
+        app = Cameras()
+        app.alert_cameras, app.saver_entities, app.plugins = {}, lambda inbox: set(), self.service
+        app.layout_tiles = lambda inbox: layouts.get(inbox, [])
+
+        def options(**chosen):
+            layouts['text.a'][0]['options'] = {'plugin': chosen}
+        self.assertTrue(app.camera_allowed('text.a', 'camera.printer'))
+        self.assertFalse(app.camera_allowed('text.a', 'camera.garden'), 'a camera nobody chose')
+        self.assertFalse(app.camera_allowed('text.a', 'sensor.grid'), 'an entity that is no camera')
+        self.assertFalse(app.camera_allowed('text.b', 'camera.printer'), 'a tile that is no plugin\'s, on another screen')
+        self.assertFalse(app.camera_allowed('text.c', 'camera.printer'), 'a screen without a layout')
+        options(note='camera.printer')
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'words in an option of another kind')
+        options(other='camera.printer')
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'an option that is not for cameras')
+        options(gone='camera.printer')
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'an option the plugin does not have')
+        options(eye='')
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'chosen before, and no longer')
+        layouts['text.a'][0]['options'] = {'plugin_entity': 'camera.printer', 'plugin': {}}
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'the tile\'s own entity is no option')
+        options(eye='camera.printer')
+        self.service.known = lambda plugin, inbox=None: None
+        self.assertFalse(app.camera_allowed('text.a', 'camera.printer'), 'a plugin this screen does not have')
+
     async def test_one_with_long_attributes_shares_the_room_and_never_takes_the_tile_with_it(self):
         x = (await self.message({'grid': 'sensor.grid', 'solar': 'sensor.solar'}))['x']
         self.assertEqual(x['entities']['grid']['state'], '120')

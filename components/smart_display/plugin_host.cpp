@@ -428,6 +428,12 @@ bool open_card(const char *plugin_id, const char *card, const std::string &entit
 
 void close_card() { plugin_host::close_card(); }
 void set_bar_key(int place, uint32_t icon, Tone tone) { plugin_host::set_bar_key(place, icon, tone); }
+bool open_camera(const std::string &entity, const std::string &name) {
+  if (!rt::camera_supported() || !rt::valid_entity(entity) || rt::domain_of(entity) != rt::Domain::CAMERA) return false;
+  rt::camera_open(entity, name.empty() ? entity : name);
+  return true;
+}
+
 bool show_popup(const Plugin *plugin, std::function<Popup *()> make, PopupWidth width) {
   return plugin_host::popup_show(plugin, std::move(make), width);
 }
