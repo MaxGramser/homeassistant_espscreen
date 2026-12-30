@@ -14,6 +14,12 @@ on:
   pull_request:
     branches: [main, dev]
   workflow_dispatch:          # a release's commit (tools/release.py ci): the checks and the sample
+    inputs:
+      boards:
+        description: The boards to build. All of them takes some four hours.
+        type: choice
+        options: [sample, all]
+        default: sample
 
 permissions:
   contents: read
@@ -82,7 +88,8 @@ jobs:
   firmware:
     # On a release's commit (workflow_dispatch) the sample, beside the checks: what publish waits for, some 20 minutes.
     # On main and a pull request every board the change reaches, since the last commit this job was green on.
-    name: ${{ github.event_name == 'workflow_dispatch' && 'firmware (sample)' || 'firmware' }}
+    # By hand with `boards: all` every board there is, before a release that changes much.
+    name: ${{ inputs.boards == 'sample' && 'firmware (sample)' || 'firmware' }}
     runs-on: ubuntu-latest
     # Nine boards since 0.3.6: the add-on's ESPHome builds took just under 30 minutes and ran past it on a slow runner.
     # A build without its build folder (a source file added or removed) took 40 minutes for min_version on 09-26.
@@ -148,7 +155,7 @@ jobs:
       # commit.
       - name: tools/check.sh --firmware
         run: |
-          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+          if [ "$BOARDS" = sample ]; then
             bash tools/check.sh --firmware --sample
           elif [ -z "$BASE" ]; then
             bash tools/check.sh --firmware
@@ -159,4 +166,5 @@ jobs:
           fi
         env:
           PYTHON: python
+          BOARDS: ${{ inputs.boards }}
           BASE: ${{ steps.base.outputs.base }}

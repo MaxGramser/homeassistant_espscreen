@@ -302,11 +302,16 @@ function capture(page: number, alive = false): Shot | null {
   if (!module || disposed || !synced || behind || receiving || !module._preview_show || error.value) return null;
   try {
     const turned = module._preview_page() !== page;
-    if (turned && !module._preview_show(page)) return null;
+    if (turned) {
+      // Nobody watches the page turn here: it comes standing, also one that lives, or its picture would be taken with
+      // the Dock still on its way from the page before.
+      module._preview_still?.(1);
+      if (!module._preview_show(page)) return null;
+      // It is made in this pass, and drawn as its cards asked in the next.
+      step();
+    }
     module._preview_still?.(alive ? 0 : 1);
-    // A page that just came is made in the first pass and drawn as its cards asked in the second.
     step();
-    if (turned) step();
     let cards = JSON.parse(module.ccall("preview_cards", "string", [], [])) as GlassCard[];
     // A card that waits for its picture: the firmware asks for one only once its page stood still for most of a second
     // (camera_view.h SETTLE_MS), since on a screen a page may be on its way past. Here nobody turns it, so it is handed

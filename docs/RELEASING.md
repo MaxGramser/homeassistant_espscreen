@@ -130,7 +130,8 @@ release" below, and `tools/release.py status` says which of the two it is.
    `tools/release.py ci` starts CI on that commit: `tools/check.sh` and, beside it, the four boards of the sample
    (`SAMPLE` in `tools/profiles.py`) on the app's ESPHome with the flash budget. That is what `publish` waits for:
    some 40 minutes (the checks 25 to 40, the sample about 20; until 0.4.113 it waited for every board, three to four
-   hours), so start it first and run the upgrade test meanwhile. When a fix cannot wait that long,
+   hours), so start it first and run the upgrade test meanwhile. Before a release that changes much, have GitHub build
+   every board on dev the night before: `gh workflow run ci.yml --ref dev -f boards=all`. When a fix cannot wait that long,
    `publish --without-ci` says so in so many words: use it only with the whole check passed on the commit, the upgrade
    test done, and a change small enough to say why the boards will build, and read the run to its end afterwards.
    The same command has GitHub build the quick start's firmware for this version (docs/PREBUILT.md), some 15 minutes.
