@@ -218,16 +218,16 @@ inline void on_drag(lv_event_t *e);
 inline void make_item(Shelf &s, int index, const lv_font_t *icons) {
   const auto &l = s.l;
   const int page = s.pages[index];
-  auto *item = kit::room(s.belt, {index * l.cell, 0, l.cell, l.h});
+  auto *item = kit::room(s.belt, {index * l.cell, 0, l.cell, l.h - 2 * l.pad});
   lv_obj_add_flag(item, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_EVENT_BUBBLE));
   lv_obj_set_style_opa(item, LV_OPA_60, LV_STATE_PRESSED);
   lv_obj_add_event_cb(item, pick, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(page)));
   auto *icon = kit::icon(item, icon_of(page, icons), {.font = icons, .ink = theme::MUTED});
-  lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, l.icon_y);
+  lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, l.icon_y - l.pad);
   const int air = std::max(2, l.pad / 2);
   kit::words(item, name_of(page),
              {.x = air,
-              .y = l.name_y,
+              .y = l.name_y - l.pad,
               .w = l.cell - 2 * air,
               .font = small_font,
               .ink = theme::MUTED,
@@ -269,14 +269,17 @@ inline void make(Shelf &s, lv_obj_t *parent, const dock_layout::Shelf &l, std::v
   lv_obj_add_flag(s.panel, LV_OBJ_FLAG_CLICKABLE);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(s.panel, on_drag, code, &s);
-  auto *window = kit::room(s.panel, {l.from - edge, -edge, l.window, l.h});
+  // The pages' window is as high as the patch and so lies wholly on the shelf, clear of its round corners: LVGL then
+  // begins each drawing of them at the shelf. As high as the shelf it stood out at the corners, and every step of the
+  // pages drew the dimmed page under them as well.
+  const int high = l.h - 2 * l.pad;
+  auto *window = kit::room(s.panel, {l.from - edge, l.pad - edge, l.window, high});
   lv_obj_add_flag(window, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_EVENT_BUBBLE));
-  s.belt = kit::room(window, {0, 0, l.belt(), l.h});
+  s.belt = kit::room(window, {0, 0, l.belt(), high});
   lv_obj_add_flag(s.belt, LV_OBJ_FLAG_EVENT_BUBBLE);
-  s.patch = kit::box(s.belt, {.at = {0, l.pad, l.cell, l.h - 2 * l.pad},
-                              .ground = tone.patch,
-                              .radius = std::max(2, l.corner - l.pad),
-                              .stands = true});
+  s.patch = kit::box(
+      s.belt,
+      {.at = {0, 0, l.cell, high}, .ground = tone.patch, .radius = std::max(2, l.corner - l.pad), .stands = true});
   lv_obj_set_user_data(s.belt, &s);
   lv_obj_set_user_data(s.patch, &s);
   set_hidden(s.patch, true);

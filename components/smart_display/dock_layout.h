@@ -95,10 +95,12 @@ inline Shelf shelf(const Glass &g, int pages, Kind kind) {
     s.window = s.cell * s.pages;
     s.step = s.pages;
   } else {
-    // The pages go by under the round corners: the window starts where the corner leaves its height free.
+    // The pages' window, as high as the patch, starts where the round corner leaves that height free, with a pixel to
+    // spare all around: LVGL widens what it draws to even pixels.
     int side = s.pad;
-    const int r = s.corner, rise = r - s.pad;
+    const int r = s.corner, rise = r - s.pad + 1;
     while (side < r && (r - side) * (r - side) + rise * rise > r * r) ++side;
+    ++side;
     if (kind == Kind::PAPER) side = s.key = ui::touch_min();
     s.window = s.w - 2 * side;
     const int whole = std::max(1, s.window / least);

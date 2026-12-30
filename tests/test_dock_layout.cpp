@@ -62,6 +62,9 @@ int main() {
             continue;
           }
           assert(s.step >= 1 && s.step * s.cell <= s.window);
+          // The moving pages lie clear of the round corners, a pixel around them too, or each step draws the page below.
+          const int cx = s.corner - (s.from - 1), cy = s.corner - (s.pad - 1);
+          assert(cx <= 0 || cx * cx + cy * cy <= s.corner * s.corner);
           // One page at a time is no Dock.
           if (kind == Kind::STANDS) assert(s.step >= 2);
           // What tells the eye that there is more: an arrow a finger can hit, or half a page.
