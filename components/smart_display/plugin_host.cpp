@@ -1494,7 +1494,9 @@ static void bar_key_make(int place) {
                                   .on_tap = bar_key_tap,
                                   .user = reinterpret_cast<void *>(static_cast<intptr_t>(place))});
   if (is.tone != tessera::Tone::NORMAL && is.tone != tessera::Tone::ACCENT)
-    tessera::ui::set_tone(lv_obj_get_child(is.key, 0), is.tone, theme::INK);
+    // Read on the key's grey, where the tone's own amber is too pale.
+    rt::set_color(lv_obj_get_child(is.key, 0), LV_STYLE_TEXT_COLOR,
+                  lv_color_hex(tessera::ui::tone_on(is.tone, theme::hex(theme::KEY))));
 }
 
 void set_bar_key(int place, uint32_t icon, tessera::Tone tone) {
