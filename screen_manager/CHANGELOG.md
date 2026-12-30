@@ -1,5 +1,6 @@
 ## Unreleased
 - **A plugin can show a 3D print while it is being built.** From the picture your slicer makes, Tessera draws the model up to the layer the printer is at: what is there stands in its own colour, the layer being laid glows, and the rest is glass. The app does the drawing, so updating the app is enough (plugin API 0.40).
+- **A plugin's window can have keys in its top bar.** For a lamp or a fault that belongs to the whole device, where Tessera's own windows have their power key (plugin API 0.40). Update your screens to get this.
 - **Fill from a device takes along what belongs to it.** For a plugin's tile that reads several sensors of one device, choosing a printer now also fills in the spools of the filament changer that hangs under it.
 
 ## 0.4.137 (firmware 0.85.0)

@@ -28,6 +28,7 @@
 #include "dissolve.h"
 #include "sd_files.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 #include <memory>
@@ -57,6 +58,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
                 const std::string &key = {});
 void popup_close(const tessera::Plugin *plugin);
 bool popup_of(const tessera::Plugin *plugin);
+void set_bar_key(int place, uint32_t icon, tessera::Tone tone);
 }  // namespace plugin_host
 
 // ---- The screen's own camera in use (capture_dot.h): the dot the core shows, and what it hears of the camera ----
@@ -425,6 +427,7 @@ bool open_card(const char *plugin_id, const char *card, const std::string &entit
 }
 
 void close_card() { plugin_host::close_card(); }
+void set_bar_key(int place, uint32_t icon, Tone tone) { plugin_host::set_bar_key(place, icon, tone); }
 bool show_popup(const Plugin *plugin, std::function<Popup *()> make, PopupWidth width) {
   return plugin_host::popup_show(plugin, std::move(make), width);
 }
@@ -1260,6 +1263,13 @@ struct OpenCard {
   lv_obj_t *room = nullptr;   // the card's own room (CardContext::parent), what its places are measured from
   std::vector<Place> places;  // its places for pictures (0.13), in the order the card made them
   std::string art_key;        // the picture its places want (tile_picture::card_key), "" for none
+  struct BarKey {
+    uint32_t icon = 0;
+    tessera::Tone tone = tessera::Tone::NORMAL;
+    lv_obj_t *key = nullptr;
+  };
+  detail_bar::Bar bar;
+  std::array<BarKey, tessera::BAR_KEYS> bar_keys;  // at the right of its top bar (0.40)
 };
 
 static OpenCard *shown = nullptr;
@@ -1453,6 +1463,48 @@ static void card_tap(lv_event_t *event) {
   call(open, [](tessera::Card &card) { card.on_tap(); });
 }
 
+// The touch guard's keys of the keys in a card's top bar, just before its spots.
+constexpr int BAR_TOUCH = CARD_TOUCH - tessera::BAR_KEYS;
+static void bar_key_tap(lv_event_t *event) {
+  const int place = int(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
+  if (!shown || !rt::allowed(esphome::millis(), BAR_TOUCH + place, "plugin card key")) return;
+  call(shown, [place](tessera::Card &card) { card.on_bar_key(place); });
+}
+
+// The key anew: in another tone, with another icon, or in the other look.
+static void bar_key_make(int place) {
+  auto &is = shown->bar_keys[place];
+  if (is.key) {
+    lv_obj_add_flag(is.key, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_delete_async(is.key);  // it may be the key whose own tap asks for this
+    is.key = nullptr;
+  }
+  if (!is.icon) return;
+  const std::string glyph = tile_icon::utf8(is.icon);
+  is.key = kit::key(shown->root, {.at = detail_bar::right_slot(shown->root, place),
+                                  .icon = glyph.c_str(),
+                                  .font = rt::mini_icon_font ? rt::mini_icon_font : detail_bar::icon_font,
+                                  .tone = is.tone == tessera::Tone::ACCENT ? rt::power_tone(true) : kit::GREY,
+                                  .on_tap = bar_key_tap,
+                                  .user = reinterpret_cast<void *>(static_cast<intptr_t>(place))});
+  if (is.tone != tessera::Tone::NORMAL && is.tone != tessera::Tone::ACCENT)
+    tessera::ui::set_tone(lv_obj_get_child(is.key, 0), is.tone, theme::INK);
+}
+
+void set_bar_key(int place, uint32_t icon, tessera::Tone tone) {
+  if (!shown || !shown->root || place < 0 || place >= tessera::BAR_KEYS) return;
+  auto &is = shown->bar_keys[place];
+  if (is.icon == icon && is.tone == tone) return;
+  is.icon = icon, is.tone = tone;
+  const bool stood = is.key;
+  bar_key_make(place);
+  if (stood == bool(is.key)) return;
+  int count = 0;
+  for (int i = 0; i < tessera::BAR_KEYS; ++i)
+    if (shown->bar_keys[i].key) count = i + 1;
+  detail_bar::place_title(shown->bar.title, shown->root, count);
+}
+
 void close_card() {
   if (!shown) return;
   OpenCard *open = shown;
@@ -1505,15 +1557,16 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   // (on_back), and the title in the middle.
   std::string words = title;
   if (words.empty() && tile >= 0 && static_cast<size_t>(tile) < rt::model.count) words = rt::model.tiles[tile].name;
-  detail_bar::make(open->root, words, {detail_bar::BACK, [](lv_event_t *) {
-                                         if (!shown || !rt::allowed(esphome::millis(), 14, "plugin card back")) return;
-                                         // on_back may close the card or open another: only the card still shown closes
-                                         // when it lets go.
-                                         OpenCard *open = shown;
-                                         bool keep = false;
-                                         if (call(open, [&](tessera::Card &card) { keep = card.on_back(); }) && !keep)
-                                           close_card();
-                                       }});
+  open->bar = detail_bar::make(open->root, words,
+                               {detail_bar::BACK, [](lv_event_t *) {
+                                  if (!shown || !rt::allowed(esphome::millis(), 14, "plugin card back")) return;
+                                  // on_back may close the card or open another: only the card still shown closes
+                                  // when it lets go.
+                                  OpenCard *open = shown;
+                                  bool keep = false;
+                                  if (call(open, [&](tessera::Card &card) { keep = card.on_back(); }) && !keep)
+                                    close_card();
+                                }});
   // The card's own room, under the bar, with the card's padding on every side.
   const int pad = overlay_card::pad(), top = detail_bar::bottom() + pad;
   auto *area =
@@ -1541,6 +1594,8 @@ static void tick_card(uint32_t epoch) {
   if (open->dark != theme::dark) {
     open->dark = theme::dark;
     plugin_dress::paint(open->room);
+    for (int i = 0; i < tessera::BAR_KEYS; ++i)
+      if (open->bar_keys[i].key) bar_key_make(i);
     if (!call(open, [](tessera::Card &card) { card.on_theme(); })) return;
     // The blocks under its pictures follow the look; the pictures are asked again in it (the look is in their key).
     for (auto &p : open->places) rt::set_color(p.place, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));

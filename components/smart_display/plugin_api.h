@@ -205,6 +205,8 @@ class Card : public InPsram {
   virtual void on_tap() {}
   // A finger drags a part made with ui::takes_drag (0.39).
   virtual void on_drag(const Drag &drag) {}
+  // A tap on a key the card put in its top bar (0.40, tessera::set_bar_key), by its place.
+  virtual void on_bar_key(int place) {}
   // What came of the picture of one of its places (0.17), as Tile::on_picture.
   virtual void on_picture(lv_obj_t *place, PictureState state) {}
 };
@@ -624,6 +626,13 @@ bool open_card(const char *plugin_id, const char *card, const std::string &entit
                const std::string &title = "");
 // Close the card that is open, as Back does.
 void close_card();
+// A round key in the top bar of the plugin's card that is open (0.40), across from the back key, as Tessera's own cards
+// have their power key there: for what belongs to the whole card and not to a part of it (a lamp, a camera, a fault).
+// `place` counts from the edge, 0 to 2, without a gap; `icon` a codepoint of Tessera's set, 0 takes the key away. ACCENT is
+// a key that is lit (a lamp that is on), NORMAL the page's grey, the other tones colour its icon. Call it in open() and
+// again whenever it changed: the same again does nothing, and the title makes room. A tap comes to Card::on_bar_key.
+constexpr int BAR_KEYS = 3;
+void set_bar_key(int place, uint32_t icon, Tone tone = Tone::NORMAL);
 // Show a popup of this plugin over the glass (0.18), made by `make` (the core deletes it), in place of the popup shown
 // now. A dark screen lights up first, as wake() does: a popup is something to see. Call it from the plugin's own calls
 // (the screen's loop). False when nothing could show (`make` returned none).
