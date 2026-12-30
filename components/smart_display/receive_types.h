@@ -450,7 +450,7 @@ inline std::vector<bool> events_kept(JsonArray sent) {
     const int s = e[0] | 0, f = e[1] | 0;
     order.emplace_back(f > now_ ? std::abs((long) s - now_) : 1000000000L + now_ - f, i++);
   }
-  std::stable_sort(order.begin(), order.end());
+  in_order(order, std::less<>());
   for (size_t k = most; k < order.size(); ++k) keep[order[k].second] = false;
   return keep;
 }
@@ -490,8 +490,7 @@ OWN_STACK void read_calendar(Extra &next, JsonVariant c) {
     if (ev.end <= ev.start) ev.end = ev.start + 1;
     d->events.push_back(std::move(ev));
   }
-  std::stable_sort(d->events.begin(), d->events.end(),
-                   [](const calendar_card::Event &a, const calendar_card::Event &b) { return a.start < b.start; });
+  in_order(d->events, [](const calendar_card::Event &a, const calendar_card::Event &b) { return a.start < b.start; });
   d->left_out = std::max(0, c["m"] | 0) + (int) std::count(keep.begin(), keep.end(), false);
   d->asks = is_one(c["a"]);
   d->notes = string(c["n"], 200);
