@@ -57,6 +57,13 @@ int main() {
           assert(s.name_y + g.line < s.h && s.icon_y < s.name_y);
           assert(s.from >= s.pad && s.from + s.window <= s.w - s.pad);
           assert(s.more == (s.belt() > s.window));
+          // A finger beside the shelf means none of its pages, and one on it, its round ends too, always one.
+          assert(s.page_at(-1, 0) == -1 && s.page_at(s.w, 0) == -1);
+          assert(s.page_at(0, 0) == 0 && s.page_at(s.w - 1, s.most()) == s.pages - 1);
+          for (int i = 0; i < s.pages; ++i) {
+            const int gone = std::min(i * s.cell, s.most());
+            assert(s.page_at(s.from + i * s.cell - gone + s.cell / 2, gone) == i);
+          }
           if (!s.more) {
             assert(s.key == 0 && s.most() == 0);
             continue;

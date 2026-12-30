@@ -43,6 +43,11 @@ struct Shelf {
   int icon_y = 0, name_y = 0;      // on the shelf
   int belt() const { return cell * pages; }
   int most() const { return std::max(0, belt() - window); }  // how far the pages go
+  // The page a finger at `at` px from the shelf's left end means, with the pages `gone` px on; -1 beside the shelf.
+  int page_at(int at, int gone) const {
+    if (at < 0 || at >= w) return -1;
+    return std::clamp((std::clamp(at - from, 0, window - 1) + gone) / cell, 0, pages - 1);
+  }
 };
 
 inline Shelf shelf(const Glass &g, int pages, Kind kind) {

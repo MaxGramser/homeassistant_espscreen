@@ -1,8 +1,10 @@
 // The page bar under a page (docs/PAGES.md "The page bar"): a click on it on the canvas opens how you go from page to page,
 // this page's place and Dock first, then the screen's own settings for every page.
 import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DevicePage from "../src/components/DevicePage.vue";
+import PageGear from "../src/components/PageGear.vue";
 import PageInspector from "../src/components/PageInspector.vue";
 import PagerInspector from "../src/components/PagerInspector.vue";
 import { useCanvasStore } from "../src/stores/canvas";
@@ -36,6 +38,15 @@ describe("the page bar on the canvas", () => {
     expect(useInspectorStore().inspector).toEqual({ kind: "pager", id });
     expect(view.find(".foot-wrap").classes()).toContain("selected");
     expect(page(0).find(".foot-wrap").classes()).not.toContain("selected");
+  });
+  it("is named in the page's menu after what the board has: the Dock too, or the page bar only", async () => {
+    // The menu's own parts (reka) draw in the body and take jsdom long, so what it holds is drawn in its place.
+    const menu = { global: { stubs: { UiMenu: { template: "<div><slot /></div>" }, UiMenuItem: { template: "<div><slot /></div>" }, UiMenuSeparator: true, UiMenuCheck: true } } };
+    const view = mount(PageGear, { props: { id: useDocumentStore().document!.pages[1].id, page: 1 }, ...menu });
+    expect(view.find(".gear-pager").text()).toBe("Dock and pages");
+    Object.assign(useInventoryStore().inventory.screens[0], { dock: false });
+    await nextTick();
+    expect(view.find(".gear-pager").text()).toBe("Page bar");
   });
   it("is not there on a screen of one page, which draws no page bar", () => {
     loadLayout({ title: "Living", pages: 1, tiles: [] });

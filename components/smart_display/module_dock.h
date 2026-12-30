@@ -211,6 +211,12 @@ inline bool mark(Shelf &s, int page) {
   return true;
 }
 
+inline lv_point_t point() {
+  lv_point_t p{0, 0};
+  if (auto *indev = lv_indev_active()) lv_indev_get_point(indev, &p);
+  return p;
+}
+
 inline void pick(lv_event_t *e);
 inline void on_drag(lv_event_t *e);
 
@@ -302,6 +308,39 @@ inline void make(Shelf &s, lv_obj_t *parent, const dock_layout::Shelf &l, std::v
 }
 
 inline void enable_keys(Shelf &s) { run_belt(s, s.at); }
+
+// ---- Below the shelf ----
+// The shelf floats a little off the foot of the glass, and a finger that means a page often comes down in that strip:
+// of 41 taps on a D1001 twelve did. What is above the finger hears it all, a press, its drag and its tap.
+inline lv_obj_t *aimed = nullptr;
+
+inline lv_obj_t *above(const Shelf &s, int x) {
+  lv_area_t a;
+  for (auto *key : s.keys) {
+    if (!key) continue;
+    lv_obj_get_coords(key, &a);
+    if (x >= a.x1 && x <= a.x2) return key;
+  }
+  lv_obj_get_coords(s.panel, &a);
+  const int page = s.l.page_at(x - a.x1, s.at);
+  return page < 0 ? nullptr : lv_obj_get_child(s.belt, page + 1);  // after the patch
+}
+
+inline void hand_up(lv_event_t *e) {
+  const auto code = lv_event_get_code(e);
+  const auto &s = *static_cast<Shelf *>(lv_event_get_user_data(e));
+  if (code == LV_EVENT_PRESSED) aimed = s.panel ? above(s, point().x) : nullptr;
+  if (aimed) lv_obj_send_event(aimed, code, lv_event_get_param(e));
+}
+
+// The strip of `parent` from `y` down, `h` high, under the shelf `s`.
+inline void make_foot(Shelf &s, lv_obj_t *parent, int y, int h) {
+  if (h <= 0) return;
+  auto *foot = kit::room(parent, {0, y, glass_now().w, h});
+  lv_obj_add_flag(foot, LV_OBJ_FLAG_CLICKABLE);
+  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_CLICKED})
+    lv_obj_add_event_cb(foot, hand_up, code, &s);
+}
 
 // ---- Over the page ----
 // The dim on the pixels that are on the glass, past LVGL (screen_motion::dim): LVGL keeps no picture of what it drew,
@@ -411,8 +450,9 @@ inline void close() { close_at(0); }
 
 // ---- A finger on the shelf ----
 // Sideways takes the pages along, down puts a shelf over the page away; which of the two is settled once, after a
-// finger's slack, and a finger that moved never picks a page. The speed is that of its last moment
-// (dock_motion::Trace).
+// finger's slack, and a finger that took something along never picks a page. Where nothing goes along (every page in
+// view on a shelf that stands) it stays a tap, for as far as any tap may wander (touch_input::TAP_SLACK_MM). The speed
+// is that of its last moment (dock_motion::Trace).
 struct Drag {
   bool down = false, moved = false, sideways = false, away = false;
   int start_x = 0, start_y = 0, belt = 0;
@@ -420,11 +460,6 @@ struct Drag {
 };
 
 inline Drag drag;
-inline lv_point_t point() {
-  lv_point_t p{0, 0};
-  if (auto *indev = lv_indev_active()) lv_indev_get_point(indev, &p);
-  return p;
-}
 
 inline void take(Shelf &s, const lv_point_t &p) {
   drag = Drag{};
@@ -446,10 +481,11 @@ inline void drag_on(Shelf &s, const lv_point_t &p) {
   const int dx = p.x - drag.start_x, dy = p.y - drag.start_y;
   if (!drag.moved) {
     if (std::max(std::abs(dx), std::abs(dy)) <= dock_motion::slack()) return;
-    drag.moved = true;
     // A hand's flick slants: only a finger that goes down more than sideways puts the shelf away.
     drag.away = &s == &over && dy > std::abs(dx);
     drag.sideways = !drag.away && s.l.more && std::abs(dx) > std::abs(dy) / 2;
+    drag.moved = drag.away || drag.sideways;
+    if (!drag.moved) return;
     if (drag.away) lv_anim_delete(s.panel, set_rise);
     // From here the pages go with the finger, without a jump over the slack.
     drag.start_x = drag.sideways ? p.x : drag.start_x;
@@ -493,7 +529,11 @@ inline void on_drag(lv_event_t *e) {
 inline bool glide_over = false;  // the patch of a shelf over the page has a way to go when that shelf leaves
 
 inline void pick(lv_event_t *e) {
-  if (drag.moved || !screen_input::touch_guard.accept_repeat(esphome::millis(), 14)) return;
+  auto &guard = screen_input::touch_guard;
+  if (drag.moved || !guard.accept_repeat(esphome::millis(), 14)) {
+    ESP_LOGI("touch", "dock: no tap, %s", drag.moved ? "the finger took the shelf along" : guard.reason().c_str());
+    return;
+  }
   const int page = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
   ESP_LOGI("touch", "dock: page %d", page + 1);
   // The page goes on the glass under the shelf. A shelf over the page stays until it is there: drawing it took a D1001
@@ -562,6 +602,7 @@ inline bool build(bool finger) {
                  arrow(over.panel, {l.w - l.key, 0, l.key, l.h}, false, 0)};
     enable_keys(over);
   }
+  make_foot(over, root, l.y + l.h, glass.h - l.y - l.h);
   // Under a finger the shelf is where the finger is; without one (a tap on the page dots, ui_dock) it rises by itself.
   if (finger) {
     lift_to(lift.last_y);
@@ -618,7 +659,7 @@ inline void stand(int page) {
     theme::LookScope look(other_look);
     const auto l = dock_layout::shelf(glass, static_cast<int>(pages.size()), Kind::STANDS);
     auto *parent = lv_obj_get_parent(tile_grid);
-    stand_room = kit::room(parent, {0, l.y, glass.w, l.h});
+    stand_room = kit::room(parent, {0, l.y, glass.w, glass.h - l.y});
     lv_obj_add_flag(stand_room, LV_OBJ_FLAG_IGNORE_LAYOUT);
     lv_obj_move_to_index(stand_room, lv_obj_get_index(nav_number) + 1);
     make(standing, stand_room, l, std::move(pages), page, l.x, 0);
@@ -628,6 +669,7 @@ inline void stand(int page) {
                        arrow(stand_room, {glass.w - l.key, 0, l.key, l.h}, false, -off)};
       enable_keys(standing);
     }
+    make_foot(standing, stand_room, l.h, glass.h - l.y - l.h);
     ESP_LOGI("dock", "stands at %d,%d %dx%d, %d pages of %d px", l.x, l.y, l.w, l.h, l.pages, l.cell);
   } else {
     theme::LookScope look(other_look);
