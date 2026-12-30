@@ -72,9 +72,12 @@ int main() {
       const Rect r = media_show::ring(g.w, g.h, n), cover = media_show::picture(g.w, g.h);
       if (g.shape != Shape::GLASS) assert(r.x >= 0 && r.y >= 0 && r.right() <= cover.w && r.bottom() <= cover.h);
       if (n) assert(r.w < media_show::ring(g.w, g.h, n - 1).w);
-      for (uint32_t ground : {0x000000u, media_show::bare_ground("Nova Coast")}) {
+      for (uint32_t ground : {0x000000u, media_show::bare_ground("Nova Coast"), media_show::bare_ground("Katzroar"), media_show::bare_ground("Morning show"), media_show::bare_ground("Office")}) {
         const uint32_t c = media_show::ring_colour(ground, n), before = n ? media_show::ring_colour(ground, n - 1) : ground;
         assert(bright(c) > bright(before) + 3 && bright(c) < 90);
+        // The disc keeps the page's own hue: a step of a 16-bit panel must not turn a blue to a purple.
+        const float turn = std::fabs(media_show::hsl(c).hue - media_show::hsl(ground).hue);
+        if (ground) assert(std::min(turn, 1 - turn) < 0.03f);
         if (!ground) assert((c >> 16) == (c >> 8 & 255) && (c >> 16) == (c & 255));
       }
     }
