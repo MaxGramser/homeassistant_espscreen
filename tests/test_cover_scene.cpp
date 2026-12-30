@@ -29,7 +29,8 @@ int main() {
   const Size sizes[] = {{60, 40, 5.7f}, {130, 64, 5.7f}, {161, 97, 6.8f}, {408, 204, 6.8f}, {200, 420, 8.7f}, {1100, 480, 5.96f}};
   struct Closing { Kind kind; Way way; };
   const Closing closings[] = {{CURTAIN, SIDES}, {CURTAIN, LEFT}, {CURTAIN, RIGHT}, {GATE, SIDES}, {GATE, LEFT}, {GATE, RIGHT}, {SHADE, DOWN}, {SHADE, UP},
-                              {BLIND, DOWN}, {BLIND, UP}, {SHUTTER, DOWN}, {SHUTTER, UP}, {AWNING, DOWN}, {GARAGE, DOWN}, {PANEL, DOWN}, {PANEL, LEFT}};
+                              {BLIND, DOWN}, {BLIND, UP}, {SHUTTER, DOWN}, {SHUTTER, UP}, {AWNING, DOWN}, {GARAGE, DOWN}, {PANEL, DOWN}, {PANEL, LEFT},
+                              {CASEMENT, DOWN}, {CASEMENT, UP}, {CASEMENT, LEFT}, {CASEMENT, RIGHT}, {CASEMENT, SIDES}};
   // Every kind, side, size, style, light and moment draws inside its picture, also past its ends and while it swings.
   for (const auto &z : sizes) for (const auto &c : closings) for (bool real : {false, true}) {
     Painted p;
@@ -63,6 +64,38 @@ int main() {
     paint(p, spec(SHADE, w, 408, 204, 6.8f, false), {0.5f, 40, 0, 0});
     const int edge = int(p.scene.at.track.edge(0.5f)), in = w == DOWN ? -10 : 10;
     assert(purple(p.px[408 + size_t(edge + in) * 408 + 90]) && !purple(p.px[408 + size_t(edge - in) * 408 + 90]));
+  }
+  // A window's sash is where the handle says: its wood at the edge, the open air untouched past it, and more of that the
+  // further it is open. Nothing of the wall moves, and the room is as light with it shut.
+  for (Way w : {DOWN, UP, LEFT, RIGHT, SIDES}) for (bool real : {false, true}) {
+    auto s = spec(CASEMENT, w, 408, 204, 6.8f, real);
+    s.colors.cloth_dark = 0x5E4580; s.colors.cloth = 0x926BC7; s.colors.cloth_light = 0xA98BD6;
+    long before = -1;
+    for (float shut : {1.0f, 0.75f, 0.5f, 0.25f, 0.0f}) {
+      Painted p;
+      paint(p, s, {shut, 40, 0, 0});
+      const uint16_t *px = p.px.data() + s.w, *back = p.scene.back();
+      const auto &g = p.scene.at;
+      const bool lies = across(w);
+      const int edge = int(g.track.edge(shut)), middle = int(g.middle);
+      assert(purple(lies ? px[size_t(middle) * s.w + edge] : px[size_t(edge) * s.w + middle]));
+      long air = 0;
+      for (int y = 0; y < s.h; ++y) for (int x = 0; x < s.w; ++x) {
+        const size_t i = size_t(y) * s.w + x;
+        const bool glass = x >= int(g.glass.x) && x < std::ceil(g.glass.right()) && y >= int(g.glass.y) && y < std::ceil(g.glass.bottom());
+        if (glass) air += px[i] == back[i];
+        else if (!real || (x > 12 && x < s.w - 12)) assert(px[i] == back[i]);
+      }
+      assert(air > before);
+      before = air;
+    }
+    assert(before > long(s.w) * s.h / 5);  // wide open, a good part of the picture is open air
+  }
+  // It has no rings, whichever way it closes.
+  {
+    Scene s;
+    float x[40];
+    assert(s.build(spec(CASEMENT, SIDES, 408, 204, 6.8f, false)) && s.rings(0.7f, x, 40) == 0);
   }
   // Slats let the view through the more they stand open, in the window beside the blind as well.
   for (bool alone : {false, true}) {

@@ -3290,6 +3290,7 @@
           "awning": "Toldo",
           "garage": "Porta da garagem",
           "gate": "Portão",
+          "window": "Janela",
           "panel": "Painel liso"
         },
         "closes": "Fecha a partir de",

@@ -3290,6 +3290,7 @@
           "awning": "Markiza",
           "garage": "Brama garażowa",
           "gate": "Brama",
+          "window": "Okno",
           "panel": "Gładki panel"
         },
         "closes": "Zamyka się od",

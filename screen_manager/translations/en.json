@@ -2816,6 +2816,7 @@
           "awning": "Awning",
           "garage": "Garage door",
           "gate": "Gate",
+          "window": "Window",
           "panel": "Plain panel"
         },
         "closes": "Closes from",

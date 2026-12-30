@@ -731,6 +731,7 @@
      "awning",
      "garage",
      "gate",
+     "window",
      "panel"
     ],
     "closes": [
@@ -784,6 +785,13 @@
       "top"
      ],
      "gate": [
+      "left",
+      "right",
+      "sides"
+     ],
+     "window": [
+      "top",
+      "bottom",
       "left",
       "right",
       "sides"

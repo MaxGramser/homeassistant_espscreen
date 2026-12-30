@@ -83,8 +83,13 @@ struct Geometry {
   Track track;       // the moving edge, where its handle stands
   float middle = 0;  // the handle's place across the way it moves
   float gauge = 0;   // of slats alone: the width of the rail their handle runs along
+  float gap = 0;     // of a window of two sashes: half the room between them
 };
 
+// How much of its length a sash that stands wide open still shows, seen from the room.
+constexpr float WIDE_OPEN = 0.34f;
+// How much smaller its free side would look swung out all the way.
+constexpr float SMALLER = 0.13f;
 inline Geometry layout(const Spec &s) {
   using namespace cover_look;
   Geometry g;
@@ -100,6 +105,29 @@ inline Geometry layout(const Spec &s) {
     const float keep = std::max(m * 2.4f, g.gauge);
     g.track = {g.glass.y + keep, g.glass.bottom() - keep, H};
     g.middle = g.glass.right() - g.gauge / 2 - std::max(2.0f, m * 0.8f);
+    return g;
+  }
+  if (s.kind == CASEMENT) {
+    // A frame as wide as every cover has it, and the opening its sash swings in. Only a single sash hung at its side
+    // keeps the width of a window that can turn that way. The sash hangs in its hinges at the side it closes from; wide
+    // open it still shows a third of itself, seen from its edge.
+    const bool lies = across(s.way);
+    const float edge = s.real ? std::clamp(H * 0.075f, 4.0f, m * 4) : std::max(1.0f, m * 0.4f);
+    g.sash = std::clamp(H / 28, 2.0f, std::max(2.0f, m * (s.real ? 1.8f : 1.3f)));
+    g.sill = std::max(3.0f, g.sash);
+    const float high = H - 2 * edge - g.sill * 0.6f, room = W - 2 * edge - m * 1.8f,
+                wide = lies && s.way != SIDES ? std::min(room, high * 1.9f) : room;
+    g.frame = {(W - wide) / 2, edge, wide, high};
+    g.glass = {g.frame.x + g.sash, g.frame.y + g.sash, g.frame.w - 2 * g.sash, g.frame.h - 2 * g.sash};
+    g.run = g.glass;
+    const Box &o = g.glass;
+    g.bar = std::clamp(std::min(o.w, o.h) / 11, 3.0f, std::max(3.0f, m * 3));
+    g.gap = s.way == SIDES ? std::max(0.5f, m * 0.08f) : 0;
+    const float full = (lies ? o.w : o.h) * (s.way == SIDES ? 0.5f : 1.0f) - g.gap,
+                from = lies ? (s.way == RIGHT ? o.right() : o.x) : (s.way == UP ? o.bottom() : o.y),
+                back = s.way == RIGHT || s.way == UP ? -1.0f : 1.0f;
+    g.track = {from + back * (full * WIDE_OPEN - g.bar / 2), from + back * (full - g.bar / 2), lies ? W : H};
+    g.middle = lies ? o.y + o.h / 2 : W / 2;
     return g;
   }
   const bool side = across(s.way), gate = s.kind == GATE, garage = s.kind == GARAGE, up = s.way == UP;
@@ -297,7 +325,11 @@ class Scene {
     const bool across = cover_look::across(spec.way);
     if (across) sway(now);
     under(out, covered, now);
-    if (across) {
+    if (spec.kind == cover_look::CASEMENT) {
+      const bool far = spec.way == cover_look::RIGHT || spec.way == cover_look::UP;
+      sash(out, covered, far);
+      if (spec.way == cover_look::SIDES) sash(out, covered, true);
+    } else if (across) {
       const float reach = at.gathered + (std::fabs(at.track.shut - at.track.open)) * covered;
       if (spec.kind == cover_look::GATE) {
         if (spec.way != cover_look::RIGHT) leaf(out, reach, false);
@@ -320,15 +352,17 @@ class Scene {
     return light == cover_look::NIGHT ? 0.10f : light == cover_look::DUSK ? 0.55f : 1.0f;
   }
   static float gloom(const Spec &spec, float covered, float tilt) {
-    if (!spec.real || spec.kind == cover_look::GATE || spec.light == cover_look::NIGHT) return 1;
+    if (!spec.real || see_through(spec.kind) || spec.light == cover_look::NIGHT) return 1;
     const float day = daylight(spec.light), open = 1 - covered,
                 slit = spec.kind == cover_look::BLIND ? tilt / 100 * 0.6f * covered : 0;
     return (0.44f + 0.62f * day * (0.36f + 0.64f * clamp01(open + slit))) / (0.44f + 0.62f * day);
   }
+  // A gate stands outside and a window lets the light in, shut as well: neither darkens the room.
+  static bool see_through(Kind kind) { return kind == cover_look::GATE || kind == cover_look::CASEMENT; }
   static uint32_t dimmed(float gloom) { return uint32_t(std::lround(64 * std::pow(gloom, 1 / 2.2f))); }  // of 64
   // Where the rings of a curtain on its rod stand.
   int rings(float covered, float *x, int most) const {
-    if (!cover_look::across(spec.way) || spec.kind == cover_look::GATE) return 0;
+    if (!cover_look::across(spec.way) || see_through(spec.kind)) return 0;
     const float reach = at.gathered + std::fabs(at.track.shut - at.track.open) * clamp01(covered),
                 step = reach / at.folds;
     if (step < at.rail.h * 1.5f) return 0;
@@ -358,6 +392,12 @@ class Scene {
   std::array<uint16_t, 256 + 2 * BESIDE>
       tone_{};                // the cloth's colours with their ends drawn out, so a thread needs no clamp
   roomy::List<uint8_t> run_;  // a row of folds, lit, for the four rows it stands for
+  // A line of a sash, by how far it lies from the hinges: how much of it is there, its half width, how wide its stiles
+  // are, how far it is from the rails and from the two ends (below nothing: past the free one), and its gleam.
+  struct Line {
+    float on, wide, stile, inner, end, gleam;
+  };
+  roomy::List<Line> lines_;
   bool swinging_ = false;
   int least_lean_ = 0;
 
@@ -726,7 +766,7 @@ class Scene {
         }
     }
     // The rod with its two ends, or the cassette.
-    if (spec.kind != GATE) {
+    if (!see_through(spec.kind)) {
       const Box &r = at.rail;
       const bool rod = across(spec.way);
       const float ball = rod ? r.h * (spec.real ? 1.0f : 0.85f) : 0;
@@ -833,6 +873,7 @@ class Scene {
   };
   Hidden hidden(float covered) const {
     Hidden h;
+    if (spec.kind == cover_look::CASEMENT) return h;
     if (cover_look::across(spec.way)) {
       if (spec.kind == cover_look::GATE) return h;
       const int least =
@@ -878,9 +919,9 @@ class Scene {
   }
   int full_rows_to() const { return int(std::floor(at.hem - 1 - spec.mm * 2)); }  // above it no wave of the hem cuts in
   // How far the free edge of a curtain swings at every row (ha: shapes/curtain.ts): its hem drags behind a moving
-  // cloth and swings out after it. A gate is stiff.
+  // cloth and swings out after it. A gate and a sash are stiff.
   void sway(const Moment &now) {
-    const bool moves = std::fabs(now.velocity) > 0.02f && spec.kind != cover_look::GATE;
+    const bool moves = std::fabs(now.velocity) > 0.02f && !see_through(spec.kind);
     if (!moves && !swinging_) return;
     swinging_ = moves;
     least_lean_ = 0;
@@ -1052,6 +1093,82 @@ class Scene {
         l += grain + (spec.real ? int(scatter(x, y >> 3) % 9) - 4 : 0) + dither(x, y);
         auto &p = out.at(x, y);
         p = over(cloth_[std::clamp(l, 0, 255)], p, on_rail && on < 1 ? 32 : uint32_t(on * 32));
+      }
+    }
+  }
+  // A window's sash on its hinges, seen from the room: shut it fills the opening, and as it swings out its free side
+  // comes nearer to the hinges and, further away, grows smaller. Its glass is a little tinted and has a gleam, so the
+  // open air beside it is the brighter of the two. `far`: it hangs at the right or at the bottom.
+  void sash(const Into &out, float covered, bool far) {
+    const Box &o = at.glass;
+    const bool lies = cover_look::across(spec.way), night = spec.light == cover_look::NIGHT;
+    const float start = lies  ? (far ? o.right() : o.x)
+                        : far ? o.bottom()
+                              : o.y,
+                full = (lies ? o.w : o.h) * (spec.way == cover_look::SIDES ? 0.5f : 1.0f) - at.gap,
+                seen = WIDE_OPEN + (1 - WIDE_OPEN) * covered, len = full * seen,
+                deep = std::sqrt(std::max(0.0f, 1 - seen * seen)), half = (lies ? o.h : o.w) / 2,
+                middle = (lies ? o.y : o.x) + half;
+    const float rail = std::max(2.0f, at.bar * (0.35f + 0.65f * seen)), lip = std::max(1.0f, at.bar * 0.45f * deep);
+    const float slant = 0.9f / std::max(1.0f, half - at.bar);  // of the gleam, by a pixel off the middle
+    const uint32_t tint = uint32_t((spec.real ? 2 : 3) + 2 * deep), gleam = uint32_t((night ? 3 : 7) + 5 * deep);
+    const uint16_t white = bare(rgb(spec.colors.cloud));
+    const int turned = int(18 * deep), lit = (spec.real ? int(LIT * 0.96f) : 150) - turned,
+              dark = (spec.real ? int(LIT * 0.62f) : 40) - turned, under = spec.real ? 70 : 24;
+    // Everything that depends on how far a line of it lies from the hinges alone, worked out once a line.
+    lines_.resize(size_t(len + lip) + 3);
+    const int first = int(std::floor(start)), n = int(lines_.size());
+    for (int i = 0; i < n; ++i) {
+      const float along = far ? start - (first - i + 0.5f) : first + i + 0.5f - start, t = clamp01(along / len);
+      lines_[i] = {along < 0 ? 0 : clamp01(len + lip - along + 0.5f),
+                   half * (1 - SMALLER * deep * t),
+                   at.bar * (1 - SMALLER * deep * t),
+                   std::min(along - rail, len - along - rail),
+                   std::min(along, len - along),
+                   (1 - t) * 1.1f - 0.35f};
+    }
+    const int x0 = std::max(out.x0, int(o.x)), x1 = std::min(out.x1, int(std::ceil(o.right()))),
+              y0 = std::max(out.y0, int(o.y)), y1 = std::min(out.y1, int(std::ceil(o.bottom())));
+    for (int y = y0; y < y1; ++y) {
+      const auto row = out.row(y);
+      for (int x = x0; x < x1; ++x) {
+        const int i = far ? first - (lies ? x : y) : (lies ? x : y) - first;
+        if (i < 0 || i >= n) continue;
+        const Line &l = lines_[i];
+        const float off = (lies ? y : x) + 0.5f - middle, in = l.wide - std::fabs(off);
+        uint16_t &p = row[x];
+        // Two bands of light across the pane, which lean over with it.
+        const float band = off * slant + l.gleam;
+        const bool gleams = band > 0 && band < 0.43f && (band < 0.26f || band > 0.34f);
+        if (l.inner >= 1.5f && in - l.stile >= 1.5f) {  // the bare pane, most of a sash
+          const uint16_t color = over(white, dim(p, 60, x, y), tint);
+          p = gleams ? over(white, color, gleam) : color;
+          continue;
+        }
+        const float on = l.on * clamp01(in + 0.5f);
+        if (on <= 0) continue;
+        if (l.end < 0) {  // the thickness of its free side
+          p = over(cloth_[under + dither(x, y)], p, uint32_t(on * 32));
+          continue;
+        }
+        const float inner = std::min(in - l.stile, l.inner), wood = clamp01(0.5f - inner);
+        uint16_t color = p;
+        if (wood < 1) {
+          color = over(white, dim(p, 60, x, y), tint);
+          if (gleams) color = over(white, color, gleam);
+          if (inner < 1.5f) color = dim(color, 44, x, y);  // the rebate the pane lies in
+        }
+        if (wood > 0) {
+          // A line of shade where it meets the frame, and beside that an edge that catches the light.
+          const float rim = std::min(in, l.end);
+          const int light = (rim < 1   ? dark
+                             : rim < 2 ? lit + 14
+                                       : lit) +
+                            (spec.real ? int(scatter(x, y) % 7) - 3 : 0) + dither(x, y);
+          const uint16_t tone = cloth_[std::clamp(light, 0, 255)];
+          color = wood >= 1 ? tone : over(tone, color, uint32_t(wood * 32));
+        }
+        p = on >= 1 ? color : over(color, p, uint32_t(on * 32));
       }
     }
   }

@@ -3290,6 +3290,7 @@
           "awning": "Tenda da sole",
           "garage": "Porta del garage",
           "gate": "Cancello",
+          "window": "Finestra",
           "panel": "Pannello liscio"
         },
         "closes": "Si chiude da",

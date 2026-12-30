@@ -3290,6 +3290,7 @@
           "awning": "Napellenző",
           "garage": "Garázskapu",
           "gate": "Kapu",
+          "window": "Ablak",
           "panel": "Sima felület"
         },
         "closes": "Innen záródik",
