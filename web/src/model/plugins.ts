@@ -63,9 +63,9 @@ export function offeredEntities<T extends { id: string }>(all: T[], tile: Pick<P
 
 // ---- Which entities an option is for, and a tile filled from one device (plugin API 0.26) ----
 // What the add-on says of an entity that fits such an option of some plugin (plugins.entity_facts, api/plugins'
-// `entity_facts`): its device, device class and translation key, whether it is disabled, and its category
+// `entity_facts`): its device, the one that device hangs under (`via`), device class and translation key, whether it is disabled, and its category
 // (diagnostic, config). A field is there only where it says something.
-export type EntityFact = { device?: string; device_class?: string; translation_key?: string; disabled?: boolean; category?: string };
+export type EntityFact = { device?: string; via?: string; device_class?: string; translation_key?: string; disabled?: boolean; category?: string };
 export type EntityFacts = Record<string, EntityFact>;
 export const hasFilter = (option: Pick<PluginTileOption, "device_class" | "matches">) => Boolean(option.device_class?.length || option.matches?.length);
 /** Whether an entity is one the option is for (the add-on's plugin_manifest.entity_fits; both answer the cases of
@@ -95,18 +95,26 @@ export function devicePick(ids: string[], facts: EntityFacts): string | undefine
 export type DeviceFill = { id: string; name: string; fills: Record<string, string> };
 /** The devices a tile's entity options can be filled from: those with an entity for two or more of the options that say
  * which entities they are for, each with the entity every such option gets (`fills`, by option id), the device with
- * the most first. Choosing one sets those options once; nothing of the device is kept. */
+ * the most first. What a device has nothing for itself comes from the devices that hang under it (a printer's filament
+ * changer). Choosing one sets those options once; nothing of the device is kept. */
 export function deviceFills(tile: Pick<PluginTile, "options">, facts: EntityFacts, names: Record<string, string>): DeviceFill[] {
   const options = (tile.options || []).filter((option) => option.kind === "entity" && hasFilter(option));
-  const devices = new Map<string, Map<string, string[]>>();
+  type Found = Map<string, Map<string, string[]>>;
+  const devices: Found = new Map(), below: Found = new Map();
+  const add = (to: Found, device: string | undefined, option: string, id: string) => {
+    if (!device) return;
+    const found = to.get(device) ?? to.set(device, new Map()).get(device)!;
+    found.set(option, [...(found.get(option) || []), id]);
+  };
   for (const [id, fact] of Object.entries(facts)) {
-    if (!fact.device) continue;
     for (const option of options) {
       if (!entityFits(option, id, fact)) continue;
-      const found = devices.get(fact.device) ?? devices.set(fact.device, new Map()).get(fact.device)!;
-      found.set(option.id, [...(found.get(option.id) || []), id]);
+      add(devices, fact.device, option.id, id);
+      add(below, fact.via, option.id, id);
     }
   }
+  for (const [device, found] of below) for (const [option, ids] of found)
+    if (!devices.get(device)?.has(option)) for (const id of ids) add(devices, device, option, id);
   return [...devices].filter(([, found]) => found.size >= 2)
     .map(([id, found]) => ({ id, name: names[id] || id,
       fills: Object.fromEntries(options.filter((option) => found.has(option.id)).map((option) => [option.id, devicePick(found.get(option.id)!, facts)!])) }))

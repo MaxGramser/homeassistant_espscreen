@@ -1571,7 +1571,7 @@ class MoreOptions(unittest.TestCase):
                   'sensor.two_air': {'state': '80', 'attributes': {}},
                   'sensor.yaml_co2': {'state': '500', 'attributes': {'device_class': 'carbon_dioxide'}},
                   'number.one_co2': {'state': '1', 'attributes': {'device_class': 'carbon_dioxide'}}}
-        devices = [{'id': 'd1', 'name': 'airgradient-one', 'name_by_user': 'AirGradient ONE'}, {'id': 'd2', 'name': 'Sensirion'},
+        devices = [{'id': 'd1', 'name': 'airgradient-one', 'name_by_user': 'AirGradient ONE'}, {'id': 'd2', 'name': 'Sensirion', 'via_device_id': 'd1'},
                    {'id': 'd3', 'name': 'A lamp'}]
         facts, names = plugin_service.store_page.entity_facts([entry], states, registry, devices)
         self.assertEqual(facts, {
@@ -1579,7 +1579,7 @@ class MoreOptions(unittest.TestCase):
             'sensor.one_pm25': {'device': 'd1', 'device_class': 'pm25'},
             'sensor.one_raw_pm25': {'device': 'd1', 'device_class': 'pm25', 'translation_key': 'raw_pm25', 'disabled': True},
             'sensor.one_voc_index': {'device': 'd1', 'category': 'diagnostic'},
-            'sensor.two_air': {'device': 'd2', 'translation_key': 'voc_index'},
+            'sensor.two_air': {'device': 'd2', 'via': 'd1', 'translation_key': 'voc_index'},
             'sensor.yaml_co2': {'device_class': 'carbon_dioxide'}})
         self.assertEqual(names, {'d1': 'AirGradient ONE', 'd2': 'Sensirion'})
         # No plugin with such an option: nothing travels, however many sensors a home has.

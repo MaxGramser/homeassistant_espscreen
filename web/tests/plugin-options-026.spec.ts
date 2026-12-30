@@ -84,6 +84,10 @@ describe("a tile filled from a device", () => {
     expect(found.map((device) => [device.name, Object.keys(device.fills).length])).toEqual([["AirGradient ONE", 3], ["Bedroom monitor", 2]]);
     expect(found[0].fills).toEqual({ co2: "sensor.one_co2", pm25: "sensor.one_pm25", voc: "sensor.one_air" });
     expect(found[1].fills).toEqual({ co2: "sensor.two_co2", voc: "sensor.two_voc_index" });
+    // What hangs under a device fills what the device has nothing for: the monitor's own VOC stays, its probe's PM2.5 comes along.
+    const probe: EntityFacts = { ...facts, "sensor.probe_pm25": { device: "d4", via: "d2", device_class: "pm25" }, "sensor.probe_voc_index": { device: "d4", via: "d2" } };
+    const two = deviceFills(plugin.tiles![0], probe, { ...devices, d4: "Probe" }).find((device) => device.id === "d2")!;
+    expect(two.fills).toEqual({ co2: "sensor.two_co2", pm25: "sensor.probe_pm25", voc: "sensor.two_voc_index" });
     // Two entities for the same option are one sensor of the tile, not two.
     expect(deviceFills(plugin.tiles![0], { "sensor.a_pm25": { device: "d", device_class: "pm25" }, "sensor.a_pm25_raw": { device: "d", device_class: "pm25" } }, {})).toEqual([]);
   });

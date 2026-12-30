@@ -1,5 +1,6 @@
 ## Unreleased
 - **A plugin can show a 3D print while it is being built.** From the picture your slicer makes, Tessera draws the model up to the layer the printer is at: what is there stands in its own colour, the layer being laid glows, and the rest is glass. The app does the drawing, so updating the app is enough (plugin API 0.40).
+- **Fill from a device takes along what belongs to it.** For a plugin's tile that reads several sensors of one device, choosing a printer now also fills in the spools of the filament changer that hangs under it.
 
 ## 0.4.137 (firmware 0.85.0)
 - **The tiles of plugins keep their margin.** On the 2.8-inch screens (the CYD) and the 4-inch Hosyond their words and drawings stood only a few pixels from the top and the foot of a tile, and twice as far from its sides. That goes for every plugin you already have. On a tile of one row the margin at the top and the foot is a little smaller, so three lines of words still fit. A plugin's tile has slightly less height on these screens, so one that is full to the edge may leave a line out. Update your screens to get this.
