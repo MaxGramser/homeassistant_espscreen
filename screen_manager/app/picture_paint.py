@@ -29,6 +29,11 @@ WORDS_FOOT, WORDS_FOOT_DEPTH = 0.62, 225
 # cover under its words; at a side or a foot where the stage goes on beside it, nothing.
 SHOW_RAMPS = {picture_question.SHOW_GLASS: (0.52, 0.82, 0.92), picture_question.SHOW_SIDE: (0.58, 1.0, 1.0),
               picture_question.SHOW_FOOT: (0.50, 1.0, 1.0)}
+# At the head of the glass, and at its foot where the cover reaches that, stand the top bar and the page keys, always in
+# white: there the cover goes into its own dark, over HEAD_WHOLE of its height at least as far as its brightest there
+# needs, deeper still at the edge and eased out at HEAD_END, so it is a dusk and no band (HEAD_READS, the luminance under the quietest white for a contrast of 4.5 and a little more)
+# and never less than HEAD_LEAST, so it looks the same on every cover and a dark one keeps its look.
+HEAD_WHOLE, HEAD_END, HEAD_LEAST, HEAD_READS = 0.12, 0.46, 0.35, 0.065
 # The stage: the cover's own colour where it meets it, dark enough for light words whatever the cover is.
 STAGE_LIGHTNESS, STAGE_SATURATION, STAGE_VIVID, STAGE_GREY = 0.115, 0.55, 1.25, 0.08
 # What a see-through logo stands on, a grey on a panel of 16 bits too; and up to how bright a logo's own ground is a
@@ -254,10 +259,29 @@ def _smooth(at, start, end):
     return t * t * (3 - 2 * t)
 
 
+def _luminance(colour):
+    """WCAG's relative luminance of a colour (r, g, b)."""
+    linear = [c / 255 / 12.92 if c <= 10 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in colour]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _depth(strip, dark):
+    """How far (of 1) a strip of the cover goes into `dark` for white words on it: by its brightest two-hundredth."""
+    counts, left = strip.convert('L').histogram(), strip.width * strip.height // 200
+    bright = 255
+    while bright and left >= counts[bright]:
+        left -= counts[bright]
+        bright -= 1
+    for step in range(round(HEAD_LEAST * 100), 100, 2):
+        if _luminance([a + (b - a) * step / 100 for a, b in zip((bright,) * 3, dark)]) <= HEAD_READS:
+            return step / 100
+    return 0.98
+
+
 def _on_stage(place, image):
     """A player's cover as its page shows it (docs/MEDIA_SHOW.md): filling its place, or whole on its own colour where it is a
-    logo (see-through, small or a strip), and going over into the stage's colour."""
-    from PIL import Image, ImageOps, ImageStat
+    logo (see-through, small or a strip), going over into the stage's colour, and dark enough at the head for white words."""
+    from PIL import Image, ImageChops, ImageOps, ImageStat
     w, h = place.w, place.h
     stage = False  # whether the picture stands on one already
     seen = sum(image.getchannel('A').resize((32, 32)).histogram()[:128]) > 32 * 32 // 50
@@ -282,7 +306,22 @@ def _on_stage(place, image):
     long = w if side else h
     ramp = Image.new('L', (long, 1) if side else (1, long))
     ramp.putdata([round(255 * deep * _smooth((n + 0.5) / long, start, end)) for n in range(long)])
-    return Image.composite(Image.new('RGB', (w, h), rgb(stage_colour(picture, side))), picture, ramp.resize((w, h))).convert('RGBA')
+    dark = rgb(stage_colour(picture, side))
+    whole = max(1, round(h * HEAD_WHOLE))
+    bars = [0] * h
+    for foot in (False, True) if side else (False,):
+        deep = _depth(picture.crop((0, h - whole, w, h) if foot else (0, 0, w, whole)), dark)
+        for n in range(h):
+            from_edge = (n + 0.5) / h
+            much = round(255 * (deep * (1 - _smooth(from_edge, HEAD_WHOLE, HEAD_END)) if from_edge > HEAD_WHOLE
+                                else 1 - (1 - deep) * (0.4 + 0.6 * _smooth(from_edge, 0, HEAD_WHOLE))))
+            at = h - 1 - n if foot else n
+            bars[at] = max(bars[at], much)
+    shade = Image.new('L', (1, h))
+    shade.putdata(bars)
+    # Together as two layers of the one dark.
+    ramp = ImageChops.screen(ramp.resize((w, h)), shade.resize((w, h)))
+    return Image.composite(Image.new('RGB', (w, h), dark), picture, ramp).convert('RGBA')
 
 
 def _flat(place, raw):

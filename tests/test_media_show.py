@@ -107,8 +107,43 @@ class Cover(unittest.TestCase):
             for picture, end in ((glass, (120, 236)), (side, (238, 120)), (foot, (120, 238))):
                 self.assertLess(tone(picture.getpixel(end)), 60)
             # And stays itself where nothing stands on it.
-            for picture, start in ((glass, (120, 60)), (side, (60, 120)), (foot, (120, 60))):
+            for picture, start in ((glass, (120, 114)), (side, (60, 120)), (foot, (120, 114))):
                 self.assertLess(abs(tone(picture.getpixel(start)) - tone(cover.getpixel((0, 0)))), 8)
+
+    def test_white_words_read_at_the_head_and_the_foot_of_any_cover(self):
+        # The bars are always white (module_takeover.h whiten): the lightest pixels behind them, against theme.h's ink of
+        # the dark look and, for the artist's line, that ink a quarter into the ground (media_card_lvgl.h media_soft).
+        ink = 0xDA
+        noise = Image.effect_noise((600, 600), 90)
+        stripes = Image.new('RGB', (600, 600), (12, 12, 20))
+        for x in range(0, 600, 24):
+            stripes.paste((255, 250, 180), (x, 0, x + 10, 600))
+        covers = {'white': Image.new('RGB', (600, 600), (255, 255, 255)), 'noise': Image.merge('RGB', (noise, noise.rotate(90), noise.rotate(180))),
+                  'stripes': stripes, 'dark': Image.new('RGB', (600, 600), (24, 20, 40)), 'yellow': Image.new('RGB', (600, 600), (255, 235, 0))}
+
+        def contrast(picture, box, quiet=False):
+            strip = picture.crop(box)
+            ground = max(picture_paint._luminance(c) for _, c in strip.getcolors(strip.width * strip.height))
+            return (picture_paint._luminance((round(ink * (0.75 if quiet else 1)),) * 3) + 0.05) / (ground + 0.05)
+        for name, cover in covers.items():
+            for shade, (w, h) in ((pq.SHOW_GLASS, (480, 480)), (pq.SHOW_SIDE, (480, 480)), (pq.SHOW_SIDE, (614, 600)), (pq.SHOW_FOOT, (480, 480))):
+                picture = painted(cover, shade, (w, h))
+                with self.subTest(name, shade=shade):
+                    self.assertGreaterEqual(contrast(picture, (0, 0, w, round(h * 0.12))), 4.5)
+                    if shade != pq.SHOW_FOOT:   # under that one the glass goes on in the plain dark
+                        self.assertGreaterEqual(contrast(picture, (0, round(h * 0.89), w, h)), 4.5)
+                    if shade == pq.SHOW_GLASS:  # the title, and the artist's quieter line under it
+                        self.assertGreaterEqual(contrast(picture, (0, round(h * 0.76), w, h)), 4.5)
+                        self.assertGreaterEqual(contrast(picture, (0, round(h * 0.83), w, h), quiet=True), 4.5)
+
+    def test_the_head_goes_dark_without_an_edge_and_a_dark_cover_keeps_its_look(self):
+        for shade in pq.SHOWS:
+            picture = painted(Image.new('RGB', (600, 600), (255, 255, 255)), shade, (480, 480))
+            down = [tone(picture.getpixel((60, y))) for y in range(0, 200)]
+            self.assertLess(max(abs(b - a) for a, b in zip(down, down[1:])), 5)
+            self.assertEqual(down, sorted(down))
+        dark = painted(Image.new('RGB', (600, 600), (40, 30, 60)), pq.SHOW_GLASS, (480, 480))
+        self.assertLess(abs(tone(dark.getpixel((60, 5))) - tone((40, 30, 60))), 16)
 
     def test_the_dark_is_the_covers_own_colour(self):
         hue = colorsys.rgb_to_hls(*(c / 255 for c in painted(self.RED, pq.SHOW_FOOT).getpixel((120, 239))))[0]

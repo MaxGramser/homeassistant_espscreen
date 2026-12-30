@@ -56,6 +56,15 @@ async function screen([board, W, H, dpi, columns, rows], tile = {}) {
   const labels = () => objects().filter((o) => o.type === 'label');
   return {
     m, W, H, tick, actions, answer,
+    // The lightest point of the top bar's band and of the page bar's, the ink of their words on this dark cover.
+    bars: () => [[0, 0.09], [0.93, 1]].map(([from, to]) => {
+      let light = [0, 0, 0];
+      for (let y = Math.round(H * from); y < Math.round(H * to); y++) for (let x = 0; x < W; x++) {
+        const p = m._preview_frame() + (y * W + x) * 4, c = [...m.HEAPU8.subarray(p, p + 3)];
+        if (Math.min(...c) > Math.min(...light)) light = c;
+      }
+      return light;
+    }),
     at: (x, y) => { const p = m._preview_frame() + (y * W + x) * 4; return [...m.HEAPU8.subarray(p, p + 3)]; },
     words: () => labels().filter((o) => !o.icon).map((o) => o.text),
     has: (code) => labels().some((o) => o.icon && o.text.codePointAt(0) === code),
@@ -79,6 +88,8 @@ for (const glass of GLASSES) {
   assert.ok(s.has(PAUSE), `${where}: the one key`);
   assert.equal(s.has(NEXT), wanted !== SHOW.GLASS, `${where}: the other keys`);
   assert.equal(s.answer(), null, `${where}: the cover is asked for once`);
+  // The words of both bars are the white of the player's own, whatever the look.
+  for (const light of s.bars()) assert.ok(Math.min(...light) >= 0xd0, `${where}: the bars are white: ${light}`);
 }
 
 { // A square glass: a tap brings the keys and does nothing else, they work, and they go away by themselves.
@@ -105,6 +116,18 @@ for (const glass of GLASSES) {
   assert.ok(s.words().includes('Second'));
   near(s.at(1, 216), RED, 'the cover before it stays');
   assert.equal(s.answer()?.shade, SHOW.GLASS, 'its own is asked for');
+}
+
+{ // The page after it has its own bars again: dark words on a light page, the top bar's and the page keys'.
+  const s = await screen(GLASSES[0]);
+  s.answer();
+  s.press(s.W - 24, s.H - 12);
+  assert.ok(s.words().includes('Garden'), `the next page: ${s.words()}`);
+  for (const [from, to] of [[0, 0.09], [0.93, 1]]) {
+    let dark = 255;
+    for (let y = Math.round(s.H * from); y < Math.round(s.H * to); y++) for (let x = 0; x < s.W; x++) dark = Math.min(dark, Math.max(...s.at(x, y)));
+    assert.ok(dark < 0x70, `dark words again: ${dark}`);
+  }
 }
 
 { // A live stream has no times; a player without a cover, or that plays nothing, is the whole page's card.
