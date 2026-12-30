@@ -27,7 +27,7 @@ __all__ = ('map_entities', 'TileOptions')
 
 KNOWN = frozenset((
     'tap', 'action', 'display', 'inline', 'controls', 'size', 'icon', 'background', 'history_hours', 'sub', 'refresh',
-    'guard', 'tilt_open', 'send_after', 'flow', 'seconds', 'button', 'call_to', 'call_kind', *SCROLL_OPTIONS, *COVER_DRAWN,
+    'guard', 'tilt_open', 'send_after', 'flow', 'seconds', 'button', 'call_to', 'call_kind', 'takeover', *SCROLL_OPTIONS, *COVER_DRAWN,
     *PICTURE_OPTIONS, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS, camera_card.OPTION,
     light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION))
 
@@ -85,20 +85,24 @@ def plugin_tile_options(options, pages=FIRMWARE_MAX_PAGES):
         refuse('size')
     if 'tap' in options and options['tap'] not in ('auto', 'none'):
         refuse('tap')
-    if 'takeover' in options and not isinstance(options['takeover'], bool):
-        refuse('takeover')
     check_look(options)
     kept = deepcopy(options)
-    # Over the whole page a tile whose plugin can takes the page over (docs/PLUGINS.md "Takeover", plugins/data.py), unless
-    # it says no: only that no is kept, and a smaller tile keeps no word of it.
-    if kept.get('takeover') is not False or kept.get('size') != 'full':
-        kept.pop('takeover', None)
+    keep_takeover(kept, True)
     # A tap and a hold of someone's choice (docs/BUTTON.md), as on any tile; the plugin has no say in them.
     if 'button' in kept:
         kept['button'] = button_tile.validate_tile(kept['button'], pages, False)
         if 'tap' in kept['button']:
             kept.pop('tap', None)
     return kept
+
+
+def keep_takeover(options, able):
+    """Over the whole page a tile that can takes the page over (core.grid.takes_page), unless it says no: only that no is
+    kept, and a smaller tile or one that cannot (`able`) keeps no word of it."""
+    if 'takeover' in options and not isinstance(options['takeover'], bool):
+        refuse('takeover')
+    if options.get('takeover') is not False or not able or options.get('size') != 'full':
+        options.pop('takeover', None)
 
 
 class TileOptions:
@@ -226,6 +230,10 @@ class TileOptions:
     def size(self):
         if 'size' in self.options and not is_size(self.options['size']):
             refuse('size')
+
+    def takeover(self):
+        """A media player over the whole page takes the page over (docs/MEDIA_SHOW.md); a favourite is a key, not a player."""
+        keep_takeover(self.options, self.domain == 'media_player' and self.options.get('display') != 'favorite')
 
     def lock_guard(self):
         """A lock's tile (firmware 0.5.0+) unlocks after a second tap or only locks; no other tile has the choice."""
@@ -400,5 +408,5 @@ class TileOptions:
                 raise ValueError(t('addon.errors.layout.no_direct_control'))
 
     RULES = (calendar, todo, meter, built_in, button, navigation, look, key, energy_flow, clock_seconds, template, size,
-             lock_guard, cover, camera, alarm, presets, choices, second_line, scrolling, wide_faces, tap, slider_and_history,
+             takeover, lock_guard, cover, camera, alarm, presets, choices, second_line, scrolling, wide_faces, tap, slider_and_history,
              picture, favorite, controls)

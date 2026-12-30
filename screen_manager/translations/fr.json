@@ -3087,6 +3087,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Secondes",
+      "takeover_hint": "La pochette remplit tout l’écran, derrière la barre du haut et les boutons de page. Ceux-ci continuent de fonctionner.",
       "refresh": {
         "label": "Rafraîchir",
         "seconds": "Toutes les {n} s",

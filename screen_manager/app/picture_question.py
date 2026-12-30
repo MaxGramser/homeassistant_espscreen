@@ -35,7 +35,12 @@ FITS = ('cover', 'contain', 'within', 'whole', 'auto', 'shrink', 'exact', 'saver
 # 0 none, 170 the whole picture darkened under its words, 1 the shade of a large cover tile (picture_paint.WORDS_HEAD):
 # its head and its foot, the rest in its own colours. A screen asks the last only when the app says WORDS_FEATURE.
 WORDS_SHADE = 1
-SHADES = (0, 170, WORDS_SHADE)
+# The three of a player that takes the page over (docs/MEDIA_SHOW.md, picture_paint._on_stage): its cover goes over into
+# one dark colour of its own, SHOW_GLASS at the foot of a cover over the whole glass, SHOW_SIDE all the way at its right
+# and SHOW_FOOT all the way at its foot. Asked only for such a tile, which only an app that paints them sends.
+SHOW_GLASS, SHOW_SIDE, SHOW_FOOT = 2, 3, 4
+SHOWS = (SHOW_GLASS, SHOW_SIDE, SHOW_FOOT)
+SHADES = (0, 170, WORDS_SHADE, *SHOWS)
 WORDS_FEATURE = 'words_shade'
 TURNS = ('', 'left', 'right')
 # Who asks. A tile of the layout, the full view, an open card, the screensaver, the library, and a plugin's tile, card

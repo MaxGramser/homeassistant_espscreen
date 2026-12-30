@@ -202,10 +202,7 @@ class Data:
         kind = entry.tile(tile_id) if entry else None
         options = tile.get('options') or {}
         wire = {key: deepcopy(options[key]) for key in ('size', 'background', 'tap') if key in options}
-        # The one place that says a tile takes the page over: over the whole page, where its plugin and the screen can,
-        # unless switched off (docs/PLUGINS.md "Takeover").
-        if (kind and kind.get('takeover') and core.TAKEOVER_FEATURE in (features or ()) and options.get('size') == 'full'
-                and options.get('takeover') is not False):
+        if kind and kind.get('takeover') and core.takes_page(options, None, features, core.TAKEOVER_FEATURE):
             wire['takeover'] = True
         icon = options.get('icon')
         if tile_icons.carried(icon):

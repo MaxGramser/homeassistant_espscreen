@@ -96,18 +96,19 @@ class Tiles:
             block = text_tile.block('')
         return state_message(index, tile, self.ha.states, {'md': block} if block else None)
 
-    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None):
+    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None, grid=None):
         """The state message of one tile: state, options, extras, and the history the background task holds. `lamps`:
         the screen takes a light group's lamps (its hello said `group_lamps`, firmware 0.3.9+). `features`: the other
         flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to.
-        The editor's firmware preview says none: it is asked as core.PreviewFeatures of its board."""
+        The editor's firmware preview says none: it is asked as core.PreviewFeatures of its board. `grid`: the page's,
+        None on a route whose screens draw no tile that needs it."""
         # A plugin's tile (docs/PLUGINS.md): no entity behind it; its options and the data of its fetch, from the plugin of
         # that id this screen runs.
         if plugin_tile(tile['entity']):
             return await self.plugins.tile_message(index, tile, inbox=inbox, features=features)
         if tile['entity'] == text_tile.TEXT_TILE:
             return self.text_message(index, tile, inbox)
-        return await TileMessage(self, index, tile, lamps, features, inbox).build()
+        return await TileMessage(self, index, tile, lamps, features, inbox, grid).build()
 
     async def cached(self, store, key, ttl, fetch):
         """What `fetch` gives, kept for `ttl` seconds in `store`; nothing (kept as long) where it fails."""

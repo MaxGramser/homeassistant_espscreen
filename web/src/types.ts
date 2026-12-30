@@ -30,8 +30,8 @@ export type TileOptions = {
   plugin?: Record<string, PluginValue>;
   // The entity a plugin tile belongs to, when its manifest names a domain (`entity`).
   plugin_entity?: string;
-  // `false`: over the whole page it does not take the page over, which it does by itself where its plugin can
-  // (docs/PLUGINS.md "Takeover").
+  // `false`: over the whole page it does not take the page over, which a player does by itself (docs/MEDIA_SHOW.md) and a
+  // plugin's tile where its plugin can (docs/PLUGINS.md "Takeover").
   takeover?: boolean;
   display?: string;
   size?: string;
@@ -452,6 +452,8 @@ export type Screen = {
   sections?: boolean; sections_drawn?: boolean; places_drawn?: boolean;
   // A plugin's tile over the whole page may take the page over (module takeover): its board can, and it does so now.
   takeover?: boolean; takeover_drawn?: boolean;
+  // A media player over the whole page that does the same (docs/MEDIA_SHOW.md).
+  media_takeover?: boolean; media_takeover_drawn?: boolean;
   // Which way it was built to hang (app 0.2.107): a screen standing up has another canvas and another grid, and
   // while it is offline only the YAML of its own profile says so.
   orientation?: Orientation;

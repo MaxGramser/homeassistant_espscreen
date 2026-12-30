@@ -48,3 +48,6 @@ export function sizeNamed(columns: number, rows: number, grid: Grid): Size | nul
   if (columns === 2 && rows === 2) return "square";
   return spanOffered(columns, rows, grid) ? `${columns}x${rows}` as Span : null;
 }
+/** Whether a tile of this size is all there is on a page of this grid: the whole page, or every cell of it (core/grid.py). */
+export const coversPage = (size: unknown, grid: Pick<Grid, "columns" | "rows">) =>
+  size === "full" || (sizeColumns(size) >= grid.columns && sizeRows(size) >= grid.rows);

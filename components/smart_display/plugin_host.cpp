@@ -921,7 +921,7 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   follow_look(*card);
 #ifdef SD_MOD_TAKEOVER
   // Its backdrop on the glass, and the bars over it in the look that reads on what it drew.
-  if (card->backdrop) ::takeover::show(rt::applied_page, false);
+  if (card->backdrop) ::takeover::look();
 #endif
   // Its pictures, from the store when it has them (a page that comes back, a card made anew for the same tile).
   if (!card->places.empty()) rt::tile_picture_place(w, t, 0, 0, 0);
@@ -971,7 +971,7 @@ void tick_cards(uint32_t epoch) {
   }
 #ifdef SD_MOD_TAKEOVER
   // What the tick drew, or a picture that came since, may be another ground under the bars.
-  if (::takeover::shown) ::takeover::show(rt::applied_page, false);
+  if (::takeover::shown) ::takeover::look();
 #endif
 }
 

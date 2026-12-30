@@ -3087,6 +3087,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Sekunden",
+      "takeover_hint": "Das Cover füllt den ganzen Bildschirm, hinter der oberen Leiste und den Seitentasten. Diese funktionieren weiter.",
       "refresh": {
         "label": "Auffrischen",
         "seconds": "Alle {n} s",

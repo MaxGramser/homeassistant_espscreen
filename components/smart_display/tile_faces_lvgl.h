@@ -89,6 +89,13 @@ inline constexpr TileFace FACES[] = {
     // A plugin's tile (docs/PLUGINS.md), when this screen has its plugin; else it is a plain card that says so.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_plugin() && plugin_host::known(t); },
      .render = drawn_by<plugin_host::render>},
+#ifdef SD_MOD_TAKEOVER
+    // A player that takes the page over (docs/MEDIA_SHOW.md).
+    {.shows = [](const Widgets &, const Tile &t) { return media_show_view::shows(t); },
+     .render = drawn_by<media_show_view::render>,
+     .tap = media_show_view::tap,
+     .waits = [](const Widgets &w) { return w.parts[media_part::PLAY]; }},
+#endif
     // The night's clock over the whole page, with its keys.
     {.shows = [](const Widgets &w, const Tile &t) { return t.is_bedside() && w.full; },
      .render = drawn_by<render_bedside>},

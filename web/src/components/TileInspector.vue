@@ -45,15 +45,16 @@ import { lineParts as linePartsOf, climateParts, climatePartsChoice, isDegrees }
 import { precisionOffered } from "../model/display-precision";
 import { hasSeconds } from "../model/clock-faces";
 import { looksInPlace } from "../model/places";
+import { coversPage } from "../model/sizes";
 import { controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, offeredChoices, presetsOffered, roomHere, sliderOffered, subChoices,
-  tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
+  takesPage, tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
 import { useUiStore } from "../stores/ui";
 import { useRegionStore } from "../stores/region";
 import { useEntitiesStore } from "../stores/entities";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useInventoryStore } from "../stores/inventory";
-import { moveTileAndFollow, otherPages, removeTile, retargetPageTile, setTileOption, tilePanel, withOption } from "../editor/tiles";
+import { moveTileAndFollow, otherPages, removeTile, retargetPageTile, setTileOption, setTileOptions, tilePanel, withOption } from "../editor/tiles";
 import { useTilePreview } from "../composables/useTilePreview";
 import TileMenuItems from "./TileMenuItems.vue";
 import { useDocumentStore } from "../stores/document";
@@ -160,6 +161,13 @@ const refreshChoices = computed(() => offer("refresh", rules.refresh.filter((sec
 const history = computed(() => current("history_hours", 24) as number);
 const historyChoices = computed(() => offer("history_hours", [1, 6, 24].map((hours) => [hours, t("editor.tile.history.hours", hours)] as [number, string]), history.value));
 const size = computed(() => current("size", "single") as string);
+// A player that is all there is on its page takes the page over, unless switched off here (docs/MEDIA_SHOW.md). Off is kept
+// with the whole page, whatever cells it stood on: the one size that means it on every grid.
+const canTakeOver = computed(() => domain.value === "media_player" && takesPage(props.tile.entity, display.value)
+  && scr.currentScreen?.media_takeover !== false && coversPage(size.value, grid));
+const takeoverHint = computed(() => t(scr.currentScreen?.online && scr.currentScreen.media_takeover_drawn === false
+  ? "editor.plugin_tile.takeover_update" : "editor.tile.takeover_hint"));
+const setTakeover = (on: boolean) => setTileOptions(props.tile, on ? { takeover: true } : { size: "full", takeover: false });
 const controls = computed(() => tileControls(props.tile, panel.value, inlineControlKind(domain.value)));
 const primaryControl = computed(() => domain.value === 'cover' ? coverPrimary(controls.value) : controls.value);
 const tiltSelected = computed(() => domain.value === 'cover' && hasCoverTilt(controls.value));
@@ -371,6 +379,10 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
       <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.overlay.label')" icon="format-title">
         <ChoiceField :choices="pictureChoices('overlay')" :value="current('overlay', 'name')" :tile="tile" preview-key="overlay" :aria-label="t('editor.tile.picture.overlay.label')" @pick="(v) => setTileOption(tile, 'overlay', v)" />
       </PropRow>
+      <template v-if="lookShown && canTakeOver">
+        <SwitchRow class="takeover-choice" :label="t('editor.plugin_tile.takeover')" :model-value="tile.options?.takeover !== false" @update:model-value="setTakeover" />
+        <p class="hint">{{ takeoverHint }}</p>
+      </template>
       <PropRow v-if="lookShown && domain === 'sensor'" :label="t('editor.tile.history.label')" icon="clock-outline">
         <ChoiceField :choices="historyChoices" :value="history" :tile="tile" preview-key="history_hours" :aria-label="t('editor.tile.history.label')" @pick="(v) => setTileOption(tile, 'history_hours', Number(v))" />
       </PropRow>
