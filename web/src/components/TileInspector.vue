@@ -46,9 +46,10 @@ import { lineParts as linePartsOf, climateParts, climatePartsChoice, isDegrees }
 import { precisionOffered } from "../model/display-precision";
 import { hasSeconds } from "../model/clock-faces";
 import { looksInPlace } from "../model/places";
+import { takesPage } from "../model/page-validation";
 import { coversPage } from "../model/sizes";
 import { controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, offeredChoices, presetsOffered, roomHere, sliderOffered, subChoices,
-  takesPage, tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
+  tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
 import { useUiStore } from "../stores/ui";
 import { useRegionStore } from "../stores/region";
 import { useEntitiesStore } from "../stores/entities";

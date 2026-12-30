@@ -9,7 +9,7 @@ import { t } from "../i18n";
 import { lookOfOptions, pressOfOptions } from "./option-fields";
 import rules from "./page-rules.json";
 import { isTallSize, isWideSize } from "./sizes";
-import { NO_SECOND_LINE, validateCardOptions } from "./page-validation";
+import { NO_SECOND_LINE, takesPage, validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
 import { lookInColumn, type Place } from "./places";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
@@ -146,11 +146,6 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   if (PLUGIN_TILE.test(entity)) for (const key of Object.keys(out)) if (!PLUGIN_TILE_OPTIONS.includes(key)) delete out[key];
   return out;
 }
-
-/** Whether a tile is of a kind that can take the page over: a plugin's (its manifest says more), or a player, which a
- * favourite is not. */
-export const takesPage = (entity: string, display?: unknown) =>
-  PLUGIN_TILE.test(entity) || (entity.startsWith("media_player.") && display !== "favorite");
 
 /** What else changes with one choice, as the inspector applies it: a watch face has no slider or controls, a slider
  * no controls, direct controls the standard face. `controlled`: the domain has direct controls at all. */

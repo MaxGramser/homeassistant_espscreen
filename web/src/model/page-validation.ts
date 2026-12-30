@@ -12,7 +12,6 @@ import type { Page, PageLayout, PageTile } from '../types';
 import { allTiles } from './page-tiles';
 import { climateParts, climatePartsChoice, isDegrees } from './tile-text';
 import { hasSeconds } from './clock-faces';
-import { takesPage } from './tile-options';
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const matches = (pattern: RegExp, value: string) => value.match(pattern)?.[0] === value;
@@ -351,6 +350,11 @@ function checkSubtitle({ a, entityId }: Card) {
         (sub.startsWith('show:') && isDegrees(entityId.split('.')[0]) && climatePartsChoice(climateParts(sub, entityId.split('.')[0])) === sub)) ||
       (sub.startsWith('text:') && (!sub.slice(5).trim() || sub.slice(5) !== sub.slice(5).trim()))) fail('normalization');
 }
+
+/** Whether a tile is of a kind that can take the page over: a plugin's (its manifest says more), or a player, which a
+ * favourite is not. */
+export const takesPage = (entity: string, display?: unknown) =>
+  PLUGIN_TILE.test(entity) || (entity.startsWith('media_player.') && display !== 'favorite');
 
 /** Refuses a card the add-on would refuse or still change (core.validate_layout): what goes for every tile here, then each
  * kind's own choices. */

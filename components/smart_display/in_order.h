@@ -6,7 +6,8 @@
 #include <cstddef>
 #include <utility>
 
-template<class List, class Before> void in_order(List &list, Before before) {
+template <class List, class Before>
+void in_order(List &list, Before before) {
   auto *items = list.data();
   for (size_t i = 1, n = list.size(); i < n; ++i) {
     if (!before(items[i], items[i - 1])) continue;

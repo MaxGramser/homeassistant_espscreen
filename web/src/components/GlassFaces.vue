@@ -22,7 +22,7 @@ import { useDocumentVisibility, useIdle, useIntervalFn, useMediaQuery, useTimeou
 import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from "vue";
 import { withPageOnly } from "../model/faces";
 import { coversPage } from "../model/sizes";
-import { takesPage } from "../model/tile-options";
+import { takesPage } from "../model/page-validation";
 import { isPluginTile } from "../model/plugins";
 import { draftLayout, faceLayout, placeFaces, type FaceRoom, type Placed } from "../model/face-layout";
 import { useCanvasStore } from "../stores/canvas";
