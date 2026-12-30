@@ -46,6 +46,12 @@ class ProbeTile : public tessera::Tile {
     lv_obj_set_size(badge_, std::max(1, c.width / 2), ui::line_height(Font::TITLE) + ui::px(4));
     lv_obj_set_pos(badge_, 0, 0);
     ui::takes_taps(badge_);   // a key on a tile (0.31): it lights under a finger, not the tile around it
+    // A part a finger drags up and down (0.39), in the quarter at the top right, unseen so no picture of the probe changes.
+    auto *pull = ui::block(c.parent, theme::ACCENT);
+    lv_obj_set_style_bg_opa(pull, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_size(pull, std::max(1, c.width / 4), ui::line_height(Font::TITLE) + ui::px(4));
+    lv_obj_set_pos(pull, c.width - c.width / 4, 0);
+    ui::takes_drag(pull, tessera::Drags::UP_DOWN);
     label_ = ui::label(badge_, Font::TITLE, theme::ON_ACCENT);
     ui::set_text(label_, word_);
     lv_obj_center(label_);
@@ -150,6 +156,12 @@ class ProbeTile : public tessera::Tile {
     ui::set_fill(badge_, tessera::Tone::GOOD, theme::ACCENT);
     ui::set_color(label_, theme::ON_ACCENT);
     ui::set_color(number_, theme::INK);
+  }
+  void on_drag(const tessera::Drag &drag) override {
+    static const char *const PHASES[] = {"down", "move", "up", "lost"};
+    ui::detent(drag, drag.at.y - drag.from.y, -100, 100);
+    ESP_LOGI(TAG, "tile=%d drag %s by=%d,%d moved=%d", tile_, PHASES[drag.phase], drag.at.x - drag.from.x, drag.at.y - drag.from.y,
+             (int) drag.moved);
   }
   void on_tap() override {
     // Where the finger was (0.10), in the tile's own pixels.

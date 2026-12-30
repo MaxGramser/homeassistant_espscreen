@@ -2945,6 +2945,97 @@ static void key_touch(lv_event_t *event) {
     }
 }
 
+// The part under the finger of a drag (ui::takes_drag), there is one finger: where it came down and was last, on the
+// glass.
+static struct {
+  lv_obj_t *part = nullptr;
+  lv_point_t from{}, at{};
+  bool moved = false;
+} dragged;
+
+// Hands the drag to whose part it is: the popup, the card or the tile whose room it lies in. That may close and delete
+// the part, so nothing touches it after this.
+static void hand_drag(Drag::Phase phase) {
+  using namespace plugin_host;
+  lv_obj_t *part = dragged.part;
+  lv_area_t area;
+  lv_obj_get_coords(part, &area);
+  const auto in = [&](lv_point_t p) { return Point{int(p.x - area.x1), int(p.y - area.y1)}; };
+  const Drag drag{phase, part, in(dragged.at), in(dragged.from), dragged.moved};
+  if (phase == Drag::UP || phase == Drag::LOST) {
+    dragged.part = nullptr;
+    if (rt::captured_slider == part) rt::captured_slider = nullptr;
+  }
+  for (lv_obj_t *on = lv_obj_get_parent(part); on; on = lv_obj_get_parent(on)) {
+    if (popup_open && on == popup_open->room) {
+      popup_call(popup_open, [&](tessera::Popup &p) { p.on_drag(drag); });
+      return;
+    }
+    if (shown && on == shown->room) {
+      plugin_host::call(shown, [&](tessera::Card &c) { c.on_drag(drag); });
+      return;
+    }
+    for (auto &w : rt::widgets) {
+      auto *card = card_on(w);
+      if (!card || card->room != on || !card->tile) continue;
+      rt::CardScope look(w);
+      Making own(card, &w);
+      card->tile->on_drag(drag);
+      return;
+    }
+  }
+}
+
+static void drag_touch(lv_event_t *event) {
+  auto *part = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
+  const auto way = static_cast<Drags>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
+  const auto code = lv_event_get_code(event);
+  if (code == LV_EVENT_DELETE) {
+    if (dragged.part == part) dragged.part = nullptr;
+    if (rt::captured_slider == part) rt::captured_slider = nullptr;
+    return;
+  }
+  lv_point_t at;
+  const bool known = rt::finger_at(at);
+  if (code == LV_EVENT_PRESSED) {
+    if (!known) return;
+    dragged = {part, at, at, false};
+    rt::captured_slider = part;  // the page keeps this card as it is, and no flick turns it, while a finger is on it
+    hand_drag(Drag::DOWN);
+    return;
+  }
+  if (dragged.part != part) return;
+  if (code == LV_EVENT_PRESSING) {
+    if (!known || (at.x == dragged.at.x && at.y == dragged.at.y)) return;
+    if (!dragged.moved) {
+      const int dx = std::abs(at.x - dragged.from.x), dy = std::abs(at.y - dragged.from.y), far = ::ui::mm(1) * 7 / 5;
+      if (dx < far && dy < far) return;  // a finger that lands is never quite still
+      if ((way == Drags::ACROSS && dy > dx) || (way == Drags::UP_DOWN && dx > dy)) return hand_drag(Drag::LOST);
+      dragged.moved = true;
+    }
+    dragged.at = at;
+    return hand_drag(Drag::MOVE);
+  }
+  if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST)
+    hand_drag(code == LV_EVENT_RELEASED ? Drag::UP : Drag::LOST);
+}
+
+void takes_drag(lv_obj_t *part, Drags way) {
+  if (!part) return;
+  if (!plugin_host::placing || (plugin_host::saver_open && plugin_host::placing == &plugin_host::saver_open->places)) {
+    ESP_LOGW("plugins", "ui::takes_drag outside a call of a plugin's tile, card or popup: the part takes no drag");
+    return;
+  }
+  lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_flag(part, LV_OBJ_FLAG_PRESS_LOCK);  // a finger that slides off it still holds it
+  lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+  lv_obj_remove_flag(part, LV_OBJ_FLAG_SCROLL_CHAIN);
+  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_DELETE})
+    lv_obj_add_event_cb(part, drag_touch, code, reinterpret_cast<void *>(static_cast<uintptr_t>(way)));
+}
+
+void detent(const Drag &drag, int value, int low, int high) { touch_feedback::moved(drag.part, value, low, high); }
+
 lv_obj_t *scroller(lv_obj_t *parent) { return kit::scroller(parent); }
 
 // Its three parts, in the order pager() makes them: back, the dots, forward.

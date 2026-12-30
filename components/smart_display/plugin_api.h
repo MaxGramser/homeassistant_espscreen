@@ -116,6 +116,28 @@ template <class T> using List = roomy::List<T>;
 // The operator new of a plugin's objects: PSRAM first; aborts only when no memory has room, as `new` does.
 using InPsram = roomy::InPsram;
 
+// A place on the glass, in the pixels of what it is measured from: the tile's room (tap_point), the dragged part (Drag).
+struct Point {
+  int x = -1, y = -1;
+};
+
+// A finger on a part made with ui::takes_drag (0.39): a dial that turns, a level that is pulled up, a hand of a clock. It
+// comes DOWN, each move is a MOVE, and it ends with UP, or with LOST when the movement was not this part's (across a part
+// that goes up and down: the page's own swipe) or the glass was taken away: then put back what it showed. `at` is the
+// finger in the part's own pixels (it may lie outside it), `from` where it came down, `moved` whether it left its place: UP
+// without it is a tap on the part, and no on_tap follows. Until UP the value is the finger's: draw it, let no on_state
+// overwrite it, send nothing. On UP send it once (tessera::wish), and paint from on_state again.
+struct Drag {
+  enum Phase : uint8_t { DOWN, MOVE, UP, LOST };
+  Phase phase;
+  lv_obj_t *part;
+  Point at, from;
+  bool moved;
+};
+// Which way a part is dragged. Over a tile the other way stays the page's: a part that goes UP_DOWN leaves the swipe to the
+// next page alone, so take that on a tile where you can, and ANY (a dial) only where there is room beside it to swipe.
+enum class Drags : uint8_t { ANY, ACROSS, UP_DOWN };
+
 // A tile type's card. One object per card on the glass; a page switch on a board without PSRAM makes a new one.
 class Tile : public InPsram {
  public:
@@ -139,6 +161,8 @@ class Tile : public InPsram {
   virtual bool tap_repeats() { return false; }
   // A tap on the tile that the touch filter let through (tap_point() says where).
   virtual void on_tap() {}
+  // A finger drags a part made with ui::takes_drag (0.39).
+  virtual void on_drag(const Drag &drag) {}
   // What came of the picture of one of its places (0.17): once when it is on its place, or when it did not come, and
   // again when that changes (a new address, a picture that comes after all). A place shows its block, or nothing (its
   // Placeholder), until then: show something of your own where it stays NONE or FAILED.
@@ -179,6 +203,8 @@ class Card : public InPsram {
   // so a tap on them comes here; an LVGL object of the plugin's own that is clickable takes the tap itself. Back is
   // on_back, never this. The card may close itself or open another from here.
   virtual void on_tap() {}
+  // A finger drags a part made with ui::takes_drag (0.39).
+  virtual void on_drag(const Drag &drag) {}
   // What came of the picture of one of its places (0.17), as Tile::on_picture.
   virtual void on_picture(lv_obj_t *place, PictureState state) {}
 };
@@ -228,6 +254,8 @@ class Popup : public InPsram {
   virtual bool tap_repeats() { return false; }
   // A tap on the card through the touch filter, as Card::on_tap: tap_point() says where, in the room's pixels.
   virtual void on_tap() {}
+  // A finger drags a part made with ui::takes_drag (0.39).
+  virtual void on_drag(const Drag &drag) {}
   // It goes by itself (its close key, a tap beside it, the screen going dark, an update, an alert, another plugin's
   // popup): the last call before it is deleted. Not when its own plugin closed it or showed another.
   virtual void on_dismiss() {}
@@ -612,9 +640,6 @@ bool popup_shown(const Plugin *plugin);
 // its top left, width and height as create() got them), so a tile with a list or a row of posters knows which one was
 // tapped; or of a card's on_tap (0.12), in the pixels of its room (CardContext::parent). Valid during on_tap; -1,-1
 // when the screen could not say.
-struct Point {
-  int x = -1, y = -1;
-};
 Point tap_point();
 // Always {0, 0}: a screensaver stands still, edge to edge (0.14 moved it along a slow circle of a millimetre every
 // minute; the screen no longer does, so a saver drawn against this offset stands still too). Kept so a plugin that
@@ -840,6 +865,13 @@ std::string icon(uint32_t codepoint);
 // not, as with the keys of Tessera's own tiles. Its tap comes in on_tap with tap_point(), as every tap does. Call it in
 // create() or open(), on a ui::block at least ui::mm(7) across.
 void takes_taps(lv_obj_t *part);
+// A part of a tile, a card or a popup a finger drags (0.39): on_drag hears it from the moment it comes down, and while it is
+// on the part the page neither swipes nor draws the tile anew. Call it in create() or open(), on a part at least ui::mm(9)
+// across, also one you draw yourself. The part takes no taps besides (see Drag::moved). Not in a ui::scroller.
+void takes_drag(lv_obj_t *part, Drags way = Drags::ANY);
+// The value under the finger, in an on_drag (0.39): the screen clicks or buzzes as it passes a step (Plugin::on_step), as for
+// Tessera's own sliders. Every 5 % of `low` to `high`, or every value of 20 or fewer.
+void detent(const Drag &drag, int value, int low, int high);
 // A label of several lines (0.10): wraps at its width and is cut with dots at its height, both the plugin's to set
 // (lv_obj_set_size); for a description, a sentence, a title that may take two lines. ui::set_text and the rest apply.
 lv_obj_t *text(lv_obj_t *parent, Font font, theme::Role role = theme::INK);
