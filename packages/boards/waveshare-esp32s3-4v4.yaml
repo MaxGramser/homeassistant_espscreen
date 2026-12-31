@@ -108,7 +108,7 @@ output:
       min_value: 1
       max_value: 247
 
-# The buzzer's enable (EXIO6, a plain buzzer behind a transistor; the board has no I2S audio): the expander drives every
+# The buzzer's enable (EXIO5, a plain buzzer behind a transistor; the board has no I2S audio): the expander drives every
 # line high at its own setup, above this switch's, so without a switch holding it low the buzzer sounds for as long as
 # the board is on. Not an entity of Home Assistant (internal): the board only needs the line parked low, and a board
 # file may not have an `esphome: on_boot:` of its own (tools/check_packages.py), which would replace the core's whole
@@ -120,7 +120,7 @@ switch:
     restore_mode: ALWAYS_OFF
     pin:
       waveshare_io_ch32v003: expander
-      number: 6
+      number: 5
       mode:
         output: true
 
