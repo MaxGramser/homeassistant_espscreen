@@ -154,17 +154,23 @@ class TheApp(unittest.TestCase):
             # ESPHome installs these two with --upgrade: under this list they stay where they are as well.
             self.assertTrue({'pip', 'setuptools', 'idf-component-manager', 'esptool'} <= names, path.name)
 
-    def test_a_screen_builds_with_the_month_of_the_apps_esphome(self):
+    def test_a_screen_builds_with_the_months_its_firmware_was_built_with(self):
         space = series()
         app = re.search(r'(?m)^FROM ghcr\.io/esphome/esphome:(\d+\.\d+)\.\d+', DOCKERFILE.read_text())[1]
         self.assertEqual(space['SERIES'], app, 'move esphome_series.SERIES with the FROM of screen_manager/Dockerfile')
         floor = re.search(r'(?m)^\s+min_version:\s*(\S+)', (ROOT / 'packages/core.yaml').read_text())[1]
-        self.assertTrue(space['fits'](floor), 'the packages\' min_version is of the same month')
+        self.assertTrue(floor == app or floor.startswith(app + '.'), 'the packages\' min_version is of the same month')
+        self.assertEqual(space['ACCEPTED'], (app, '2026.12'))
         fits = space['fits']
         self.assertTrue(fits('2026.11.1') and fits('2026.11.2') and fits('2026.11'))
-        for other in ('2026.12.0', '2026.12.0b1', '2026.12.0-dev', '2026.110.0', '2026.1.0', '2027.11.1'):
+        self.assertTrue(fits('2026.12.0') and fits('2026.12.2') and fits('2026.12.0b1') and fits('2026.12.0-dev'))
+        for other in ('2026.10.2', '2027.1.0', '2027.1.0-dev', '2026.110.0', '2026.120.0', '2026.1.0', '2027.11.1'):
             self.assertFalse(fits(other), other)
-        self.assertIn('2026.12.0', space['refusal']('2026.12.0'))
+        self.assertIn('2027.1.0', space['refusal']('2027.1.0'))
+        # The editor's Settings, Builds names the later months beside the app's own.
+        view = (ROOT / 'web/src/components/AppSettingsView.vue').read_text()
+        later = re.findall(r'"([^"]+)"', re.search(r'const LATER_MONTHS = \[(.*?)\]', view)[1])
+        self.assertEqual((app, *later), space['ACCEPTED'], 'AppSettingsView.vue says the months of esphome_series.ACCEPTED')
         # The check stands in the schema of the component every screen has.
         component = (ROOT / 'components/smart_display/__init__.py').read_text()
         self.assertRegex(component, r'CONFIG_SCHEMA = cv\.All\(cv\.Schema\(\{[\s\S]*?\}\), _esphome_of_the_app\)')

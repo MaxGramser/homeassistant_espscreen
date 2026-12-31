@@ -12,6 +12,7 @@
 // sideways shows only to an eye (packages/hardware/esp32s3-rgb.yaml). misses() stays 0 here; it says nothing.
 #include "glass.h"
 #if defined(GLASS_RGB)
+#include <esp_idf_version.h>
 #include <esp_lcd_panel_rgb.h>
 #if defined(SCREEN_PICTURES)
 
@@ -36,8 +37,13 @@ static void panel_made(esp_lcd_panel_handle_t made, const esp_lcd_rgb_panel_conf
   panel_facts.w = static_cast<int>(config->timings.h_res);
   panel_facts.h = static_cast<int>(config->timings.v_res);
   // A frame buffer of its own (not one the display hands in) of one RGB565 pixel to every 16-bit word of the bus.
-  panel_facts.rgb565 = config->data_width == 16 && (config->bits_per_pixel == 0 || config->bits_per_pixel == 16) &&
-                       !config->flags.no_fb && config->num_fbs <= 1;
+  // ESP-IDF 6 names the frame buffer's format where ESP-IDF 5 has its bits; both take the bus's width when left at 0.
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+  const bool word = config->in_color_format == 0 || config->in_color_format == LCD_COLOR_FMT_RGB565;
+#else
+  const bool word = config->bits_per_pixel == 0 || config->bits_per_pixel == 16;
+#endif
+  panel_facts.rgb565 = config->data_width == 16 && word && !config->flags.no_fb && config->num_fbs <= 1;
 }
 
 Panel panel() { return panel_facts; }

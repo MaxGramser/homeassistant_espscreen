@@ -1,3 +1,6 @@
+## Unreleased
+- **A screen also builds with ESPHome 2026.12.** Whoever builds a screen in their own ESPHome Device Builder can move it to 2026.12; before, the build stopped and asked for 2026.11. Tessera itself keeps building with its own ESPHome 2026.11.1. ESPHome 2026.12 keeps small settings on the screen in a new form, so going back to 2026.11 afterwards resets them.
+
 ## 0.4.140 (firmware 0.88.0)
 - **The Dock always marks the page you are looking at.** With the Dock always under your tiles, it could mark another page, or two or three at once, after the page changed by itself, from an automation or with a swipe. It happened on screens with a page that is drawn to the edges of the glass, such as a media player over the whole page. Update your screens to get this.
 

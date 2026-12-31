@@ -129,7 +129,7 @@ Want to fund a bigger step? [Send a mail](mailto:maxgramser@gmail.com?subject=Fu
 - **A question:** ask in the [community](https://tessera-maxgramser.on-forge.com/community) or on [Discord](https://discord.gg/AqvWBtKGYp).
 - **Building on it:** the [full reference](README_EXTENDED.md), the [developer docs](docs/README.md) and the
   [release history](screen_manager/CHANGELOG.md). Tessera builds with its own **ESPHome 2026.11.1**; it also builds in your own
-  ESPHome Device Builder with ESPHome 2026.11 (2026.11.1 or a later 2026.11 release).
+  ESPHome Device Builder with ESPHome 2026.11 (2026.11.1 or a later 2026.11 release) or 2026.12.
 
 ## What you may do with it
 

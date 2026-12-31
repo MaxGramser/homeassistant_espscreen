@@ -27,6 +27,8 @@ files = [root / "components/smart_display/runtime_tiles.h", root / "components/s
          root / "components/smart_display/button_view.cpp",
          root / "components/smart_display/weather_view.cpp",
          root / "components/smart_display/cover_view.cpp",
+         root / "components/smart_display/climate_view.cpp",
+         root / "components/smart_display/graph_tile.cpp",
          root / "components/smart_display/vacuum_view.cpp",
          root / "components/smart_display/spot_view.cpp",
          root / "components/smart_display/spot_modes.cpp",

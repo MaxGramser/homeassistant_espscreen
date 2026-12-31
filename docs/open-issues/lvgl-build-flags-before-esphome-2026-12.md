@@ -71,3 +71,12 @@ This has to be decided before the app moves past 2026.11 and before owners on th
 - ESPHome: `esphome/components/lvgl/__init__.py` `generate_lv_conf_h()`, `esphome/core/config.py` (the deprecation of
   `platformio_options` `build_flags`)
 - GitHub #484
+
+## 2026-12-23: 2026.12.2 still takes the old form
+
+ESPHome 2026.12.2 builds the packages as they are: the warning still says "will be removed in 2026.12.0", and the
+CYD's and the Guition 10.1's `lv_conf.h` leave `LV_USE_SWITCH`, `LV_USE_BAR`, `LV_USE_SLIDER`,
+`LV_USE_SCALE` and `LV_USE_SNAPSHOT` to the compiler's `-D` flags, as on 2026.11.1. The packages' `min_version` is
+2026.11.1 by now, so candidate 1 (`esphome: build_flags`) is open on every ESPHome a screen accepts. It has to be done
+before a month is accepted that drops the old key; the host render (`tools/render/`) edits that block by its text and
+moves with it.

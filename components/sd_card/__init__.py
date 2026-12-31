@@ -121,6 +121,16 @@ async def to_code(config):
     # 4096 ESP-IDF makes of it is for a FAT on the chip's own flash, which no screen has.
     add_idf_sdkconfig_option("CONFIG_WL_SECTOR_SIZE_4096", False)
     add_idf_sdkconfig_option("CONFIG_WL_SECTOR_SIZE_512", True)
+    # A long name's buffer from the heap, a sector for each open file, and those sectors inside FatFs's own structures,
+    # which open_file_system_() puts in memory the card's DMA reaches: what every screen had up to ESPHome 2026.11. From
+    # 2026.12 the defaults are the stack (with exFAT over 1 KB of it in every call, on a task sized without that), one
+    # sector shared by the files that are open, and buffers apart, in PSRAM first.
+    add_idf_sdkconfig_option("CONFIG_FATFS_LFN_NONE", False)
+    add_idf_sdkconfig_option("CONFIG_FATFS_LFN_STACK", False)
+    add_idf_sdkconfig_option("CONFIG_FATFS_LFN_HEAP", True)
+    add_idf_sdkconfig_option("CONFIG_FATFS_MAX_LFN", 255)
+    add_idf_sdkconfig_option("CONFIG_FATFS_PER_FILE_CACHE", True)
+    add_idf_sdkconfig_option("CONFIG_FATFS_USE_DYN_BUFFERS", False)
     # FatFs reads a folder of an exFAT card with this name in an expression, so it has to have a value.
     add_idf_sdkconfig_option("CONFIG_FATFS_USE_LABEL", True)
     # Espressif's software JPEG decoder, the one an ESP32-S3's pictures have (engine_build.py): it scales and turns a

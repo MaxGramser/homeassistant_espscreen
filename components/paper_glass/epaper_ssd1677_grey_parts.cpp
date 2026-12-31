@@ -18,7 +18,7 @@ static const char *const TAG = "epaper_spi.grey_parts";
 static constexpr uint32_t PASS_MOST_MS = 8000;
 
 bool HOT EPaperSSD1677GreyParts::transfer_data() {
-  this->part_ = this->is_partial_push_();
+  this->part_ = this->partial_now_();
   if (this->part_ && !this->corrected_) {
     this->corrected_ = true;
     if (this->shown_valid_) this->drive_the_rest_();
@@ -27,7 +27,7 @@ bool HOT EPaperSSD1677GreyParts::transfer_data() {
 }
 
 void EPaperSSD1677GreyParts::drive_the_rest_() {
-  const size_t row = this->plane_row_length_();
+  const size_t row = this->plane_row_bytes_();
   size_t told = 0;
   for (size_t y = 0; y < this->height_; y++) {
     const size_t at = y * this->row_width_;
@@ -48,7 +48,7 @@ void EPaperSSD1677GreyParts::drive_the_rest_() {
 }
 
 bool EPaperSSD1677GreyParts::start_greys_() {
-  const size_t row = this->plane_row_length_();
+  const size_t row = this->plane_row_bytes_();
   // Whether any pixel is to be made grey: most parts are black and white, and need no pass.
   bool any = false;
   for (size_t y = 0; y < this->height_ && !any; y++) {

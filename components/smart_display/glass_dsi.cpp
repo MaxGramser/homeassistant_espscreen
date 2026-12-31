@@ -7,6 +7,7 @@
 #if defined(GLASS_DSI) && defined(SCREEN_PICTURES)
 #include <driver/ppa.h>
 #include "lvgl.h"  // LVGL's byte order for this display
+#include <esp_idf_version.h>
 #include <esp_lcd_mipi_dsi.h>
 #include <esp_attr.h>
 #include <atomic>
@@ -38,9 +39,11 @@ static void panel_made(esp_lcd_panel_handle_t made, const esp_lcd_dpi_panel_conf
 #endif
   panel_facts.w = config->video_timing.h_size;
   panel_facts.h = config->video_timing.v_size;
-  // ESPHome names the frame buffer's format in either field, by ESP-IDF version.
-  panel_facts.rgb565 = config->in_color_format == LCD_COLOR_FMT_RGB565 ||
-                       (config->in_color_format == 0 && config->pixel_format == LCD_COLOR_PIXEL_FORMAT_RGB565);
+  // ESPHome names the frame buffer's format in either field, by ESP-IDF version; ESP-IDF 6 has only the first.
+  panel_facts.rgb565 = config->in_color_format == LCD_COLOR_FMT_RGB565;
+#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
+  if (config->in_color_format == 0) panel_facts.rgb565 = config->pixel_format == LCD_COLOR_PIXEL_FORMAT_RGB565;
+#endif
 }
 
 Panel panel() { return panel_facts; }

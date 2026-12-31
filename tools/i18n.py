@@ -209,6 +209,9 @@ LINT_KEEP = {
     'the top layer', 'the system layer', 'something on the page', 'another screen',
     # Why a live tile stops streaming (runtime_tiles.h, the live tiles' check before LVGL draws).
     'its card moved', 'nothing over it',
+    # ESPHome's own word for an action it could not send (actions_lvgl.h CUT, from 2026.12): protocol, told apart from
+    # Home Assistant's answers.
+    'Disconnected',
     # The audio owner's log of who holds the speaker and the microphone (audio_owner.h).
     '%s refused %s: %s holds it', '%s gave %s back: %s has it again', 'the speaker', 'the microphone',
     # The live spots' log of why a tile streams or not (live_spots.h, runtime_tiles.h live_spots_bind).

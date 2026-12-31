@@ -58,6 +58,27 @@ inline void (*hint_alert)(const std::string &title, const std::string &text) = n
 inline AllowedCheck allowed_check;
 inline std::array<WatchedCall, 4> watched_calls{};
 inline const char *const NO_ANSWER = "no answer";
+inline constexpr std::string_view CUT = "Disconnected";  // ESPHome's own word (APIServer, 2026.12)
+// The connection went while the action waited: ESPHome's word, not an answer of Home Assistant.
+inline bool was_cut(const esphome::api::ActionResponse &answer) {
+  return std::string_view(answer.get_error_message().c_str(), answer.get_error_message().size()) == CUT;
+}
+
+// Keeps the answer's callback with ESPHome's server, by whichever form the server has. From ESPHome 2026.12 it also
+// asks whether the action went out, to fail one that did not. An action is watched before it is sent, so this says yes:
+// one that did not go out ends as "no answer", as on 2026.11. Told apart by the server itself, not by a version: the
+// preview's stand-in (host_shims.h) has the older form.
+template <typename Server, typename Callback>
+inline auto keep_answer(Server *server, uint32_t id, Callback callback, int)
+    -> decltype(server->register_action_response_callback(id, true, callback)) {
+  server->register_action_response_callback(id, true, std::move(callback));
+}
+
+template <typename Server, typename Callback>
+inline void keep_answer(Server *server, uint32_t id, Callback callback, long) {
+  server->register_action_response_callback(id, std::move(callback));
+}
+
 // An action was neither answered nor acted on. That is what Home Assistant does when the screen may not perform actions
 // (the ESPHome integration's option), but a slow script or a device that fails looks the same: so the screen asks first
 // (allowed_check.h). The question clears a notification that never was, which Home Assistant is done with at once.
@@ -74,8 +95,12 @@ inline void tell_unanswered(const std::string &entity) {
   entry.value = api_text::of("tessera_may_this_screen_act");
   request.data.push_back(entry);
   request.call_id = id;
-  esphome::api::global_api_server->register_action_response_callback(
-      id, [](const esphome::api::ActionResponse &) { allowed_check.answered(); });
+  keep_answer(
+      esphome::api::global_api_server, id,
+      [](const esphome::api::ActionResponse &answer) {
+        if (!was_cut(answer)) allowed_check.answered();
+      },
+      0);
   esphome::api::global_api_server->send_homeassistant_action(request);
 }
 
@@ -95,15 +120,19 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
   *slot = {id, esphome::millis()};
   request.call_id = id;
   const uint64_t session = transfer.lease, revision = transfer.revision;
-  esphome::api::global_api_server->register_action_response_callback(
-      id, [id, entity, session, revision](const esphome::api::ActionResponse &answer) {
+  keep_answer(
+      esphome::api::global_api_server, id,
+      [id, entity, session, revision](const esphome::api::ActionResponse &answer) {
         for (auto &c : watched_calls)
           if (c.id == id) c = {};
-        if (answer.get_error_message().c_str() != NO_ANSWER) allowed_check.answered();
+        const bool cut = was_cut(answer);
+        if (!cut && answer.get_error_message().c_str() != NO_ANSWER) allowed_check.answered();
         if (!transfer.active || transfer.lease != session || transfer.revision != revision) return;
         // No answer and no new state in ten seconds: the tile that waits for it says so. A wish keeps its own time
         // (wish_run).
-        if (answer.get_error_message().c_str() == NO_ANSWER) {
+        // The same when the connection went while it waited, which ESPHome says by itself from 2026.12: nobody refused
+        // anything, and it says nothing about what this screen may do.
+        if (cut || answer.get_error_message().c_str() == NO_ANSWER) {
           bool silent = false;
           const uint32_t now = esphome::millis();
           for (size_t i = 0; i < model.tiles.size(); ++i) {
@@ -120,7 +149,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
             refresh_tile(i, redraw_log::TileWhy::answer);
           }
           if (silent) card_follows(entity);
-          if (silent) tell_unanswered(entity);
+          if (silent && !cut) tell_unanswered(entity);
           return;
         }
         if (answer.is_success()) {
@@ -146,7 +175,8 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
             refresh_tile(i, redraw_log::TileWhy::answer);
           }
         card_follows(entity);  // its handle and its keys go back with it
-      });
+      },
+      0);
   return true;
 }
 

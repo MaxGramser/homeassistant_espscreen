@@ -51,6 +51,13 @@ esp32:
   framework:
     advanced:
       execute_from_psram: true
+      # The compiler optimises for speed, not size (2026-10-28, docs/PLATFORM_PLAN.md 4.7): on the bench Guition 10.1
+      # with four live tiles the second core ran at 52 % instead of 63 and a live tile's picture was laid out in 26.5 ms
+      # instead of 32.1, for 889 KB more firmware (5.54 MB of the 8 MB update slot every P4 board has with its 16 or
+      # 32 MB of flash). Keep the app at 6.5 MB a slot at most: above that, first see what can go before size wins again.
+      # As ESPHome's own option, which also takes its default (size) back: as an sdkconfig option beside that default it
+      # only won up to ESP-IDF 5.5, and ESP-IDF 6 (ESPHome 2026.12) built for size (2026-12-23).
+      compiler_optimization: PERF
     sdkconfig_options:
       # The Wi-Fi co-processor's driver (esp_hosted): its own memory pool off and its task stack in PSRAM, so the
       # memory inside the chip stays for LVGL and the panel; the extra thread-local slot is what that driver asks
@@ -63,11 +70,6 @@ esp32:
       # leave the next buffer without room (heap_watch on a reTerminal D1001, 2026-10-24).
       CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM: "y"
       CONFIG_FREERTOS_THREAD_LOCAL_STORAGE_POINTERS: "1"
-      # The compiler optimises for speed, not size (2026-10-28, docs/PLATFORM_PLAN.md 4.7): on the bench Guition 10.1
-      # with four live tiles the second core ran at 52 % instead of 63 and a live tile's picture was laid out in 26.5 ms
-      # instead of 32.1, for 889 KB more firmware (5.54 MB of the 8 MB update slot every P4 board has with its 16 or
-      # 32 MB of flash). Keep the app at 6.5 MB a slot at most: above that, first see what can go before size wins again.
-      CONFIG_COMPILER_OPTIMIZATION_PERF: "y"
       # The lowest revision the image runs on, written into its header, where ESP-IDF's bootloader and the browser
       # installer check it. On rev3 ESP-IDF builds for v3.1 and up unless told otherwise, and Espressif's errata list a
       # v3.0 with its own marking (X F XX, docs.espressif.com/projects/esp-chip-errata/en/latest/esp32p4/
