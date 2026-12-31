@@ -283,6 +283,10 @@ inline void show(int page, bool placed) {
   }
   const bool cover = room && media_show_view::backdrop(w);
   if (!cover && white) whiten(page, false);
+#ifdef SD_MOD_DOCK
+  // Without a backdrop a Dock under the tiles is in the screen's own look, whichever bar the page before it turned.
+  if (!room) dock::look_to(false);
+#endif
   if (!room && !(nav_prev && lv_obj_has_flag(nav_prev, theme::OTHER_LOOK_FLAG))) return;
   bool other[2] = {false, false};
   if (room) {
@@ -296,7 +300,7 @@ inline void show(int page, bool placed) {
   }
 #ifdef SD_MOD_DOCK
   // A Dock under the tiles stands on the drawing, in the look its top bar reads in.
-  dock::look_to(room && other[TOP]);
+  if (room) dock::look_to(other[TOP]);
 #endif
 #ifdef SD_MOD_SECTIONS
   // Without a backdrop the top bar is the page's own: sections::show placed it.

@@ -716,7 +716,10 @@ inline void drawn() {
   run_belt(standing, dock_motion::reveal(standing.belt_rule(), standing.at, standing.here, standing.l.window));
 }
 
+// The look of the page on the glass. A page built off the glass (warm_page) is placed and put back without the display
+// hearing of it: a Dock made anew for its look stood with that page marked, and the glass kept the mark before it.
 inline void look_to(bool other) {
+  if (warming) return;
   if (std::exchange(other_look, other) != other && stand_room) stand(applied_page);
 }
 
