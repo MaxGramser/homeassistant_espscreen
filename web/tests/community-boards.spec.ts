@@ -94,6 +94,18 @@ describe("Plugins > Boards", () => {
 });
 
 describe("New screen", () => {
+  it("leaves the way of a recommended board as short as it was", async () => {
+    // Nothing of the community on the first page, and Continue asks and fetches nothing more.
+    const { calls } = addon();
+    const page = await view(InstallerView);
+    expect(page.find("[data-step]").attributes("data-step")).toBe("board");
+    expect(page.find("#community-boards, .cb-head").exists()).toBe(false);
+    expect(page.text()).not.toContain(PROTO.model);
+    expect(page.findAll(".ob-card.chosen")).toHaveLength(1);
+    await page.find("#setup-next").trigger("click"); await flush();
+    expect(page.find("[data-step]").attributes("data-step")).not.toContain("board");
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
   it("keeps them folded under Tessera's own until a click or a search", async () => {
     addon();
     const page = await view(InstallerView);
