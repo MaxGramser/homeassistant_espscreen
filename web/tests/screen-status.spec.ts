@@ -2,7 +2,7 @@
 // light, what an update brings and the home page the overview draws, from the screen and the facts handed in.
 import { describe, expect, it } from "vitest";
 import { t } from "../src/i18n";
-import { buildProgress, explainsItself, firmwareVersion, headStatus, languageOnly, needsAttention, pendingText, rowStatus, screenBoardName, screenIcon, screenLight,
+import { buildProgress, explainsItself, firmwareVersion, headStatus, languageOnly, needsAttention, pendingText, rowStatus, screenBoardName, screenLight,
   screenSubline, updateNotes, updateState, whatsNew, type HeadFacts, type StatusFacts } from "../src/model/screen-status";
 import type { LineBuild, Screen } from "../src/types";
 
@@ -94,11 +94,8 @@ describe("a screen's row in the sidebar (screen-status.ts)", () => {
       explainsItself(screen({ update_in_tessera: true } as any), "available")]).toEqual([true, true, false, true]);
   });
 
-  it("draws a known board's icon and names it, a screen standing up as a phone", () => {
+  it("names a board this app knows, and no other", () => {
     const catalog = { name: "Brand", inch: 4 } as any;
-    expect(screenIcon(screen({ board: "b", shape: { width: 480, height: 480, columns: 2, rows: 3, catalog } as any }))).toBe("F0ECE");
-    expect(screenIcon(screen({ shape: { width: 480, height: 800, columns: 2, rows: 3 } as any }))).toBe("F011C");
-    expect(screenIcon(screen())).toBe("F0A07");
     expect(screenBoardName(screen({ board: "b", shape: { width: 480, height: 480, columns: 2, rows: 3, catalog } as any }))).toBe(t("editor.installer.board_title", { name: "Brand", inch: "4" }));
     expect(screenBoardName(screen())).toBe("");
   });

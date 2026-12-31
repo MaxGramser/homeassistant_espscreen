@@ -36,6 +36,8 @@ def functions():
 def app_functions():
     """Every function and method of the app, with how many lines it takes."""
     for path in sorted(APP.rglob('*.py')):
+        if 'board_kit' in path.parts:   # a copy of tools/ (docs/OWN_BOARDS.md), which this rule does not read
+            continue
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and (path.name, node.name) not in TEXTS:
                 yield path.relative_to(APP).as_posix(), node.name, node.end_lineno - node.lineno + 1

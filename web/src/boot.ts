@@ -3,8 +3,13 @@
 // reactions, the click a finished drag swallows, the live stream, polls, clocks and page events, and the firmware job
 // while something builds. Importing a module starts nothing, so a test imports any of them and starts only what it
 // tests, and a store starts only through its start. Started once; the returned function stops all of it again.
+import { startDrag } from "./drag";
 import { useSessionStore } from "./stores/session";
 
+let running: (() => void) | null = null;
 export function boot() {
-  return useSessionStore().start();
+  if (running) return running;
+  const stops = [useSessionStore().start(), startDrag()];
+  running = () => { running = null; for (const stop of stops.reverse()) stop(); };
+  return running;
 }

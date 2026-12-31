@@ -420,9 +420,6 @@ KNOWN = [
     {'layout': r': sun-sunpath ', 'problem': r"^text '.+' is cut without dots",
      'cause': 'the sun path\'s name is a part_label (tile_widgets_lvgl.h), which is LV_LABEL_LONG_CLIP: '
               'a long name is cut, not dotted'},
-    {'layout': r'^(jc8012p4a1|waveshare101|waveshare101v3)-portrait: input_number ', 'problem': r"^text '[\d.]+ °C' is cut without dots",
-     'cause': 'the stepper falls back to text_font when no face fits its room (tile_controls_lvgl.h stepper_keys), and the '
-              'number is clipped: "21.5 °C" in 45 px between the keys; the Waveshare 10.1-inch is the same glass'},
 ]
 
 

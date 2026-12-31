@@ -4,9 +4,9 @@
 // drawn by its own firmware only (ScreenPicture): there is no drawing of the editor's own beside it.
 import { computed, reactive, useTemplateRef } from "vue";
 import { t } from "../i18n";
-import { boardTitle } from "../model/boards";
 import { hasHomePage } from "../model/overview";
-import { waitingText } from "../model/screen-status";
+import { linkTrouble } from "../model/screen-link";
+import { screenPlace, waitingText } from "../model/screen-status";
 import UiMenu from "./ui/UiMenu.vue";
 import UiMenuItem from "./ui/UiMenuItem.vue";
 import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
@@ -15,6 +15,7 @@ import type { Screen } from "../types";
 import ScreenPicture from "./ScreenPicture.vue";
 import DonateCard from "./DonateCard.vue";
 import FundingCard from "./FundingCard.vue";
+import LinkMark from "./LinkMark.vue";
 import Icon from "./ui/Icon.vue";
 import ProgressRing from "./ui/ProgressRing.vue";
 import BuildIndicator from "./BuildIndicator.vue";
@@ -51,7 +52,7 @@ const liveWidth = (shape: { width: number; height: number }) => `min(100%, ${Mat
 const online = computed(() => inv.inventory.screens.filter((screen) => screen.online).length);
 // A build on its way (queued or running): its ring stands where the light is, and its step is the line under the name.
 const building = (screen: Screen) => Boolean(builds.buildOf(screen) || builds.isBuilding(screen));
-const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.catalog?.name ? boardTitle(screen.shape.catalog) : ""].filter(Boolean).join(" · ");
+const place = screenPlace;
 </script>
 
 <template>
@@ -95,12 +96,14 @@ const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.ca
             <small v-if="building(screen)" class="building">{{ builds.buildProgress(screen) ? `${builds.buildProgress(screen)!.percent} % · ${builds.buildProgress(screen)!.text}` : waitingText(builds.buildOf(screen)) }}</small>
             <small v-else-if="!scr.screenSubline(screen) && broken.onScreen(screen).length" class="broken">{{ t("editor.broken.short", broken.onScreen(screen).length) }}</small>
             <small v-else-if="scr.screenSubline(screen)" :class="scr.screenSubline(screen)!.kind">{{ scr.screenSubline(screen)!.text }}</small>
+            <small v-else-if="linkTrouble(screen)" class="link-trouble">{{ linkTrouble(screen)!.text }}</small>
             <small v-else-if="place(screen)">{{ place(screen) }}</small>
           </span>
           <!-- A screen with 4 MB of flash on ESPHome's partition table (app 0.4.82): its next update comes from Tessera. -->
           <span v-if="screen.update_in_tessera" class="home-badge" :title="t('editor.sidebar.update.in_tessera_why')">
             <Icon name="information-outline" />{{ t("editor.home.in_tessera") }}
           </span>
+          <LinkMark :screen="screen" />
           <Icon name="chevron-right" class="home-go" />
         </span>
       </div>
@@ -133,7 +136,7 @@ const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.ca
 .home-name strong { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-name small { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-name small.down, .home-name small.failed { color: var(--danger); }
-.home-name small.broken { color: var(--warn); }
+.home-name small.broken, .home-name small.link-trouble { color: var(--warn); }
 .home-name small.building { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .home-name small.update, .home-name small.available, .home-name small.running, .home-name small.queued { color: var(--warn); }
 .home-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; font-size: 11.5px;

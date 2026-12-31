@@ -126,7 +126,8 @@ class Collection:
         firmware = self.manager.firmware
         if self.profile:
             for name, file in (('profile.yaml', self.profile), ('override.yaml', self.stem + firmware.OVERRIDE_SUFFIX),
-                               ('plugins.yaml', self.stem + firmware.PLUGINS_SUFFIX)):
+                               ('plugins.yaml', self.stem + firmware.PLUGINS_SUFFIX),
+                               ('board.yaml', self.stem + firmware.BOARD_SUFFIX)):
                 with contextlib.suppress(OSError):
                     self.keep(name, (firmware.root / file).read_text())
         else:

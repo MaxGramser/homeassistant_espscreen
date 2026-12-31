@@ -1,0 +1,13 @@
+# ESP Screens - the touch side of an ST7123 or an ST7121, one chip that drives the panel and reads the finger (a part:
+# docs/PROFILES.md, "Parts"). ESPHome's own st7123 platform, which reads both, on the board's `touch_bus`. The panel's
+# side is the board's display. What a board adds with `touchscreen: - id: !extend ts_touch`: its bus when that has another
+# name, the reset and interrupt pins, and the panel's pixels as `calibration`.
+substitutions:
+  TOUCH_TEST_READY_LOG: "ST7121 touch test ready; no tile actions"
+
+touchscreen:
+  - platform: st7123
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 100ms

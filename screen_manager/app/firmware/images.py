@@ -16,6 +16,8 @@ class Images:
     # flashes on a board. A build writes it next to firmware.bin: under .pioenvs/<node>/ with PlatformIO,
     # under build/ with ESPHome's native ESP-IDF toolchain.
     FACTORY_IMAGES = build_files.in_build('firmware.factory.bin')
+    # Where the prebuilt firmware with a screen's passport stands (jobs.fill_prebuilt), one of FACTORY_IMAGES.
+    PREBUILT = 'prebuilt/build/firmware.factory.bin'
     # The image an update over Wi-Fi sends, beside it.
     OTA_IMAGES = build_files.in_build('firmware.ota.bin')
     # One update slot of ESPHome's own table for 4 MB of flash, in bytes: what a screen that still has that table can
@@ -62,6 +64,16 @@ class Images:
             else images.get('ota')
         return ['--file', str(path)] if path and Path(path).is_file() else []
 
+    def drop_prebuilt(self, name):
+        """A prebuilt firmware is on the screen: the image with its keys goes, and the next build is one of its own."""
+        self.quick.pop(name, None)
+        path = self.build_folder(name) / self.PREBUILT
+        if self.images.get(name) == path:
+            self.images.pop(name)
+        if (self.served.get(name) or {}).get('factory') == path:
+            self.served.pop(name)
+        path.unlink(missing_ok=True)
+
     # ----- The download in the browser
 
     def image(self, name):
@@ -76,7 +88,7 @@ class Images:
         path = self.images.get(profile.name)
         if not path or not path.is_file():
             raise ValueError(t('addon.errors.firmware.build_first'))
-        self.downloaded.add(profile.name)
+        self.reached.came(profile.name, 'downloaded')
         self.unfetched.discard(profile.name)
         return path, profile.stem + '.factory.bin'
 
@@ -85,9 +97,9 @@ class Images:
         installed screen that waits for pairing, like one flashed from Home Assistant's own USB port, not a file
         someone still has to put on it. Only a profile whose image this process built and served counts."""
         profile = self.profile(name)
-        if profile.name not in self.images or profile.name not in self.downloaded:
+        if profile.name not in self.images or profile.name in self.unfetched:
             raise ValueError(t('addon.errors.firmware.build_first'))
-        self.downloaded.discard(profile.name)
-        self.installed.add(profile.name)
+        self.reached.came(profile.name, 'installed')
+        self.drop_prebuilt(profile.name)
         LOG.info('%s was installed from the browser', profile.name)
         return {'file': profile.name, 'installed': True}

@@ -50,11 +50,11 @@ function remove(id: string) { setTileOption(props.tile, "map", mapWith.value.fil
 <template>
   <Section :title="t('editor.tile.display.map')">
     <p v-if="mapTile" class="hint">{{ t(scr.supports(0, 21, 0) ? "editor.tile.display.map_hint" : "editor.tile.display.map_tile_needs_firmware") }}</p>
-    <PropRow v-if="mapTile" :label="t('editor.tile.map.follow.label')" icon="account-eye-outline"
+    <PropRow v-if="mapTile" :label="t('editor.tile.map.follow.label')"
       :hint="follow === 'everyone' ? t('editor.tile.map.follow.everyone_hint') : undefined">
       <ChoiceField :choices="choices('follow')" :value="follow" :tile="tile" preview-key="follow" :aria-label="t('editor.tile.map.follow.label')" @pick="(v) => setTileOption(tile, 'follow', v)" />
     </PropRow>
-    <PropRow v-if="listed" :label="t(mapTile ? 'editor.tile.map.chosen.label' : 'editor.tile.map.with.label')" icon="account-multiple-outline"
+    <PropRow v-if="listed" :label="t(mapTile ? 'editor.tile.map.chosen.label' : 'editor.tile.map.with.label')"
       :hint="t(mapTile ? 'editor.tile.map.chosen.hint' : 'editor.tile.map.with.hint')">
       <div class="map-with">
         <span v-for="item in mapWith" :key="item" class="map-person">
@@ -65,28 +65,28 @@ function remove(id: string) { setTileOption(props.tile, "map", mapWith.value.fil
           :placeholder="t('editor.tile.map.with.add')" :aria-label="t('editor.tile.map.with.add')" @update:model-value="add" />
       </div>
     </PropRow>
-    <PropRow :label="t('editor.tile.map.framing.label')" icon="crosshairs-gps">
+    <PropRow :label="t('editor.tile.map.framing.label')">
       <ChoiceField :choices="choices('framing')" :value="framing" :tile="tile" preview-key="framing" :aria-label="t('editor.tile.map.framing.label')" @pick="(v) => setTileOption(tile, 'framing', v)" />
     </PropRow>
-    <PropRow v-if="framing !== 'everyone'" :label="t('editor.tile.map.distance.label')" icon="magnify-plus-outline">
+    <PropRow v-if="framing !== 'everyone'" :label="t('editor.tile.map.distance.label')">
       <ChoiceField :choices="choices('distance')" :value="current('distance', MAP?.distance[0])" :tile="tile" preview-key="distance" :aria-label="t('editor.tile.map.distance.label')" @pick="(v) => setTileOption(tile, 'distance', v)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.map.markers.label')" icon="account-circle-outline">
+    <PropRow :label="t('editor.tile.map.markers.label')">
       <ChoiceField :choices="choices('markers')" :value="current('markers', MAP?.markers[0])" :tile="tile" preview-key="markers" :aria-label="t('editor.tile.map.markers.label')" @pick="(v) => setTileOption(tile, 'markers', v)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.map.names.label')" icon="label-outline">
+    <PropRow :label="t('editor.tile.map.names.label')">
       <ChoiceField :choices="choices('names')" :value="current('names', MAP?.names[0])" :tile="tile" preview-key="names" :aria-label="t('editor.tile.map.names.label')" @pick="(v) => setTileOption(tile, 'names', v)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.map.zones.label')" icon="map-marker-radius-outline">
+    <PropRow :label="t('editor.tile.map.zones.label')">
       <ChoiceField :choices="choices('zones')" :value="current('zones', MAP?.zones[0])" :tile="tile" preview-key="zones" :aria-label="t('editor.tile.map.zones.label')" @pick="(v) => setTileOption(tile, 'zones', v)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.map.streets.label')" icon="road-variant">
+    <PropRow :label="t('editor.tile.map.streets.label')">
       <ChoiceField :choices="choices('streets')" :value="current('streets', MAP?.streets[0])" :tile="tile" preview-key="streets" :aria-label="t('editor.tile.map.streets.label')" @pick="(v) => setTileOption(tile, 'streets', v)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.map.look.label')" icon="theme-light-dark">
+    <PropRow :label="t('editor.tile.map.look.label')">
       <ChoiceField :choices="choices('look')" :value="current('look', MAP?.look[0])" :tile="tile" preview-key="look" :aria-label="t('editor.tile.map.look.label')" @pick="(v) => setTileOption(tile, 'look', v)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.picture.overlay.label')" icon="format-title">
+    <PropRow :label="t('editor.tile.picture.overlay.label')">
       <ChoiceField :choices="overlay" :value="current('overlay', 'name')" :tile="tile" preview-key="overlay" :aria-label="t('editor.tile.picture.overlay.label')" @pick="(v) => setTileOption(tile, 'overlay', v)" />
     </PropRow>
   </Section>

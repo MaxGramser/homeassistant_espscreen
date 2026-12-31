@@ -88,6 +88,7 @@
 .ob-code { font-family: var(--mono); letter-spacing: -0.01em; }
 .ob-tag { flex: none; font-style: normal; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); }
 .ob-tag.new { background: var(--accent-soft); color: var(--accent); }
+.ob-tag.own { background: var(--seg); color: var(--ink-2); }
 .pick-none { margin: 0; padding: 32px 0; text-align: center; color: var(--muted); }
 
 /* Search and sizes over every board. */
@@ -194,6 +195,13 @@
 .ob-ask-keys { display: flex; flex-wrap: wrap; gap: 10px; }
 .ob-ask .ob-go { justify-self: start; min-width: 0; padding: 0 22px; }
 .ob-ask .key-box { margin-top: 4px; }
+/* The screens that were begun and not finished, above the first question. */
+.ob-unfinished { width: 100%; display: grid; justify-items: center; gap: 12px; margin-bottom: 32px; }
+.ob-unfinished .ob-ask { margin-top: 0; }
+.ob-unfinished.here { margin: 24px 0 0; }
+.ob-unfinished, .ob-ask.unfinished { scroll-margin-bottom: 160px; }   /* the foot of the page lies over it */
+.ob-ask.unfinished h2 { overflow-wrap: anywhere; }
+.ob-ask.unfinished .ob-ask-keys { justify-content: flex-end; margin-top: 4px; }
 
 /* The key at the bottom, and the one quiet way out under it. */
 .ob-foot { position: sticky; bottom: 0; margin-top: auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 0 24px;
@@ -246,6 +254,14 @@
 .arrive-form .field { display: grid; gap: 6px; }
 .arrive-form .btn { justify-self: start; }
 
+/* On a phone the tag stands under the name, or it would squeeze it to a few letters a line. */
+@media (max-width: 520px) {
+  .ob-row:has(> .ob-tag) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 14px; }
+  .ob-row > .ob-row-art { grid-area: 1 / 1 / span 2; }
+  .ob-row > .ob-row-words { grid-column: 2; }
+  .ob-row > .ob-tag { grid-area: 2 / 2; justify-self: start; }
+  .ob-row > .ob-tick { grid-area: 1 / 3 / span 2; }
+}
 @media (max-width: 760px) {
   .ob-head { padding: 0 10px; }
   .ob-body { padding: 12px 18px 0; }
@@ -266,3 +282,17 @@
 .ob-recap li { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 10px; border-radius: 17px; background: var(--good-soft);
   color: var(--ink-2); font-size: 14px; font-weight: 500; }
 .ob-recap .ui-icon { color: var(--good); font-size: 17px; }
+
+/* How the software gets made (WayStep): two cards of words, no drawing. */
+.way-card { padding: 22px 16px 24px; text-align: left; }
+.way-card.off { opacity: 0.55; pointer-events: none; }
+.way-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-right: 32px; }
+.way-name .ui-icon { font-size: 22px; color: var(--accent); }
+.way-tag { font-style: normal; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.way-points { display: grid; gap: 10px; padding: 0 8px; font-size: 14px; line-height: 1.4; text-align: left; }
+.way-points > span { display: flex; gap: 8px; align-items: flex-start; }
+.way-points .ui-icon { flex: none; font-size: 17px; margin-top: 1px; color: var(--muted); }
+/* The other editions of the quick start, a switch each under the two cards, smaller than a step of its own. */
+.ob-step > .way-extras { margin-top: 20px; }
+.way-extras li { padding: 12px 20px; }
+.way-extras b { font-size: 15px; }

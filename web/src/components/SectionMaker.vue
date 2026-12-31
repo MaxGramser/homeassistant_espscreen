@@ -6,7 +6,8 @@
 // Escape leaves everything as it was. Icon and summary come after, in the section's drawer that opens.
 import { computed, nextTick, ref, watch } from "vue";
 import { t } from "../i18n";
-import { makeSection, proposedSection, sectionsOffered, showEdit } from "../editor/sections";
+import { showEdit } from "../editor/arrange";
+import { makeSection, proposedSection, sectionsOffered } from "../editor/sections";
 import { isKey, sizeOf, dimensions } from "../model/layout";
 import { blockOf } from "../model/sections";
 import { useDocumentStore } from "../stores/document";
@@ -54,7 +55,7 @@ async function ask() {
 }
 function preview() {
   const edit = proposedSection(name.value);
-  showEdit(edit && !("refused" in edit) ? edit : null);
+  showEdit(edit);
 }
 function make() {
   if (makeSection(name.value)) name.value = "";

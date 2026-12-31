@@ -301,15 +301,15 @@ inline void climate_pager_step(int step) {
   redraw_detail();
 }
 
-// ---- A row with more choices than its segments hold (tile_controls::ClimateRow::listed) ----
+// ---- A row whose choices do not stand whole beside each other: more than six, or words too long for this glass ----
 // On the card it is one key across the row's track: its name at the left, the choice it is on at the right with a
 // chevron, as a row of a lamp's effects page. A tap opens its list (climate_list): every choice in the select card's
 // rows under the top bar, which names the row; a choice or Back returns to the card.
-// The row whose list is open, or none: a list whose row is gone, or holds its choices as segments now, closes.
+// The row whose list is open, or none: a list whose row is gone closes.
 inline bool climate_list_open(const Tile &t, tile_controls::ClimateRow *out = nullptr) {
   if (!climate_list) return false;
   for (auto &row : tile_controls::climate_rows(t))
-    if (row.kind == climate_list && row.listed()) {
+    if (row.kind == climate_list) {
       if (out) *out = row;
       return true;
     }
@@ -343,7 +343,7 @@ inline void climate_list_paint(lv_obj_t *row, const Tile &t, const CardPart &par
 
 inline void climate_list_open_tap(Tile &t, int kind) {
   for (const auto &row : tile_controls::climate_rows(t))
-    if (row.kind == (char) kind && row.listed()) {
+    if (row.kind == (char) kind) {
       climate_list = row.kind;
       select_page = -1;
       redraw_detail();
@@ -737,16 +737,16 @@ inline void climate_setting_rows(const Tile &t, const climate_card::Metrics &m, 
     kit::words(
         detail_root, row.icon,
         {.x = icon.x, .y = icon.y + (icon.h - icon_h) / 2, .w = icon.w, .font = face.mini, .ink = theme::SUBTLE});
-    if (row.listed()) {
-      climate_list_key(t, row, l.row_tracks[i], face.text);
-      continue;
-    }
     int chosen = -1;
     for (size_t v = 0; v < row.values.size(); ++v)
       if (row.values[v] == row.current) chosen = (int) v;
-    const auto made = card_segments(
-        {.at = l.row_tracks[i], .labels = row.labels, .chosen = chosen, .font = face.text, .smaller = face.small},
-        {climate_choose, choice_of(row.kind, 0), When::WISH});
+    const kit::Segments look{
+        .at = l.row_tracks[i], .labels = row.labels, .chosen = chosen, .font = face.text, .smaller = face.small};
+    if (row.listed() || !kit::segments_fit(look)) {
+      climate_list_key(t, row, l.row_tracks[i], face.text);
+      continue;
+    }
+    const auto made = card_segments(look, {climate_choose, choice_of(row.kind, 0), When::WISH});
     for (size_t v = 0; v < made.size() && v < row.values.size(); ++v)
       card_bind(made[v], t, climate_row_paint, row.values[v], row.kind);
   }

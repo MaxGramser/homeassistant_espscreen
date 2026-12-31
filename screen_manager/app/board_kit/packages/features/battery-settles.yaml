@@ -1,0 +1,80 @@
+# ESP Screens - a battery whose level is not read while it charges, for a board that includes features/battery-adc.yaml
+# and features/battery-voltage.yaml as well. docs/BATTERY.md is the recipe.
+#
+# A level that comes from the cell's voltage runs ahead while the cell charges, and for minutes after. This file reads
+# the charger's line and takes the measuring over from those two files: no level while the battery charges, two minutes
+# to settle once charging stops, and once a minute after that. The numbers are of the bench of the reTerminal D1001
+# (docs/RETERMINALD1001.md), whose curve and cell they were measured with.
+#
+# The board names the pin the charger pulls low while it charges, read with the chip's own pull-up:
+#
+#   substitutions:
+#     BATTERY_CHARGING_PIN: GPIO15
+#
+# BATTERY_CHARGING_PIN has no default: there is no pin every board has it on.
+binary_sensor:
+  # Low while the charger charges the battery (pulled up). While it charges the level is not known
+  # (board_battery_measure: the top bar shows the charging bolt alone); when charging stops (unplugged or full), the
+  # battery settles before it is measured again.
+  - platform: gpio
+    id: board_battery_charging
+    name: "Battery Charging"
+    device_class: battery_charging
+    pin:
+      number: ${BATTERY_CHARGING_PIN}
+      inverted: true
+      mode: {input: true, pullup: true}
+    on_state:
+      - lambda: |-
+          static bool was = false;
+          if (x) {
+            id(screen_battery_voltage).publish_state(NAN);
+            id(screen_battery_level).publish_state(NAN);
+          } else if (was) {
+            id(board_battery_settled_at) = millis() + 2 * 60 * 1000;
+          }
+          was = x;
+
+sensor:
+  # The battery's voltage and level (features/battery-adc.yaml, battery-voltage.yaml) come from board_battery_measure
+  # below, not on intervals of their own.
+  - id: !extend screen_battery_voltage
+    update_interval: never
+  - id: !extend screen_battery_level
+    update_interval: never
+
+script:
+  # The battery, once a minute: its voltage, then the level from it, measured only while nothing charges it. The level
+  # comes from the voltage (Seeed's curve), and a charging cell reads above what it holds: 0.1 V from the current at
+  # once, and more that fades over minutes. On the bench the level ran 15 % ahead after half an hour on the charger, and
+  # a pause of the charger for the reading took away only the first part (3.704 V charging, 3.586 V 0.2 s into a pause,
+  # 3.570 V at 60 s, then 3.630 V a minute after unplugging). So:
+  # - while it charges, the level and the voltage are not known (board_battery_charging), and the top bar shows the
+  #   charging bolt without a number;
+  # - when charging stops, the cell settles for two minutes first: on the bench, against the steady fall of 12 mV a
+  #   minute as the screen used it, it read 48 mV high one minute after unplugging, 6 mV at two and nothing at three;
+  # - on the battery the level only falls, so a screen going to standby (less current, a little more voltage) does not
+  #   raise it.
+  - id: board_battery_measure
+    mode: single
+    then:
+      - lambda: |-
+          if (id(board_battery_charging).state) return;
+          if ((int32_t) (millis() - id(board_battery_settled_at)) < 0) return;
+          // publish_state takes the pin's voltage and applies the sensor's divider.
+          const float pin = id(screen_battery_voltage).sample();
+          const float held = id(screen_battery_voltage).state / ${BATTERY_DIVIDER}f;
+          id(screen_battery_voltage).publish_state(std::isnan(held) ? pin : std::min(pin, held));
+          id(screen_battery_level).update();
+
+globals:
+  # When the battery has settled after charging (millis, board_battery_measure).
+  - id: board_battery_settled_at
+    type: uint32_t
+    initial_value: '0'
+
+interval:
+  - interval: 1min
+    startup_delay: 5s
+    then:
+      - script.execute: board_battery_measure

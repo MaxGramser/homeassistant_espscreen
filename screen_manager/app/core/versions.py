@@ -16,7 +16,7 @@ FREE_PAGES_MIN_FIRMWARE = (0, 18, 0)
 # The shared firmware of this app release: packages/core.yaml's SCREEN_FIRMWARE_VERSION, what every board builds
 # unless its own board file went ahead with a fix for that board alone (firmware_target, docs/BOARD_RELEASES.md). The
 # middle number is the core: the feature gates below name a shared X.Y.0, so a feature always ships with a new core.
-FIRMWARE_VERSION = '0.81.0'
+FIRMWARE_VERSION = '0.88.0'
 
 # The Auto standby switch a screen offers Home Assistant automations.
 AUTO_STANDBY_MIN_FIRMWARE = '0.2.41'
@@ -38,6 +38,9 @@ PAGE_BUTTONS_MIN_FIRMWARE = '0.2.69'
 
 # The house at the far left of the top bar, and a swipe up from the bottom edge: both go back to page 1.
 HOME_BUTTON_MIN_FIRMWARE = '0.2.100'
+
+# The Dock always at the bottom, in place of the page bar: a setting and entity of the larger lit boards.
+DOCK_STANDING_MIN_FIRMWARE = '0.87.0'
 
 # Open a page from Home Assistant (esphome.<node>_show_page), the way a Go to page tile does.
 SHOW_PAGE_MIN_FIRMWARE = '0.2.87'

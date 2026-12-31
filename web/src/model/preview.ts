@@ -17,7 +17,8 @@ export function previewProfiles(boards: Record<string, BoardChoice>): PreviewPro
     .map(([orientation, shape]) => ({
       key: `${board.key}-${orientation}`, board: board.key, name: `${board.name} ${board.model}`,
       orientation: orientation as Orientation,
-      shape: { ...shape!, board: board.key, dpi: board.dpi, look: board.look || "standard", ...(board.fonts ? { fonts: board.fonts } : {}),
+      // A board someone added may have a density the preview has no letters for: the nearest, as previewShapeOf.
+      shape: { ...shape!, board: board.key, dpi: nearestDpi(board.dpi, board.look || "standard") ?? board.dpi, look: board.look || "standard", ...(board.fonts ? { fonts: board.fonts } : {}),
         ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), ...(board.inks ? { inks: board.inks } : {}), catalog: board },
     }))), customPreview];
 }

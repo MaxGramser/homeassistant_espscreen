@@ -149,6 +149,10 @@ static cc::Moment moment(const cc::Data &d) {
   return m;
 }
 
+const cc::Words &texts() { return words(); }
+std::shared_ptr<const cc::Data> events_of(const rt::Tile &t) { return data_of(t); }
+cc::Moment now_on(const cc::Data &d) { return moment(d); }
+
 // ---- The card on a page.
 static View *view_of(lv_obj_t *canvas) { return rt::state_under<View>(canvas, rt::Drawn::CALENDAR); }
 static void draw(lv_event_t *e) {

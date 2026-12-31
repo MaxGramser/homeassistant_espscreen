@@ -14,6 +14,7 @@
 #include "tile_controls.h"
 #include "ui_scale.h"
 #include "layout_memory.h"
+#include "roomy.h"
 #include "weather_week.h"
 
 namespace weather_chart {
@@ -181,8 +182,11 @@ inline void rect(Sink &out, int x1, int y1, int x2, int y2, uint32_t color, lv_o
 
 // The curve through `ys` (one value per pixel column from x0): straight strokes every few pixels, each in the colour of
 // its middle, opaque, round only at the line's two ends.
-inline void curve(Sink &out, int x0, const std::vector<float> &ys, const std::vector<uint32_t> &colors, int y0,
-                  float lw) {
+// One value per pixel, so both lists take PSRAM first and their room at once: grown by doubling inside the chip, a
+// chart wider than 512 pixels asked for 4096 bytes in one piece there, in the middle of a draw.
+using Heights = roomy::List<float>;
+using Colors = roomy::List<uint32_t>;
+inline void curve(Sink &out, int x0, const Heights &ys, const Colors &colors, int y0, float lw) {
   const int n = ys.size(), step = std::max(5, (int) ui::px(8)), w = std::max(2, (int) std::lround(lw));
   for (int i = 0; i + 1 < n; i += step) {
     const int j = std::min(n - 1, i + step);
@@ -300,11 +304,14 @@ inline const lv_font_t *mark_font(const Fonts &f, const lv_font_t *big) {
   return best;
 }
 
+// The conditions of a row of days or hours, up to HOURS of them: PSRAM first, as the curve's lists.
+using Conditions = roomy::List<std::string>;
+
 // Can every condition of a row be drawn two-tone in `big`? One style per row: else all of it single glyphs. The two
 // tones are a grey cloud before a yellow sun or another cloud: a glass that shows no shade has nothing to tell the two
 // apart with (a grey prints as a raster, a black cloud hides its sun), so it draws each condition's own glyph
 // (docs/GLASS_KINDS.md, "What `shades()` is for").
-inline bool two_tone(const Fonts &f, const lv_font_t *big, const std::vector<std::string> &conditions) {
+inline bool two_tone(const Fonts &f, const lv_font_t *big, const Conditions &conditions) {
   if (!theme::shades()) return false;
   if (mark_font(f, big)) return true;
   for (auto &c : conditions)
@@ -395,7 +402,7 @@ inline void draw_week(Sink &layer, const lv_area_t &area, const Chart &c) {
                                                                ? r.words + m.h[p.level][RAIN]
                                                                : r.low + m.h[p.level][r.rule1 >= 0 ? LOW : HIGH];
   for (int k = 1; k < p.cols; ++k) rect(layer, x0 + k * cw, y0 + head, x0 + k * cw, y0 + foot, rule);
-  std::vector<std::string> conds;
+  Conditions conds;
   for (int k = 0; k < p.cols; ++k) conds.push_back(c.days[k].condition);
   const bool tone = two_tone(c.fonts, l.icon, conds);
   float most = c.unit == "in" ? 0.4f : 10;
@@ -451,8 +458,10 @@ inline void draw_week(Sink &layer, const lv_area_t &area, const Chart &c) {
   const float lw = std::max(1.5f, ui::px(p.level > 1 ? 5 : 4) / 2.f), in = lw + ui::px(4),
               span = std::max(1.f, hi - lo);
   const int fx = (int) std::ceil(x0 + c.now * cw / 24.f);
-  std::vector<float> ys;
-  std::vector<uint32_t> colors;
+  Heights ys;
+  Colors colors;
+  ys.reserve(std::max(0, x1 - fx));
+  colors.reserve(std::max(0, x1 - fx));
   for (int x = fx; x < x1; ++x) {
     const float v = through(c.days, c.hours, std::max<float>(c.now, (x - x0) * 24.f / cw));
     ys.push_back(r.curve + in + (r.curve_h - 2 * in) * (hi - v) / span);
@@ -527,9 +536,11 @@ inline void draw_hours(Sink &layer, const lv_area_t &area, const Chart &c) {
   const int inset = ui::px(level > 1 ? 8 : 5);
   rect(layer, area.x1 + inset, rule1, area.x2 - inset, rule1, rule);
   rect(layer, area.x1 + inset, rule2, area.x2 - inset, rule2, rule);
-  std::vector<float> ys;
-  std::vector<uint32_t> colors;
+  Heights ys;
+  Colors colors;
   const int fx = area.x1 + (int) std::lround(slot / 2), ex = area.x1 + (int) std::lround(slot * (n - 0.5f));
+  ys.reserve(ex - fx + 1);
+  colors.reserve(ex - fx + 1);
   for (int x = fx; x <= ex; ++x) {
     const float u = (x - area.x1) / slot - 0.5f;
     const int i = std::clamp((int) u, 0, n - 2);
@@ -537,7 +548,7 @@ inline void draw_hours(Sink &layer, const lv_area_t &area, const Chart &c) {
     ys.push_back(curve_y - y0 + in + (curve_h - 2 * in) * (hi - v) / span);
     colors.push_back(theme::foreground(theme::temperature(celsius(c, v))));
   }
-  std::vector<std::string> conds;
+  Conditions conds;
   for (int i = 0; i < n; ++i) conds.push_back(c.hours[i].condition);
   const bool tone = two_tone(c.fonts, l.icon, conds);
   for (int i = 0; i < n; ++i) {

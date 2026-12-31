@@ -2,7 +2,7 @@
 // and one of our events as its action. One object: the YAML the page shows is that object written out, and "Add to Home
 // Assistant" saves the same object (screen_manager/app/automations.py). Every one is called "Tessera: <name>", so Home
 // Assistant's list shows which automations came from here. Pure.
-import { yamlString } from "./alert-yaml";
+import { yamlString } from "./yaml-text";
 
 export type Automation = { alias: string; description?: string; triggers: Record<string, unknown>[]; conditions?: Record<string, unknown>[]; actions: Record<string, unknown>[] };
 /** How an entity starts an automation: a doorbell Home Assistant knows as one (its trigger doorbell.rang), any other event

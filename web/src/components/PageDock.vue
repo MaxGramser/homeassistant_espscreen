@@ -1,35 +1,49 @@
 <script setup lang="ts">
-// How a page stands in the Dock, on a board that has one and for a page of the swipe (a detail page is never in it): the
-// Dock in small with this page marked in it, and the page's choice. An icon picked shows in the small Dock at once. In
-// the page's settings and in those of the page bar.
+// The Dock in a page's settings, on a board that has one: the Dock in small, and of this page whether it is there, its
+// name and its icon. The name is the page's title, the one its top bar shows. A page the navigation passes by is never
+// in the Dock, which is said here in place of its fields. `titled`: the settings around it ask the title already.
 import { computed } from "vue";
 import { t } from "../i18n";
-import { setPageDock } from "../editor/pages";
-import { glyph } from "../model/topbar";
-import DockField, { type DockMode } from "./DockField.vue";
+import { revealPage } from "../composables/reveal";
+import { usePageTitle } from "../composables/usePageTitle";
+import { setPageIcon, showPageInDock } from "../editor/pages";
+import { automaticPageIcon, dockName } from "../model/page-icon";
+import DockField from "./DockField.vue";
+import HelpTip from "./HelpTip.vue";
+import MiniDock from "./MiniDock.vue";
 import Section from "./ui/Section.vue";
 import { useDocumentStore } from "../stores/document";
-import { useEntitiesStore } from "../stores/entities";
+import { useInspectorStore } from "../stores/inspector";
 import { useScreenStore } from "../stores/screen";
 
-const props = defineProps<{ id: string }>();
+const props = defineProps<{ id: string; titled?: boolean }>();
 const doc = useDocumentStore();
+const insp = useInspectorStore();
 const scr = useScreenStore();
-const entities = useEntitiesStore();
-const page = computed(() => doc.document?.pages.find((item) => item.id === props.id));
-const hasDock = computed(() => Boolean(scr.currentScreen?.dock && page.value && !page.value.navigation.excludeFromPagination));
-const mode = computed<DockMode>(() => (page.value?.navigation.showInDock === false ? "hidden" : page.value?.icon ? "icon" : "picture"));
-// The pages the Dock shows, in their order: each its own icon, or its picture.
-const docked = computed(() => (doc.document?.pages || []).filter((item) => !item.navigation.excludeFromPagination && item.navigation.showInDock !== false)
-  .map((item) => ({ id: item.id, glyph: item.icon ? entities.iconNamed(item.icon)?.cp : undefined })));
+const { page, draft, key } = usePageTitle(() => props.id);
+const here = computed(() => Boolean(scr.currentScreen?.dock && page.value));
+const automatic = computed(() => automaticPageIcon(page.value!, doc.document?.homePageId === props.id));
+// What the Dock says while the page has no title of its own.
+const name = computed(() => dockName(doc.document!, page.value!) || t("editor.page.label", { page: doc.document!.pages.indexOf(page.value!) + 1 }));
+// Another page's settings, of the kind that are open, with that page in sight beside them.
+const go = (id: string) => {
+  if (insp.inspector?.kind === "pager") insp.openPager(id);
+  else insp.openPage(id);
+  void revealPage(id);
+};
 </script>
 
 <template>
-  <Section v-if="page && hasDock" id="page-dock" :title="t('editor.pages.in_dock')" icon="view-dashboard-outline" :hint="t('editor.pages.in_dock_hint')">
-    <div class="mini-dock" role="img" :aria-label="t('editor.pages.in_dock')">
-      <span v-for="item in docked" :key="item.id" class="dock-chip" :class="{ me: item.id === id }"><span v-if="item.glyph" class="mdi">{{ glyph(item.glyph) }}</span><span v-else class="dock-pic"><i></i><i></i><i></i><i></i></span></span>
-      <span v-if="!docked.length" class="dock-empty">{{ t('editor.pages.dock_mode_hidden') }}</span>
-    </div>
-    <DockField bare :mode="mode" :icon="page.icon" :disabled="!scr.pageReady" @change="(value) => setPageDock(id, value.mode, value.icon)" />
+  <Section v-if="here && page" id="page-dock" :title="t('editor.pages.in_dock')" :hint="t('editor.pages.in_dock_hint')">
+    <MiniDock :id="id" @page="go" @icon="insp.iconPickerOpen = !insp.iconPickerOpen" />
+    <small v-if="page.navigation.excludeFromPagination" class="help">{{ t('editor.pages.dock_not_reached') }}</small>
+    <DockField v-else :icon="page.icon" :automatic="automatic" :shown="page.navigation.showInDock !== false" :disabled="!scr.pageReady"
+      @icon="(name) => setPageIcon(id, name)" @shown="(on) => showPageInDock(id, on)">
+      <div v-if="!titled" class="f">
+        <span class="f-label"><label for="dock-page-title">{{ t('editor.pages.dock_name') }}</label><HelpTip :text="t('editor.pages.dock_name_hint')" /></span>
+        <input id="dock-page-title" :value="draft.value.value" :placeholder="name" maxlength="60"
+          @focus="doc.beginFieldEdit(key); draft.focus()" @blur="doc.endFieldEdit(); draft.blur()" @input="draft.input(($event.target as HTMLInputElement).value)" />
+      </div>
+    </DockField>
   </Section>
 </template>

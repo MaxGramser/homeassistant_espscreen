@@ -1,0 +1,18 @@
+# What your board is and how far it is (AGENTS.md, step 7). Tessera shows this before someone builds a screen on it.
+tessera_board: 1
+
+# A short word for the board. Keep it the same forever: screens are known by it.
+id: my-board
+name: Brand
+model: What is printed on the board
+maker: Your name or nickname
+# Raise it with each change you send out.
+version: "0.1"
+file: board.yaml
+
+# Only what someone saw on a real board. Leave a list empty with [].
+works: []
+# With the reason: "Sound: the codec has no driver yet"
+does_not_work: []
+not_tested:
+  - Everything

@@ -21,7 +21,7 @@ from core import (ALERT_ACTION_FIELD, ALERT_ACTION2_FIELD, ALERT_CHOICE_ACTION, 
                   CONTROLS, COVER_TILE_MIN_FIRMWARE, DISPLAYS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FULL_PAGE_MIN_FIRMWARE, LIVE_MIN_FIRMWARE,
                   PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, SETTINGS_PAGE_MIN_FIRMWARE, TILE_BACKGROUNDS, TILE_EVENTS, TILE_RESULT_EVENT,
                   WAKE_SLEEP_MIN_FIRMWARE, SETTING_ENTITIES_MIN_FIRMWARE, DARK_MODE_MIN_FIRMWARE, PAGE_BUTTONS_MIN_FIRMWARE,
-                  HOME_BUTTON_MIN_FIRMWARE, SETTING_RULES, SHOW_PAGE_MIN_FIRMWARE)
+                  HOME_BUTTON_MIN_FIRMWARE, DOCK_STANDING_MIN_FIRMWARE, SETTING_RULES, SHOW_PAGE_MIN_FIRMWARE)
 # Full-page tiles, navigation tiles and one tile per cell of the screen's pages.
 FULL_PAGE_VERSION = '.'.join(str(part) for part in FULL_PAGE_MIN_FIRMWARE)
 LIVE_VERSION = '.'.join(str(part) for part in LIVE_MIN_FIRMWARE)
@@ -148,7 +148,7 @@ actions:
 | `icon`, `color` | An icon from the list further down, and one of the pastel colors. |
 | `tap` | What a tap does: `auto`, `detail` (open the card), `toggle`, `action` or `none`. `toggle` works for anything Home Assistant can toggle for that entity, such as a light, a cover (open, close, or stop while it moves) or a speaker that turns on and off. Holding the tile still opens its card. An automation (firmware 0.7.0 or newer) also takes `run`: `auto` switches it on or off and holding the tile runs its actions (as Home Assistant's Run actions does, conditions skipped), `run` does it the other way round. |
 | `action`, `data` | Perform action: an action Home Assistant offers for the tile's own entity, such as `cover.set_cover_position`, with `data` for its fields (`position: 50`). Giving `action` sets `tap` to `action`. The target is always the tile's entity. Only actions and fields Home Assistant lists for that entity are accepted; the answer says what is missing. |
-| `button`, `line` | Only for a button (`screen.button`): what its tap and hold do and how it looks, and its second line ([Buttons](#buttons)). |
+| `button`, `line` | For a button (`screen.button`): what its tap and hold do and how it looks, and its second line ([Buttons](#buttons)). Any other tile takes `button` too, with a `tap` and a `hold` of your own choice in the place of its own ([Buttons](#buttons)). |
 | `entities` | Only for `esp_screens_order_tiles`: the entities in the order you want them. |
 
 A tile with a control, a forecast or a sun path is drawn double-width on its own; you don't have to ask for that.
@@ -184,7 +184,7 @@ actions:
         color: purple
 ```
 
-`button` may also be written as JSON text, which is handy from a template. Everything in it is checked as the editor checks it, and a button that does nothing or shows nothing is refused with the reason. A photo on the key is chosen in the editor. A screen with older firmware shows a button that only goes to a page as a Go to page tile, and any other button as its name and icon until the screen is updated. The Go to page tiles of older layouts (`screen.page_<n>`) keep working; for a new one, add a button with `tap: {{page: ...}}`.
+`button` may also be written as JSON text, which is handy from a template. Everything in it is checked as the editor checks it, and a button that does nothing or shows nothing is refused with the reason. A photo on the key is chosen in the editor. A screen with older firmware shows a button that only goes to a page as a Go to page tile, and any other button as its name and icon until the screen is updated. The Go to page tiles of older layouts (`screen.page_<n>`) keep working; for a new one, add a button with `tap: {{page: ...}}`. **A tap and a hold on any tile.** Every other tile takes `button` as well, with only `tap`, `hold` and `ask` in it (at least a `tap` or a `hold`), written as a button's: a temperature that goes to the heating page, a lamp that starts a scene when you hold it. Use it only when asked for something the tile's own `tap` does not do. What you leave out stays as it is: with a `hold` alone the tile keeps its own tap. On a tile of an entity `local` can also be `card` (the tile's own card), `toggle` (its own on and off) or `none` (nothing); on the screen's own cards and plugin tiles of these only `none`. Keys and sliders on the tile keep working. Not on a Go to page tile or the bedside clock. A screen whose firmware cannot do this yet opens the tile's card on such a tap until it is updated. For example `button: {{hold: {{action: scene.turn_on, target: scene.evening}}}}` on a lamp.
 
 On firmware {ENTITY_REPEAT_VERSION} or newer an entity can be on a screen more than once, such as a light as a small tile on page 1 and with its slider on page 3, or a button named "Back" with `tap: {{local: back}}` on every other page. `esp_screens_add_tile` always puts a new tile on the screen, also when the entity is there already; to change a tile, remove it and add it again with what it should have. Only the bedside clock (`screen.nightstand`) is on a screen once. On older firmware an entity is on a screen once (a navigation tile once per page from firmware {PAGE_TILE_REPEAT_VERSION}), and adding it again changes the tile that is there, or moves it when you name another place.
 
@@ -426,6 +426,7 @@ Every screen has these entities in Home Assistant, on its ESPHome device. `<scre
 | `switch.<screen>_back_to_page_1_on_standby` | On: going into standby also goes back to page 1. |
 | `switch.<screen>_swipe_between_pages` | On: swipe between pages. |
 | `switch.<screen>_page_buttons` | On: the Previous and Next bar under the tiles on a screen with more than one page. Off: no bar, the tiles take its room, and only swiping or Go to page tiles change the page. Firmware {PAGE_BUTTONS_MIN_FIRMWARE} or newer. |
+| `switch.<screen>_dock_always_visible` | On: the Dock, a row with an icon and a name per page, always stands at the bottom in place of the Previous and Next bar, and the tiles make room for it. Off: a swipe up from the bottom edge brings it. Only on a screen larger than 4 inches with the Dock, not on e-paper. Firmware {DOCK_STANDING_MIN_FIRMWARE} or newer. |
 | `switch.<screen>_loop_pages` | On: past the last page comes the first and before the first the last, by swipe and by the bar. Off: the pages stop at their ends. |
 | `switch.<screen>_show_home_button` | On: the Tessera logo at the far left of the top bar (a house before firmware 0.10.0); tapping it goes back to page 1. Off: the page title starts at the margin, as before. Firmware {HOME_BUTTON_MIN_FIRMWARE} or newer. |
 | `select.<screen>_rotation` | `0°` or `180°`, a half turn that keeps the screen's grid; a square screen also `90°` and `270°`. |

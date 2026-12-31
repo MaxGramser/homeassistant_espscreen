@@ -12,9 +12,11 @@ import { answerDialogs } from "./helpers/dialogs";
 import { useScreenStore } from "../src/stores/screen";
 import { useSessionStore } from "../src/stores/session";
 import { useInventoryStore } from "../src/stores/inventory";
-import { addPage, setPageDock } from "../src/editor/pages";
+import { addPage } from "../src/editor/pages";
 import { addTile, liveEntries, placeTile, retargetPageTile, setTileOption } from "../src/editor/tiles";
 import { useDocumentStore } from "../src/stores/document";
+import { useInspectorStore } from "../src/stores/inspector";
+import { glyph } from "../src/model/topbar";
 
 let doc: ReturnType<typeof useDocumentStore>;
 beforeEach(() => { doc = useDocumentStore(); });
@@ -95,38 +97,51 @@ describe("the editor", () => {
     expect(doc.undoCount).toBe(1);
   });
 
-  it("offers In the Dock (picture, icon, hidden) on a screen with the Dock, and nothing without it", async () => {
+  it("offers In the Dock on a screen with the Dock, and nothing without it", async () => {
     addPage();
-    const id = doc.document!.pages[1].id;
-    const screen = useInventoryStore().inventory.screens[0];
+    const id = doc.document!.pages[1].id, page = () => doc.document!.pages[1];
+    const inv = useInventoryStore(), screen = inv.inventory.screens[0];
+    inv.inventory.icons = { groups: [{ label: "Rooms", icons: [["home", "Home", "F02DC"], ["sofa", "Sofa", "F04B9"], ["flower", "Flower", "F024A"], ["toggle-switch", "Switch", "F0521"]].map(([name, label, cp]) => ({ name, label, cp })) }] } as any;
     screen.dock = false;
     let view = mount(PageInspector, { props: { id } });
-    expect(view.find(".dock-field").exists()).toBe(false);
     expect(view.find("#page-dock").exists()).toBe(false);
     view.unmount();
     screen.dock = true;
     view = mount(PageInspector, { props: { id } });
-    // The Dock is a group of the page's settings: the Dock in small with this page marked in it, and its field under it.
-    expect(view.findAll("#page-dock .mini-dock .dock-chip.me")).toHaveLength(1);
-    const modes = () => view.findAll(".dock-field .seg button");
-    expect(modes().map((b) => b.attributes("aria-pressed"))).toEqual(["true", "false", "false"]);
-    expect(view.find(".dock-field .picker").exists()).toBe(false);
-    // Icon opens the picker at once, with the page's picture first: an empty automatic icon must not take the row with it.
-    await modes()[1].trigger("click");
-    expect(view.find(".dock-field .picker .icon-auto").text()).toContain("Picture of the page");
-    expect("icon" in doc.document!.pages[1]).toBe(false);
-    setPageDock(id, "icon", "sofa");
-    await nextTick();
-    expect(doc.document!.pages[1].icon).toBe("sofa");
-    expect(modes()[1].attributes("aria-pressed")).toBe("true");
-    // Hidden leaves it out and keeps the icon for when it comes back; Picture drops the icon.
-    await modes()[2].trigger("click");
-    expect(doc.document!.pages[1].navigation.showInDock).toBe(false);
-    expect(doc.document!.pages[1].icon).toBe("sofa");
-    expect(view.find(".dock-field .picker").exists()).toBe(false);
-    await modes()[0].trigger("click");
-    expect("showInDock" in doc.document!.pages[1].navigation).toBe(false);
-    expect("icon" in doc.document!.pages[1]).toBe(false);
+    // The Dock in small: every page with its icon and its name, this one marked. The Home page has a house by itself.
+    const items = () => view.findAll("#page-dock .mini-page");
+    const icons = () => items().map((item) => item.find(".mdi").text());
+    expect(items().map((item) => item.attributes("aria-current"))).toEqual([undefined, "page"]);
+    expect(icons()).toEqual([glyph("F02DC"), glyph("F0521")]);
+    // Its name is the page's title, asked once in these settings, and gives the icon.
+    expect(view.find("#dock-page-title").exists()).toBe(false);
+    await view.find("#owned-page-title").setValue("Garden");
+    expect(page().topbar.title).toEqual({ source: "text", text: "Garden" });
+    expect(items()[1].text()).toContain("Garden");
+    expect(icons()[1]).toBe(glyph("F024A"));
+    expect("icon" in page()).toBe(false);
+    // One tap on the icon opens the icons, Automatic first with the icon it gives.
+    expect(view.find("#page-dock .picker").exists()).toBe(false);
+    await items()[1].trigger("click");
+    expect(view.find("#page-dock .picker .icon-choice").text()).toBe(`${glyph("F024A")}Automatic`);
+    await view.find("#page-dock .icon-grid [title='Sofa']").trigger("click");
+    expect(page().icon).toBe("sofa");
+    expect(icons()[1]).toBe(glyph("F04B9"));
+    // Left out, one page stays, which makes no Dock, and the page keeps its icon for when it comes back.
+    const shown = () => view.find("#page-dock .dock-shown [role='switch']");
+    await shown().trigger("click");
+    expect(page().navigation.showInDock).toBe(false);
+    expect(page().icon).toBe("sofa");
+    expect(view.find("#page-dock .mini-dock").text()).toBe("The Dock appears once two pages are in it.");
+    expect(view.find("#page-dock .choice-field").exists()).toBe(false);
+    await shown().trigger("click");
+    expect("showInDock" in page().navigation).toBe(false);
+    expect(icons()[1]).toBe(glyph("F04B9"));
+    await view.find("#page-dock .picker .icon-auto").trigger("click");
+    expect("icon" in page()).toBe(false);
+    // Another page of it is one click away.
+    await items()[0].trigger("click");
+    expect(useInspectorStore().inspector).toEqual({ kind: "page", id: doc.document!.pages[0].id });
     view.unmount();
   });
 

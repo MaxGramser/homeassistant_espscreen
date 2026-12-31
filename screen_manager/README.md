@@ -15,15 +15,17 @@ If you'd like me to keep building new cards and boards, consider a small monthly
 <a href="https://buymeacoffee.com/f5j9jnkmhpv/membership"><img src="https://img.buymeacoffee.com/button-api/?text=Support%20monthly&emoji=&slug=f5j9jnkmhpv&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Support monthly" height="42"></a>
 &nbsp; or <a href="https://buymeacoffee.com/f5j9jnkmhpv">buy me a coffee once</a>
 
-Tessera is the new name for ESP Screens: the same app, the same screens, a new name and logo.
-Find your Home Assistant entities, arrange up to 64 tiles over eight pages, and push changes
-to a CYD, Guition or Waveshare screen without reflashing. Includes installation help, a unique
-per-device YAML, and support for multiple screens.
+Beautiful touch screens for your home, on affordable hardware, without code. Plug a screen in, follow the wizard and drag
+your lights, music and heating onto it. More than 30 boards work, from 2.8 to 10.1 inch.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/main/docs/images/photo-guition-page-2.jpg" width="47%" alt="A Guition 4-inch screen with tiles from Home Assistant">
-  <img src="https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/main/docs/images/editor.png" width="51%" alt="Tessera in Home Assistant: the screens, the top bar and the tiles of the selected screen">
+  <img src="https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/main/docs/images/show-hero.jpg" width="100%" alt="Tessera on a 10-inch and a 4-inch screen">
 </p>
+
+- **Clear for everyone at home:** large tiles for lights, curtains, heating, scenes and music.
+- **A lot more when you want it:** doorbell and intercom, live cameras, energy, weather, the family calendar, alerts, a
+  screensaver with your photos, and plugins.
+- **Easy to look after:** one editor for every screen, and updates over Wi-Fi.
 
 Open **Tessera** in the sidebar after installation. See **Documentation** for the first install.
 The app uses Home Assistant Ingress and needs no login or token of its own.

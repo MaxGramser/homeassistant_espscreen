@@ -28,9 +28,12 @@ files = [root / "components/smart_display/runtime_tiles.h", root / "components/s
          root / "components/smart_display/weather_view.cpp",
          root / "components/smart_display/cover_view.cpp",
          root / "components/smart_display/vacuum_view.cpp",
+         root / "components/smart_display/spot_view.cpp",
+         root / "components/smart_display/spot_modes.cpp",
          root / "components/smart_display/settings_screen.cpp",
          *module_sources(root),
          root / "components/smart_display/plugin_host.cpp",
+         root / "components/smart_display/plugin_parts.cpp",
          root / "components/smart_display/screen_hooks.cpp"]
 seen = set()
 pending = list(files)

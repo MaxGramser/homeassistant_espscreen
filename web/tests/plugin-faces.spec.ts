@@ -16,7 +16,8 @@ import { useDocumentStore } from "../src/stores/document";
 import { faceOfCanvas, keptFaces, keptKeys, storeFaces } from "../src/model/face-cache";
 import { faceName, forgetShared, sharedNames } from "../src/model/shared-faces";
 import { faceKey, useFace, useFacesStore, type FaceAsk, type GlassCard } from "../src/stores/faces";
-import { PREVIEW_NUMBER, usePluginCodeStore } from "../src/stores/plugin-code";
+import { usePluginCodeStore } from "../src/stores/plugin-code";
+import { PREVIEW_NUMBER } from "../src/wasm/plugin-abi";
 import { usePluginsStore } from "../src/stores/plugins";
 import { useTileAsk } from "../src/composables/useTileAsk";
 import { useScreenStore } from "../src/stores/screen";
@@ -573,6 +574,16 @@ describe("the firmware behind the editor", () => {
     lamp.release();
   });
 
+  it("lets no card wait for an instrument of a console that is not on the draft", async () => {
+    // As wide as the others on its console leave it, it is drawn with the draft or not at all (a choice pointed at).
+    const ring = useFacesStore().ask({ tile: { id: "lamp", entity: "light.desk", name: "Desk", slot: 1, options: {} }, columns: 1, rows: 1, example: false, by: "firmware:x",
+      within: { page: "p", at: 1, ring: [0, 1], sections: [{ id: "c", title: "", place: "console", page: 0, row: 0, column: 0, columns: 3, rows: 2 }] } });
+    wrapper = open();
+    await settle(2000);
+    expect(wrapper.find("i").text()).toBe("drawn 200x100");
+    ring.release();
+  });
+
   it("starts when the add-on's plugins come in after the screen was opened", async () => {
     const plugins = usePluginsStore();
     plugins.installed = {} as any;
@@ -1003,6 +1014,24 @@ describe("the firmware behind the editor", () => {
     doc.document = { ...doc.document!, pages: [{ ...doc.document!.pages[0]!, topbar: { leading: [], title: { source: "text", text: "Hall" }, trailing: [] } }] } as any;
     await settle(1500);
     expect(faces.pages.get(PAGE)!.stamp).toBeGreaterThan(page.stamp);
+  });
+
+  it("draws the page anew at once when a tile on it takes the page over, before it goes back to the draft by itself", async () => {
+    // Its drawing is around its card too: behind the bars, to the edge of the glass.
+    const over = (takeover: boolean) => { doc.document = { ...doc.document!, pages: [{ ...doc.document!.pages[0]!, tiles: [{ id: "t", interaction: {}, placement: { row: 0, column: 0, columns: 3, rows: 3 },
+      content: { kind: "plugin", plugin: "bus", tile: "departures" }, appearance: { label: "", presentation: "full", ...(takeover ? {} : { takeover: false }) } }] }] } as any; };
+    over(false);
+    wrapper = open();
+    await settle(3000);
+    const faces = useFacesStore(), stamp = faces.pages.get(PAGE)!.stamp;
+    vi.mocked(firmware._preview_glass).mockReturnValue(9);
+    over(true);
+    await flushPromises();
+    // The card asks for its new look once the page shows it, which is no reason to leave the page as it was.
+    const card = faces.ask({ ...lights(1)[0]!, tile: { ...lights(1)[0]!.tile, id: "t" } });
+    await settle(400);
+    expect(faces.pages.get(PAGE)!.stamp).toBeGreaterThan(stamp);
+    card.release();
   });
 
   it("sends no new layout when a card is asked for that it has, or is no longer asked for", async () => {

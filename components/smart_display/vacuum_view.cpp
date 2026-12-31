@@ -12,6 +12,177 @@
 #include "runtime_tiles.h"
 
 namespace runtime_tiles {
+// ---- What a robot asks for ----
+namespace vacuum_notices {
+static uint32_t colour(int level) {
+  return level == 0 ? theme::ha::RED : level == 1 ? theme::ha::ORANGE : theme::STATE_OFF;
+}
+
+uint32_t ink(int level) { return level > 1 ? theme::hex(theme::SLATE) : theme::foreground(colour(level)); }
+kit::Tone tone(int level) {
+  const uint32_t c = level > 1 ? theme::hex(theme::TRACK) : theme::field(colour(level), 38);
+  return {c, theme::pressed(c), ink(level), kit::Tone::ALWAYS};
+}
+
+std::string words(const Tile &t) {
+  const auto *n = t.extra().notice();
+  if (!n) return "";
+  const auto &rows = t.extra().notices->rows;
+  const auto more = std::count_if(rows.begin(), rows.end(), [](const auto &row) { return row.level < 2; }) - 1;
+  return more > 0 ? n->title + "  +" + std::to_string(more) : n->title;
+}
+
+static const lv_font_t *badge_font() { return watch_icon_font ? watch_icon_font : mini_icon_font; }
+int badge_size() { return badge_font() ? text_width(ALERT, badge_font()) : 0; }
+// The sign on a corner of the robot's icon, `d` across, in a rim of the ground it lies on. Drawn, not a glyph: beside
+// the large disc of a console's ring it is larger than any icon font of the screen (disc_badge).
+void badge(lv_layer_t *layer, int right, int top, int d, int level, uint32_t ground) {
+  if (d <= 0) return;
+  const int left = right - d, rim = std::max({2, ui::px(2), d / 10});
+  lv_draw_rect_dsc_t r;
+  lv_draw_rect_dsc_init(&r);
+  r.bg_opa = LV_OPA_COVER;
+  r.radius = LV_RADIUS_CIRCLE;
+  const auto fill = [&](int x, int y, int w, int h, lv_color_t color) {
+    r.bg_color = color;
+    const lv_area_t a{x, y, x + w - 1, y + h - 1};
+    lv_draw_rect(layer, &r, &a);
+  };
+  fill(left - rim, top - rim, d + 2 * rim, d + 2 * rim, lv_color_hex(ground));
+  fill(left, top, d, d, lv_color_hex(theme::shape_rim() ? theme::hex(theme::INK) : theme::state(colour(level))));
+  // The exclamation mark: a bar and a dot as wide, in the middle whatever the size.
+  int wide = std::max(2, (d * 12 + 50) / 100);
+  if ((d - wide) % 2) wide++;
+  const lv_color_t mark = lv_color_hex(theme::hex(theme::ON_ACCENT));
+  const int x = left + (d - wide) / 2, y = top + d * 23 / 100, dot = top + d - d * 23 / 100 - wide;
+  fill(x, y, wide, dot - std::max(1, wide / 2) - y, mark);
+  fill(x, dot, wide, wide, mark);
+}
+
+// On the edge of a round disc, as large beside it as the tile's is beside its icon.
+void disc_badge(lv_layer_t *layer, int cx, int cy, int disc, int level, uint32_t ground) {
+  const int d = std::max(badge_size(), disc * 32 / 100), off = disc * 354 / 1000;
+  badge(layer, cx + off + d / 2, cy - off - d / 2, d, level, ground);
+}
+
+void draw_tile(lv_event_t *e) {
+  auto *tile = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  const Widgets &w = widgets[reinterpret_cast<uintptr_t>(lv_event_get_user_data(e))];
+  if (w.tile != tile || w.face || w.index >= model.count) return;
+  const Tile &t = model.tiles[w.index];
+  const auto *n = shown(t);
+  if (!n) return;
+  CardScope look(tile);
+  lv_area_t c;
+  lv_obj_get_coords(w.key ? w.icon : w.circle, &c);
+  badge(lv_event_get_layer(e), c.x2 + ui::px(3), c.y1 - ui::px(1), badge_size(), n->level, theme::hex(theme::CARD));
+}
+
+// Starting a part's count again can't be undone from here, so that key asks for a second tap: its row says so for five
+// seconds, in place of what is due.
+static lock_panel::Confirm confirm;
+static lv_obj_t *asked = nullptr;  // the row's line while it asks
+static std::string asked_was;
+static void answered() {
+  if (asked) label(asked, asked_was);
+  asked = nullptr;
+  confirm.clear();
+}
+
+void forget() {
+  asked = nullptr;
+  confirm.clear();
+}
+
+void tick() {
+  if (asked && !confirm.any(esphome::millis())) answered();
+}
+
+static lv_obj_t *lines[Extra::MOST_NOTICES]{};  // the rows' lines on the open list
+// What can be done about one from here.
+static void act(Tile &t, int i) {
+  if (!t.extra().notices || i >= static_cast<int>(t.extra().notices->rows.size())) return;
+  const auto &row = t.extra().notices->rows[i];
+  const std::string what = row.act;
+  if (row.level > 1) {
+    const bool again = asked && asked == lines[i] && confirm.any(esphome::millis());
+    answered();
+    if (!again) {
+      confirm.press(lock_panel::OPEN, esphome::millis());
+      asked = lines[i];
+      asked_was = row.note;
+      label(asked, tr(txt::tile_tap_again));
+      return;
+    }
+  }
+  if (what == "locate") command(t, "vacuum.locate");
+  else if (what == t.entity) command(t, "vacuum.start");
+  else action("button.press", what);
+}
+
+// Every notice, what needs a hand first and the maintenance under it.
+void list(const Tile &t, int x, int y, int w, int h) {
+  if (!t.extra().notices) return;
+  const auto &said = *t.extra().notices;
+  const auto &all = said.rows;
+  const bool large = ui::large();
+  const lv_font_t *text = large ? detail_font : (control_font ? control_font : detail_font),
+                  *small = small_font ? small_font : text, *icons = mini_icon_font;
+  const int th = lv_font_get_line_height(text), sh = lv_font_get_line_height(small), g = ui::px(large ? 8 : 5),
+            e = ui::px(large ? 14 : 8), disc = ui::px(large ? 44 : 30), cw = std::min(w, ui::control_max_width()),
+            row = std::max<int>(disc, th + sh) + 2 * ui::px(large ? 10 : 5), head = sh + ui::px(large ? 8 : 4),
+            radius = lv_obj_get_style_radius(widgets[0].tile, LV_PART_MAIN);
+  int total = 0, last = -1;
+  for (auto &n : all) {
+    const int part = n.level > 1;
+    if (part != last) total += head + (last >= 0 ? g : 0);
+    last = part;
+    total += row + g;
+  }
+  total -= g;
+  auto *root = total > h ? kit::scroller(detail_root, {x + (w - cw) / 2, y, cw, h})
+                         : kit::room(detail_root, {x + (w - cw) / 2, y + (large ? (h - total) / 2 : 0), cw, total});
+  int cy = 0;
+  last = -1;
+  for (auto &n : all) {
+    const int part = n.level > 1;
+    if (part != last) {
+      if (last >= 0) cy += g;
+      kit::words(root, part ? said.care : said.now,
+                 {.x = ui::px(4), .y = cy, .w = cw, .font = small, .ink = theme::MUTED});
+      cy += head;
+    }
+    last = part;
+    auto *k = kit::card(root, {0, cy, cw, row}, radius);
+    const auto look = tone(n.level);
+    const std::string glyph = kit::glyph_in(icons, n.icon, ALERT);
+    kit::disc(k, {.at = {e, (row - disc) / 2, disc, disc},
+                  .icon = glyph.c_str(),
+                  .font = icons,
+                  .ground = look.ground,
+                  .ink = look.ink});
+    int right = e;
+    if (!n.key.empty()) {  // what can be done about it from here
+      const int kh = std::min(row - 2 * ui::px(large ? 8 : 4), kit::chip()),
+                kw = text_width(n.key, small) + 2 * ui::px(large ? 16 : 10);
+      card_key(k,
+               {.at = {cw - e - kw, (row - kh) / 2, kw, kh},
+                .words = n.key.c_str(),
+                .font = small,
+                .tone = n.level > 1 ? kit::GREY : kit::ACCENT,
+                .margin = 2},
+               {act, static_cast<int>(&n - all.data())});
+      right += kw + ui::px(8);
+    }
+    const int tx = e + disc + ui::px(large ? 14 : 8), tw = cw - tx - right, ty = (row - th - sh) / 2;
+    kit::words(k, n.title, {.x = tx, .y = ty, .w = tw, .font = text});
+    lines[&n - all.data()] =
+        kit::words(k, n.note, {.x = tx, .y = ty + th, .w = tw, .font = small, .ink = theme::MUTED});
+    cy += row + g;
+  }
+}
+}  // namespace vacuum_notices
+
 // ---- Vacuum card ----
 // A robot with its state and battery, the two commands used most, and one block that says how it cleans:
 // the cleaning mode, then suction and water. Only the rows the chosen mode uses are shown, and they sit
@@ -138,6 +309,7 @@ std::string vacuum_badge_text(const Tile &t) {
 // The card lays its state out with the room and battery beside it, so a new text draws the card again; once Home
 // Assistant answered, the new state says enough.
 void vacuum_badge_tick(Tile &t) {
+  vacuum_notices::tick();
   if (!vacuum_badge) return;
   if (vacuum_badge_text(t) != lv_label_get_text(vacuum_badge)) refresh_detail(detail_index);
   else wait_sign::show(vacuum_badge, tile_waits(t, esphome::millis()));
@@ -158,6 +330,8 @@ static uint32_t vacuum_card_shape(const Tile &t) {
   add(t.entity);
   add(std::to_string(t.supported));
   add(t.state);
+  vacuum_notices::shape(t, f);
+  f.write(vacuum_notices::open ? 'o' : '-');
   add(t.extra().room);
   add(std::isfinite(t.battery) ? std::to_string((int) std::lround(t.battery)) : "");
   f.write(rows.suction);
@@ -242,6 +416,15 @@ static VacuumCard plan_vacuum_card(const CardPage &page) {
   return k;
 }
 
+// What it asks for, beside its state. On an error the state's own words are the first notice (detail_state): only how
+// many more there are follows. Empty for nothing.
+static std::string said_beside(const Tile &t) {
+  const auto *n = vacuum_notices::said(t);
+  if (!n) return "";
+  const std::string words = vacuum_notices::words(t);
+  return t.state == "error" ? words.substr(n->title.size()) : words;
+}
+
 // The robot in its state's look, the state large beside it with the room and the battery under it, and Locate.
 static void vacuum_portrait(VacuumCard &k) {
   const Tile &t = k.t;
@@ -253,7 +436,16 @@ static void vacuum_portrait(VacuumCard &k) {
   auto *hero = detail_card(k.pad, k.y, k.inner, k.hero_h);
   vacuum_robot(hero, in, (k.hero_h - robot) / 2, robot, vacuum_look(t.state));
   const int x = in + robot + ui::px(k.large ? 18 : 12), w = k.inner - x - (locate ? key + 2 * in : in);
-  int y = (k.hero_h - line - (k.names_room + k.battery) * (space + k.text_h)) / 2;
+  // What it asks for has a line of its own under the state where the hero is high enough, else it follows the battery.
+  const std::string asks = said_beside(t);
+  const auto high = [&](int lines) { return line + lines * (space + k.text_h); };
+  const int under = k.names_room + k.battery;
+  const bool own_line = !asks.empty() && (!k.battery || high(under + 1) <= k.hero_h - space);
+  int y = (k.hero_h - high(under + own_line)) / 2;
+  const auto say = [&](int at, int room) {
+    const uint32_t ink = vacuum_notices::ink(vacuum_notices::said(t)->level);
+    rolling_line::roll(kit::words(hero, asks, {.x = at, .y = y, .w = room, .font = k.text, .ink = ink}));
+  };
   vacuum_badge =
       card_bind(kit::words(hero, vacuum_badge_text(t), {.x = x, .y = y, .w = w, .font = k.big}), t, vacuum_badge_paint);
   y += line + space;
@@ -261,7 +453,14 @@ static void vacuum_portrait(VacuumCard &k) {
     kit::words(hero, t.extra().room, {.x = x, .y = y, .w = w, .font = k.text, .ink = theme::MUTED});
     y += k.text_h + space;
   }
-  if (k.battery) vacuum_power(hero, t, x, y, k.text, k.large);
+  if (own_line) {
+    say(x, w);
+    y += k.text_h + space;
+  }
+  if (k.battery) {
+    const int power = vacuum_power(hero, t, x, y, k.text, k.large) + ui::px(12);
+    if (!asks.empty() && !own_line && w - power > 24) say(x + power, w - power);
+  }
   if (locate)
     card_key({.at = {k.pad + k.inner - in - key - 6, k.y + (k.hero_h - key) / 2, key, key},
               .icon = "\U000F034E",
@@ -281,7 +480,14 @@ static void vacuum_status_row(VacuumCard &k) {
   kit::box(detail_root, {{k.pad + 2, k.y + (k.text_h - DOT) / 2, DOT, DOT}, vacuum_look(t.state).accent, DOT / 2});
   vacuum_badge = card_bind(kit::words(detail_root, state, {.x = x, .y = k.y, .w = state_w, .font = k.text}), t,
                            vacuum_badge_paint);
-  if (k.names_room && words - state_w > 24)
+  if (const std::string more = said_beside(t); !more.empty() && words - state_w > 24)
+    kit::words(detail_root, (t.state == "error" ? "" : " · ") + more,
+               {.x = x + state_w,
+                .y = k.y,
+                .w = words - state_w,
+                .font = k.text,
+                .ink = vacuum_notices::ink(vacuum_notices::said(t)->level)});
+  else if (k.names_room && words - state_w > 24)
     kit::words(detail_root, " · " + t.extra().room,
                {.x = x + state_w, .y = k.y, .w = words - state_w, .font = k.text, .ink = theme::MUTED});
   if (k.battery) vacuum_power(detail_root, t, k.pad + k.inner - power_w, k.y, k.text, false);
@@ -342,6 +548,26 @@ static void vacuum_settings(VacuumCard &k) {
 }
 
 void render_vacuum_detail(const CardPage &page) {
+  const auto &asks = page.t.extra().notices;
+  vacuum_notices::open &= asks != nullptr;
+  if (vacuum_notices::open) {
+    if (page.bar.title) label(page.bar.title, asks->title);
+    const int top = detail_bar::bottom() + ui::px(6);
+    vacuum_notices::list(page.t, page.pad, top, page.width - 2 * page.pad, page.height - top - ui::px(4));
+    card_shaped(page.t, vacuum_card_shape);
+    return;
+  }
+  if (asks) {
+    answers(kit::key(detail_root, {.at = detail_bar::right_slot(detail_root, 0),
+                                   .icon = vacuum_notices::ALERT,
+                                   .tone = vacuum_notices::tone(asks->rows[0].level)}),
+            {[](Tile &, int) {
+               vacuum_notices::open = true;
+               show_card_again();
+             },
+             0, When::VIEW, false});
+    detail_bar::place_title(page.bar.title, detail_root, 1);
+  }
   VacuumCard k = plan_vacuum_card(page);
   if (k.portrait) vacuum_portrait(k);
   else vacuum_status_row(k);

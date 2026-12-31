@@ -1,6 +1,6 @@
 // The grid rules: the same ones the add-on applies (core.pack_slots, validate_layout) and the firmware draws.
 import { describe, expect, it } from "vitest";
-import { ACTS_ON_TAP, createLayout, legacyPages, controlsLabel, holdHintKey, defaultOptions, effectiveControls, newTile, pageOrder, pagePlaces, pageTarget, reorderTitles, retargetedPage, sizeOf, versionAtLeast } from "../src/model/layout";
+import { ACTS_ON_TAP, createLayout, legacyPages, controlsLabel, holdHintKey, defaultOptions, effectiveControls, newTile, pageOrder, pagePlaces, pageTarget, sizeOf, versionAtLeast } from "../src/model/layout";
 let shape = { columns: 2, rows: 3 };
 const setGrid = (columns = 2, rows = 3) => { shape = { columns, rows }; };
 const { anchorAt, arrange, cellsOf, firstFree, fits, grid, hasGaps, nearestFree, normalize, occupied, packSlots, pageCount, pageStart, reorderPages, rowStart, spanOf, strandedPages, tileLimit } = createLayout(() => shape);
@@ -282,24 +282,6 @@ describe("a whole page that moves (app 0.2.121)", () => {
     expect(moved.map((e) => [e.tile.entity, e.slot])).toEqual([["f", 0], ["a", 6], ["w", 8], ["b", 13]]);
     // A page the order doesn't name keeps its tiles where they are.
     expect(reorderPages(entries([tile("z", 20)]), [0, 1]).map((e) => e.slot)).toEqual([20]);
-  });
-  it("takes a page's own title with it, wherever it lands", () => {
-    expect(reorderTitles(["", "Kitchen", "Bedroom"], pageOrder(3, 2, 1))).toEqual(["", "Bedroom", "Kitchen"]);
-    // A page that lands first keeps its name, and page 1 takes its own along (app 0.2.123).
-    expect(reorderTitles(["", "Kitchen"], pageOrder(2, 1, 0))).toEqual(["Kitchen"]);
-    expect(reorderTitles(["Hall", "Kitchen"], pageOrder(2, 0, 1))).toEqual(["Kitchen", "Hall"]);
-    expect(reorderTitles(["", "", "Bedroom"], pageOrder(3, 0, 2))).toEqual(["", "Bedroom"]);
-    expect(reorderTitles(undefined, pageOrder(3, 0, 1))).toEqual([]);
-  });
-  it("keeps a Go to page tile pointing at the page it means", () => {
-    const to = (page: number) => (pagePlaces(pageOrder(3, 2, 0))[page - 1] ?? page - 1) + 1;
-    expect(retargetedPage("screen.page_3", to)).toBe("screen.page_1");
-    expect(retargetedPage("screen.page_1", to)).toBe("screen.page_2");
-    expect(retargetedPage("light.a", to)).toBe("light.a");
-    // A page number no screen can have is left alone.
-    expect(retargetedPage("screen.page_8", () => 9)).toBe("screen.page_9");
-    expect(retargetedPage("screen.page_32", () => 33)).toBe("screen.page_32");
-    expect(retargetedPage("screen.page_2", () => 0)).toBe("screen.page_2");
   });
 });
 

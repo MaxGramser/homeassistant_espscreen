@@ -205,7 +205,19 @@ inline bool climate_modes_selected(const Tile &t) { return thermostat(t) && t.co
 // A player's volume over its playback keys (Home Assistant's two media tile features stacked), where a taller card has
 // the room: the keys are its first group, the volume slider the second.
 inline bool media_volume_selected(const Tile &t) {
-  return t.domain() == Domain::MEDIA_PLAYER && t.controls == "volume_playback";
+  return t.domain() == Domain::MEDIA_PLAYER &&
+         (t.controls == "volume_playback" || t.controls == "volume_stepper_playback");
+}
+
+// The volume between - and + instead of on a slider, alone or over the playback keys.
+inline bool media_volume_steps(const Tile &t) {
+  return t.domain() == Domain::MEDIA_PLAYER &&
+         (t.controls == "volume_stepper" || t.controls == "volume_stepper_playback");
+}
+
+// Whether the player has what the chosen volume needs: a level to set for a slider, for - and + a step is enough.
+inline bool media_volume_able(const Tile &t) {
+  return t.supported & (feature::MEDIA_VOLUME_SET | (media_volume_steps(t) ? feature::MEDIA_VOLUME_STEP : 0));
 }
 
 // A select's "stepper" is a pair of chevron keys; numbers and climate get the -/+ pill.
@@ -218,7 +230,7 @@ inline std::string panel_kind(const Tile &t) {
     if (c == "position_tilt") return "position";
   }
   if (thermostat(t) && c == "setpoint_mode") return "setpoint";
-  if (d == Domain::MEDIA_PLAYER && c == "volume_playback") return "playback";
+  if (media_volume_selected(t)) return "playback";
   // A light's presets (module light_presets): with the slider over them on a card with a second row, else the keys
   // alone.
   if (d == Domain::LIGHT && c == "brightness_presets") return t.row_span() > 1 ? c : "presets";
@@ -507,8 +519,17 @@ inline float numeric_state(const Tile &t) {
   return end != t.state.c_str() && std::isfinite(value) ? value : NAN;
 }
 
-// Value the -/+ pill edits: the climate setpoint or the number itself.
-inline float edit_target(const Tile &t) { return thermostat(t) ? t.target : numeric_state(t); }
+// A step of a player's volume, in percent.
+constexpr float VOLUME_STEP = 5;
+// Value the -/+ pill edits: the climate setpoint, a player's volume in percent or the number itself.
+inline float edit_target(const Tile &t) {
+  if (t.domain() == Domain::MEDIA_PLAYER) return t.volume * 100;
+  return thermostat(t) ? t.target : numeric_state(t);
+}
+
+// The ends it stays between.
+inline float edit_least(const Tile &t) { return t.domain() == Domain::MEDIA_PLAYER ? 0 : t.minimum; }
+inline float edit_most(const Tile &t) { return t.domain() == Domain::MEDIA_PLAYER ? 100 : t.maximum; }
 // A thermostat that keeps the room between two temperatures (firmware 0.19.0), decided as Home Assistant's thermostat
 // card decides it (ha-state-control-climate-temperature): a single target it supports and reports comes first; else a
 // range it supports (feature 2) with both ends reported.
@@ -528,6 +549,7 @@ inline float range_end(const Tile &t, uint8_t end) {
 }
 
 inline float edit_step(const Tile &t) {
+  if (t.domain() == Domain::MEDIA_PLAYER) return VOLUME_STEP;
   float step = t.step;
   if (!std::isfinite(step) || step <= 0) step = degrees(t) ? 0.5f : 1.0f;
   return step;
@@ -902,7 +924,8 @@ inline std::vector<std::string> climate_modes(const Tile &t) {
 // order and in Home Assistant's words. 'f' and 's' are what a tap reports back. A row needs its flag in
 // supported_features and a list with something in it, as Home Assistant's own card asks: an integration may keep
 // listing swing_modes for a device without louvres, or have the feature switched off.
-// A row shows its choices as segments, up to six. A row with more (a fan with nine speeds) is listed: on the card it is
+// A row shows its choices as segments, up to six, where their words stand whole (kit::segments_fit). A row with more (a
+// fan with nine speeds) is listed: on the card it is
 // one key with its name and the choice it is on, which opens every choice as a list in the select card's rows, as Home
 // Assistant's own dialog puts them in a menu (more-info-climate: ha-control-select-menu). A row keeps at most
 // CLIMATE_ROW_MOST choices, which the list's commands have room for.
@@ -1599,10 +1622,19 @@ inline std::string widest_setpoint(const Tile &t) {
   return (std::isfinite(t.minimum) && t.minimum < 0 ? "-" : "") + format_value(eights, step, setpoint_suffix(t));
 }
 
-// What a stepper says: its value with its unit, a thermostat's as its own number.
+// What a stepper says: its value with its unit, a thermostat's as its own number. A player that says no volume has
+// none.
 inline std::string step_text(const Tile &t, float value) {
+  const bool volume = t.domain() == Domain::MEDIA_PLAYER;
+  if (volume && !std::isfinite(value)) return {};
   return format_value(value, edit_step(t),
-                      thermostat(t) ? setpoint_suffix(t) : screen_text::unit_suffix(t.unit).c_str());
+                      thermostat(t) ? setpoint_suffix(t) : screen_text::unit_suffix(volume ? "%" : t.unit).c_str());
+}
+
+// A stepper's text without its unit ("20.0 °C" is "20.0"): the number alone, for a row too narrow for both.
+inline std::string without_unit(const std::string &text) {
+  const size_t last = text.find_last_of("0123456789");
+  return last == std::string::npos ? text : text.substr(0, last + 1);
 }
 
 // The widest a stepper's number gets between its ends, as `width` measures a text: what its - and + stay clear of.
@@ -1610,7 +1642,7 @@ template <class F>
 inline int widest_step(const Tile &t, F &&width) {
   int most = width(step_text(t, edit_target(t)));
   if (thermostat(t)) return std::max<int>(most, width(widest_setpoint(t)));
-  for (const float end : {t.minimum, t.maximum})
+  for (const float end : {edit_least(t), edit_most(t)})
     if (std::isfinite(end)) most = std::max<int>(most, width(step_text(t, end)));
   return most;
 }
@@ -1639,6 +1671,8 @@ inline Step set_to(const Tile &t, float value) {
   const std::string text = plugin_wish::number(d == Domain::HUMIDIFIER ? std::round(value) : value);
   if (degrees(t)) return {F::TEMPERATURE, text, {t.service("set_temperature"), "temperature", text}};
   if (d == Domain::HUMIDIFIER) return {F::TEMPERATURE, text, {"humidifier.set_humidity", "humidity", text}};
+  if (d == Domain::MEDIA_PLAYER)
+    return {F::VOLUME, text, {"media_player.volume_set", "volume_level", plugin_wish::number(value / 100)}};
   if (d == Domain::NUMBER || d == Domain::INPUT_NUMBER)
     return {F::NUMBER, text, {t.service("set_value"), "value", text}};
   return {};
@@ -1647,7 +1681,7 @@ inline Step set_to(const Tile &t, float value) {
 // One step up (1) or down (-1) from what the tile shows. The end of a range never passes the other end.
 inline Step stepped(const Tile &t, int direction) {
   const float step = edit_step(t);
-  if (!climate_range(t)) return set_to(t, step_value(edit_target(t), step, t.minimum, t.maximum, direction));
+  if (!climate_range(t)) return set_to(t, step_value(edit_target(t), step, edit_least(t), edit_most(t), direction));
   const float low = range_end(t, RANGE_LOW), high = range_end(t, RANGE_HIGH);
   return set_to(t, t.range_end == RANGE_HIGH ? step_value(high, step, low, t.maximum, direction)
                                              : step_value(low, step, t.minimum, high, direction));
@@ -1731,14 +1765,29 @@ inline bool panel_available(const Tile &t) {
   if (mode == "speed") return t.supported & feature::FAN_SPEED;
   if (mode == "position") return t.supported & feature::COVER_POSITION;
   if (mode == "volume") return t.supported & (feature::MEDIA_VOLUME_SET | feature::MEDIA_VOLUME_MUTE);
+  if (mode == "volume_stepper") return media_volume_able(t);
   if (mode == "setpoint") return climate_setpoint(t);  // a thermostat's one temperature or a range (firmware 0.19.0)
   // A number's -/+ and slider, a humidifier's slider, a switch, a run key: the type having it is enough.
   return mode == "slider" || mode == "stepper" || mode == "toggle" || mode == "run";
 }
 
+// What a tap tells a robot: off to work, or home when it works. None for a robot that can do neither: its card opens.
+inline std::string robot_tap(const Tile &t) {
+  using namespace feature;
+  if (t.state != "cleaning" && !vacuum_live::starting(t.state))
+    return t.supported & (feature::VACUUM_START | VACUUM_TURN_ON) ? key_action(t, tile_controls::VACUUM_START).service
+                                                                  : "";
+  if (t.supported & VACUUM_RETURN) return "vacuum.return_to_base";  // it stops for that by itself
+  if (t.supported & (feature::VACUUM_STOP | VACUUM_TURN_OFF)) return key_action(t, tile_controls::VACUUM_STOP).service;
+  return t.supported & feature::VACUUM_PAUSE ? "vacuum.pause" : "";
+}
+
 inline Tap tap_route(const Tile &t, bool hold) {
   const auto d = t.domain();
   if (t.tap == "none") return {};
+  // A to-do list opens its full screen wherever it stands, on a card, on the console or in the widget column, and
+  // whatever the tile's tap says: a list has no other action. (Its card's rows and its Add key are parts of their own.)
+  if (d == Domain::TODO) return {TapRoute::CARD, "", false};
   // A tile whose action didn't arrive (an app before 0.2.67) taps automatically, as older firmware does.
   if (!hold && t.tap == "action" && !t.extra().action.empty()) return {TapRoute::CUSTOM, t.extra().action};
   if (!hold && t.tap == "toggle") return {TapRoute::ACTION, t.service("toggle")};
@@ -1749,7 +1798,10 @@ inline Tap tap_route(const Tile &t, bool hold) {
   // A lock opens its card when held or set to; a tap locks or asks for the second tap that unlocks.
   if (d == Domain::LOCK)
     return hold || t.tap == "detail" ? Tap{TapRoute::CARD, "", false} : Tap{TapRoute::LOCK, "", false};
-  bool open = hold || t.tap == "detail" || d == Domain::VACUUM || d == Domain::COVER;
+  bool open = hold || t.tap == "detail" || d == Domain::COVER;
+  // A robot starts on a tap, and goes home on one while it works; holding opens its card.
+  if (d == Domain::VACUUM && !open)
+    if (const std::string told = robot_tap(t); !told.empty()) return {TapRoute::ACTION, told};
   // A short tap runs or pauses the timer; holding opens the card with a cancel button.
   if (d == Domain::TIMER && !open) return {TapRoute::ACTION, t.state == "active" ? "timer.pause" : "timer.start"};
   if (runtime_card_domain(d)) return {TapRoute::CARD, "", true};

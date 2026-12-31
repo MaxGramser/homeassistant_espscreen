@@ -90,10 +90,10 @@ inline void go_back() {
   show_page(*shown_page, nav_prev, nav_next, nav_number);
 }
 
-// The Page buttons setting changed (firmware 0.2.69+): the same page again, with the bar and the cards in their new
-// places. Every card, kept ones too, is measured anew for the room the bar leaves.
-inline void page_buttons_changed() {
-  if (!shown_page || !nav_number || applied_page < 0 || applied_buttons == (page_buttons != 0)) return;
+// Page buttons or Dock always visible changed: the same page again, with what stands at its foot and the cards in their
+// new places. Every card, kept ones too, is measured anew for the room that leaves.
+inline void foot_changed() {
+  if (!shown_page || !nav_number || applied_page < 0 || applied_foot == foot_wanted()) return;
   each_card([](Widgets &w) {
     w.paint_again();
     w.panel_dirty = true;
@@ -104,7 +104,7 @@ inline void page_buttons_changed() {
 // Loop pages changed: the chevrons of the page on the glass say so at once.
 inline void loop_pages_changed() {
   if (!shown_page || !nav_number || applied_page < 0 || applied_loop == (settings_screen::loop_pages != 0)) return;
-  show_page_keys(applied_page, applied_bar && model.page_data.detail(applied_page));
+  show_page_keys(applied_page, applied_foot == Foot::BAR && model.page_data.detail(applied_page));
 }
 
 #ifdef SWIPE_PROFILE

@@ -28,8 +28,9 @@ def layout_snapshot(screen, layout, grid=None, pages=None):
                       'display': options.get('display', 'standard'), 'tap': options.get('tap', 'auto'),
                       **({'action': options['action']} if options.get('tap') == 'action' and 'action' in options else {}),
                       **({'to_page': page_target(tile['entity'])} if page_target(tile['entity']) else {}),
-                      # What a button does, with its pages by number, and its own second line (docs/BUTTON.md).
-                      **({'button': options['button']} if tile['entity'] == button_tile.ENTITY and options.get('button') else {}),
+                      # What a button does, or a tile whose tap or hold someone chose, with its pages by number, and a
+                      # button's own second line (docs/BUTTON.md).
+                      **({'button': options['button']} if options.get('button') else {}),
                       **({'line': options['sub'][5:]} if tile['entity'] == button_tile.ENTITY and str(options.get('sub') or '').startswith('text:') else {})})
     snapshot = {'screen': screen.get('name', ''), 'node': screen.get('node') or '', 'title': layout.get('title', ''),
                 'columns': grid.columns, 'rows': grid.rows, 'max_pages': grid.pages, 'max_tiles': grid.max_tiles,

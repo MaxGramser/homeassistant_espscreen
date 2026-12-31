@@ -4,7 +4,8 @@
 // items of the plugins the editor knows, and what only the add-on knows about a plugin on a screen, are kept here and
 // handed to the model's rules (model/plugins.ts), which stay pure.
 import { defineStore } from "pinia";
-import { computed, effectScope, onScopeDispose, reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
+import { useStarted } from "../composables/useStarted";
 import { getJson, send } from "../api";
 import { t } from "../i18n";
 import { boardTitle } from "../model/boards";
@@ -620,25 +621,17 @@ export const usePluginsStore = defineStore("plugins", () => {
   }
 
   // ---- Started once the page is on the screen (boot.ts); the returned function stops it ----
-  let running: (() => void) | null = null;
-  function start() {
-    if (running) return running;
-    const scope = effectScope(true);
-    scope.run(() => {
-      // The plugins load as soon as they are on, not when the Plugins page opens: a page with a plugin tile needs its type.
-      watch(pluginsEnabled, (on) => { if (on) loadPlugins(); }, { immediate: true });
-      // A page that opens on a screen asks for them beside the inventory, not after it: the screen is drawn with the code
-      // of its plugins, and waits for both. Where plugins are off the add-on has nothing to say, and nothing comes of it.
-      if (ui.screenNamed) loadPlugins();
-      // A plugin build of some screen that starts or ends (the builds store's, live from the add-on): a record's state and
-      // version follow the build without a poll of its own.
-      watch(() => Object.entries(inv.inventory.builds || {}).filter(([, build]) => build.by === "plugins" || build.plugins?.length)
-        .map(([screen, build]) => `${screen}:${build.state}`).join(), (now, before) => { if (loaded.value && now !== before) reloadPlugins(); });
-    });
-    running = () => { running = null; scope.stop(); };
-    return running;
-  }
-  onScopeDispose(() => running?.());
+  const start = useStarted(() => {
+    // The plugins load as soon as they are on, not when the Plugins page opens: a page with a plugin tile needs its type.
+    watch(pluginsEnabled, (on) => { if (on) loadPlugins(); }, { immediate: true });
+    // A page that opens on a screen asks for them beside the inventory, not after it: the screen is drawn with the code
+    // of its plugins, and waits for both. Where plugins are off the add-on has nothing to say, and nothing comes of it.
+    if (ui.screenNamed) loadPlugins();
+    // A plugin build of some screen that starts or ends (the builds store's, live from the add-on): a record's state and
+    // version follow the build without a poll of its own.
+    watch(() => Object.entries(inv.inventory.builds || {}).filter(([, build]) => build.by === "plugins" || build.plugins?.length)
+      .map(([screen, build]) => `${screen}:${build.state}`).join(), (now, before) => { if (loaded.value && now !== before) reloadPlugins(); });
+  });
 
   // ---- A plugin's details (PluginDetail): taking it off, what an update brings, a screen's row ----
   /** What taking a plugin off these screens takes with it: the plugins that need it (they go with it), and the ones that

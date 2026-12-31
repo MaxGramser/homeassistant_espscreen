@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 #include "picture_store.h"
+#include "roomy.h"
 
 namespace picture_question {
 // Who asks (picture_question.OWNERS in the app).
@@ -322,7 +323,7 @@ inline Fields legacy(const Question &q) {
 // and `e`), `own` the owner's own number of it, so the answer goes where that answer always went.
 struct Asked {
   uint32_t number = 0;
-  std::string kind, entity;
+  roomy::Text kind, entity;
   uint32_t own = 0;
 };
 
@@ -331,7 +332,7 @@ class Numbers {
   uint32_t ask(const std::string &kind, const std::string &entity, uint32_t own) {
     const uint32_t n = ++count_;
     if (asked_.size() == KEPT) asked_.erase(asked_.begin());
-    asked_.push_back({n, kind, entity, own});
+    asked_.push_back({n, roomy::text(kind), roomy::text(entity), own});
     return n;
   }
   const Asked *find(uint32_t number) const {
@@ -344,6 +345,6 @@ class Numbers {
 
  private:
   uint32_t count_ = 0;
-  std::vector<Asked> asked_;
+  roomy::List<Asked> asked_;  // PSRAM first: 64 of them are kilobytes (GitHub #631)
 };
 }  // namespace picture_question

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The screen's columns and rows, a card of the screen's settings (app 0.4.85, firmware 0.53.0+; out of the pages' toolbar,
 // where it invited a change at every visit). A change lays the draft out on the new
-// grid at once (stores/document.ts chooseGrid): what no longer fits moves on to a new page after its own, and the screen gets the
+// grid at once (editor/grid.ts chooseGrid): what no longer fits moves on to a new page after its own, and the screen gets the
 // grid with the next save. A screen whose firmware keeps the grid it was built with says so instead; a preview screen
 // without its board's grids (the custom glass) has no card.
 import { computed } from "vue";
@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import Icon from "./ui/Icon.vue";
 import { useScreenStore } from "../stores/screen";
 import { useDocumentStore } from "../stores/document";
+import { chooseGrid, chooseHang } from "../editor/grid";
 
 const scr = useScreenStore();
 const doc = useDocumentStore();
@@ -22,7 +23,7 @@ const can = (axis: "columns" | "rows", index: 0 | 1, by: number) => {
 };
 function step(axis: "columns" | "rows", index: 0 | 1, by: number) {
   if (!grid.value || !can(axis, index, by)) return;
-  doc.chooseGrid(axis === "columns" ? grid.value.columns + by : grid.value.columns, axis === "rows" ? grid.value.rows + by : grid.value.rows);
+  chooseGrid(axis === "columns" ? grid.value.columns + by : grid.value.columns, axis === "rows" ? grid.value.rows + by : grid.value.rows);
 }
 const cells = computed(() => (grid.value ? grid.value.columns * grid.value.rows : 0));
 // Standing up or lying down, on glass that turns (the add-on says which way it is to hang; null on square glass).
@@ -36,7 +37,7 @@ const ways = [[false, "landscape", "crop-landscape"], [true, "portrait", "crop-p
     <template v-if="doc.gridWay">
       <div v-if="turns" class="seg grid-ways" role="group" :aria-label="t('editor.grid.way')">
         <button v-for="[upright, word, icon] in ways" :key="word" type="button" :id="`grid-${word}`"
-          :aria-pressed="doc.documentUpright === upright ? 'true' : 'false'" @click="doc.chooseHang(upright)">
+          :aria-pressed="doc.documentUpright === upright ? 'true' : 'false'" @click="chooseHang(upright)">
           <Icon :name="icon" />{{ t(`editor.grid.${word}`) }}
         </button>
       </div>

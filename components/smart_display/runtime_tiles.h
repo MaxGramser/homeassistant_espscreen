@@ -12,6 +12,7 @@
 #include "runtime_model.h"
 #include "redraw_log.h"
 #include "action_log.h"
+#include "allowed_check.h"
 #include "loop_stack.h"
 #ifdef ESP_SCREEN_HOST
 #include "host_shims.h"
@@ -91,12 +92,14 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "tile_memory.h"
 #include "tile_face.h"
 #include "wifi_status.h"
+#include "passport.h"
 #include "ota_status.h"
 #include "picture_store.h"
 #include "picture_loader.h"
 #include "tile_picture.h"
 #include "media_card.h"
 #include "media_large.h"
+#include "media_show.h"
 #include "saver_view.h"
 #include "picture_motion.h"
 #include "card_album.h"
@@ -116,6 +119,8 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "module_text_edit_view.h"
 #endif
 #include "meter_view.h"
+#include "spot_modes.h"
+#include "spot_view.h"
 #ifdef SD_MOD_SCENE_TILES
 #include "module_scene_tiles.h"
 #endif
@@ -165,6 +170,29 @@ inline void summaries(int page);
 inline void forget();
 inline void restyle();
 }  // namespace sections
+#endif
+#ifdef SD_MOD_TAKEOVER
+// A tile that takes the page over, a plugin's or a player's (module takeover, module_takeover.h at the module site).
+namespace takeover {
+inline lv_obj_t *make();
+inline void drop(lv_obj_t *room);
+inline void show(int page, bool placed);
+inline void look();
+}  // namespace takeover
+namespace runtime_tiles {
+struct Widgets;
+struct Tile;
+// The player's (media_show_lvgl.h, media_show_picture_lvgl.h): its backdrop and the colour that has, and its cover, as
+// a tile's own picture.
+namespace media_show_view {
+inline lv_obj_t *backdrop(const Widgets &w);
+inline uint32_t ground(const Widgets &w);
+inline lv_obj_t *picture(const Widgets &w);
+inline bool picture_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a);
+inline void picture_place(Widgets &w, const Tile &t);
+inline void key_tapped(Widgets &w);
+}  // namespace media_show_view
+}  // namespace runtime_tiles
 #endif
 
 // ---- What the screen is and knows ----
@@ -230,6 +258,7 @@ inline void restyle();
 #include "weather_tile_lvgl.h"
 #include "tile_controls_lvgl.h"
 #include "media_large_lvgl.h"
+#include "media_show_lvgl.h"
 #include "favorite_tile_lvgl.h"
 #include "camera_tile_lvgl.h"
 #include "tall_tile_lvgl.h"
@@ -264,6 +293,7 @@ inline void restyle();
 // CYD) never opens the view. Nothing here exists while no camera is open, apart from the alert's small frame.
 #include "camera_view_lvgl.h"
 #include "picture_store_lvgl.h"
+#include "media_show_picture_lvgl.h"
 #include "tile_picture_lvgl.h"
 #include "live_view_lvgl.h"
 #include "live_spots_lvgl.h"
@@ -287,6 +317,10 @@ inline void restyle();
 #endif
 #ifdef SD_MOD_SECTIONS
 #include "module_sections.h"
+#endif
+#ifdef SD_MOD_TAKEOVER
+#include "bar_ink.h"
+#include "module_takeover.h"
 #endif
 #undef SMART_DISPLAY_MODULE_SITE
 #include "edge_swipe_lvgl.h"

@@ -11,7 +11,7 @@ import picture_question
 import page_delivery
 import energy_history
 from doorbell import FEATURE as DOORBELL_FEATURE, with_missed
-from core import SECTIONS_FEATURE, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
+from core import sections_drawn, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
 from i18n import t, shown, english
 from page_layout import (FORMAT as PAGE_FORMAT, SECTION_SUMMARY_BYTES, GridAdaptationRequired, LayoutError, bar_items, compile_tiles, sections_of,
                          grid_of_record, grown, legacy_projection, screen_grid_of_record, validate_document, without_sections)
@@ -169,7 +169,7 @@ class Saving:
 
     def check_pictures(self):
         """A camera and a map (app 0.4.33) are pictures: not on a board without room for them."""
-        if board_of(self.screen) in picture_question.BOXES:
+        if picture_question.board_boxes(board_of(self.screen)):
             return
         if any(tile['entity'].split('.')[0] in CAMERA_DOMAINS for tile in self.flat['tiles']):
             raise LayoutError(t('addon.errors.layout.camera_unsupported'))
@@ -282,7 +282,7 @@ class Round:
 
     def __init__(self, manager, inbox, record, sender, context):
         self.manager, self.inbox, self.record, self.sender, self.context = manager, inbox, record, sender, context
-        self.pages, self.revision = record['layout']['pages'], record['revision']
+        self.pages, self.revision, self.grid = record['layout']['pages'], record['revision'], grid_of_record(record)
         # What its hello said it takes (app 0.4.32), and a light group's lamps (firmware 0.3.9+): the first hello of a
         # delivery can change either.
         self.lamps, self.features = self.taken()
@@ -331,7 +331,7 @@ class Round:
     # ----- The messages
 
     def tile_message(self, i, tile):
-        return self.manager.tile_message(i, tile, lamps=self.lamps, features=self.features, inbox=self.inbox)
+        return self.manager.tile_message(i, tile, lamps=self.lamps, features=self.features, inbox=self.inbox, grid=self.grid)
 
     async def value(self, i, tile):
         return self.before['values'][i] if not self.full and self.unchanged(i, tile) else await self.tile_message(i, tile)
@@ -376,7 +376,7 @@ class Round:
 
     async def deliver(self, values, bars):
         manager, inbox, sender, before = self.manager, self.inbox, self.sender, self.sender.confirmed
-        region, sections = manager.page_region(inbox), SECTIONS_FEATURE in self.features
+        region, sections = manager.page_region(inbox), sections_drawn(self.features)
         # An alarm's tiles are drawn at the moment they go (page_delivery.Sender.synchronize): the rest of this round may
         # have waited seconds for a forecast or a calendar. They are kept until the next round (page_values), so they hold
         # the manager and never this Round: it holds the one before it, and no round was ever freed (GitHub #619).

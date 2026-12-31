@@ -47,7 +47,7 @@ const iconText = (row: SharedRow) => row.value === null ? mixed.value : row.valu
         <SwitchRow v-if="row.kind === 'switch'" :data-shared="row.key" :label="row.label" :model-value="row.value === true" @update:model-value="(on: boolean) => pick(row, on)">
           <small v-if="row.value === null" class="shared-mixed">{{ mixed }}</small>
         </SwitchRow>
-        <PropRow v-else-if="row.kind === 'background'" :data-shared="row.key" :label="row.label" :icon="row.icon" stack>
+        <PropRow v-else-if="row.kind === 'background'" :data-shared="row.key" :label="row.label" stack>
           <template #aside>{{ row.value === null ? mixed : row.text }}</template>
           <div class="sw">
             <button v-for="[background, label] in row.choices" :key="background" type="button" :aria-label="t('editor.tile.background.aria', { name: label })" :title="label"
@@ -56,7 +56,7 @@ const iconText = (row: SharedRow) => row.value === null ? mixed.value : row.valu
             </button>
           </div>
         </PropRow>
-        <PropRow v-else-if="row.kind === 'icon'" :data-shared="row.key" :label="row.label" :icon="row.icon">
+        <PropRow v-else-if="row.kind === 'icon'" :data-shared="row.key" :label="row.label">
           <button type="button" class="choice-field" :aria-expanded="iconsOpen ? 'true' : 'false'" :data-state="iconsOpen ? 'open' : 'closed'" @click="iconsOpen = !iconsOpen">
             <span class="choice-glyph mdi" aria-hidden="true">{{ iconGlyph(row) }}</span>
             <span class="choice-text">{{ iconText(row) }}</span>
@@ -66,7 +66,7 @@ const iconText = (row: SharedRow) => row.value === null ? mixed.value : row.valu
             <IconChoices :selected="String(row.value ?? '')" :automatic="automatic" :auto-label="autoLabel" @pick="(name: string) => pick(row, name)" />
           </template>
         </PropRow>
-        <PropRow v-else :data-shared="row.key" :label="row.label" :icon="row.icon">
+        <PropRow v-else :data-shared="row.key" :label="row.label">
           <ChoiceField :choices="row.choices" :value="row.value ?? ''" :placeholder="row.value === null ? mixed : row.text" :aria-label="row.label" @pick="(value: unknown) => pick(row, value)" />
         </PropRow>
       </template>
@@ -75,6 +75,6 @@ const iconText = (row: SharedRow) => row.value === null ? mixed.value : row.valu
 </template>
 
 <style scoped>
-.shared-hint { padding: 4px 16px 0; margin: 0; }
+.shared-hint { padding: 4px 18px 0; margin: 0; }
 .shared-mixed { color: var(--muted); }
 </style>

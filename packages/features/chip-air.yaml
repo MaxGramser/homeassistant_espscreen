@@ -1,0 +1,18 @@
+# ESP Screens - the air sensors on a board's second chip as sensors of the screen (docs/SECOND_CHIP.md, "The sensors"),
+# for a board file that has that chip as its speaker (features/chip-speaker.yaml, which opens the line to it).
+#
+# Home Assistant gets only the sensors the chip found (components/chip_link/chip_readings.h): a screen without any has no
+# empty meters. The board file says in its HELLO_BOARD_STEPS where the loose temperature sensor is (`id(ts_air).plug()`),
+# for the step that helps with its plug (docs/BOARD_STEPS.md).
+sensor:
+  - platform: chip_link
+    id: ts_air
+    chip_link_id: ts_chip
+    co2:
+      name: "CO2"
+    voc:
+      name: "VOC index"
+    temperature:
+      name: "Temperature"
+    humidity:
+      name: "Humidity"

@@ -114,6 +114,8 @@ displays:                     # the faces a tile of this type may have, in the o
   forecast:
     needs: {features: [FORECAST_DAILY]}   # what the entity must have (see "needs")
     wide: true                            # only on a card of two columns or more
+    column: true                          # drawn in a page's widget column too (docs/PAGES.md); the first face always
+                                          # stands there, in the column's own words
 controls:                     # direct controls on a card; the first is the default on a card of more than one column
   setpoint:
     needs: {actions: [climate.set_temperature], features: [TARGET_TEMPERATURE, TARGET_TEMPERATURE_RANGE]}
@@ -153,7 +155,7 @@ favorite:                     # what a favourite sets as it starts, each where t
 ```
 
 A type's `grow` names only its own controls, and its `showcase` and `beside` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
-`screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; the small slider's are `control`, one of
+`screen`, `sizes`, `wide`, `column`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; the small slider's are `control`, one of
 the type's own controls, and `needs`; `tools/generate_catalogue.py` refuses any other key (`TOP`, `OPTION`, `INLINE`).
 
 In the firmware a type is a name, not a text: the generator writes `enum class Domain` with one name per type, and

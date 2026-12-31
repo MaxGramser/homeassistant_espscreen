@@ -24,6 +24,9 @@
 #include "hw.h"
 #include "lvgl.h"
 #include "sheet_motion.h"
+#ifdef USE_ESP32
+#include "esphome/core/helpers.h"  // HighFrequencyLoopRequester
+#endif
 
 namespace screen_motion {
 
@@ -40,12 +43,44 @@ GLASS_KIND_ANSWER bool still() { return glass_kind::still(); }
 inline bool held = false;
 // Whether what moves by itself stands: a still glass, or a picture being taken.
 inline bool rests() { return held || still(); }
+// For the next `ms` the main loop takes no rest between two rounds. It rests until 16 ms after it began and LVGL draws
+// every 16 ms, so a round a hair early left the drawing to the next: a drawing of 5 ms reached a D1001's glass 42 times
+// a second, and 61 times without the rest (the Dock's own log). A timer ends it, so a movement that is
+// stopped halfway keeps no loop awake.
+inline void hurry(uint32_t ms) {
+#ifdef USE_ESP32
+  static esphome::HighFrequencyLoopRequester loop;
+  static uint32_t ends = 0;
+  static lv_timer_t *watch = nullptr;
+  const uint32_t now = lv_tick_get(), until = now + ms;
+  if (!watch) {
+    watch = lv_timer_create(
+        [](lv_timer_t *t) {
+          if (static_cast<int32_t>(ends - lv_tick_get()) > 0) return;
+          loop.stop();
+          lv_timer_pause(t);
+        },
+        50, nullptr);
+    ends = until;
+  } else if (lv_timer_get_paused(watch) || static_cast<int32_t>(until - ends) > 0) {
+    ends = until;
+  }
+  loop.start();
+  lv_timer_resume(watch);
+#endif
+}
+
+// What an eye follows from one place to another is over within a second; what runs for ever, or creeps, can do without.
+constexpr uint32_t FOLLOWED_MS = 1000;
+
 // An animation, started the way this glass does it: LVGL's own on a glass that is lit. On a still glass it does not
 // run: what would run for ever (a heartbeat, a ring that turns) is left standing as it was made, and what would end
 // stands at its end at once, with its last call made, so whatever the end hides or opens still happens. An animation
 // that keeps time for something (a key held long enough) is not motion and is started with LVGL's own call.
 inline void start(lv_anim_t *a) {
   if (!still()) {
+    const uint32_t ms = a->duration + lv_anim_get_delay(a);
+    if (a->repeat_cnt != LV_ANIM_REPEAT_INFINITE && ms <= FOLLOWED_MS) hurry(ms + 50);
     lv_anim_start(a);
     return;
   }
@@ -105,6 +140,12 @@ inline bool dim(lv_obj_t *over, lv_opa_t opa, const glass::Rect &keep, bool on) 
   return true;
 }
 
+// What was invalidated is drawn now, and nothing else. lv_refr_now first runs every animation, and what moves on the
+// page (a weather icon) then joins the drawing: under an overlay that LVGL already knows and the glass does not yet
+// show, that part got the scrim here and the dim after it, a dark block beside a news article (a Guition 10.1,
+// 2026-12-27).
+inline void draw_only(lv_display_t *display) { lv_display_refr_timer(lv_display_get_refr_timer(display)); }
+
 // A hidden layer over the whole glass, with `card` on it, shows. The card first and whole, drawn at once by LVGL over
 // what will be dim, and then the glass dims around it: the dim takes longer than a frame and a card drawn after it
 // comes in pieces of it.
@@ -125,7 +166,7 @@ inline void show(lv_obj_t *over, lv_obj_t *card) {
       over);  // what it holds has its place, so LVGL has nothing of it to draw over the whole glass later
   quietly(over, [&] { lv_obj_remove_flag(over, LV_OBJ_FLAG_HIDDEN); });
   lv_obj_invalidate(card);
-  lv_refr_now(lv_obj_get_display(over));
+  draw_only(lv_obj_get_display(over));
   if (!dim(over, lv_obj_get_style_bg_opa(over, LV_PART_MAIN), room_of(card), true)) lv_obj_invalidate(over);
 }
 
@@ -144,7 +185,7 @@ inline void hide(lv_obj_t *over, lv_obj_t *card) {
   quietly(over, [&] { lv_obj_add_flag(over, LV_OBJ_FLAG_HIDDEN); });
   lv_area_t area = {room.x, room.y, room.x + room.w - 1, room.y + room.h - 1};
   lv_obj_invalidate_area(lv_display_get_screen_active(display), &area);
-  lv_refr_now(display);
+  draw_only(display);
   dim(over, opa, room, false);
   lv_obj_invalidate(lv_display_get_screen_active(display));
 }

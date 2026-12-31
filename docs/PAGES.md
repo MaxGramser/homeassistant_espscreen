@@ -66,7 +66,7 @@ on that screen, and the page as a whole has to be comfortable to work on. The tw
   smaller, and both keep their proportions. Before, the page's boxes followed that width while its letters stayed as
   they were, so a small screen's tiles looked roomier and a tablet's fuller than the real ones.
 - **What the editor lays over a tile** to work on it (the key that removes it, the handles that size it) is no part of
-  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at. So is everything else that is dragged: a section, a page and the Home label (`drag.ts`), a row of a list and a page on the map (`composables/liftedCopy.ts`).
+  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at. So is everything else that is dragged: a section, a page and the Home label (`web/src/drag/`), a row of a list and a page on the map (`composables/liftedCopy.ts`).
 - A size computed in the mockup's code is a layout size: `canvas.deviceStyle` and `--glass` are the layout's, and
   `canvas.pageWidth` is what a part outside the glass needs (the page to add, the map's cards). A board that does not
   say its density, and a phone, whose page is as wide as the phone, are laid out at the size they are shown at.
@@ -104,7 +104,7 @@ the library fills its dock, so it has no room of its own to stick in.
 
 The title in a page's header is the page's name and a field (`DevicePage.vue`, `usePageTitle` in `web/src/composables/`): one click puts the cursor in it, and **Change title** in the menu does the same. The number beside it is only the page's place in the row, so it is the quieter of the two. On a phone, where the header is not shown, **Change title** opens the page's settings with the cursor in the title.
 
-Page settings (`PageInspector.vue`) are groups of one question each and show no small copy of the page, which stands on the canvas beside them: **Top bar** (the page title, with the screen title that every page without its own shows one click under it, **Show a Home control on this page**, and a row that opens the bar's items), **Navigation** (**Set as Home**, **Show in page dots and swipe navigation**, the page order, the page's id), on a board with the Dock **In the Dock** (the Dock in small with this page marked in it, and how the page stands there), and with the map open the page's place and links on it. The head names the page by its title, with its number under it.
+Page settings (`PageInspector.vue`) are groups of one question each and show no small copy of the page, which stands on the canvas beside them: **Top bar** (the page title, with the screen title that every page without its own shows one click under it, **Show a Home control on this page**, and a row that opens the bar's items), **Navigation** (**Set as Home**, **Show in navigation**, the page order, a row that says what stands at the bottom of the screen and leads to it, the page's id), on a board with the Dock **In the Dock** (below), and with the map open the page's place and links on it. The head names the page by its title, with its number under it.
 
 The top bar's inspector (`TopbarInspector.vue`) keeps the bar in small at its head. The title chosen there shows the same fields as the page's settings (`PageBarLeft.vue`), so a title is typed where it was clicked and nothing leads elsewhere for it. Adding from the bar's **+** leaves the list of things to add open while the bar has room, so several items are one click each; a new item lights up in the bar, where a click opens its settings. **Copy this bar to other pages** is a button under whatever part of the bar is open; it takes chosen pages or every page at once, and says how many it went to with **Undo**, since they are often out of sight.
 
@@ -112,7 +112,26 @@ The bar in small shows the bar as the glass does: no title where the page shows 
 
 #### The page bar
 
-The page bar under a page is a way to its own settings, as the top bar is (`.foot-wrap` in `DevicePage.vue`, `PagerInspector.vue`): this page's place in the row and whether the dots and a swipe reach it (`PagePlace.vue`), how it stands in the Dock on a board with one (`PageDock.vue`), and for every page the screen's own **Page buttons**, **Swipe between pages** and **Loop pages**, with a row that leads to the rest under Screen settings. The first two are the same fields as in the page's settings and part of the draft; the screen's own settings apply at once, and the line under them says so. Over the top bar and over the page bar the pointer brings a cog on the glass's corner (`.edit-mark`), where a tile has its own key, so it covers nothing; the page's header, whose free room opens the page's settings, gets a ground of its own.
+The page bar under a page is a way to its own settings, as the top bar is (`.foot-wrap` in `DevicePage.vue`, `PagerInspector.vue`): for every page what stands **At the bottom of the screen**, **Swipe between pages** and **Loop pages**, with a row that leads to the rest under Screen settings, and then this page's place in the row and whether a swipe, the dots and the Dock have it (`PagePlace.vue`) and on a board with a Dock how it stands there (`PageDock.vue`). The first are the screen's own settings and apply at once, as the line under them says; the last two are the same fields as in the page's settings and part of the draft. They have one name everywhere: **Dock and pages** on a board with a Dock, **Page bar** on another (`pagerName` in `web/src/editor/pages.ts`). Over the top bar and over the page bar the pointer brings a cog on the glass's corner (`.edit-mark`), where a tile has its own key, so it covers nothing; the page's header, whose free room opens the page's settings, gets a ground of its own.
+
+What stands at the bottom is one choice wherever the editor asks it, here and under Screen settings (`PageFoot.vue`, `usePageFoot.ts`): **Page buttons**, **Dock** where the Dock can always stand (**Dock always visible**, [SETTINGS.md](SETTINGS.md)), or **Nothing**. The line under it says what the choice does, and on a screen with a Dock that a swipe up still brings it. On the screen and in Home Assistant these are two switches, of which the Dock goes first. With **Dock** chosen the canvas, the library and the places leave the Dock's room under the tiles (`footHeight` in `web/src/model/ui-scale.ts`). That room is `spacing.dock` in `boards.json`, for the glass lying down and standing up, which `tools/generate_board_shapes.py` works out as `dock_layout::band` does; `tests/test_dock_band.py` compares the two on every board.
+
+#### The Dock
+
+**In the Dock** (`PageDock.vue`) is in the page's settings and in those of the page bar. For a page that is not in the navigation it only says that the Dock has it no more than a swipe does. It shows the Dock in small as the glass draws it (`MiniDock.vue`): every page with its icon and its name, this page marked. A click on another page goes to its settings, and a click on this one opens its icons. A page without a title of its own is there by its number (**Page 2**), and the Home page by the screen's title, so no two pages share a name. Under it stand **Show in the Dock**, the page's **Name**, which is its title (in the page's settings the title is asked above, once), and its icon. The wizard for a new page asks for the icon and for **Show in the Dock** too (`DockField.vue`).
+
+The Dock needs two pages to choose from. With fewer in it there is none: a swipe up goes home, and nothing stands under the tiles. The editor says so where the Dock would be.
+
+A page always has an icon. Without one of its own (`icon` in the page document) it is automatic, and the icons open with **Automatic** first, with the icon it gives. The rule is `screen_manager/app/page_icon.py`:
+
+1. what the page's title says, a room or a subject in any language of the app;
+2. for the Home page a house;
+3. the kind of tile that takes the most cells;
+4. a switch, for a page that says nothing.
+
+The app sends that icon as `dock_icon` in the page's message, beside `icon` for a chosen one (firmware 0.87.0+; older firmware reads past it). The editor reads the same tables from `page-rules.json` (`web/src/model/page-icon.ts`), and `tests/fixtures/page-icon.json` holds the cases both sides answer. A word for another language goes in the table of `page_icon.py`, then run `tools/generate_page_rules.py`.
+
+### The library's rows
 
 The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core/discovery.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
 
@@ -202,7 +221,7 @@ Suggestions are applied only at creation and never rename an existing page.
 A tile is held by the cell you take it by: a large tile taken by its lower right corner lands with that
 corner on the cell where you let it go, and one taken by its top left lands as before. It stays on the page under the
 pointer, moved just inside it when part of it would fall off, instead of being refused (`anchorAt` in
-`web/src/model/layout.ts`, `grabbedCell` in `web/src/drag.ts`).
+`web/src/model/layout.ts`, `grabbedCell` in `web/src/drag/hits.ts`).
 
 Several tiles can be chosen at once: hold ⌘ (Ctrl on Windows and Linux) or Shift and click them, drag a band with the
 mouse from beside the tiles, or press ⌘A for every tile of the chosen page. The inspector then lists them, with Copy and
@@ -260,7 +279,7 @@ What is open is in the page's address, and nowhere else: the editor has one rout
 `#/` is the overview, `#/screens/<inbox id>` a screen, `#/screens/<inbox id>/report` its troubleshooting report
 (docs/REPORTS.md) and `#/screens/<inbox id>/icons` the icons it takes beside the fixed set (docs/ICONS.md).
 `#/settings`, `#/new-screen`, `#/firmware`, `#/events` and `#/plugins` are the pages of the app, `#/settings/<part>`
-one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm`, `calls`, or a source of signals by its id, such as `zoom` or a plugin); `#/alerts`,
+one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm`, `calls`, or a source of signals by its id, such as `zoom` or a plugin), and `#/plugins/<shelf>` another shelf of Plugins (`boards`, what the community made); `#/alerts`,
 the address of the Alerts page before Events, opens `#/events/alerts`. `#/override/<profile>` is a screen's Override
 YAML (`#/override` alone says the screen has no profile), and any other address opens the overview. On a screen's
 address, `?settings=<part>` opens one part of its Settings tab (see "Settings" below) and `?chat=layoutbot` its
@@ -374,20 +393,22 @@ dots, the arrow keys and the welcome's chips walk through it; on a phone it is a
 - It opens by itself once per browser, as soon as the add-on has answered (`App.vue`), for a new house and for one that
   updated alike. It counts as seen when it opens (`esp-screens.welcome-seen`), so a reload in the middle of it does not
   start it again. **Ideas** in the sidebar and the palette open it again (`ui.openWelcome`).
-- The pictures are the firmware's own: `tools/render/welcome.py` names the renders of the 10.1 each idea shows and writes
-  them to `web/src/assets/welcome/` as WebP (its docstring has the recipe). The entities are made up with every feature
+- The pictures are the firmware's own: `tools/render/welcome.py` (`SHOTS`) and `tools/render/showcase_frames.py --tour` (`TOUR`,
+  the README's own pages) name the renders of the 10.1 each idea shows and write them to `web/src/assets/welcome/` as
+  WebP (their docstrings have the recipe). The entities are made up with every feature
   Home Assistant gives their kind, and covers and camera pictures are photographs free under the Unsplash License
-  (`tools/render/covers.json`, with each photographer), never a record's own artwork. Only the cinema plugin shows real
+  (`tools/render/covers.json` and `showcase.json`, with each photographer), or covers of THNDR, used with permission;
+  no other record's artwork is shown. Only the cinema plugin shows real
   films with their TMDB posters, as it does on a screen. When the firmware draws a card
   of the tour another way, its picture is rendered and exported again.
 - An idea's words are `editor.welcome.ideas.<id>` (a label, a title, a line, and what it needs). A new idea is an entry
-  in `IDEAS`, its picture in `SHOTS`, and its words in every language.
+  in `IDEAS`, its picture in `SHOTS` or `TOUR`, and its words in every language.
 
 ## Home and detail pages
 
-Choose any page as Home. Home controls, automatic return and return on standby use that destination. Existing Home settings and entity identifiers stay compatible. The **Back to Home** setting (internally still named "Back to page 1") returns to the configured Home page, and so do the home button in the top bar (the Tessera logo) and a swipe up from the bottom edge; existing entity names and IDs are retained so automations keep working.
+Choose any page as Home. Home controls, automatic return and return on standby use that destination. Existing Home settings and entity identifiers stay compatible. The **Back to Home automatically** setting (internally still named "Back to page 1") returns to the configured Home page, and so do the home button in the top bar (the Tessera logo) and a swipe up from the bottom edge; existing entity names and IDs are retained so automations keep working.
 
-Every page initially participates in the bottom paginator and sequential swipes. Turn off **Show in page dots and swipe navigation** to opt a page out. Links and the existing numeric Show page action can still open it. Numeric actions follow the current editor order; links stored in the layout follow stable page IDs.
+Every page initially participates in the bottom paginator and sequential swipes. Turn off **Show in navigation** to opt a page out. Links and the existing numeric Show page action can still open it. Numeric actions follow the current editor order; links stored in the layout follow stable page IDs.
 
 ### A page's id
 
@@ -538,6 +559,46 @@ other, a section without a title. A `sums` update needs one text for each sectio
 otherwise. `tools/render/sections.py` sends each of these to the real firmware on the host as the add-on's Sender sends
 them (its receiver round), with a layout from an app that knows no sections and back.
 
+## The console and the widget column
+
+Besides sections a page can have two places of its own, each once: the **console**, a block across the top that holds
+one to four instruments (a ring to turn, with what it is and its keys), and the **widget column** at the left, called the
+sidebar in the editor, which holds things to read. Both are kept in the page's `sections` with a `place` (`console` or
+`widgets`) and no title; a console has `light` when it is light instead of dark. They are off unless somebody turns them
+on. An empty console shows its ground, so turning it on is seen at once.
+
+**How large they are** follows from the glass in millimetres and is never chosen (`spot_rule.h`, the editor's
+`web/src/model/places.ts`): an instrument is at least 30 mm wide, so a 4-inch board has two and no board more than four; the console takes
+the first rows that are 28 mm high together; the column needs a glass 145 mm wide and takes the first columns that are
+52 mm wide together, over the page's whole height. With both, the console stands beside the column. A glass without the
+room is not offered the place, and one with 4 MB of flash has neither, as it has no sections.
+
+**What goes in.** The console takes what is turned or switched: climate, lights, media players, vacuums, locks and
+covers. The column takes what is read: the clock, weather, calendars, to-do lists and sensors. A plugin's tile says in its
+manifest where it may stand (`places`, docs/PLUGINS.md); one that names the column alone is offered nowhere else. The
+add-on refuses only a block that cannot stand there (`page_layout.py`), never a kind, so a page made by hand still opens.
+
+**How they are drawn** (`spot_view.cpp`). The instruments share the console evenly in reading order, whatever their
+cells. The line under a ring keeps air at both sides; a longer one rolls by (`rolling_line.h`), with dots on a still
+glass. A robot that needs something has the badge of its tile on its icon and says it under the ring (docs/VACUUM.md). The top
+bar lies on the console. Widgets have no cards: words, lines and pictures on the page itself, a hairline
+between them. A clock and the weather have the looks a card gives them as well (`display`), drawn in the column's own room
+without a card (`tile_faces_lvgl.h`, `in_column`); not those that are a ground themselves (the LCD, the flag, the sky)
+or the small ring beside a name.
+
+**In the editor** the gear on the page's top right corner turns them on and off, sets the console's background, and opens
+the settings of the top bar, of the Dock and paging, and of the page. Turning one on takes the page's own tiles
+that belong there; what no longer fits beside it goes to a page of its own, with an Undo. While a place is chosen the
+library shows what it takes, each as the firmware draws it there: a ring on the console's ground, a widget as wide as the
+column (`sampleBlock` in `web/src/model/places.ts`). A tile that does not belong there is refused with the reason, and the library then shows what
+does. A tile dropped on a ring of a full console swaps with it. A ring moved within
+the console takes the seat it is let go on, and with the sidebar turned off the console runs along the whole top again. A widget has one width, the column's, and any
+height the others leave. Moved within the column, a widget takes the row of the one it is let go on, or the free rows
+it is held over; while the pointer is still on the widget itself, its own upper or lower edge says where it goes
+(`inColumn`). A clock or the weather that comes into the column starts with the column's own words, and **Display** in its
+settings offers the others (`looksInPlace`, `lookInColumn`). Every landing goes through `landing()` in `web/src/editor/places.ts`
+(`web/tests/places.spec.ts`).
+
 ## Updating at different times
 
 Update the add-on and screens in either order. Screens are negotiated individually.
@@ -680,9 +741,23 @@ Keep the pre-upgrade backup if an older add-on must be restored. Older add-ons c
 | Page save policy and capability checks | `screen_manager/app/page_service.py` |
 | Editor history, workspace persistence and conflict recovery | `web/src/model/draft-history.ts`, `page-workspace.ts`, `page-conflict.ts` |
 | Editor page operations and preview navigation | `web/src/model/pages.ts` |
+| A layout on another grid | `web/src/model/adapt-grid.ts` |
+| The console and the sidebar in the editor: what they take, where things stand in them, what a change does | `web/src/model/places.ts`, `place-layout.ts`, `place-edits.ts` |
+| What a tile keeps, under the page document's names and the option's | `page_layout.py`, written to `web/src/model/page-rules.json` by `tools/generate_page_rules.py`, read by `model/option-fields.ts` |
 | Firmware page metadata, navigation history and transfer guards | `components/smart_display/page_protocol.h` |
 | Firmware transaction and appearance receiver | `components/smart_display/page_receiver.cpp` (the messages and their readers), `receive_layout.h` |
 | Header widgets with explicit view data and a guarded action callback | `components/smart_display/page_header.h` |
+
+The editor (`web/src`) is in layers, and each leans only on what lies under it (`web/tests/structure.spec.ts` holds this):
+
+| Folder | What it is |
+| --- | --- |
+| `model/` | The rules, pure: what goes in comes out, nothing is kept. `wasm/` beside it draws with the firmware |
+| `stores/` | What the editor holds: the draft, the screens, what is chosen. A store changes only itself |
+| `editor/` | What a person does to the draft: a tile, a page, a section, a grid, a file, a drop. It asks where it has to, changes the draft as one step to undo and says what happened. A change that arranges tiles goes through `editor/arrange.ts` |
+| `drag/` | A pointer that carries something: what lies under it, the copy it carries, scrolling along. The drop is `editor/drop.ts`'s |
+| `composables/` | What several components share |
+| `components/` | What is on the page. A component shows and passes on; it holds no rule |
 
 The firmware keeps one active configuration. A structural replacement checks its required record reservations before releasing old storage; equal-size replacements reuse it. A failed reservation leaves the old model usable. A replacement becomes usable only when complete. Acknowledged sessions and revisions reject stale values and delayed responses. Pages and tiles share the existing PSRAM-first allocator; boards without PSRAM use their internal heap. The small Back history holds IDs only.
 

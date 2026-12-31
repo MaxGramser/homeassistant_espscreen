@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 from core import Grid  # noqa: E402
 import page_delivery  # noqa: E402
-from page_layout import FORMAT, LayoutError, compile_tiles, flattened, section_of, tiles_in, validate_document, without_sections  # noqa: E402
+from page_layout import FORMAT, LayoutError, compile_tiles, flattened, grown, section_of, tiles_in, validate_document, without_sections  # noqa: E402
 from layout_store import LayoutStore  # noqa: E402
 
 CASES = {case['name']: case for case in json.loads((ROOT / 'tests/fixtures/page-conformance.json').read_text())}
@@ -32,6 +32,54 @@ def prepared(record, sections, sums=None):
     values = [{'v': 2, 'op': 'state', 'i': i, 'state': 'on', 'o': {}} for i, _ in enumerate(tiles)]
     bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
     return page_delivery.prepare('text.screen', record, REGION, values, bars, (), sections, sums)
+
+
+def placed(*places, tiles=()):
+    """A page of 5 x 4 with a console and a widget column beside a titled section."""
+    blocks = {'widgets': {'row': 0, 'column': 0, 'columns': 2, 'rows': 4}, 'console': {'row': 0, 'column': 2, 'columns': 3, 'rows': 1}}
+    page = {'id': '00000000000000a1', 'navigation': {'excludeFromPagination': False}, 'topbar': {'leading': [], 'title': {'source': 'screen'}, 'trailing': []},
+            'tiles': list(tiles), 'sections': [{'id': 'i_00000000000000b0', 'title': 'Lights', 'placement': {'row': 2, 'column': 2, 'columns': 3, 'rows': 2}},
+                                               *({'id': f'i_00000000000000b{i}', 'place': place, 'placement': blocks[place]} for i, place in enumerate(places, 1))]}
+    return {'title': 'Home', 'homePageId': '00000000000000a1', 'pages': [page]}
+
+
+class Places(unittest.TestCase):
+    """The console and the widget column of a page (docs/PAGES.md "The console and the widget column")."""
+    GRID = Grid(5, 4)
+
+    def refused(self, change):
+        document = placed('widgets', 'console')
+        change(document['pages'][0]['sections'])
+        with self.assertRaises(LayoutError):
+            validate_document(document, self.GRID)
+
+    def test_a_page_holds_one_of_each_where_it_belongs(self):
+        validate_document(placed('widgets', 'console'), self.GRID)
+        self.refused(lambda s: s[1]['placement'].update(rows=3))                  # a column that stops halfway
+        self.refused(lambda s: s[2]['placement'].update(row=1))                   # a console under the top
+        self.refused(lambda s: s[2]['placement'].update(columns=2))               # one that stops short of the right side
+        self.refused(lambda s: s[1].update(title='Widgets'))
+        self.refused(lambda s: s[1].update(light=True))                           # only a console has a ground of its own
+        self.refused(lambda s: s[2].update(place='attic'))
+        self.refused(lambda s: s[2].update(place='widgets', placement=dict(s[1]['placement'])))
+
+    def test_a_screen_is_told_what_it_draws(self):
+        page = placed('widgets', 'console')['pages'][0]
+        page['sections'][2]['light'] = True
+        self.assertEqual([(w[5], w[7]) for w in page_delivery.section_wire(page)], [('Lights', 0), ('', 8), ('', 20)])
+        self.assertEqual([w[5] for w in page_delivery.section_wire(page, [], 1)], ['Lights'], 'firmware from before them')
+        self.assertEqual(page_delivery.sums_messages([page], [['a', 'b', 'c']], [], 1), [{'op': 'sums', 'p': 0, 't': ['a']}])
+
+    def test_new_firmware_gets_the_layout_again_with_them(self):
+        record = lambda *places: {'layout': placed(*places), 'sourceGrid': {'columns': 5, 'rows': 4}}
+        told = lambda record, level: page_delivery.configuration(record, REGION, (), level)
+        self.assertNotEqual(told(record('console'), 1), told(record('console'), 2))
+        self.assertEqual(told(record(), 1), told(record(), 2), 'a page without them keeps its revision')
+
+    def test_they_reach_the_edges_of_a_grid_that_grew(self):
+        blocks = [s['placement'] for s in grown(placed('widgets', 'console'), self.GRID, Grid(6, 5))['pages'][0]['sections']]
+        self.assertEqual(blocks[1], {'row': 0, 'column': 0, 'columns': 2, 'rows': 5})
+        self.assertEqual(blocks[2], {'row': 0, 'column': 2, 'columns': 4, 'rows': 1})
 
 
 class Sections(unittest.TestCase):

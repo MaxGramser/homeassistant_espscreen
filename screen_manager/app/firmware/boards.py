@@ -43,5 +43,7 @@ def offered(running=None):
     ESPHome than this app runs is left out, since its build would only end in ESPHome's refusal. `running` is this
     app's ESPHome ("2026.9.0"); when nobody can say which it is, every board is offered."""
     have = _version(build_cache.esphome_version() if running is None else running)
-    return {board: choice for board, choice in BOARD_CHOICES.items()
+    # And, after those, the boards someone added (docs/OWN_BOARDS.md).
+    choices = {**BOARD_CHOICES, **{board: _board_choice(shape) for board, shape in SHAPES.items() if 'own' in shape}}
+    return {board: choice for board, choice in choices.items()
             if not have or have >= _version(SHAPES[board].get('esphome'))}

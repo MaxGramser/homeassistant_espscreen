@@ -211,6 +211,19 @@ void wear(lv_obj_t *key, const Tone &tone) {
   if (auto *on = face(key)) theme::put(on, LV_STYLE_TEXT_COLOR, tone.ink.color(), 0);
 }
 
+bool segments_fit(const Segments &props) {
+  const int n = props.labels.size();
+  if (n > 6) return false;
+  const int inset = std::max(3, props.at.h / 12), room = props.at.w - 2 * inset - n * ui::px(16);
+  for (const auto *font : {props.font, props.smaller}) {
+    if (!font || (font == props.smaller && lv_font_get_line_height(font) > props.at.h - 2 * inset)) continue;
+    int words = 0;
+    for (const auto &label : props.labels) words += width_of(label, font);
+    if (words <= room) return true;
+  }
+  return false;
+}
+
 std::vector<lv_obj_t *> segments(lv_obj_t *parent, const Segments &props) {
   std::vector<lv_obj_t *> made;
   const Rect &at = props.at;

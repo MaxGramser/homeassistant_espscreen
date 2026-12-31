@@ -29,7 +29,7 @@ const plain = computed(() => scr.currentScreen?.todo_lists === false);
   <Section :title="t('editor.tile.todo.title')">
     <p v-if="plain" class="hint warn">{{ t("editor.tile.todo.plain") }}</p>
     <p v-else-if="!scr.supports(0, 61, 0)" class="hint warn">{{ t("editor.tile.todo.needs_firmware") }}</p>
-    <PropRow v-if="!plain" :label="t('editor.tile.todo.order.label')" icon="format-list-bulleted" :hint="t('editor.tile.todo.order.hint')">
+    <PropRow v-if="!plain" :label="t('editor.tile.todo.order.label')" :hint="t('editor.tile.todo.order.hint')">
       <ChoiceField :choices="orders" :value="current<string>('todo_order')" :aria-label="t('editor.tile.todo.order.label')" @pick="(v) => set('todo_order', v)" />
     </PropRow>
     <SwitchRow v-if="!plain" :label="t('editor.tile.todo.completed')" :description="t('editor.tile.todo.completed_hint')"

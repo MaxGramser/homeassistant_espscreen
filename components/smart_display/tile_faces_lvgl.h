@@ -14,11 +14,38 @@ inline void drawn_by(Widgets &w, const Tile &t, const FaceRoom &room) {
   DRAW(w, t, room.width, room.height);
 }
 
+// A face that may also stand in a page's widget column (spot_view::widget says which of them do): there it has no card,
+// so it takes the column's own room, on the edge its words and numbers start at.
+template <void (*DRAW)(Widgets &, const Tile &, int, int)>
+inline void in_column(Widgets &w, const Tile &t, const FaceRoom &room) {
+#ifdef SD_MOD_SECTIONS
+  if (w.spot == spot_view::WIDGET) {
+    const auto own = spot_view::column_room(w, t, room.width, room.height);
+    DRAW(w, t, own.w, own.h);
+    lv_obj_set_pos(w.extra, own.x - own.left, own.y - own.top);
+    return;
+  }
+#endif
+  DRAW(w, t, room.width, room.height);
+}
+
 inline bool answers(const Tile &t) { return fresh() && t.available(); }
 
 // The order counts only where two could stand: a robot's own tile before a plugin's, the night's clock before the
 // clock.
 inline constexpr TileFace FACES[] = {
+#ifdef SD_MOD_SECTIONS
+    // A tile on the console is an instrument (a plugin's draws its own), and in the widget column words on the page
+    // (spot_view.h).
+    {.shows =
+         [](const Widgets &w, const Tile &t) {
+           return (w.spot == spot_view::CONSOLE && !t.is_plugin()) ||
+                  (w.spot == spot_view::WIDGET && spot_view::widget(t));
+         },
+     .render = drawn_by<spot_view::render>,
+     .tap = spot_view::tap,
+     .tap_wishes = spot_view::tap_wishes},
+#endif
     // The energy card (firmware 0.47.0+): the house's flow, or its rows.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_energy(); },
      .render = drawn_by<energy_view::render>,
@@ -42,12 +69,8 @@ inline constexpr TileFace FACES[] = {
     {.shows = [](const Widgets &, const Tile &t) { return t.domain() == Domain::TODO; },
      .render = drawn_by<todo_view::render>,
      .part_at = todo_view::part_at,
-     // The rest of the card opens its full screen, whatever the tile's tap says: a list has no other action.
-     .tap =
-         [](Widgets &w, const Tile &t) {
-           if (!todo_view::card_tap(w, t)) show_detail(w.index);
-           return true;
-         }},
+     // The rest of the card opens its full screen (tile_controls::tap_route).
+     .tap = todo_view::card_tap},
 #endif
     // A sensor's meter (firmware 0.56.0+): a ring, a tape or a bar of cells.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_meter(); }, .render = drawn_by<meter_view::render>},
@@ -67,10 +90,17 @@ inline constexpr TileFace FACES[] = {
     // A plugin's tile (docs/PLUGINS.md), when this screen has its plugin; else it is a plain card that says so.
     {.shows = [](const Widgets &, const Tile &t) { return t.is_plugin() && plugin_host::known(t); },
      .render = drawn_by<plugin_host::render>},
+#ifdef SD_MOD_TAKEOVER
+    // A player that takes the page over (docs/MEDIA_SHOW.md).
+    {.shows = [](const Widgets &, const Tile &t) { return media_show_view::shows(t); },
+     .render = drawn_by<media_show_view::render>,
+     .tap = media_show_view::tap,
+     .waits = [](const Widgets &w) { return w.parts[media_part::PLAY]; }},
+#endif
     // The night's clock over the whole page, with its keys.
     {.shows = [](const Widgets &w, const Tile &t) { return t.is_bedside() && w.full; },
      .render = drawn_by<render_bedside>},
-    {.shows = [](const Widgets &, const Tile &t) { return t.is_clock(); }, .render = drawn_by<render_clock>},
+    {.shows = [](const Widgets &, const Tile &t) { return t.is_clock(); }, .render = in_column<render_clock>},
     {.shows =
          [](const Widgets &w, const Tile &t) {
            return t.domain() == Domain::SUN && t.display == "sunpath" && w.wide && !t.extra().sunrise.empty() &&
@@ -84,7 +114,7 @@ inline constexpr TileFace FACES[] = {
            const bool hours = t.display == "hourly" && t.extra().hours.size() >= 2;
            return t.domain() == Domain::WEATHER && w.wide && (days || hours) && answers(t);
          },
-     .render = drawn_by<render_forecast>},
+     .render = in_column<render_forecast>},
 };
 
 // The face this tile wears on this card, or null: a card with a name and a state, and every key of a bedside clock.

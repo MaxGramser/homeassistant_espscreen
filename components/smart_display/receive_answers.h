@@ -52,8 +52,8 @@ OWN_STACK bool on_camera(Message &msg) {
       ESP_LOGD("picture", "answer to a question no longer asked: dropped");
       return msg.answer("Synced");
     }
-    view = asked->kind;
-    entity = asked->entity;
+    view = roomy::plain(asked->kind);
+    entity = roomy::plain(asked->entity);
     number = asked->own;
     numbered = true;
   }

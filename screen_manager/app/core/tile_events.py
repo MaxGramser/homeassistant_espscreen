@@ -146,7 +146,7 @@ def _json_or_text(value):
     return value
 
 
-def tile_options(data, current=None):
+def tile_options(data, current=None, entity=None):
     """The settings an event asks for, on top of what the tile already has. A direct control, a forecast
     and a sun path only fit a double-width card, so they widen the tile themselves."""
     options = dict(current or {})
@@ -208,6 +208,11 @@ def tile_options(data, current=None):
         options['action'] = {'action': str(data['action']).strip(), **({'data': data['data']} if isinstance(data.get('data'), dict) and data['data'] else {})}
         if data.get('tap') in (None, ''):
             options['tap'] = 'action'
+    # A tap named in the event takes the place of the one someone chose for the tile in `button` (docs/BUTTON.md); its hold
+    # stays. The two named together are the event's own business, and there `button` wins (option_rules.button).
+    if data.get('button') in (None, '') and any(data.get(key) not in (None, '') for key in ('tap', 'action')) and \
+            isinstance(options.get('button'), dict) and 'tap' in options['button'] and entity != button_tile.ENTITY:
+        options['button'] = {key: value for key, value in options['button'].items() if key == 'hold'} or None
     if (options.get('controls', 'none') != 'none' or options.get('display') in WIDE_ONLY) and options.get('size') not in ('tall', 'square', 'full') and span_of(options.get('size')) is None:
         options['size'] = 'wide'
     return {key: value for key, value in options.items() if value not in (None, '')}
@@ -461,7 +466,7 @@ class TileEvent:
         if found is None:
             return self.add_new()
         size, slot = tile_size(found), found.get('slot')
-        self.fill_in(found, tile_options(self.data, found.get('options')))
+        self.fill_in(found, tile_options(self.data, found.get('options'), found['entity']))
         if slot is None or (self.somewhere and not named):
             self.place_again(found, slot, named)
         elif tile_size(found) != size and not self.grows_in_place(found):

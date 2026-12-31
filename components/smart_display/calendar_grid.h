@@ -47,8 +47,7 @@ inline std::vector<Lane> lanes_of(const Data &d, int day) {
   std::vector<int> evs;
   for (size_t i = 0; i < d.events.size(); ++i)
     if (!banded(d.events[i]) && on_day(d.events[i], day)) evs.push_back((int) i);
-  std::stable_sort(evs.begin(), evs.end(),
-                   [&](int a, int b) { return start_in(d.events[a], day) < start_in(d.events[b], day); });
+  in_order(evs, [&](int a, int b) { return start_in(d.events[a], day) < start_in(d.events[b], day); });
   std::vector<Lane> out;
   std::vector<int> ends;
   size_t cluster = 0;
@@ -509,7 +508,7 @@ inline void month_day(Pen &p, int x, int y, int w, int bottom, const Data &d, Mo
   const Face meta = meta_face();
   p.text(x, y, w, month_heading(), Paint{INK}, long_day(wd, d, sel));
   auto day = events_on(d, sel);
-  std::stable_sort(day.begin(), day.end(), [&](int a, int b) {
+  in_order(day, [&](int a, int b) {
     const auto &e1 = d.events[a], &e2 = d.events[b];
     if (all_day(e1) != all_day(e2)) return all_day(e1);
     return e1.start < e2.start;

@@ -317,7 +317,7 @@ class Release(unittest.TestCase):
                 notes = Path(folder) / 'notes.md'
                 notes.write_text('- A fix.\n')
                 args = argparse.Namespace(notes=str(notes), without_ci=True, without_upgrade_test=True,
-                                          without_plugins=True, yes=True)
+                                          without_plugins=True, without_prebuilt=True, yes=True)
                 if fails:
                     with self.assertRaises(release.subprocess.CalledProcessError):
                         release.publish(args)

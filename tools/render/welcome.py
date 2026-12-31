@@ -15,7 +15,7 @@ ring. The rest comes from the harness and the plugin bench. The recipe, with ESP
     tools/render/welcome.py --floorplan ROOT/flat.png
     VACUUM_MAP=ROOT/flat.png tools/render/run.py jc8012p4a1 --only vacuum --out ROOT/vacuum
     tools/render/run.py jc8012p4a1 --only calendar|weather|saver --out ROOT/<the stage>
-    KEPT_PAGES_HOST=1 PICTURES_HOST_BYTES=6291456 tools/render/map_tiles.py jc8012p4a1 --tiles <vector tiles> --out ROOT/map
+    KEPT_PAGES_HOST=1 PICTURES_HOST_BYTES=6291456 tools/render/map_pages.py jc8012p4a1 --tiles <vector tiles> --out ROOT/map
     TESSERA_TREE=<this tree> tools/bench.py <plugin> --board jc8012p4a1 --out ROOT/plugins/<plugin>   (tessera-plugins)
         for new_music, the community's tessera-alarm-clock, and three copies with a preview.yaml of this folder:
         tessera-radio with welcome_radio_preview.yaml (radio-showcase: a player that plays), plane_radar with
@@ -100,7 +100,7 @@ def energy_page():
         'sensor.living_room': sensor(21.5, '°C', 'temperature'),
         'sensor.car_battery': sensor(78, '%', 'battery'),
         'light.kitchen': {'state': 'on', 'attributes': {'brightness': 171, 'color_mode': 'brightness', 'supported_color_modes': ['brightness']}},
-        'light.garden': {'state': 'off', 'attributes': {'supported_color_modes': ['onoff']}},
+        'light.garden': {'state': 'on', 'attributes': {'brightness': 97, 'color_mode': 'brightness', 'supported_color_modes': ['brightness']}},
     })
     tiles = [
         dict(entity='screen.energy', name='', slot=0, options={'size': '3x3'}),
@@ -118,13 +118,15 @@ def energy_page():
         dict(entity='climate.heat_pump', name='Heat pump', slot=17, options={'icon': 'heat-pump'}),
         dict(entity='select.washing_machine', name='Washing machine', slot=18, options={'size': 'wide', 'icon': 'washing-machine'}),
         dict(entity='sensor.living_room', name='Living room', slot=20, options={'size': 'wide', 'display': 'graph', 'icon': 'sofa'}),
-        dict(entity='sensor.car_battery', name='Car battery', slot=22, options={'icon': 'car-electric'}),
-        dict(entity='light.kitchen', name='Kitchen', slot=23, options={}),
-        dict(entity='light.garden', name='Garden', slot=24, options={}),
+        dict(entity='sensor.car_battery', name='Car battery', slot=22,
+             options={'display': 'meter', 'meter': 'bar', 'icon': 'car-electric', 'colors': ['green'], 'min': 0, 'max': 100}),
+        dict(entity='light.kitchen', name='Kitchen', slot=23, options={'display': 'glow'}),
+        dict(entity='light.garden', name='Garden', slot=24, options={'display': 'glow'}),
     ]
     history = {'sensor.solar_power': curve(0, 5600, 13, 5200), 'sensor.living_room': curve(19.4, 22.6, 16, 21.5, unrest=0.03),
                'sensor.solar_today': curve(0, 18.4, 23, 18.4), 'sensor.returned_today': curve(0, 6.2, 23, 6.2),
-               'sensor.ev_charger': curve(0, 7.4, 2, 3.7), 'sensor.home_battery': curve(35, 92, 15, 64)}
+               'sensor.ev_charger': curve(0, 7.4, 2, 3.7), 'sensor.home_battery': curve(35, 92, 15, 64),
+               'sensor.car_battery': curve(40, 78, 23, 78)}
     return 'energy', 'Energy', tiles, states, history, data['prefs']
 
 
@@ -463,20 +465,13 @@ def floorplan():
 # The welcome tour's pictures (web/src/model/welcome.ts), each a picture of the 10.1 lying down: its path under the
 # renders' root (--export ROOT), as the module docstring's recipe lays them out. A list is a page put together from tiles
 # the plugin bench drew in one look, each at its column and row of the 10.1's grid of 5 x 5, under page 1's top bar.
+# The tour's other pictures are the README's own pages: tools/render/showcase_frames.py --tour (TOUR there) writes them.
 SHOTS = {
-    'energy': 'welcome/jc8012p4a1/energy-light.png',
-    'calendar': 'calendar/jc8012p4a1/calendar-full.png',
     'climate': 'welcome/jc8012p4a1/climate-card-light.png',
     'vacuum': 'vacuum/jc8012p4a1/vacuum-card-cleaning.png',
-    'music': 'welcome/jc8012p4a1/music-light.png',
     'albums': 'media/jc8012p4a1/media-albums.png',
     'map': 'map/jc8012p4a1/full-light.png',
-    'controls': 'welcome/jc8012p4a1/controls-light.png',
-    'meters': 'welcome/jc8012p4a1/meters-light.png',
-    'weather': 'weather/jc8012p4a1/weather-full.png',
     'clocks': 'saver/jc8012p4a1/saver-face-bauhaus.png',
-    'events': 'welcome/jc8012p4a1/doorbell-light.png',
-    'events-alert': 'welcome/jc8012p4a1/alert-light.png',
     'plugins': ('dark', [('plugins/radar-showcase/jc8012p4a1/tile-1-radar-3x2-dark.png', 0, 0),
                          ('plugins/tessera-alarm-clock/jc8012p4a1/tile-1-alarm-2x2-dark.png', 3, 0),
                          ('plugins/cinema-showcase/jc8012p4a1/tile-1-tonight-3x2-dark.png', 0, 2),

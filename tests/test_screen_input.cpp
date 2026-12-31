@@ -339,7 +339,9 @@ int main() {
   using Lift = screen_input::SlowPress::Lift;
   screen_input::SlowPress slow;
   slow.down(100, 100);
-  assert(slow.lifts(300, 100, false, 30) == Lift::TAP);  // a quick one: every part judges that itself, as it did
+  assert(slow.lifts(120, 100, false, 30) == Lift::TAP);  // a quick one beside the part: every part judges that itself
+  assert(slow.lifts(131, 100, true, 30) == Lift::NOTHING);  // a quick slide over a part is no tap of it
+  assert(slow.lifts(100, 180, true, 30) == Lift::NOTHING);
   slow.down(100, 100);
   slow.rests();
   assert(slow.lifts(112, 91, true, 30) == Lift::TAP);         // it only rested

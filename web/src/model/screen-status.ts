@@ -155,11 +155,10 @@ export const explainsItself = (screen: Screen, kind: UpdateState["kind"] | undef
   ["failed", "blocked"].includes(kind || "") || Boolean(screen.update_in_tessera && kind === "available");
 // A board this app knows carries its catalog entry in its shape (boards.json, app 0.2.129), which also names it.
 const knownBoard = (screen: Screen) => (screen.board && screen.shape?.catalog?.name ? screen.shape.catalog : null);
-/** The icon of a screen's row: a phone for a screen standing up, a panel with tiles for a board this app knows, a
- * monitor for one it does not. */
-export const screenIcon = (screen: Screen) => (screen.shape && screen.shape.height > screen.shape.width ? "F011C" : knownBoard(screen) ? "F0ECE" : "F0A07");
 /** The board a screen is, by its name and the size of its glass; nothing for a board this app does not know. */
 export const screenBoardName = (screen: Screen) => { const board = knownBoard(screen); return board ? boardTitle(board) : ""; };
+/** Where it hangs and what it is, under its name: its room and its board. */
+export const screenPlace = (screen: Screen) => [screen.area, screenBoardName(screen)].filter(Boolean).join(" · ");
 /** What the update brings, in the sidebar: the new language first, when the version changes as well, then the
  * firmware's notes, each its first sentence and without what was tested (a column this narrow holds a few headlines,
  * not the release notes). */

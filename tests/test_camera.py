@@ -304,7 +304,7 @@ class Rules(unittest.TestCase):
         # The Guition's: its canvas, and the frame its alert card makes for a picture (screen_alert::layout), which
         # is the one the standard look was drawn with.
         subs = profiles.substitutions('checkout/guition.yaml')
-        self.assertEqual(pq.BOXES['guition'], {'full': (int(subs['CAMERA_FULL_W']), int(subs['CAMERA_FULL_H'])),
+        self.assertEqual(pq.board_boxes('guition'), {'full': (int(subs['CAMERA_FULL_W']), int(subs['CAMERA_FULL_H'])),
                                                'thumb': (392, 220)})
 
     def test_the_firmware_and_the_app_speak_the_same_words(self):
@@ -1433,7 +1433,7 @@ class LiveTiles(unittest.TestCase):
             self.assertNotIn('dim_level(', path.read_text(), f'{path.relative_to(ROOT)}: a dimmed screen\'s level is '
                              'runtime_tiles::standby_level(), the one camera_view::tiles_seen is asked with')
         standby = (ROOT / 'components/smart_display/screen_standby.h').read_text()
-        self.assertIn('const int level = dimmed_ ? glass.standby_level() : static_cast<int>(screen_settings::current.brightness);',
+        self.assertIn('int light_level() const { return dimmed_ ? glass.standby_level() : room_light::awake(); }',
                       standby)
         self.assertNotIn('dim_level(', standby)
         core = (PACKAGES / 'core.yaml').read_text()

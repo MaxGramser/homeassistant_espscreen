@@ -5,6 +5,8 @@ import build_files
 import build_logs
 import build_memory
 import build_server
+import community_boards
+import own_boards
 import plugins
 import update_notice
 from build_queue import BuildQueue
@@ -26,6 +28,10 @@ class Builds:
                                                   self.firmware.unfetched_folders)
         # Plugins (docs/PLUGINS.md): which exist, which each screen runs, their files and their tiles' data.
         self.plugins = plugins.Plugins(self, self.path.parent, self.firmware.root)
+        # The boards someone added themselves, and the list of those other people keep up (docs/OWN_BOARDS.md).
+        self.own_boards = own_boards.OwnBoards(
+            self.path.parent, self.firmware.root, self.firmware, self.plugins._github,
+            community_boards.CommunityBoards(self.path.parent, self.plugins._read_repository_file, self.plugins.read_bytes))
         # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).
         self.update_notice = update_notice.UpdateNotice(self)
         self.updates = Updater(self, self.path.parent / 'updates.json')
@@ -90,7 +96,10 @@ class Builds:
         devices = {s.get('device') for s in screens}
         installed = getattr(self.firmware, 'installed', set())
         downloaded = getattr(self.firmware, 'downloaded', set())
+        reached, override = getattr(self.firmware, 'reached', None), getattr(self.firmware, 'has_override', None)
         return [{'file': file, 'node': meta['node'], 'friendly': meta.get('friendly') or meta['node'] or file,
-                 'installed': file in installed, 'downloaded': file in downloaded, 'api_key': meta.get('api_key')}
+                 'installed': file in installed, 'downloaded': file in downloaded, 'api_key': meta.get('api_key'),
+                 # What New screen asks before it starts one over (firmware/reached.py): None when nobody knows.
+                 'reached': reached.of(file) if reached else None, 'override': bool(override and override(file))}
                 for file, meta in profiles.items()
                 if meta.get('screen') and meta.get('node') not in nodes and (meta.get('friendly') or None) not in devices]

@@ -68,11 +68,11 @@ substitutions:
     // A quick flick or wipe over the tiles is never a tap (firmware 0.2.65+). LVGL reports it as a gesture that
     // bubbles up to this page (a tile's slider keeps its own, runtime_tiles::bind): the tap under the finger is
     // consumed and LVGL waits for the release. No page flip: pages change with the edge swipe (on_update). LVGL
-    // wants speed as well as 50 px of travel, so a firm press that drifts slowly is still a tap. Cards and the
-    // settings page keep their drags; in standby the push still wakes the screen, it only switches nothing.
+    // wants speed as well as 50 px of travel, so a firm press that drifts slowly is still a tap. Whatever lies over
+    // the tiles (touch_input::covered: a card, a plugin's too, the settings page) keeps its drags; in standby the push
+    // still wakes the screen, it only switches nothing.
     lv_obj_add_event_cb(id(home_page)->obj, [](lv_event_t *) {
-      if (!runtime_tiles::enabled || id(calibration_active) || runtime_tiles::colour_shown() || settings_screen::visible() ||
-          (runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN))) return;
+      if (!runtime_tiles::enabled || id(calibration_active) || runtime_tiles::touch_input::covered()) return;
       // A quick drag on a slider or a dial is that control's, a plugin's too: the press stays with it (firmware 0.2.68+).
       if (runtime_tiles::touch_input::dragging_control()) return;
       screen_input::touch_guard.consume();

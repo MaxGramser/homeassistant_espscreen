@@ -120,6 +120,9 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   with the real firmware where a Node is at hand. `web/wasm/test_app_draws.mjs` holds its pictures to the browser's to
   the pixel on every kind of glass, and `web/wasm/test_plugin_module.mjs` has it draw a plugin's own tile; `web/tests/app-draws.spec.ts` is the editor's side: when the app draws, and what
   becomes of its answers.
+- **The editor's structure** (`web/tests/structure.spec.ts`): each folder of `web/src` leans only on what lies under it, no
+  imports go in a circle, nothing is exported that nobody takes, and a function is at most 100 lines (docs/PAGES.md "Code
+  boundaries and later features").
 - **An older iPad** (`web/tests/older-browsers.spec.ts`): the source uses nothing that came after Safari 15.4 and that the
   build cannot write in an older way. It knows the list it was given, no more: what else that Safari lacks shows in its
   own engine (Playwright 1.22's WebKit, in its container, opens the editor of a test server on this computer).
@@ -280,6 +283,13 @@ a person (docs/CALIBRATING.md); a GT911 panel is checked with `tools/verify_gt91
 Only the glass shows: touch accuracy under a real finger, the panel's colours, flicker and stripes, the backlight,
 standby and the wake from dark (a brownout shows only there), free heap after hours with a full layout, and Wi-Fi under
 load. A count read over the API is not such a result; an eye on the glass is.
+
+### A finger from afar
+
+A board with the snapshot feature takes the action `finger` (`test_finger.h`) while its Debug mode is on: a tap, a hold
+or a drag from `x, y` to `to_x, to_y` in `ms`, in the panel's coordinates, the way a finger's own touch goes (the
+standby, the tap guard, the edge swipe, LVGL). With `glass_part` a test reads back what came of it. It works the
+house's real devices, so only on a screen whose owner agreed. It proves nothing of the touch panel itself.
 
 ## 5. The whole chain
 

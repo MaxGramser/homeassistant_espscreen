@@ -19,8 +19,9 @@ import speakers
 import tile_icons
 import vacuum_card
 import vacuum_live
-from core import (alarm_extras, drawn_controls, ENERGY_TILE, extras, FAVORITE_KINDS, forecast_kinds, lock_extras, state_message,
-    WEATHER_WEEK)
+import vacuum_notices
+from core import (alarm_extras, drawn_controls, ENERGY_TILE, extras, FAVORITE_KINDS, forecast_kinds, lock_extras,
+    MEDIA_TAKEOVER_FEATURE, state_message, takes_page, WEATHER_WEEK)
 from i18n import screen_t
 
 FORECAST_SECONDS = 1800
@@ -36,8 +37,8 @@ async def nothing():
 
 
 class TileMessage:
-    def __init__(self, manager, index, tile, lamps=False, features=None, inbox=None):
-        self.manager, self.ha = manager, manager.ha
+    def __init__(self, manager, index, tile, lamps=False, features=None, inbox=None, grid=None):
+        self.manager, self.ha, self.grid = manager, manager.ha, grid
         self.index, self.tile, self.inbox = index, tile, inbox
         self.entity, self.options = tile['entity'], tile.get('options') or {}
         self.domain = self.entity.split('.')[0]
@@ -57,6 +58,7 @@ class TileMessage:
                                      precision=header_bar.precision_of(self.entry) if self.domain == 'sensor' else None,
                                      entry=self.entry, units=getattr(self.ha, 'units', None), week=self.says(WEATHER_WEEK))
         self.controls()
+        self.takeover()
         # A camera tile set to Live: pace 0 to a screen that streams, the default pace to any other (live_stream.live_pace).
         live_stream.live_pace(self.message, self.tile, self.features)
         self.player()
@@ -123,6 +125,8 @@ class TileMessage:
         if self.domain == 'vacuum':
             ha_catalogue.chip_words(extra, self.entity, self.ha.states, self.device, self.words)
             more = {'vc': self.vacuum()}
+            if self.takes(vacuum_notices.FEATURE):
+                more['nt'] = vacuum_notices.fitted(self.manager.robot_notices(self.entity, (extra or {}).get('room')), [extra, more])
         elif self.domain == 'camera':
             # A camera's keys and its panel (camera_card.py).
             more = {'cc': self.manager.camera_block(self.tile) if self.takes(camera_card.FEATURE) else None}
@@ -224,6 +228,11 @@ class TileMessage:
             said.pop('supported_features')
         else:
             said['supported_features'] = reported
+
+    def takeover(self):
+        """A player over the whole page takes the page over (docs/MEDIA_SHOW.md)."""
+        if self.domain == 'media_player' and not self.favorite and takes_page(self.options, self.grid, self.features, MEDIA_TAKEOVER_FEATURE):
+            self.message.setdefault('o', {}).update(size='full', takeover=True)
 
     def widest_features(self):
         players, attributes = self.manager.players, self.state.get('attributes') or {}
