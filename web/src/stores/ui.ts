@@ -138,6 +138,9 @@ export const useUiStore = defineStore("ui", () => {
     const name = current.value.name;
     return !name || name === "home" || name === "screen" ? "" : (`#${String(name)}` as Route);
   });
+  /** What the Plugins page shows: the plugins, or the boards beside them. */
+  const pluginsShelf = computed<"plugins" | "boards">(() => (current.value.name === "plugins" && current.value.params.shelf === "boards" ? "boards" : "plugins"));
+  const openShelf = (shelf: "plugins" | "boards") => router.push({ name: "plugins", params: { shelf: shelf === "boards" ? shelf : "" } });
   /** The screen the address names, also before the session has opened it. */
   const screenNamed = computed(() => (current.value.name === "screen" ? String(current.value.params.id || "") : ""));
   // The main view is the open screen when there is one, else the overview: the session says which (setMainView), so
@@ -263,7 +266,7 @@ export const useUiStore = defineStore("ui", () => {
     notice, toast, dismissToast, copyText, openIntegrations,
     tab, menuOpen, palette, addSheet, pagesSheet, pageWizardOpen, autoLayoutOpen, previewOpen, welcomeOpen, welcomeSeen, openWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
-    route, screenNamed, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
+    route, pluginsShelf, openShelf, screenNamed, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
     libraryOpen, libraryView, filter, search, room, place, hidePlaced, growTip, growTips, lookTip, lookTips,
     now, fontsVersion, start,
   };

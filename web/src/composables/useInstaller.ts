@@ -10,6 +10,7 @@ import { t } from "../i18n";
 import { afterBrowserBuild, errorLine, firmwareImage, memoryText } from "../model/firmware-job";
 import { customPreview, previewProfiles } from "../model/preview";
 import { boardAbilities, boardList } from "../model/boards";
+import type { CommunityBoard } from "../model/community-boards";
 import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest, prebuiltPath,
   roomOf, screenPorts, shownEditions, stillBuilding, type Area, type Cable, type InstallForm, type InstallStage, type PrebuiltOffer, type SizeFilter } from "../model/installer";
 import { buildShare, elapsedText, followDetail, furthest, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
@@ -17,12 +18,13 @@ import { nodeName } from "../model/slug";
 import { costs, standing, unfinishedCalled, type Unfinished } from "../model/unfinished";
 import { flashSupport } from "../flasher/logic";
 import { useBrowserFlash } from "../flasher/session";
-import type { BoardChoice, LineBuild, Orientation, PluginSuggestion } from "../types";
+import type { BoardChoice, LineBuild, Orientation, OwnBoard, PluginSuggestion } from "../types";
 import { useArrival } from "./useArrival";
 import { useBusy } from "./useBusy";
 import { useClock } from "./useClock";
 import { useFirmwareJob, useLineBuild } from "./useFirmwareJob";
 import { useBuildsStore } from "../stores/builds";
+import { useCommunityStore } from "../stores/community";
 import { useEventListener } from "@vueuse/core";
 import { useInventoryStore } from "../stores/inventory";
 import { useScreenStore } from "../stores/screen";
@@ -155,6 +157,28 @@ export function useInstaller() {
   }, { immediate: true });
   // Another way of hanging starts at that way's own grid.
   watch(() => form.orientation, bestGrid);
+  // ---- A board other people keep up (model/community-boards.ts) ----
+  // One chosen that this app does not have yet: it is fetched, checked and kept when the person goes on.
+  const community = useCommunityStore();
+  const wanted = ref<string | null>(null);
+  const { busy: fetching, runOnce: whileFetching } = useBusy();
+  function pickCommunity(board: CommunityBoard) {
+    status.value = "";
+    const here = boards.value[board.key]?.own?.source === "index";
+    wanted.value = here ? null : board.id;
+    if (here) form.board = board.key;
+  }
+  function pickBoard(key: string) { status.value = ""; wanted.value = null; form.board = key; }
+  async function fetchWanted() {
+    if (!wanted.value) return true;
+    return (await whileFetching(async () => {
+      try {
+        const added: OwnBoard = await send("boards/own", "POST", { community: wanted.value });
+        await boardAdded(added.key);
+        return true;
+      } catch (err: any) { status.value = err.message; return false; }
+    })) ?? false;
+  }
   const siblings = computed(() => familyOf(boardRows.value, chosen.value));
   watch(() => prebuiltPath(form.board, form.choices), () => { prebuilt.value = null; void askPrebuilt(); }, { immediate: true });
   // Names the screens this app knows already carry (app 0.2.123), said before anything is built.
@@ -520,7 +544,7 @@ export function useInstaller() {
       build: null, asked: null, paused: false, goingOn: false, takenUp: false });
     Object.assign(form, { board: firstBoard(boardRows.value), orientation: "landscape" as Orientation, choices: {}, friendly_name: "", name: "", room: null, wifi_ssid: "", wifi_password: "", target: "" });
     bestGrid();
-    step.value = 1; query.value = ""; size.value = ""; wifiOther.value = false; browse.value = false; adding.value = false; more.value = false; restart();
+    step.value = 1; query.value = ""; size.value = ""; wanted.value = null; wifiOther.value = false; browse.value = false; adding.value = false; more.value = false; restart();
     cable.value = firstCable(support); form.target = wayOf(cable.value); edition.value = null;
     for (const id of Object.keys(picks)) delete picks[id];
     for (const plugin of suggested.value) picks[plugin.id] = true;
@@ -535,12 +559,16 @@ export function useInstaller() {
   }
   /** Whether the step may go on: a board, then a name nobody else has, a port that is the screen. */
   const canGoOn = computed(() => {
-    if (stage.value === "board") return !!form.board;
+    if (stage.value === "board") return (!!form.board || !!wanted.value) && !fetching.value;
     if (stage.value === "name") return !!form.friendly_name.trim() && !clash.value.name && !clash.value.node && !clash.value.quote;
     if (stage.value === "wifi") return !wifiMissing.value.includes("wifi_ssid") || !!form.wifi_ssid.trim();
     return true;
   });
-  function next() { if (canGoOn.value && stage.value !== "connect") { step.value += 1; browse.value = false; } }
+  async function next() {
+    if (!canGoOn.value || stage.value === "connect") return;
+    if (stage.value === "board" && !(await fetchWanted())) return;
+    step.value += 1; browse.value = false;
+  }
   function back() {
     if (installer.goingOn && step.value === 1) { reset(); return; }
     if (stage.value === "board" && adding.value) adding.value = false; else if (stage.value === "board" && browse.value) browse.value = false; else if (step.value > 1) step.value -= 1;
@@ -550,6 +578,7 @@ export function useInstaller() {
     await refresh();
     if (!boards.value[key]) await refresh();
     query.value = ""; size.value = "";
+    wanted.value = null;
     form.board = key;
     adding.value = false;
   }
@@ -558,6 +587,17 @@ export function useInstaller() {
     await refresh();
     if (boards.value[key]) await refresh();
   }
+  // Asked from the Plugins page: a screen with one of its boards, or the page that adds one. An installation that runs goes on.
+  watch(() => community.wish, (wish) => {
+    if (!wish) return;
+    community.wish = null;
+    if (tied.value && running.value) return;
+    reset();
+    browse.value = true;
+    adding.value = wish === "add";
+    const board = wish !== "add" && community.boards.find((one) => one.id === wish.board);
+    if (board) pickCommunity(board);
+  }, { immediate: true });
   function tryVirtual() { mode.value = "virtual"; }
   function realScreen() { mode.value = "physical"; step.value = 1; }
   function pickWay(value: string) { form.target = value; installer.picked = true; refresh(); }
@@ -583,7 +623,7 @@ export function useInstaller() {
 
   return proxyRefs({
     form, mode, installer, flash, support, logs, note, status, logOpen, step, stages, stage, suggested, picks, query, size, wifiOther, submitting, fixing,
-    browse, adding, boardAdded, forgetBoard, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
+    browse, adding, boardAdded, forgetBoard, wanted, fetching, pickCommunity, pickBoard, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
     boardRows, previews, previewForm, chosen, abilities, choices, orientations, siblings, clash, wifi, askWifi, wifiMissing,
     wifiNote, goDisabled, art, running, ok, download, memory, progressDetail, image, progress, elapsed, artState, arrival, tied,
     prebuilt, quickState, quickReady, quick, way, editions, edition, buildInstead, submit, installEvery, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,

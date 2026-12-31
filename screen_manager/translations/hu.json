@@ -1243,7 +1243,11 @@
         "zip": "Ez nem olyan zip, amelyben egyetlen panel van.",
         "slow": "A panel beolvasása túl sokáig tartott. Próbáld újra.",
         "in_use": "Ezek a képernyők még használják ezt a panelt: {screens}.",
-        "unknown": "A Tesserában nincs (már) meg ez a panel."
+        "unknown": "A Tesserában nincs (már) meg ez a panel.",
+        "not_listed": "Ez a panel már nincs a közösségi panelek listáján.",
+        "blocked": "Ezt a panelt leállították: {why}",
+        "waits": "Az új Tessera még nem készíthető el ehhez a panelhez. {maker}, aki gondozza, már tud róla. A kijelződ tovább működik, és a frissítés itt jelenik meg, amikor a panel elkészült.",
+        "together": "Ez a Tessera a paneled {version} verziójához való. Frissítsd a panelt, és a kettő együtt érkezik."
       }
     },
     "status": {
@@ -4771,11 +4775,7 @@
         "warning": "Csak olyantól adj hozzá panelt, akiben megbízol: a szoftvere a hálózatod egyik eszközén fut.",
         "made_by": "Készítette: {maker}, verzió: {version}. A Tessera nem tesztelte ezt a panelt.",
         "page": "A panelről",
-        "works": "Működik",
-        "does_not_work": "Nem működik",
-        "not_tested": "Még nincs tesztelve",
         "forget": "Panel elfelejtése",
-        "update": "Panel frissítése erre a verzióra: {version}",
         "helper_title": "Nincs a listában a képernyőd?",
         "helper_text": "A panelsegéddel egy MI-vel, például a Claude Code-dal együtt működésre bírhatod. Kideríti, hogyan van bekötve a paneled, és USB-n keresztül veled együtt teszteli. Az eredményt itt használhatod, vagy elküldheted valakinek.",
         "helper_button": "Panelsegéd letöltése"
@@ -6477,6 +6477,64 @@
       "no_screen": "Most egyik képernyő sem képes erre. Elérhetőnek kell lennie, a legújabb firmware-rel.",
       "tells": "Amit a Home Assistantnak jelez",
       "tells_hint": "Saját automatizálás indításához: adj hozzá egy triggert, a menüjében válaszd a YAML szerkesztését, és illeszd be ezt."
+    },
+    "boards": {
+      "shelf": "Panelek",
+      "own": {
+        "title": "Kijelzőt vennél? Kezdd a Tessera saját paneljeivel",
+        "text": "Ezeket a paneleket maga a Tessera gondozza.",
+        "action": "A Tessera paneljei"
+      },
+      "title": "A közösség készítette",
+      "lead": "Valaki működésre bírta rajtuk a Tesserát, és gondozza a panelt meg a frissítéseit. A Tessera nem tesztelte őket.",
+      "none": "Még nincs panel a közösségtől. A tiéd lehet az első.",
+      "failed": "A közösségi panelek listája most nem olvasható. A már használt panelek tovább működnek.",
+      "waiting": "A készítőjére vár",
+      "kind": "Közösségi panel",
+      "version": "{version} verzió, {date}",
+      "printed": "A panelen ez áll: {model}. Nézd meg, hogy a tiéden is ez van-e, mert a hasonló panelek bekötése eltérhet.",
+      "set_up": "Kijelző beállítása ezzel a panellel",
+      "waits": "A legújabb Tessera még nem készíthető el ehhez a panelhez. {maker} már tud róla.",
+      "what_works": "Mi működik",
+      "part": {
+        "works": "A készítőjénél működik",
+        "does_not_work": "Nem működik",
+        "not_tested": "Még senki sem próbálta"
+      },
+      "who": "Ki gondozza",
+      "keeps": "{maker} teszi közzé a frissítéseit",
+      "keeps_hint": "Valami baj van a panellel? Szólj a készítőjének a panel oldalán.",
+      "builds": "Működik ezzel: Tessera {version}",
+      "builds_hint": "Minden új Tesserával újra kipróbáljuk.",
+      "untested": "A Tessera nem tesztelte ezt a panelt. A szoftvere a hálózatod egyik eszközén fut, ezért csak olyan készítő paneljét használd, akiben megbízol.",
+      "changes": "Mi változott",
+      "page": "A panel oldala",
+      "report": "Hiba jelentése",
+      "group": "A közösségtől · {n}",
+      "group_hint": "Mások készítették. A Tessera nem tesztelte ezeket.",
+      "wrong": "Valami baj van? {maker} gondozza ezt a panelt, és közzéteszi a frissítéseit.",
+      "held": "Ez a kijelző egyelőre marad, ahogy van",
+      "ready": "Elkészült a panel {version} verziója",
+      "update_screen": "Kijelző frissítése",
+      "pages_stay": "Az oldalaid maradnak, ahogy vannak.",
+      "maker": {
+        "title": "Nincs itt a kijelződ?",
+        "lead": "Bírd működésre egy MI-vel, és oszd meg. A panel a tiéd marad: a frissítéseit a saját GitHubodról teszed közzé, és mindenki megkapja, aki használja.",
+        "guide": "Hogyan működik",
+        "make": {
+          "title": "Bírd működésre",
+          "text": "A panelsegéddel egy MI, például a Claude Code kideríti, hogyan van bekötve a paneled, és USB-n veled együtt teszteli."
+        },
+        "use": {
+          "title": "Használd otthon",
+          "text": "Add hozzá a paneledet egy hivatkozással vagy mappával. Hogy mi működik, mi nem és mit nem próbáltál, az a fájljában áll."
+        },
+        "share": {
+          "title": "Oszd meg mindenkivel",
+          "text": "A segéd azt is elmondja az MI-nek, hogyan kerül a paneled erre a listára. Utána minden közzétett verziód magától megjelenik itt. Mondd az MI-nek:",
+          "say": "Oszd meg a panelemet mindenkivel."
+        }
+      }
     }
   }
 }

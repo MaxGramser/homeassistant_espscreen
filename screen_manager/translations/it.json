@@ -1243,7 +1243,11 @@
         "zip": "Questo non è uno zip con una sola scheda.",
         "slow": "La lettura della scheda ha richiesto troppo tempo. Riprova.",
         "in_use": "Questi schermi usano ancora questa scheda: {screens}.",
-        "unknown": "Tessera non ha (più) questa scheda."
+        "unknown": "Tessera non ha (più) questa scheda.",
+        "not_listed": "Questa scheda non è più nell'elenco delle schede della community.",
+        "blocked": "Questa scheda è stata fermata: {why}",
+        "waits": "Il nuovo Tessera non si compila ancora per questa scheda. {maker}, che se ne occupa, è stato avvisato. Il tuo schermo continua a funzionare, e l'aggiornamento comparirà qui quando la scheda sarà pronta.",
+        "together": "Questo Tessera va con la versione {version} della tua scheda. Aggiorna la scheda e arrivano insieme."
       }
     },
     "status": {
@@ -4771,11 +4775,7 @@
         "warning": "Aggiungi solo una scheda di qualcuno di cui ti fidi: il suo software gira su un dispositivo della tua rete.",
         "made_by": "Creata da {maker}, versione {version}. Tessera non ha testato questa scheda.",
         "page": "Informazioni sulla scheda",
-        "works": "Funziona",
-        "does_not_work": "Non funziona",
-        "not_tested": "Non ancora testato",
         "forget": "Dimentica questa scheda",
-        "update": "Aggiorna la scheda alla versione {version}",
         "helper_title": "Il tuo schermo non è nell'elenco?",
         "helper_text": "Con l'assistente per schede lo fai funzionare insieme a un'IA come Claude Code. Scopre come è collegata la tua scheda e la prova con te via USB. Il risultato lo usi qui o lo invii a qualcuno.",
         "helper_button": "Scarica l'assistente per schede"
@@ -6477,6 +6477,64 @@
       "no_screen": "Nessuno schermo può farlo ora. Deve essere online, con il firmware più recente.",
       "tells": "Che cosa comunica a Home Assistant",
       "tells_hint": "Per avviare un'automazione tua: aggiungi lì un attivatore, scegli Modifica in YAML nel suo menu e incolla questo."
+    },
+    "boards": {
+      "shelf": "Schede",
+      "own": {
+        "title": "Compri uno schermo? Parti da una scheda di Tessera",
+        "text": "Di queste schede si occupa Tessera.",
+        "action": "Vedi le schede di Tessera"
+      },
+      "title": "Create dalla community",
+      "lead": "Qualcuno ha fatto funzionare Tessera su queste schede e cura la scheda e i suoi aggiornamenti. Tessera non le ha provate.",
+      "none": "Ancora nessuna scheda dalla community. La tua può essere la prima.",
+      "failed": "Ora non è possibile leggere l'elenco delle schede della community. Quelle che usi già continuano a funzionare.",
+      "waiting": "In attesa dell'autore",
+      "kind": "Scheda della community",
+      "version": "Versione {version}, {date}",
+      "printed": "Sulla scheda c'è scritto: {model}. Controlla che sulla tua ci sia lo stesso, perché schede simili possono avere collegamenti diversi.",
+      "set_up": "Configura uno schermo con questa scheda",
+      "waits": "L'ultimo Tessera non si compila ancora per questa scheda. {maker} è stato avvisato.",
+      "what_works": "Cosa funziona",
+      "part": {
+        "works": "Funziona al suo autore",
+        "does_not_work": "Non funziona",
+        "not_tested": "Nessuno l'ha ancora provato"
+      },
+      "who": "Chi se ne occupa",
+      "keeps": "{maker} pubblica gli aggiornamenti",
+      "keeps_hint": "Qualcosa non va nella scheda? Dillo all'autore, nella pagina della scheda.",
+      "builds": "Funziona con Tessera {version}",
+      "builds_hint": "Verificata di nuovo con ogni nuovo Tessera.",
+      "untested": "Tessera non ha provato questa scheda. Il suo software gira su un dispositivo della tua rete, quindi usa solo la scheda di un autore di cui ti fidi.",
+      "changes": "Cosa è cambiato",
+      "page": "Pagina della scheda",
+      "report": "Segnala un problema",
+      "group": "Dalla community · {n}",
+      "group_hint": "Create da altre persone. Tessera non le ha provate.",
+      "wrong": "Qualcosa non va? {maker} cura questa scheda e pubblica gli aggiornamenti.",
+      "held": "Per ora questo schermo resta com'è",
+      "ready": "La versione {version} di questa scheda è pronta",
+      "update_screen": "Aggiorna questo schermo",
+      "pages_stay": "Le tue pagine restano come sono.",
+      "maker": {
+        "title": "Il tuo schermo non c'è?",
+        "lead": "Fallo funzionare insieme a un'IA e condividilo. La scheda resta tua: pubblichi gli aggiornamenti dal tuo GitHub, e li riceve chiunque la usi.",
+        "guide": "Come funziona",
+        "make": {
+          "title": "Falla funzionare",
+          "text": "Con l'assistente per le schede un'IA come Claude Code scopre come è collegata la tua scheda e la prova con te via USB."
+        },
+        "use": {
+          "title": "Usala a casa",
+          "text": "Aggiungi la tua scheda con un link o una cartella. Cosa funziona, cosa no e cosa non hai mai provato sta nel suo file."
+        },
+        "share": {
+          "title": "Condividila con tutti",
+          "text": "L'assistente spiega all'IA anche come mettere la tua scheda in questo elenco. Poi ogni versione che pubblichi compare qui da sola. Di' all'IA:",
+          "say": "Condividi la mia scheda con tutti."
+        }
+      }
     }
   }
 }

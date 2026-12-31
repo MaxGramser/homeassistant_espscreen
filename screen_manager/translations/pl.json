@@ -1243,7 +1243,11 @@
         "zip": "To nie jest plik zip z jedną płytką.",
         "slow": "Wczytywanie płytki trwało zbyt długo. Spróbuj ponownie.",
         "in_use": "Te ekrany nadal używają tej płytki: {screens}.",
-        "unknown": "Tessera nie ma (już) tej płytki."
+        "unknown": "Tessera nie ma (już) tej płytki.",
+        "not_listed": "Tej płytki nie ma już na liście płytek społeczności.",
+        "blocked": "Ta płytka została wstrzymana: {why}",
+        "waits": "Nowa Tessera nie buduje się jeszcze dla tej płytki. {maker}, kto o nią dba, już o tym wie. Twój ekran działa dalej, a aktualizacja pojawi się tutaj, gdy płytka będzie gotowa.",
+        "together": "Ta Tessera wymaga wersji {version} twojej płytki. Zaktualizuj płytkę, a obie przyjdą razem."
       }
     },
     "status": {
@@ -4771,11 +4775,7 @@
         "warning": "Dodawaj tylko płytki od osób, którym ufasz: ich oprogramowanie działa na urządzeniu w twojej sieci.",
         "made_by": "Autor: {maker}, wersja {version}. Tessera nie testowała tej płytki.",
         "page": "O tej płytce",
-        "works": "Działa",
-        "does_not_work": "Nie działa",
-        "not_tested": "Jeszcze nie sprawdzono",
         "forget": "Zapomnij tę płytkę",
-        "update": "Zaktualizuj płytkę do wersji {version}",
         "helper_title": "Nie ma twojego ekranu na liście?",
         "helper_text": "Z pomocnikiem płytek uruchomisz go razem z AI, taką jak Claude Code. Ustali, jak połączona jest twoja płytka, i sprawdzi ją z tobą przez USB. Wynik użyjesz tutaj lub wyślesz komuś.",
         "helper_button": "Pobierz pomocnika płytek"
@@ -6477,6 +6477,64 @@
       "no_screen": "Żaden ekran nie może teraz tego zrobić. Musi być online i mieć najnowsze oprogramowanie.",
       "tells": "Co przekazuje do Home Assistant",
       "tells_hint": "Aby uruchomić własną automatyzację: dodaj w niej wyzwalacz, wybierz w jego menu Edytuj w YAML i wklej to."
+    },
+    "boards": {
+      "shelf": "Płytki",
+      "own": {
+        "title": "Kupujesz ekran? Zacznij od płytki Tessery",
+        "text": "O te płytki dba sama Tessera.",
+        "action": "Zobacz płytki Tessery"
+      },
+      "title": "Stworzone przez społeczność",
+      "lead": "Ktoś uruchomił na nich Tesserę i dba o płytkę oraz jej aktualizacje. Tessera ich nie testowała.",
+      "none": "Nie ma jeszcze płytek od społeczności. Twoja może być pierwsza.",
+      "failed": "Nie można teraz odczytać listy płytek społeczności. Płytki, których już używasz, działają dalej.",
+      "waiting": "Czeka na autora",
+      "kind": "Płytka społeczności",
+      "version": "Wersja {version}, {date}",
+      "printed": "Napis na płytce: {model}. Sprawdź, czy na twojej jest taki sam, bo podobne płytki mogą być inaczej połączone.",
+      "set_up": "Skonfiguruj ekran z tą płytką",
+      "waits": "Najnowsza Tessera nie buduje się jeszcze dla tej płytki. {maker} już o tym wie.",
+      "what_works": "Co działa",
+      "part": {
+        "works": "Działa u autora",
+        "does_not_work": "Nie działa",
+        "not_tested": "Nikt jeszcze nie próbował"
+      },
+      "who": "Kto o nią dba",
+      "keeps": "{maker} publikuje aktualizacje",
+      "keeps_hint": "Coś nie tak z płytką? Powiedz autorowi na stronie płytki.",
+      "builds": "Działa z Tesserą {version}",
+      "builds_hint": "Sprawdzana ponownie z każdą nową Tesserą.",
+      "untested": "Tessera nie testowała tej płytki. Jej oprogramowanie działa na urządzeniu w twojej sieci, więc używaj tylko płytki od kogoś, komu ufasz.",
+      "changes": "Co się zmieniło",
+      "page": "Strona płytki",
+      "report": "Zgłoś problem",
+      "group": "Od społeczności · {n}",
+      "group_hint": "Stworzone przez innych. Tessera ich nie testowała.",
+      "wrong": "Coś nie tak? {maker} dba o tę płytkę i publikuje aktualizacje.",
+      "held": "Ten ekran na razie zostaje bez zmian",
+      "ready": "Wersja {version} tej płytki jest gotowa",
+      "update_screen": "Zaktualizuj ten ekran",
+      "pages_stay": "Twoje strony zostają bez zmian.",
+      "maker": {
+        "title": "Nie ma tu twojego ekranu?",
+        "lead": "Uruchom go razem z AI i udostępnij. Płytka pozostaje twoja: publikujesz aktualizacje ze swojego GitHuba, a dostają je wszyscy, którzy jej używają.",
+        "guide": "Jak to działa",
+        "make": {
+          "title": "Uruchom ją",
+          "text": "Dzięki pomocnikowi płytek AI, na przykład Claude Code, ustala, jak połączona jest twoja płytka, i testuje ją z tobą przez USB."
+        },
+        "use": {
+          "title": "Używaj jej w domu",
+          "text": "Dodaj płytkę linkiem lub folderem. Co działa, co nie i czego nie próbowano, jest zapisane w jej pliku."
+        },
+        "share": {
+          "title": "Udostępnij ją wszystkim",
+          "text": "Pomocnik mówi też AI, jak umieścić płytkę na tej liście. Potem każda opublikowana wersja pojawia się tu sama. Powiedz AI:",
+          "say": "Udostępnij moją płytkę wszystkim."
+        }
+      }
     }
   }
 }

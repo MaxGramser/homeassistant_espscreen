@@ -293,7 +293,9 @@ export type BoardCatalog = {
   own?: OwnBoard;
 };
 export type OwnBoard = {
-  key: string; maker: string; version: string; link: string | null; source: "link" | "branch" | "folder" | "file";
+  key: string; maker: string; version: string; link: string | null; source: "link" | "branch" | "folder" | "file" | "index";
+  // Who keeps it up on GitHub, for one of the community list (source index).
+  maintainer?: string;
   works: string[]; does_not_work: string[]; not_tested: string[];
 };
 // A step of a screen's board (docs/BOARD_STEPS.md, the add-on's board_steps.view): what it is, how far it is for this

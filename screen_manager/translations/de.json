@@ -1243,7 +1243,11 @@
         "zip": "Das ist keine Zip-Datei mit genau einem Board.",
         "slow": "Das Lesen des Boards hat zu lange gedauert. Versuche es erneut.",
         "in_use": "Diese Bildschirme verwenden dieses Board noch: {screens}.",
-        "unknown": "Tessera hat dieses Board nicht (mehr)."
+        "unknown": "Tessera hat dieses Board nicht (mehr).",
+        "not_listed": "Dieses Board steht nicht mehr in der Liste der Community-Boards.",
+        "blocked": "Dieses Board wurde gestoppt: {why}",
+        "waits": "Das neue Tessera lässt sich für dieses Board noch nicht bauen. {maker} kümmert sich darum und weiß Bescheid. Dein Bildschirm funktioniert weiter, und das Update erscheint hier, sobald das Board so weit ist.",
+        "together": "Dieses Tessera gehört zu Version {version} deines Boards. Aktualisiere das Board, dann kommt beides zusammen."
       }
     },
     "status": {
@@ -4771,11 +4775,7 @@
         "warning": "Füge nur ein Board von jemandem hinzu, dem du vertraust: Seine Software läuft auf einem Gerät in deinem Netzwerk.",
         "made_by": "Von {maker}, Version {version}. Tessera hat dieses Board nicht getestet.",
         "page": "Über dieses Board",
-        "works": "Funktioniert",
-        "does_not_work": "Funktioniert nicht",
-        "not_tested": "Noch nicht getestet",
         "forget": "Dieses Board vergessen",
-        "update": "Board auf Version {version} aktualisieren",
         "helper_title": "Dein Bildschirm ist nicht dabei?",
         "helper_text": "Mit dem Board-Helfer bringst du ihn zusammen mit einer KI wie Claude Code zum Laufen. Sie findet heraus, wie dein Board verdrahtet ist, und testet es mit dir über USB. Das Ergebnis nutzt du hier oder schickst es jemandem.",
         "helper_button": "Board-Helfer herunterladen"
@@ -6477,6 +6477,64 @@
       "no_screen": "Gerade kann das kein Bildschirm. Er muss online sein und die neueste Firmware haben.",
       "tells": "Was es Home Assistant mitteilt",
       "tells_hint": "Um eine eigene Automatisierung zu starten: Füge dort einen Auslöser hinzu, wähle in seinem Menü Als YAML bearbeiten und füge dies ein."
+    },
+    "boards": {
+      "shelf": "Boards",
+      "own": {
+        "title": "Du kaufst einen Bildschirm? Fang mit einem von Tessera an",
+        "text": "Tessera kümmert sich selbst um diese Boards.",
+        "action": "Boards von Tessera ansehen"
+      },
+      "title": "Von der Community gemacht",
+      "lead": "Jemand hat Tessera darauf zum Laufen gebracht und kümmert sich um das Board und seine Updates. Tessera hat sie nicht getestet.",
+      "none": "Noch keine Boards aus der Community. Deins kann das erste sein.",
+      "failed": "Die Liste der Community-Boards lässt sich gerade nicht lesen. Boards, die du schon nutzt, funktionieren weiter.",
+      "waiting": "Wartet auf den Ersteller",
+      "kind": "Community-Board",
+      "version": "Version {version}, {date}",
+      "printed": "Auf dem Board steht: {model}. Prüfe, ob das bei deinem auch so ist, denn ähnliche Boards können anders verdrahtet sein.",
+      "set_up": "Bildschirm mit diesem Board einrichten",
+      "waits": "Das neueste Tessera lässt sich für dieses Board noch nicht bauen. {maker} weiß Bescheid.",
+      "what_works": "Was funktioniert",
+      "part": {
+        "works": "Funktioniert beim Ersteller",
+        "does_not_work": "Funktioniert nicht",
+        "not_tested": "Hat noch niemand ausprobiert"
+      },
+      "who": "Wer sich darum kümmert",
+      "keeps": "{maker} veröffentlicht die Updates",
+      "keeps_hint": "Stimmt etwas mit dem Board nicht? Sag es dem Ersteller auf der Seite des Boards.",
+      "builds": "Läuft mit Tessera {version}",
+      "builds_hint": "Wird mit jedem neuen Tessera erneut geprüft.",
+      "untested": "Tessera hat dieses Board nicht getestet. Seine Software läuft auf einem Gerät in deinem Netzwerk, also nutze nur ein Board von jemandem, dem du vertraust.",
+      "changes": "Was sich geändert hat",
+      "page": "Seite des Boards",
+      "report": "Problem melden",
+      "group": "Aus der Community · {n}",
+      "group_hint": "Von anderen gemacht. Tessera hat diese nicht getestet.",
+      "wrong": "Stimmt etwas nicht? {maker} kümmert sich um dieses Board und veröffentlicht die Updates.",
+      "held": "Dieser Bildschirm bleibt vorerst, wie er ist",
+      "ready": "Version {version} dieses Boards ist bereit",
+      "update_screen": "Diesen Bildschirm aktualisieren",
+      "pages_stay": "Deine Seiten bleiben, wie sie sind.",
+      "maker": {
+        "title": "Dein Bildschirm ist nicht dabei?",
+        "lead": "Bring ihn zusammen mit einer KI zum Laufen und teile ihn. Das Board bleibt deins: Du veröffentlichst die Updates über dein eigenes GitHub, und alle, die es nutzen, bekommen sie.",
+        "guide": "So funktioniert es",
+        "make": {
+          "title": "Zum Laufen bringen",
+          "text": "Mit dem Board-Helfer findet eine KI wie Claude Code heraus, wie dein Board verdrahtet ist, und testet es mit dir über USB."
+        },
+        "use": {
+          "title": "Zu Hause nutzen",
+          "text": "Füge dein Board mit einem Link oder einem Ordner hinzu. Was funktioniert, was nicht und was du nie ausprobiert hast, steht in seiner Datei."
+        },
+        "share": {
+          "title": "Mit allen teilen",
+          "text": "Der Helfer sagt der KI auch, wie dein Board in diese Liste kommt. Danach erscheint jede Version, die du veröffentlichst, hier von selbst. Sag der KI:",
+          "say": "Teile mein Board mit allen."
+        }
+      }
     }
   }
 }

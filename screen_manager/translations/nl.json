@@ -1243,7 +1243,11 @@
         "zip": "Dit is geen zip met één bord erin.",
         "slow": "Het lezen van het bord duurde te lang. Probeer het opnieuw.",
         "in_use": "Deze schermen gebruiken dit bord nog: {screens}.",
-        "unknown": "Tessera heeft dit bord niet (meer)."
+        "unknown": "Tessera heeft dit bord niet (meer).",
+        "not_listed": "Dit bord staat niet meer in de lijst met communityborden.",
+        "blocked": "Dit bord is stopgezet: {why}",
+        "waits": "De nieuwe Tessera werkt nog niet met dit bord. {maker}, die het bijhoudt, weet ervan. Je scherm blijft werken, en de update verschijnt hier zodra het bord klaar is.",
+        "together": "Deze Tessera hoort bij versie {version} van je bord. Werk het bord bij, dan komen ze samen."
       }
     },
     "status": {
@@ -4274,11 +4278,7 @@
         "warning": "Voeg alleen een bord toe van iemand die je vertrouwt: de software draait op een apparaat in je netwerk.",
         "made_by": "Gemaakt door {maker}, versie {version}. Tessera heeft dit bord niet getest.",
         "page": "Over dit bord",
-        "works": "Werkt",
-        "does_not_work": "Werkt niet",
-        "not_tested": "Nog niet getest",
         "forget": "Vergeet dit bord",
-        "update": "Werk het bord bij naar versie {version}",
         "helper_title": "Staat je scherm er niet bij?",
         "helper_text": "Met de bordhulp maak je het zelf werkend, samen met een AI zoals Claude Code. Die zoekt uit hoe je bord in elkaar zit en test het met je via USB. Het resultaat gebruik je hier of stuur je naar iemand.",
         "helper_button": "Download de bordhulp"
@@ -6477,6 +6477,64 @@
       "no_screen": "Geen scherm kan dit nu. Het moet online zijn, met de nieuwste firmware.",
       "tells": "Wat het Home Assistant vertelt",
       "tells_hint": "Om een eigen automatisering te starten: voeg daar een trigger toe, kies Bewerken in YAML in het menu en plak dit."
+    },
+    "boards": {
+      "shelf": "Borden",
+      "own": {
+        "title": "Een scherm kopen? Begin met een van Tessera zelf",
+        "text": "Tessera maakt ze zelf werkend en houdt ze bij.",
+        "action": "Bekijk de borden van Tessera"
+      },
+      "title": "Gemaakt door de community",
+      "lead": "Iemand heeft Tessera hierop aan de praat gekregen en houdt het bord en de updates bij. Tessera heeft ze niet getest.",
+      "none": "Nog geen borden van de community. Die van jou kan de eerste zijn.",
+      "failed": "De lijst met communityborden is nu niet te lezen. Borden die je al gebruikt, blijven werken.",
+      "waiting": "Wacht op de maker",
+      "kind": "Communitybord",
+      "version": "Versie {version}, {date}",
+      "printed": "Op het bord staat: {model}. Kijk of dat bij jou ook zo is, want borden die op elkaar lijken kunnen anders bedraad zijn.",
+      "set_up": "Een scherm met dit bord instellen",
+      "waits": "De nieuwste Tessera werkt nog niet met dit bord. {maker} weet ervan.",
+      "what_works": "Wat werkt",
+      "part": {
+        "works": "Werkt bij de maker",
+        "does_not_work": "Werkt niet",
+        "not_tested": "Nog door niemand geprobeerd"
+      },
+      "who": "Wie het bijhoudt",
+      "keeps": "{maker} publiceert de updates",
+      "keeps_hint": "Klopt er iets niet aan het bord? Vertel het de maker, op de eigen pagina van het bord.",
+      "builds": "Werkt met Tessera {version}",
+      "builds_hint": "Wordt met elke nieuwe Tessera opnieuw geprobeerd.",
+      "untested": "Tessera heeft dit bord niet getest. De software draait op een apparaat in je netwerk, dus gebruik alleen een bord van een maker die je vertrouwt.",
+      "changes": "Wat er veranderd is",
+      "page": "De pagina van het bord",
+      "report": "Een probleem melden",
+      "group": "Van de community · {n}",
+      "group_hint": "Gemaakt door andere mensen. Tessera heeft deze niet getest.",
+      "wrong": "Klopt er iets niet? {maker} houdt dit bord bij en publiceert de updates.",
+      "held": "Dit scherm blijft voorlopig zoals het is",
+      "ready": "Versie {version} van dit bord staat klaar",
+      "update_screen": "Dit scherm bijwerken",
+      "pages_stay": "Je pagina's blijven zoals ze zijn.",
+      "maker": {
+        "title": "Staat jouw scherm er niet bij?",
+        "lead": "Maak het samen met een AI werkend en deel het. Het bord blijft van jou: je publiceert de updates vanaf je eigen GitHub, en iedereen die het gebruikt krijgt ze.",
+        "guide": "Hoe het werkt",
+        "make": {
+          "title": "Maak het werkend",
+          "text": "Met de bordhulp zoekt een AI zoals Claude Code uit hoe je bord bedraad is, en test het samen met jou via USB."
+        },
+        "use": {
+          "title": "Gebruik het thuis",
+          "text": "Voeg je bord toe met een link of een map. Wat werkt, wat niet en wat je nooit geprobeerd hebt, staat in het bestand."
+        },
+        "share": {
+          "title": "Deel het met iedereen",
+          "text": "De hulp vertelt de AI ook hoe je bord in deze lijst komt. Daarna verschijnt elke versie die je publiceert hier vanzelf. Zeg tegen de AI:",
+          "say": "Deel mijn bord met iedereen."
+        }
+      }
     }
   }
 }

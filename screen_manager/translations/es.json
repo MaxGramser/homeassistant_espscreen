@@ -1243,7 +1243,11 @@
         "zip": "Esto no es un zip con una sola placa.",
         "slow": "Leer la placa tardó demasiado. Inténtalo de nuevo.",
         "in_use": "Estas pantallas todavía usan esta placa: {screens}.",
-        "unknown": "Tessera no tiene esta placa (o ya no la tiene)."
+        "unknown": "Tessera no tiene esta placa (o ya no la tiene).",
+        "not_listed": "Esta placa ya no está en la lista de placas de la comunidad.",
+        "blocked": "Esta placa se ha detenido: {why}",
+        "waits": "El nuevo Tessera aún no se compila para esta placa. {maker}, que se ocupa de ella, ya está al tanto. Tu pantalla sigue funcionando, y la actualización aparecerá aquí cuando la placa esté lista.",
+        "together": "Este Tessera va con la versión {version} de tu placa. Actualiza la placa y llegarán las dos cosas juntas."
       }
     },
     "status": {
@@ -4771,11 +4775,7 @@
         "warning": "Añade solo una placa de alguien en quien confíes: su software se ejecuta en un dispositivo de tu red.",
         "made_by": "Hecha por {maker}, versión {version}. Tessera no ha probado esta placa.",
         "page": "Sobre esta placa",
-        "works": "Funciona",
-        "does_not_work": "No funciona",
-        "not_tested": "Sin probar todavía",
         "forget": "Olvidar esta placa",
-        "update": "Actualizar la placa a la versión {version}",
         "helper_title": "¿Tu pantalla no está en la lista?",
         "helper_text": "Con el asistente de placas la haces funcionar junto con una IA como Claude Code. Averigua cómo está conectada tu placa y la prueba contigo por USB. El resultado lo usas aquí o se lo envías a alguien.",
         "helper_button": "Descargar el asistente de placas"
@@ -6477,6 +6477,64 @@
       "no_screen": "Ninguna pantalla puede hacerlo ahora. Debe estar en línea y tener el firmware más reciente.",
       "tells": "Lo que comunica a Home Assistant",
       "tells_hint": "Para iniciar una automatización tuya: añade allí un disparador, elige Editar en YAML en su menú y pega esto."
+    },
+    "boards": {
+      "shelf": "Placas",
+      "own": {
+        "title": "¿Vas a comprar una pantalla? Empieza por una de Tessera",
+        "text": "De estas placas se ocupa Tessera.",
+        "action": "Ver las placas de Tessera"
+      },
+      "title": "Hechas por la comunidad",
+      "lead": "Alguien consiguió que Tessera funcione en ellas y se ocupa de la placa y sus actualizaciones. Tessera no las ha probado.",
+      "none": "Todavía no hay placas de la comunidad. La tuya puede ser la primera.",
+      "failed": "Ahora no se puede leer la lista de placas de la comunidad. Las placas que ya usas siguen funcionando.",
+      "waiting": "Esperando a su autor",
+      "kind": "Placa de la comunidad",
+      "version": "Versión {version}, {date}",
+      "printed": "En la placa pone: {model}. Comprueba que en la tuya ponga lo mismo, porque placas parecidas pueden tener otro cableado.",
+      "set_up": "Configurar una pantalla con esta placa",
+      "waits": "El Tessera más reciente aún no se compila para esta placa. {maker} ya está al tanto.",
+      "what_works": "Qué funciona",
+      "part": {
+        "works": "Le funciona a su autor",
+        "does_not_work": "No funciona",
+        "not_tested": "Nadie lo ha probado todavía"
+      },
+      "who": "Quién se ocupa",
+      "keeps": "{maker} publica sus actualizaciones",
+      "keeps_hint": "¿Algo falla en la placa? Díselo a su autor, en la página de la placa.",
+      "builds": "Funciona con Tessera {version}",
+      "builds_hint": "Se vuelve a comprobar con cada nuevo Tessera.",
+      "untested": "Tessera no ha probado esta placa. Su software funciona en un dispositivo de tu red, así que usa solo una placa de alguien en quien confíes.",
+      "changes": "Qué ha cambiado",
+      "page": "Página de la placa",
+      "report": "Informar de un problema",
+      "group": "De la comunidad · {n}",
+      "group_hint": "Hechas por otras personas. Tessera no las ha probado.",
+      "wrong": "¿Algo falla? {maker} se ocupa de esta placa y publica sus actualizaciones.",
+      "held": "Esta pantalla se queda como está por ahora",
+      "ready": "La versión {version} de esta placa está lista",
+      "update_screen": "Actualizar esta pantalla",
+      "pages_stay": "Tus páginas se quedan como están.",
+      "maker": {
+        "title": "¿Tu pantalla no está aquí?",
+        "lead": "Haz que funcione junto con una IA y compártela. La placa sigue siendo tuya: publicas sus actualizaciones desde tu propio GitHub, y las recibe todo el que la usa.",
+        "guide": "Cómo funciona",
+        "make": {
+          "title": "Haz que funcione",
+          "text": "Con el asistente de placas, una IA como Claude Code averigua cómo está cableada tu placa y la prueba contigo por USB."
+        },
+        "use": {
+          "title": "Úsala en casa",
+          "text": "Añade tu placa con un enlace o una carpeta. Lo que funciona, lo que no y lo que nunca probaste queda en su archivo."
+        },
+        "share": {
+          "title": "Compártela con todos",
+          "text": "El asistente también le dice a la IA cómo poner tu placa en esta lista. Después, cada versión que publiques aparece aquí sola. Dile a la IA:",
+          "say": "Comparte mi placa con todos."
+        }
+      }
     }
   }
 }

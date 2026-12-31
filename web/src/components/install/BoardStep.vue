@@ -13,17 +13,24 @@ import { injectInstaller } from "../../composables/useInstaller";
 import { t } from "../../i18n";
 import DeviceArt from "../DeviceArt.vue";
 import OwnBoard from "../OwnBoard.vue";
+import { useCommunityStore } from "../../stores/community";
 import Icon from "../ui/Icon.vue";
+import CommunityBoards from "./CommunityBoards.vue";
 import UnfinishedCard from "./UnfinishedCard.vue";
 
 const install = injectInstaller();
-const all = computed(() => familyTiers(boardFamilies(install.boardRows)));
+// Tessera's own boards and those added from a link or a folder; the community's stand apart, under them.
+const rows = computed(() => install.boardRows.filter((board) => board.own?.source !== "index"));
+const community = useCommunityStore();
+onMounted(() => community.load());
+const others = computed(() => boardsMatching(community.boards.map((board) => ({ ...board, inch: board.glass.inch })), install.query, install.size));
+const all = computed(() => familyTiers(boardFamilies(rows.value)));
 const shown = computed(() => {
-  const tiers = familyTiers(boardFamilies(boardsMatching(install.boardRows, install.query, install.size)));
+  const tiers = familyTiers(boardFamilies(boardsMatching(rows.value, install.query, install.size)));
   return [...tiers.recommended, ...tiers.more];
 });
-const isChosen = (family: BoardRow[]) => family.some((board) => board.key === install.form.board);
-function pick(family: BoardRow[]) { if (!isChosen(family)) install.form.board = familyLead(family).key; }
+const isChosen = (family: BoardRow[]) => !install.wanted && family.some((board) => board.key === install.form.board);
+function pick(family: BoardRow[]) { if (!isChosen(family)) install.pickBoard(familyLead(family).key); }
 // What a person sees of a board before its name: its shape, and how many tiles a page of it holds lying down.
 const line = (board: BoardRow) => {
   const art = boardArt(board);
@@ -95,7 +102,7 @@ const codes = computed(() => [...new Map(shops.value.filter((shop) => shop.code)
     <div class="ob-chips pick-sizes" role="group" :aria-label="t('editor.installer.board')">
       <button v-for="key in SIZES" :key="key" type="button" class="ob-chip" :aria-pressed="install.size === key" @click="install.size = key">{{ t(`editor.installer.sizes.${key || "all"}`) }}</button>
     </div>
-    <fieldset class="ob-rows">
+    <fieldset v-if="shown.length || !others.length" class="ob-rows">
       <legend class="sr-only">{{ t("editor.installer.board") }}</legend>
       <label v-for="family in shown" :key="family[0].key" class="ob-row" :class="{ chosen: isChosen(family) }" @dblclick="pick(family); install.next()">
         <input type="radio" name="board" :value="familyLead(family).key" :checked="isChosen(family)" @change="pick(family)" />
@@ -105,10 +112,11 @@ const codes = computed(() => [...new Map(shops.value.filter((shop) => shop.code)
         <em v-else-if="familyStatus(family) !== 'stable'" class="ob-tag" :class="familyStatus(family)">{{ t(`editor.installer.flow.status.${familyStatus(family)}`) }}</em>
         <span class="ob-tick" aria-hidden="true"><Icon name="check" /></span>
       </label>
-      <p v-if="!shown.length" class="pick-none">{{ t("editor.installer.none_found", { query: install.query.trim() }) }}</p>
+      <p v-if="!shown.length && !others.length" class="pick-none">{{ t("editor.installer.none_found", { query: install.query.trim() }) }}</p>
     </fieldset>
+    <CommunityBoards v-if="others.length" :boards="others" />
     <!-- One someone added: what its maker says of it, before anything is built. -->
-    <div v-if="install.chosen?.own" class="ob-more-box" id="own-board">
+    <div v-if="install.chosen?.own && !install.wanted && install.chosen.own.source !== 'index'" class="ob-more-box" id="own-board">
       <OwnBoard :board="install.chosen.own" />
       <button type="button" class="btn quiet" id="board-forget" @click="install.forgetBoard(install.form.board)">{{ t("editor.installer.own.forget") }}</button>
     </div>

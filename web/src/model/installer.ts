@@ -18,7 +18,7 @@ export type SizeFilter = (typeof SIZES)[number];
 export const sizeOfInch = (inch: number): Exclude<SizeFilter, ""> => (inch < 4 ? "small" : inch < 6 ? "medium" : "large");
 /** The boards a search and a size leave. Search reads what someone knows of their screen: the brand, the size ("4",
  * "4.3 inch", "4,3"), what is printed on it, its touch controller, the chip. */
-export function boardsMatching(rows: readonly BoardRow[], query: string, size: SizeFilter) {
+export function boardsMatching<Row extends Pick<BoardRow, "name" | "model" | "inch" | "touch" | "chip" | "key">>(rows: readonly Row[], query: string, size: SizeFilter) {
   const words = queryWords(query.replace(/[",]/g, ".")).map((word) => word.replace(/inch$/, ""));
   return rows.filter((board) => (!size || sizeOfInch(board.inch) === size) &&
     matchesWords(words, boardTitle(board), board.name, board.model, board.inch, board.touch, board.chip, board.key));
