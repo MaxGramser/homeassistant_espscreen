@@ -28,10 +28,15 @@ It writes test software to your board, so what is on it now is gone. The AI asks
   I have another screen > Add a board with a link or a folder, and choose the folder there.
 - **Send it to someone.** Ask the AI for a zip (`python3 tools/own_board.py pack my-board`). The other person adds it in
   the same place with File.
-- **Share it online.** Put the two files in a GitHub repository. Everyone can then add it with the link.
+- **Share it with everyone.** Say to the AI:
+
+  > Share my board with everyone.
+
+  Your board then stands in Tessera under Plugins > Boards, with your name. You need an account on GitHub and a photo of the
+  screen. The AI puts the files in a repository of yours and asks to have it listed; it shows you everything first.
+
+A board you share is yours to look after. For a new version you say "Make an update of my board" in this folder; there is
+nothing to ask anyone. When a new Tessera does not work with your board yet, GitHub sends you a message, and until you
+have mended it everyone's screen stays as it is.
 
 Never put a password, a Wi-Fi name or a token in these files. They need none.
-
-You can also send your board to the Tessera project, with a pull request to
-https://github.com/MaxGramser/homeassistant_espscreen (branch `dev`). `board.yaml` is written the way Tessera's own boards
-are, so it fits there as it is.

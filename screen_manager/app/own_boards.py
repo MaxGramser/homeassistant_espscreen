@@ -342,17 +342,25 @@ class OwnBoards:
     def view(self, key):
         return dict(SHAPES[key]['catalog']['own'])
 
-    def held(self, key):
-        """Why a screen on this board is offered no update now, or None (community_boards.CommunityBoards.held)."""
-        return self.community.held(self.records[key]) if self.community and key in self.records else None
+    def held(self, key, profile, updating=False):
+        """Why a screen on this board is offered no update now, or None (community_boards.CommunityBoards.held). `updating`:
+        the update takes the newest board along."""
+        if self.community is None or key not in self.records:
+            return None
+        return self.community.held(self.records[key], behind=not updating and self._behind(self.records[key], profile))
+
+    def _behind(self, record, profile):
+        """Whether the screen was built from another file than the one kept now."""
+        words = self.firmware.board_line(profile).split()
+        return len(words) == 5 and words[4] != digest(record)
 
     def on_screen(self, key, profile):
         """What a screen runs of its board against what is kept: {'version', 'newest', 'update', 'held', 'changes'}."""
-        record, line = self.record(key), self.firmware.board_line(profile)
-        words = line.split()
+        record = self.record(key)
+        words = self.firmware.board_line(profile).split()
         version, listed = words[3] if len(words) == 5 else '', self.community and self.community.listed_as(record)
-        return {**self.view(key), 'version': version, 'newest': record['shape']['own']['version'], 'held': self.held(key),
-                'update': len(words) == 5 and words[4] != digest(record),
+        return {**self.view(key), 'version': version, 'newest': record['shape']['own']['version'], 'held': self.held(key, profile, updating=True),
+                'update': self._behind(record, profile),
                 'changes': changes_since(listed['changelog'], version) if listed and version else []}
 
 
@@ -373,7 +381,10 @@ def helper_zip(version, ref):
                 data = path.read_bytes()
                 if name.startswith('board_helper/'):
                     name = name.removeprefix('board_helper/').replace('dot-claude/', '.claude/')
-                    data = data.replace(b'{{ESPHOME}}', version.encode()).replace(b'{{REF}}', ref.encode())
+                    # The list a board is put in belongs to the Tessera it was made with (docs/OWN_BOARDS.md).
+                    words = {b'{{ESPHOME}}': version, b'{{REF}}': ref, b'{{PLUGINS_BRANCH}}': 'dev' if ref == 'dev' else 'main'}
+                    for word, value in words.items():
+                        data = data.replace(word, value.encode())
                 put(name, data)
         for name in HELPER_FILES:
             put(f'screen_manager/app/{name}', (APP / name).read_bytes())

@@ -45,7 +45,7 @@ def entry_of(raw):
             'chip': str(raw.get('chip') or ''), 'touch': str(raw.get('touch') or ''),
             'glass': {name: float(glass[name]) if name == 'inch' else int(glass[name]) for name in GLASS},
             'changelog': str(raw.get('changelog') or ''), 'built': str((raw.get('built') or {}).get('tessera') or ''),
-            'waits': str((raw.get('waits') or {}).get('tessera') or '')}
+            'waits': str((raw.get('waits') or {}).get('tessera') or ''), 'since': str((raw.get('since') or {}).get('tessera') or '')}
 
 
 def changes_since(changelog, version):
@@ -132,15 +132,20 @@ class CommunityBoards:
                 return t('addon.errors.boards.blocked', why=str(item.get('reason') or '')[:200])
         return None
 
-    def held(self, record):
-        """Why a screen on this board is offered no update now, or None: it was stopped, or the Tessera of this app does
-        not build for it yet. The screen goes on as it is."""
+    def held(self, record, behind=False):
+        """Why a screen on this board is offered no update now, or None: it was stopped, the Tessera of this app does not
+        build for it yet, or (`behind`: the screen has an older release than is kept) this Tessera is only known to build with
+        the newer one, so the two go together. The screen goes on as it is."""
         ident = str(record['shape']['board']).removeprefix(board_file.PREFIX)
         if record.get('source') == 'index' and (why := self.stopped(ident, record.get('ref'))):
             return why
         entry, version = self.listed_as(record), core.app_version()
-        if entry and entry['waits'] and version and version_tuple(version) >= version_tuple(entry['waits']):
+        if not entry or not version:
+            return None
+        if entry['waits'] and version_tuple(version) >= version_tuple(entry['waits']):
             return t('addon.errors.boards.waits', maker=entry['maintainer'])
+        if behind and entry['since'] and version_tuple(version) >= version_tuple(entry['since']):
+            return t('addon.errors.boards.together', version=entry['version'])
         return None
 
     def view(self, added):

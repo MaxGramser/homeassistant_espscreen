@@ -186,10 +186,10 @@ class Updater:
         board = (SHAPES.get(package) or {}).get('board') if isinstance(package, str) else None
         return firmware_target(board or board_of(screen))
 
-    def held(self, profile, profiles):
+    def held(self, profile, profiles, updating=False):
         """Why the screen of this profile is offered no update now, or None (own_boards.OwnBoards.held)."""
         boards = getattr(self.manager, 'own_boards', None)
-        return boards.held((profiles.get(profile) or {}).get('package')) if boards and profile else None
+        return boards.held((profiles.get(profile) or {}).get('package'), profile, updating) if boards and profile else None
 
     def state_for(self, screen, profiles=None):
         if profiles is None:
@@ -286,7 +286,7 @@ class Updater:
         profile, host = self.resolve(screen)
         if not profile:
             raise ValueError(t('addon.errors.updates.no_profile'))
-        if held := self.held(profile, self.manager.firmware.profile_names()):
+        if held := self.held(profile, self.manager.firmware.profile_names(), again is not None):
             raise ValueError(held)
         if not host:
             raise ValueError(t('addon.errors.updates.ip_unknown'))

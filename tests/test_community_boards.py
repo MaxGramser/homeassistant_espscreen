@@ -171,7 +171,7 @@ class OnAScreen(Home):
     async def test_a_screen_waits_while_the_new_tessera_does_not_build_for_it(self):
         await self.screen()
         manager = types.SimpleNamespace(firmware=self.firmware, own_boards=self.boards)
-        held = lambda: Updater.held(types.SimpleNamespace(manager=manager), 'kitchen.yaml', self.firmware.profile_names())
+        held = lambda updating=False: Updater.held(types.SimpleNamespace(manager=manager), 'kitchen.yaml', self.firmware.profile_names(), updating)
         self.addCleanup(core.release.set_version, core.release.app_version())
         self.lists['main'] = published(listed(waits={'tessera': '0.4.139'}))
         await self.list.refresh(force=True)
@@ -182,13 +182,21 @@ class OnAScreen(Home):
         self.lists['main'] = published(listed(built={'tessera': '0.4.139'}))
         await self.list.refresh(force=True)
         self.assertIsNone(held())
+        # Mended in a newer release: the new Tessera is known to build with that one only, so they go together.
+        self.put(NEW, version='0.2')
+        self.lists['main'] = published(listed(NEW, '0.2', since={'tessera': '0.4.139'}))
+        self.assertTrue(await self.boards.refresh('own-proto', force=True))
+        self.assertIn('0.2', held())
+        self.assertIsNone(held(updating=True))
+        self.firmware.save_board('kitchen.yaml', 'own-proto')
+        self.assertIsNone(held())
 
     async def test_a_stopped_release_is_neither_offered_nor_built(self):
         await self.screen()
         self.lists['main'] = published(listed(), blocked=[{'board': 'proto', 'sha': OLD, 'reason': 'It heats up.'}])
         await self.list.refresh(force=True)
         self.assertEqual(self.list.view(set()), [])
-        self.assertIn('It heats up.', self.boards.held('own-proto'))
+        self.assertIn('It heats up.', self.boards.held('own-proto', 'kitchen.yaml'))
         with self.assertRaisesRegex(ValueError, 'It heats up'):
             await self.boards.add({'community': 'proto'})
 
