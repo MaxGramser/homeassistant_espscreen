@@ -60,11 +60,12 @@ const ARTS = [[1280, 800, 4, 3], [800, 480, 3, 3], [480, 480, 2, 3]];
 </template>
 
 <style scoped>
-.bs-own { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 16px 20px; border-radius: 16px; background: var(--accent-soft); }
+.bs-own { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; padding: 16px 20px; border-radius: 16px; background: var(--accent-soft); }
 .bs-arts { display: flex; align-items: flex-end; gap: 8px; }
 .bs-arts .device-art { width: auto; height: 46px; }
 .bs-arts .device-art:nth-child(1) { height: 58px; }
 .bs-arts .device-art:nth-child(3) { height: 40px; }
+.bs-own-words { flex: 1 1 260px; min-width: 0; }
 .bs-own-words b { display: block; font-size: 15px; font-weight: 600; }
 .bs-own-words small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-2); }
 .bs-head { margin-top: 10px; }
@@ -83,7 +84,4 @@ const ARTS = [[1280, 800, 4, 3], [800, 480, 3, 3], [480, 480, 2, 3]];
 .bs-parts .does_not_work .ui-icon { color: var(--danger); }
 .bs-none { display: grid; justify-items: center; gap: 10px; padding: 36px 20px; border-radius: 16px; background: var(--surface-2); color: var(--ink-2); font-size: 14px; text-align: center; }
 .bs-none .ui-icon { font-size: 28px; color: var(--muted); }
-@media (max-width: 720px) {
-  .bs-own { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; }
-}
 </style>
