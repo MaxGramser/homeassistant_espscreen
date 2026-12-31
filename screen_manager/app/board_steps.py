@@ -79,12 +79,21 @@ def _chip_firmware(step):
             'download': f"tessera-{found['name']}-{found['version']}.uf2", 'usb': found['usb'], 'drive': found['drive']}
 
 
+def _plug_sensor(step):
+    """`plug_sensor`: a loose sensor from the screen's box, plugged into its port by the person. The page shows the port
+    and waits until the screen finds the sensor."""
+    return {}
+
+
 # kind: `view` checks a step and says what the editor gets for it (ValueError: what is wrong); `seen` whether a screen
 # reports the step in its hello, so no person's word is taken for it; `stale` whether what a screen found is older than
-# what `view` offers.
+# what `view` offers (None: it never is). A kind with `done` is one the screen speaks of before it is done: what it found
+# says how far it is, `done` whether that is all of it, and a screen that says nothing has no such step.
 KINDS = {
     'chip_firmware': {'view': _chip_firmware, 'seen': True,
                       'stale': lambda offered, found: version_tuple(found) < version_tuple(offered['version'])},
+    # 'found', 'other_port' (it sits in the port beside its own) or 'missing' (components/chip_link/chip_readings.h, plug).
+    'plug_sensor': {'view': _plug_sensor, 'seen': True, 'stale': None, 'done': lambda found: found == 'found'},
 }
 
 
@@ -126,8 +135,11 @@ def view(steps, seen, answers):
         except ValueError:
             continue
         found, said = (seen or {}).get(step['id']), (answers or {}).get(step['id'])
-        if found is not None and kind['seen']:
-            state = UPDATE if kind['stale'](offered, found) else DONE
+        done = kind.get('done')
+        if done and found is None:
+            continue
+        if found is not None and kind['seen'] and (done is None or done(found)):
+            state = UPDATE if kind['stale'] and kind['stale'](offered, found) else DONE
         elif said == DONE and not kind['seen']:
             state = DONE
         else:

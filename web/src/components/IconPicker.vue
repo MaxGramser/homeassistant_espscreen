@@ -19,14 +19,13 @@ const insp = useInspectorStore();
 const props = defineProps<{ selected: string; automatic: string; autoLabel: string; allowNone?: boolean; note?: string; tile?: Tile; aside?: boolean }>();
 const emit = defineEmits<{ (e: "pick", name: string): void }>();
 const chosen = computed(() => entities.iconNamed(props.selected));
-// No automatic icon (a page's own icon in the Dock, whose default is the page's picture) draws no glyph: an empty
-// codepoint would throw and take the whole row with it.
+// An automatic icon that is not known yet draws no glyph: an empty codepoint would throw and take the whole row with it.
 const currentGlyph = computed(() => { const cp = props.selected === "none" ? "" : chosen.value?.cp || props.automatic; return cp ? glyph(cp) : ""; });
 const currentText = computed(() => (props.selected === "none" ? t("editor.icon.none") : chosen.value?.label || props.autoLabel));
 </script>
 
 <template>
-  <PropRow :label="t('editor.icon.label')" icon="tablet-dashboard">
+  <PropRow :label="t('editor.icon.label')">
     <button type="button" class="choice-field" :aria-expanded="insp.iconPickerOpen ? 'true' : 'false'" :data-state="insp.iconPickerOpen ? 'open' : 'closed'" @click="insp.iconPickerOpen = !insp.iconPickerOpen">
       <span class="choice-glyph mdi" aria-hidden="true">{{ currentGlyph }}</span>
       <span class="choice-text">{{ currentText }}</span>

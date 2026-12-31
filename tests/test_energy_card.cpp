@@ -4,7 +4,20 @@
 #include <cassert>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <new>
 #include <string>
+
+// The largest request that went past roomy.h: on an ESP32 a plain `new` always comes from the memory inside the chip.
+static size_t largest_plain = 0;
+void *operator new(size_t bytes) {
+  if (bytes > largest_plain) largest_plain = bytes;
+  void *p = std::malloc(bytes ? bytes : 1);
+  if (!p) std::abort();
+  return p;
+}
+void operator delete(void *p) noexcept { std::free(p); }
+void operator delete(void *p, size_t) noexcept { std::free(p); }
 
 using namespace energy_card;
 
@@ -236,10 +249,10 @@ int main() {
     Data d = busy();
     std::rotate(d.devices.begin(), d.devices.end() - 1, d.devices.end());  // the fridge (85 W) listed first
     const Scene sc = build(d, m, 1230, 687, W());
-    std::vector<std::string> names;
+    List<std::string> names;
     for (auto &t : sc.texts) if (t.s == "EV" || t.s == "Oven Power" || t.s == "Dishwasher Power" || t.s == "Fridge Power" || t.s == "Other") names.push_back(t.s);
     assert(sc.devices == 4);
-    assert((names == std::vector<std::string>{"EV", "Oven Power", "Dishwasher Power", "Other"}));
+    assert((names == List<std::string>{"EV", "Oven Power", "Dishwasher Power", "Other"}));
   }
   // What no device measures is Untracked consumption, the last place and grey as in Home Assistant's sankey: the
   // devices, Other and it add up to the house. A house without a measured device, or whose devices report more than
@@ -343,6 +356,22 @@ int main() {
         if (!same) std::printf("FAIL kept choice differs: %s %s, moment %d\n", b.name, size.name, i);
         assert(same);
         ++checks;
+      }
+    }
+  }
+  // The drawing's lists take PSRAM first (roomy.h). A list of words doubles as it grows, 1.5 KB at once on a busy card,
+  // at every new value: a Guition 5 inch short of the memory inside its chip started over there (GitHub #631). What is
+  // left for that memory is a word at a time.
+  for (const Board &b : BOARDS) {
+    const Measure m = measure(b);
+    for (const auto &size : b.sizes) {
+      if (!size.name) continue;
+      for (const Style style : {Style::DOTS, Style::LINES}) {
+        const Data d = busy();
+        largest_plain = 0;
+        const Scene sc = build(d, m, size.w, size.h, W(), "", nullptr, style);
+        if (largest_plain > 128) std::printf("%zu bytes at once inside the chip\n", largest_plain);
+        check(!sc.ok || largest_plain <= 128, "no list of the drawing is asked inside the chip", b, size.name);
       }
     }
   }

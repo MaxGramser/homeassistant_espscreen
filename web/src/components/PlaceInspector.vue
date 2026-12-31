@@ -35,7 +35,7 @@ function add() { ui.place = block.value!.place!; if (ui.phone) { insp.closeInspe
       :crumbs="[{ text: t('editor.page.label', { page: block.page + 1 }), open: () => insp.openPage(doc.document!.pages[block!.page].id) }, { text: t(`editor.places.${block.place}`) }]" />
     <div class="dr-body section-body">
       <p v-if="needsUpdate" class="notice warn section-update"><Icon name="alert-circle-outline" />{{ t("editor.places.update_screen") }}</p>
-      <Section :title="t('editor.places.inside')" icon="view-grid-outline">
+      <Section :title="t('editor.places.inside')">
         <p class="help">{{ t(`editor.places.takes_${block.place}`) }}</p>
         <div class="place-tiles">
           <button v-for="tile in tiles" :key="tile.id" type="button" class="place-tile" @click="insp.openTile(tile)">{{ nameOf(tile) }}<Icon name="chevron-right" /></button>
@@ -43,7 +43,7 @@ function add() { ui.place = block.value!.place!; if (ui.phone) { insp.closeInspe
         <button type="button" class="btn quiet place-add" :disabled="used >= most" @click="add"><Icon name="plus" />{{ t("editor.places.add") }}</button>
         <small class="help place-room">{{ t(`editor.places.room_${block.place}`, { n: used, most }) }}</small>
       </Section>
-      <Section v-if="block.place === 'console'" :title="t('editor.places.ground')" icon="palette-outline">
+      <Section v-if="block.place === 'console'" :title="t('editor.places.ground')">
         <UiSegmented class="place-ground" :label="t('editor.places.ground')" :segments="grounds" :model-value="block.light ? 'light' : 'dark'" @update:model-value="(value: string) => setConsoleLight(id, value === 'light')" />
       </Section>
     </div>
@@ -54,9 +54,9 @@ function add() { ui.place = block.value!.place!; if (ui.phone) { insp.closeInspe
 </template>
 
 <style scoped>
-.place-tiles { display: grid; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.place-tiles { display: grid; }
 .place-tiles:empty { display: none; }
-.place-tile { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 12px; font: inherit; font-weight: 550; text-align: left; color: var(--ink); background: var(--surface); }
+.place-tile { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; padding: 6px 0; font: inherit; font-weight: 500; text-align: left; color: var(--ink); background: var(--surface); }
 .place-tile + .place-tile { border-top: 1px solid var(--line); }
-.place-tile:hover { background: var(--hover, rgb(0 0 0 / .04)); }
+.place-tile:hover { color: var(--accent); }
 </style>

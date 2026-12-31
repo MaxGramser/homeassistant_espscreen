@@ -51,7 +51,8 @@ def arguments(text):
 
 def rows_shown():
     """[(key, shown)] for every row of the light, night and screen groups that writes a key: `shown` as a Python
-    function of the board's facts (dimmable, can_standby, lit, quarter_turns), always True for a row without one."""
+    function of the board's facts (dimmable, can_standby, lit, quarter_turns, dock_can_stand) and of whether the Dock
+    stands, always True for a row without one."""
     found = []
     for group in ('display_rows', 'standby_rows', 'navigation_rows'):
         body = re.search(rf'inline constexpr Row {group}\[\] = \{{(.*?)\n\}};', SCREEN, re.S)[1]
@@ -66,13 +67,13 @@ def rows_shown():
             # Night is standby with a clock, on a glass with a light (settings_screen::has_night).
             code = re.fullmatch(r'\[\] \{ return (.*); \}', shown)[1].replace('has_night()', '(can_standby && lit)')
             code = code.replace('&&', ' and ').replace('||', ' or ').replace('!', ' not ')
-            found.append((key, eval('lambda dimmable, can_standby, lit, quarter_turns: ' + code, {'true': True, 'false': False})))
+            found.append((key, eval('lambda dimmable, can_standby, lit, quarter_turns, dock_can_stand, dock_standing: ' + code, {'true': True, 'false': False})))
     return found
 
 
-def keys_on(dimmable=True, can_standby=True, lit=True):
+def keys_on(dimmable=True, can_standby=True, lit=True, dock_can_stand=True, dock_standing=False):
     """The keys the settings page has a row for on a board of these facts, turning either way."""
-    return {key for key, shown in rows_shown() for turns in (False, True) if shown(dimmable, can_standby, lit, turns)}
+    return {key for key, shown in rows_shown() for turns in (False, True) if shown(dimmable, can_standby, lit, turns, dock_can_stand, dock_standing)}
 
 
 class SettingsPage(unittest.TestCase):
@@ -87,6 +88,10 @@ class SettingsPage(unittest.TestCase):
         # A backlight without levels loses the normal brightness alone: standby and night become switches of the same
         # keys (server.settings_view, `switches`).
         self.assertEqual(every - keys_on(dimmable=False), {'brightness'})
+        # A Dock that cannot always stand has no row for it, and one that does takes the place of the page buttons.
+        self.assertEqual(every - keys_on(dock_can_stand=False), {'dock_standing'})
+        self.assertEqual(every - keys_on(dock_standing=True), {'page_buttons'})
+        self.assertEqual(keys_on(dock_can_stand=False, dock_standing=True), every - {'dock_standing'})
         # The three together, as server.settings_view leaves them out, on every kind of board there is.
         for dimmable, can_standby, lit in itertools.product((True, False), repeat=3):
             if lit or not dimmable:

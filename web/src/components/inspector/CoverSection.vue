@@ -64,16 +64,16 @@ cloth.offer(() => (windows.value && drawnLook.value !== "flat" ? fabrics.value.m
 
 <template>
   <Section v-if="drawn" :title="t('editor.tile.cover.title')" class="cover-section">
-    <PropRow v-if="drawn === 'cover'" :label="t('editor.tile.cover.kind')" icon="label-outline" :hint="t(deviceClass ? 'editor.tile.cover.kind_hint' : 'editor.tile.cover.kind_unknown')">
+    <PropRow v-if="drawn === 'cover'" :label="t('editor.tile.cover.kind')" :hint="t(deviceClass ? 'editor.tile.cover.kind_hint' : 'editor.tile.cover.kind_unknown')">
       <ChoiceField :choices="kinds" :value="kind" :tile="tile" preview-key="cover_kind" :aria-label="t('editor.tile.cover.kind')" @pick="pickKind" />
     </PropRow>
-    <PropRow v-if="drawn === 'cover' && sides.length > 1" :label="t('editor.tile.cover.closes')" icon="swap-horizontal">
+    <PropRow v-if="drawn === 'cover' && sides.length > 1" :label="t('editor.tile.cover.closes')">
       <ChoiceField :choices="closings" :value="closes" :tile="tile" preview-key="closes" :aria-label="t('editor.tile.cover.closes')" @pick="(v) => setTileOption(tile, 'closes', v)" />
     </PropRow>
-    <PropRow v-if="windows && !scr.paper" :label="t('editor.tile.cover.look')" icon="eye-outline" :hint="t(`editor.tile.cover.look_hints.${drawnLook}`)">
+    <PropRow v-if="windows && !scr.paper" :label="t('editor.tile.cover.look')" :hint="t(`editor.tile.cover.look_hints.${drawnLook}`)">
       <ChoiceField :choices="looks" :value="look" :tile="tile" preview-key="cover_look" :aria-label="t('editor.tile.cover.look')" @pick="(v) => setTileOption(tile, 'cover_look', v)" />
     </PropRow>
-    <PropRow v-if="windows && !scr.paper && drawnLook !== 'flat'" :label="t('editor.tile.cover.fabric')" icon="palette-outline" stack>
+    <PropRow v-if="windows && !scr.paper && drawnLook !== 'flat'" :label="t('editor.tile.cover.fabric')" stack>
       <template #aside>{{ fabricName }}</template>
       <div class="sw fabrics" @pointerleave="preview(null)">
         <button v-for="item in fabrics" :key="item.key" type="button" :aria-label="t('editor.tile.cover.fabric_aria', { name: item.name })" :title="item.name"

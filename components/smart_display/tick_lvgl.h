@@ -212,6 +212,9 @@ inline bool tile_moved_on(Widgets &w, const Tile &t, const Beat &beat) {
 inline bool shown_part(const lv_obj_t *part) { return part && !lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN); }
 // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).
 inline void tick_media_tile(Widgets &w, const Tile &t, const Beat &beat) {
+#ifdef SD_MOD_TAKEOVER
+  if (w.drawn == Drawn::MEDIA_SHOW) return media_show_view::tick(w, t, beat.second);
+#endif
   if (w.drawn != Drawn::MEDIA && w.drawn != Drawn::MEDIA_LARGE) return;
   if (beat.second && shown_part(w.extra) && shown_part(w.parts[media_part::FILL]) && media_card::has_track(t.state))
     media_progress(t, w.parts[media_part::FILL], w.parts[media_part::ELAPSED], w.media_bar_w);
@@ -287,6 +290,7 @@ inline void tick() {
   tick_feed();
 #ifdef USE_API_HOMEASSISTANT_ACTION_RESPONSES
   expire_calls(now);
+  tell_not_allowed(now);
 #endif
   alarm_tick();
   lock_tick();
@@ -305,7 +309,8 @@ inline void restyle() {
     w.paint_again();
     w.panel_dirty = true;
   });
-  if (nav_number && applied_bar && applied_page >= 0)
+  if (applied_page >= 0) dock_stand(applied_page);
+  if (nav_number && applied_foot == Foot::BAR && applied_page >= 0)
     page_bar::dots(nav_number, model.page_data.ordinal(applied_page), model.page_data.count());
   header_renderer.restyle();
 #ifdef SD_MOD_SECTIONS

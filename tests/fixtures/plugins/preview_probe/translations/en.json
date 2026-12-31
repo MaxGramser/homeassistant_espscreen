@@ -13,6 +13,8 @@
     "tile": "Note",
     "word": "Word",
     "card": "Probe card",
-    "wired": "Wired"
+    "wired": "Wired",
+    "over": "Takeover",
+    "ground": "Ground"
   }
 }

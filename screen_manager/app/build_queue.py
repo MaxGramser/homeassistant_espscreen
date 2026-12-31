@@ -257,6 +257,13 @@ class BuildQueue:
         self._changed()
         return build
 
+    def forget(self, file):
+        """A profile was removed: its builds that ended are no builds of the next profile of that name."""
+        kept = [build for build in self.ended if build.file != file]
+        if len(kept) != len(self.ended):
+            self.ended = collections.deque(kept, maxlen=self.ENDED)
+            self.changed()
+
     def drop_screen(self, screen):
         for build in [b for b in self.line if b.screen == screen]:
             self.drop(build)

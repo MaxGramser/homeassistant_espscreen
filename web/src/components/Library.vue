@@ -191,7 +191,7 @@ function measureShelves() {
 const cellOf = (glass: number) => {
   const shape = doc.screenShape as Parameters<typeof cardContent>[0], grid = doc.editorLayout.grid;
   const width = (columns: number) => (cardContent(shape, grid.columns, Math.min(columns, grid.columns)) + 2 * frameOf(shape).tile_pad + 2) * glass;
-  const height = (rows: number) => cardHeight(shape, grid.rows, Math.min(rows, grid.rows), 0, canvas.pageBarShown) * glass;
+  const height = (rows: number) => cardHeight(shape, grid.rows, Math.min(rows, grid.rows), 0, canvas.foot) * glass;
   const one = { width: width(1), height: height(1) };
   // The gaps between two cells: a row of two less two cells, two rows less two cells, so the shelf's grid lays its tiles
   // out exactly as the glass does.

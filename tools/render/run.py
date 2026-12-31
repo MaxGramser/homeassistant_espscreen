@@ -645,6 +645,64 @@ class Run:
         self.warnings.append('Pager: the page bar with 2, 5 and 8 pages, light and dark')
         return 1
 
+    async def dock_standing(self, pages):
+        """Dock always visible, on a glass that can have it: it stands under the tiles, which make room, a tap goes to
+        a page and its patch glides there, a flick or an arrow brings the next pages where they do not all fit, and off
+        again the page is what it was."""
+        shapes = json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board]
+        width, height = self.canvas
+        tenths = (width ** 2 + height ** 2) ** 0.5 * 10 / shapes['dpi']
+        if 'dock' not in shapes['modules'] or round(tenths) < 42 or shapes.get('inks') or pages < 2 or not self.dock_switch:
+            return
+        await self.call('render_page', page=0)
+        await self.page_done(0)
+        await asyncio.sleep(0.5)
+        before = await self.render('_standing-before', keep=False)
+        start = len(self.lines)
+        self.client.switch_command(self.dock_switch.key, True)
+        await self.until(lambda l: 'stands at ' in l, 6, 'Dock always visible never brought the Dock', start)
+        await asyncio.sleep(1)
+        await self.render('dock-standing')
+        left, top, wide, high, count, cell = (int(n) for n in re.search(
+            r'stands at (-?\d+),(\d+) (\d+)x(\d+), (\d+) pages of (\d+) px',
+            next(l for l in reversed(self.lines) if 'stands at ' in l)).groups())
+        room = left + (wide - min(count, wide // cell) * cell) // 2
+        start = len(self.lines)
+        await self.call('render_finger', x=room + cell + cell // 2, y=top + high // 2, down=True)
+        await asyncio.sleep(0.08)
+        await self.call('render_finger', x=room + cell + cell // 2, y=top + high // 2, down=False)
+        frames, clock = [], time.monotonic()
+        while time.monotonic() - clock < 1.0:
+            frames.append((time.monotonic() - clock, await self.snapshot(self.out / '_frame.ppm')))
+        (self.out / '_frame.ppm').unlink(missing_ok=True)
+        await self.until(lambda l: 'dock: page ' in l, 6, 'a tap on the standing Dock went to no page', start)
+        frames[0][1].save(self.out / 'dock-glide.gif', save_all=True, append_images=[f for _, f in frames[1:]], loop=0,
+                          duration=[max(20, int(1000 * (b[0] - a[0]))) for a, b in zip(frames, frames[1:])] + [1200])
+        await self.render('dock-standing-page')
+        self.client.switch_command(self.dark_switch.key, True)
+        await asyncio.sleep(1)
+        await self.render('dock-standing-dark')
+        self.client.switch_command(self.dark_switch.key, False)
+        await asyncio.sleep(1)
+        if count * cell > wide:
+            start = len(self.lines)
+            await self.finger([(int(left + wide * 0.75 - width * 0.3 * (i / 9) ** 1.6), top + high // 2 + i) for i in range(10)], step=0.014)
+            await self.until(lambda l: 'dock: pages let go at' in l, 6, 'a flick over the standing Dock never moved its pages', start)
+            await asyncio.sleep(0.8)
+            await self.render('dock-standing-next')
+            start = len(self.lines)
+            await self.tap(left // 2, top + high // 2)
+            await self.until(lambda l: 'leafs to' in l, 6, 'the arrow beside the standing Dock did nothing', start)
+        # Up from the bottom edge goes home at once: there is no Dock to bring up.
+        start = len(self.lines)
+        await self.finger([(width // 2, int(height * (0.995 - 0.5 * i / 28))) for i in range(29)])
+        await self.until(lambda l: 'edge swipe up: close everything' in l, 6, 'swipe up over the standing Dock never went home', start)
+        await self.page_done(0)
+        self.client.switch_command(self.dock_switch.key, False)
+        await asyncio.sleep(1)
+        if (await self.render('_standing-after', keep=False)).tobytes() != before.tobytes():
+            self.failures.append('dock: page 1 looks different after the standing Dock was turned off')
+
     async def dock(self, pages):
         """Up from the bottom edge (docs/MODULES.md): on a board with the dock module the drawer with every
         page opens, is rendered, and a tap above it, or a drag down on it, leaves the page as it was; on a lite board
@@ -676,21 +734,24 @@ class Run:
             frames.append((time.monotonic() - clock, await self.snapshot(self.out / '_frame.ppm')))
         (self.out / '_frame.ppm').unlink(missing_ok=True)
         shown = await self.render('dock')
-        # Where the pages do not fit the drawer at once it has dots, and a key at each end of them: the right one
-        # leafs a drawer's width on, the left one back (module_dock.h, leaf). A glass that shows them all has none.
-        start_keys = len(self.lines)
-        await self.tap(width - 14, height - 14)
-        await asyncio.sleep(0.9)
-        if any('[dock' in l and 'view 2 of' in l for l in self.lines[start_keys:]):
-            if (await self.render('dock-next')).tobytes() == shown.tobytes():
-                self.failures.append('dock: the key at the end of the dots leafed, and the drawer looks the same')
-            await self.tap(14, height - 14)
-            await asyncio.sleep(0.9)
-            if (await self.render('_dock-back', keep=False)).tobytes() != shown.tobytes():
-                self.failures.append('dock: the key at the start of the dots did not bring the first pages back')
-        elif any('[dock' in l and 'shows' not in l for l in self.lines[start_keys:]) is False and self.only == 'dock' and \
-                shows and int(shows[2]) > 8:
-            self.failures.append('dock: more pages than a drawer holds, and the key at the end of the dots did nothing')
+        # Where not every page fits, a hand's flick to the left brings the next part and one to the right the first again:
+        # short, slanted and fastest as it lets go. A glass where nothing moves has an arrow at each end instead.
+        shelf = next(re.search(r'shelf (-?\d+),(\d+) (\d+)x(\d+), (more)?', l) for l in reversed(self.lines[start:]) if 'shelf ' in l)
+        left, top, wide, high = (int(shelf[i]) for i in range(1, 5))
+        if shelf[5]:
+            across, middle = min(wide * 0.45, width * 0.4), top + high // 2
+            for name, way in (('dock-next', -1), ('_dock-back', 1)):
+                since = len(self.lines)
+                if 'paper' in shapes.get('features', ()) or shapes.get('inks'):
+                    await self.tap(left + (wide - 12 if way < 0 else 12), middle)
+                else:
+                    from_x = left + wide * (0.75 if way < 0 else 0.3)
+                    await self.finger([(int(from_x + way * across * (i / 9) ** 1.6), int(middle + high * 0.12 * i / 9)) for i in range(10)], step=0.014)
+                    await self.until(lambda l: 'dock: pages let go at' in l, 6, 'a flick over the Dock never moved its pages', since)
+                await asyncio.sleep(0.9)
+                picture = (await self.render(name, keep=way < 0)).tobytes()
+                if (picture == shown.tobytes()) != (way > 0):
+                    self.failures.append('dock: ' + ('a flick on did not bring the next pages' if way < 0 else 'a flick back did not bring the first pages back'))
         if len(frames) > 1:
             durations = [max(20, int(1000 * (b[0] - a[0]))) for a, b in zip(frames, frames[1:])] + [1200]
             frames[0][1].save(self.out / 'dock-open.gif', save_all=True, append_images=[f for _, f in frames[1:]],
@@ -750,7 +811,8 @@ class Run:
                 await asyncio.sleep(0.1)
                 await self.call('render_finger', x=x, y=height - 12, down=False)
                 await asyncio.sleep(0.2)
-            await self.page_done(min(2, pages - 1))
+            # Two steps on from page 1. The pages loop as a screen starts (Loop pages), so of two pages that is page 1 again.
+            await self.page_done(2 % pages)
             if any('page dots: dock' in l for l in self.lines[start:]):
                 self.failures.append('dock: a tap on the page dots right after a chevron opened it')
             await self.call('render_page', page=0)
@@ -767,10 +829,12 @@ class Run:
         await self.until(lambda l: 'edge swipe up over the Dock: back home' in l, 6, 'a second swipe up never went home', start)
         await self.page_done(0)
         await asyncio.sleep(0.5)
-        # A clock drawn in parts rounds its edges one step differently from one drawn whole; nothing an eye sees.
+        # A clock drawn in parts rounds its edges a little differently from one drawn whole: up to 15 of 255 on the
+        # rim of a minute's stroke of a large clock (a 10.1-inch). Anything of the Dock left behind differs far more.
         home = await self.render('_dock-home', keep=False)
-        if max(most for _, most in ImageChops.difference(home.convert('RGB'), before.convert('RGB')).getextrema()) > 2:
-            self.failures.append('dock: a second swipe up did not leave page 1 as it was, Dock closed')
+        moved = ImageChops.difference(home.convert('RGB'), before.convert('RGB'))
+        if max(most for _, most in moved.getextrema()) > 20:
+            self.failures.append(f'dock: a second swipe up did not leave page 1 as it was, Dock closed: {moved.getbbox()}')
 
     async def moments(self, pages):
         """A page change by a finger, forward and back to page 1, with the title read back in the moment after it."""
@@ -1467,6 +1531,32 @@ class Run:
         if of(quiet)[0] != of(pressed)[0] or (of(quiet)[1] == of(pressed)[1]) != bool(self.build.inks):
             self.failures.append(f'a key of a plugin tile pressed: card and key were {of(quiet)}, are {of(pressed)}')
         await self.flick_over_card(probe, start)
+        # A part a finger drags (plugin API 0.39, ui::takes_drag UP_DOWN): along its way it hears every move and one end, a
+        # tap on it is an end that did not move and no on_tap, and a movement across is handed back at once.
+        pull = (where[0] + wide * 3 // 8, where[1] - high // 2 + 10)
+        async def dragged(points):
+            start = len(self.lines)
+            await self.finger(points, step=0.04)
+            await asyncio.sleep(0.5)
+            said = [l for l in self.lines[start:] if probe(l, 'tile=0 drag')]
+            return [re.search(r'drag (\w+) by=(-?\d+),(-?\d+) moved=(\d)', l).groups() for l in said], start
+        far = max(40, high // 2)
+        along, _ = await dragged([(pull[0], pull[1] + far * i // 10) for i in range(11)])
+        across, _ = await dragged([(pull[0] - far * i // 10, pull[1]) for i in range(11)])
+        tapped, start = await dragged([pull])
+        # A contact the touch guard refuses, a tap or a drag, is handed back and never an end the plugin acts on.
+        await self.call('render_min_press', ms=5000)
+        short_tap, _ = await dragged([pull])
+        short_drag, _ = await dragged([(pull[0], pull[1] + far * i // 10) for i in range(11)])
+        await self.call('render_min_press', ms=0)
+        self.warnings.append(f'a part dragged: {along}, across {across}, tapped {tapped}, too short {short_tap}, {short_drag}')
+        if [m[0] for m in short_tap] != ['down', 'lost'] or short_drag[0][0] != 'down' or short_drag[-1][0] != 'lost' \
+                or any(m[0] == 'up' for m in short_drag):
+            self.failures.append(f'a refused contact on a dragged part: tap {short_tap}, drag {short_drag}')
+        if [along[0][0], along[-1][0], along[-1][3]] != ['down', 'up', '1'] or not any(m[0] == 'move' for m in along) \
+                or abs(int(along[-1][2]) - far) > 4 or [m[0] for m in across] != ['down', 'lost'] \
+                or [(m[0], m[3]) for m in tapped] != [('down', '0'), ('up', '0')] or said(start, 'tile=0 tap at'):
+            self.failures.append(f'a part of a plugin tile dragged: {along}, across {across}, tapped {tapped}')
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll'}})
         await asyncio.sleep(1.4 + 4)   # its reading pause, then a part of its round where a curve differs most from a line
         start = len(self.lines)
@@ -3192,6 +3282,121 @@ class Run:
         await show(3, 'vacuum-tile-map_rooms-error')
         if home:
             self.client.switch_command(home.key, True)
+        return 1
+
+    async def vacuum_notices(self, grid):
+        """What a robot asks for (docs/VACUUM.md, "What it asks of you"): the badge and the words on its tile (one cell,
+        and the map where a page has room), the key in its card's bar, the list, and its second tap before a part's count
+        starts again. The robots are made up (fake_robot.py), read by the app's own rules: one on a plain charger, one with
+        a dock that asks for everything, one that is stuck, and one that cleans on."""
+        import fake_robot
+        import i18n
+        import vacuum_notices
+        from core import state_message
+        calls = []
+        self.client.subscribe_service_calls(calls.append)
+        ROBOT = 'vacuum.robot'
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        others = {'light.lamp': {'state': 'on', 'attributes': {'friendly_name': 'Lamp', 'brightness': 180, 'supported_color_modes': ['brightness'], 'color_mode': 'brightness'}},
+                  'light.hall': {'state': 'off', 'attributes': {'friendly_name': 'Hall', 'supported_color_modes': ['brightness']}}}
+        legacy = [dict(entity=ROBOT, name='Robot', options={}, slot=0)]
+        legacy += [dict(entity=entity, name=value['attributes']['friendly_name'], options={}, slot=n) for n, (entity, value) in enumerate(others.items(), 1)]
+        large = grid.columns >= 2 and grid.rows >= 2
+        if large:
+            legacy.append(dict(entity=ROBOT, name='Robot', options={'size': 'square', 'controls': 'map'}, slot=grid.slots))
+        record = send_layout.migrate_legacy(dict(title='Home', tiles=legacy, pages=2 if large else 1), grid)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
+        rooms = [['kitchen', 'Kitchen', 'F0B7C', 0], ['living_room', 'Living room', 'F04B9', 0]]
+
+        async def show(home, room=None, language='en', **card):
+            entries, states = home
+            fan = states[ROBOT]['attributes']['fan_speed_list']
+            token = i18n.SCREEN.set({**(i18n.SCREEN.get() or {}), 'language': language})
+            try:
+                block = vacuum_notices.payload(ROBOT, entries, states, room=room)
+            finally:
+                i18n.SCREEN.reset(token)
+            extra = {'bat': 64, 'fan': {'o': fan, 'l': [value.capitalize() for value in fan]}, 'vc': {'rooms': rooms, **card}, **({'nt': block} if block else {})}
+            await self.sender.synchronize(self.inbox.object_id, record, region,
+                                          [state_message(i, tile, {**states, **others}, extra if tile['entity'] == ROBOT else {}) for i, tile in enumerate(tiles)], bars)
+            await asyncio.sleep(0.8)
+            return block
+
+        async def twice(x):
+            """Starting a part's count again takes two taps: the key is found from the bottom of the list up."""
+            pressed = lambda: [call.data['entity_id'] for call in calls if call.service == 'button.press']
+            before = await self.render('notices-dock-list')
+            width, height = before.size
+            for _ in range(4):  # a list longer than the glass: its maintenance is at the end
+                for down, y in ((True, height * 3 // 4), (True, height // 2), (True, height // 4), (False, height // 4)):
+                    await self.call('render_finger', x=width // 2, y=y, down=down)
+                    await asyncio.sleep(0.12)
+                await asyncio.sleep(0.5)
+            before = await self.render('notices-dock-list-end')
+            for y in range(height - 14, height // 4, -14):
+                await self.tap(x - 8, y)
+                after = await self.render('notices-dock-list-asks')
+                if ImageChops.difference(before.convert('RGB'), after.convert('RGB')).getbbox():
+                    break
+            first = pressed()
+            await self.tap(x - 8, y)
+            await asyncio.sleep(0.6)
+            return [f'one tap already pressed {first}'] if first else [] if pressed() else ['the second tap pressed nothing']
+
+        await show(fake_robot.plain())  # the layout stands before its first page is turned
+        await asyncio.sleep(2)
+        faults = []
+        for name, home, more in (('now', fake_robot.plain(), {}), ('dock', fake_robot.docked(), {}), ('long', fake_robot.docked(), {'language': 'de'}),
+                                 ('stuck', fake_robot.plain('error', 'robot_trapped'), {'room': 'Kitchen', 'err': 'Robot trapped'}),
+                                 ('run', fake_robot.plain('cleaning'), {'pg': 45, 'ar': 18}), ('calm', fake_robot.plain(water='off', late=False), {})):
+            block = await show(home, **more)
+            await self.call('render_page', page=0)
+            await self.page_done(0)
+            await self.render(f'notices-{name}-tile')
+            if large:
+                await asyncio.sleep(0.6)
+                await self.call('render_page', page=1)
+                await self.page_done(1)
+                await asyncio.sleep(0.6)
+                await self.render(f'notices-{name}-large')
+                await self.call('render_page', page=0)
+                await self.page_done(0)
+            await asyncio.sleep(0.5)
+            for _ in range(3):  # a glass of ink may still be printing the page when the finger comes
+                await self.hold(*(await self.slots())[ROBOT])
+                await asyncio.sleep(1.8)
+                card = await self.alarm_probe()
+                if card['open'] or card['back']:
+                    break
+            else:
+                raise AssertionError(f'notices: the card of {name} did not open (a board without touch has none)')
+            await self.render(f'notices-{name}-card')
+            if card['faults']:
+                faults.append(f'{name}: {card["faults"]}')
+            if name == 'now':
+                self.client.switch_command(self.dark_switch.key, True)
+                await asyncio.sleep(1.2)
+                await self.render('notices-now-card-dark')
+                self.client.switch_command(self.dark_switch.key, False)
+                await asyncio.sleep(1.2)
+            with Image.open(self.out / f'notices-{name}-card.png') as shot:
+                right = shot.width - card['back'][0]  # its key stands across from Back
+            if block:
+                await self.tap(right, card['back'][1])
+                await asyncio.sleep(1.2)
+                await self.render(f'notices-{name}-list')
+                # A row past the end of the glass is scrolled to: the probe calls its key "mode outside".
+                if fault := (await self.alarm_probe())['faults'].replace('mode outside;', '').strip():
+                    faults.append(f'{name} list: {fault}')
+                if name == 'dock':
+                    faults += await twice(right)
+                await self.tap(*card['back'][:2])
+                await asyncio.sleep(0.9)
+            await self.tap(*card['back'][:2])
+            await asyncio.sleep(0.9)
+        if faults:
+            raise AssertionError('notices: ' + '; '.join(faults))
         return 1
 
     async def lock_panel(self, grid):
@@ -6727,6 +6932,7 @@ class Run:
         self.inbox = next(e for e in entities if type(e).__name__ == 'TextInfo' and e.name == 'Tile settings')
         dark = next(e for e in entities if getattr(e, 'name', '') == 'Dark mode')
         self.dark_switch = dark
+        self.dock_switch = next((e for e in entities if getattr(e, 'name', '') == 'Dock always visible'), None)
         self.swipe_switch = next(e for e in entities if getattr(e, 'name', '') == 'Swipe between pages')
         self.subscribe_logs()
         # The board's setting Greys (features/paper-greys.yaml), where the board has it: set as this run wants it, off
@@ -6817,6 +7023,8 @@ class Run:
             return 1, await self.scenes_panel(grid)
         if self.only == 'vacuum':
             return 1, await self.vacuum_panel(grid)
+        if self.only == 'notices':
+            return 1, await self.vacuum_notices(grid)
         if self.only == 'vacuumtile':
             return 1, await self.vacuum_tiles(grid)
         if self.only == 'bars':
@@ -6838,7 +7046,8 @@ class Run:
         if self.only == 'pager':
             return 1, await self.pager_round(grid)
         if self.only == 'dock':
-            return 1, await self.dock(pages)
+            await self.dock(pages)
+            return 1, await self.dock_standing(pages)
         if self.only == 'plugin':
             return 1, await self.plugin_round(grid)
         if self.only == 'standby':
@@ -6854,6 +7063,7 @@ class Run:
         checks = await self.self_test()
         await self.moments(pages)
         await self.dock(pages)
+        await self.dock_standing(pages)
         shown = []
         for page in range(pages):
             tiles, image = await self.page_picture(page, f'page-{page + 1}')
@@ -6947,7 +7157,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'clockseconds', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'zoom', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'scenes', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'clockseconds', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'clock', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'notices', 'doorbell', 'zoom', 'cameracontrols', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

@@ -5,10 +5,11 @@
     python3 tools/prebuilt.py manifest REF COMMIT OUT_FILE [--previous FILE] [--built DIR] [--building]
     python3 tools/prebuilt.py boards [--ref REF --commit COMMIT --previous FILE]
 
-BOARD is one of `boards`: a board, or a board with another part than the usual one (`sensecapd1-dx`). One firmware for
-every screen of it: this checkout's packages and components, `smart_display: passport: true`, and
-placeholders for everything that is one screen's own, which its passport replaces at the start (passport.h). A board with a
-camera sensor gets the plugin Screen camera, at the release the plugins index of the branch offers.
+BOARD is one of `boards`: a board, a board with another part than the usual one (`sensecapd1-dx`), or another edition of
+either (`reterminald1001-full`, boards.yaml `prebuilt`). One firmware for every screen of it: this checkout's packages and
+components, `smart_display: passport: true`, and placeholders for everything that is one screen's own, which its passport
+replaces at the start (passport.h). In it are the plugins the app suggests for the board's hardware (Screen camera,
+plugin_defaults.py) and those of the edition, each at the release the plugins index of the branch offers.
 
 `build` leaves OUT_DIR/<board>.bin.gz (the whole flash image) and OUT_DIR/<board>.json, what the app needs to know of it.
 `manifest` puts those together in the one file the app reads (screen_manager/app/prebuilt.py): `--building` before the
@@ -32,10 +33,11 @@ import urllib.request
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'screen_manager/app'))
 import passport  # noqa: E402
+import plugin_defaults  # noqa: E402
+import plugin_lines  # noqa: E402
 import prebuilt_variants  # noqa: E402
 
 WORK = REPO / '.prebuilt'
-CAMERA = 'screen_camera'
 INDEX = 'https://raw.githubusercontent.com/MaxGramser/tessera-plugins/{branch}/index.json'
 # Where a chip's bootloader starts in its flash; its header says which silicon revisions it runs on.
 BOOTLOADERS = {'ESP32-P4': 0x2000, 'ESP32-S3': 0, 'ESP32': 0x1000}
@@ -51,17 +53,12 @@ def shapes():
 
 
 def variants():
-    """{key: (board, parts)} of every firmware to build, as the app asks for them (screen_manager/app/prebuilt_variants.py)."""
+    """{key: Variant} of every firmware to build, as the app asks for them (screen_manager/app/prebuilt_variants.py)."""
     return prebuilt_variants.variants(shapes())
 
 
-def camera_parts(features, manifest):
-    """The parts a new screen takes with the plugin: those it proposes, on a board that has what they need."""
-    return [part for part in manifest.get('parts') or [] if part.get('default') and set(part.get('features') or []) <= features]
-
-
 def fetch(url, tries=5, wait=10):
-    """What is at `url`. GitHub now and then answers one of nine builds that start together with a 503: asked again."""
+    """What is at `url`. GitHub now and then answers one of the builds that start together with a 503: asked again."""
     for left in reversed(range(tries)):
         try:
             with urllib.request.urlopen(url, timeout=30) as answer:
@@ -74,11 +71,30 @@ def fetch(url, tries=5, wait=10):
             wait *= 2
 
 
-def camera(branch):
-    """The release of Screen camera the plugins index offers: (repo, folder, commit, manifest)."""
-    index = json.loads(fetch(INDEX.format(branch=branch)))
-    entry = next(entry for entry in index['plugins'] if entry['id'] == CAMERA)
-    return entry['repo'], entry['path'], entry['release']['sha'], entry['manifest']
+def offered(branch):
+    """{id: entry} of the plugins index of this branch, each at the release it offers."""
+    return {entry['id']: entry for entry in json.loads(fetch(INDEX.format(branch=branch)))['plugins']}
+
+
+def plugins_of(variant, shape, index):
+    """The index entries of what goes into a firmware: what the app suggests for the board's hardware, then the plugins of
+    its edition. One that is not there or does not go on this board stops the build: a firmware has what it promises."""
+    have = set(shape.get('features') or [])
+    usual = [rule['plugin'] for rule in plugin_defaults.rules_for(have)]
+    chosen = []
+    for plugin in dict.fromkeys([*usual, *variant.adds]):
+        entry = index.get(plugin)
+        if entry is None or entry.get('status', 'ok') != 'ok':
+            sys.exit(f'{variant.board}: the plugins index offers no {plugin}')
+        chosen.append(entry)
+        have |= set(entry['manifest'].get('provides') or [])
+    for entry in chosen:
+        manifest = entry['manifest']
+        lacks = set((manifest.get('requires') or {}).get('features') or []) - have
+        only = manifest.get('boards', 'any')
+        if lacks or only != 'any' and variant.board not in only:
+            sys.exit(f'{variant.board}: {entry["id"]} does not go on this board ({", ".join(sorted(lacks)) or "its boards"})')
+    return chosen, have
 
 
 def languages():
@@ -87,29 +103,33 @@ def languages():
     return [path.stem for path in files if (json.loads(path.read_text()).get('_meta') or {}).get('script', 'latin') == 'latin']
 
 
-def profile(variant, branch):
+def profile(name, branch):
     """(the YAML of the build, the plugins in it as the app records them)."""
-    board, parts = variants()[variant]
-    shape = shapes()[board]
-    text = (REPO / f'checkout/{board}.yaml').read_text()
-    for name, value in PLACEHOLDERS.items():
-        text = text.replace(f'!secret {name}', json.dumps(value))
+    variant = variants()[name]
+    shape = shapes()[variant.board]
+    text = (REPO / f'checkout/{variant.board}.yaml').read_text()
+    for secret, value in PLACEHOLDERS.items():
+        text = text.replace(f'!secret {secret}', json.dumps(value))
     if '!secret' in text:
-        sys.exit(f'checkout/{board}.yaml names a secret this tool has no stand-in for')
+        sys.exit(f'checkout/{variant.board}.yaml names a secret this tool has no stand-in for')
     text = text.replace('substitutions:\n', f'substitutions:\n  DEVICE_NAME: {NAME}\n  DEVICE_FRIENDLY_NAME: Tessera\n'
                                             '  SWIPE_PAGES_DEFAULT: "1"\n'
-                        + ''.join(f'  {name}: {json.dumps(value)}\n' for name, value in parts.items()), 1)
+                        + ''.join(f'  {part}: {json.dumps(value)}\n' for part, value in variant.parts.items()), 1)
     text += '\nsmart_display:\n  passport: true\n'
-    if 'camera_sensor' not in shape.get('features', []):
+    if not variant.adds and not plugin_defaults.rules_for(shape.get('features')):
         return text, []
-    repo, folder, commit, manifest = camera(branch)
-    chosen = camera_parts(set(shape['features']), manifest)
-    files = ''.join(f'      - path: {folder}/{name}\n' for name in ['plugin.yaml', *(part['file'] for part in chosen)])
-    text = text.replace('packages:\n', f'packages:\n  plugin_{CAMERA}:\n    url: {repo}\n    ref: {commit}\n    refresh: never\n'
-                                       f'    files:\n{files}', 1)
-    text = text.replace('external_components:\n', f'external_components:\n  - source:\n      type: git\n      url: {repo}\n'
-                                                  f'      ref: {commit}\n      path: {folder}/components\n    refresh: never\n', 1)
-    return text, [{'id': CAMERA, 'version': str(manifest['version']), 'ref': commit, 'parts': [part['id'] for part in chosen]}]
+    entries, have = plugins_of(variant, shape, offered(branch))
+    packages, components, inside = [], [], []
+    for entry in entries:
+        manifest, commit = entry['manifest'], entry['release']['sha']
+        parts = plugin_lines.parts_on(manifest, plugin_lines.usual_parts(manifest), have)
+        package, component = plugin_lines.from_git(entry['id'], manifest['version'], entry['repo'], commit, entry['path'], parts)
+        packages += package
+        components += component
+        inside.append({'id': entry['id'], 'version': str(manifest['version']), 'ref': commit, 'parts': [part['id'] for part in parts]})
+    for block, lines in (('packages', packages), ('external_components', components)):
+        text = text.replace(f'{block}:\n', f'{block}:\n' + ''.join(f'{line}\n' for line in lines), 1)
+    return text, inside
 
 
 def revisions(data, chip):
@@ -130,7 +150,7 @@ def build(args):
     packed = gzip.compress(data, 9, mtime=0)
     (args.out / f'{args.board}.bin.gz').write_bytes(packed)
     version = re.search(r'SCREEN_FIRMWARE_VERSION: "([^"]+)"', (REPO / 'packages/core.yaml').read_text()).group(1)
-    shape = shapes()[variants()[args.board][0]]
+    shape = shapes()[variants()[args.board].board]
     (args.out / f'{args.board}.json').write_text(json.dumps({
         'firmware': version, 'esphome': shape['esphome'], 'size': len(data), 'packed': len(packed),
         'sha256': hashlib.sha256(data).hexdigest(), 'revisions': revisions(data, shape['chip']),

@@ -1,0 +1,17 @@
+# ESP Screens - what a screen on a board of someone's own builds from over GitHub, beside its board file
+# (docs/OWN_BOARDS.md). Written by tools/generate_entries.py; do not edit.
+substitutions:
+  GITHUB_REF: "main"
+  FONT_DIR: "https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/${GITHUB_REF}/fonts"
+
+packages:
+  core: !include core.yaml
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/MaxGramser/homeassistant_espscreen.git
+      ref: ${GITHUB_REF}
+      path: components
+    refresh: 0s
+    components: [chip_link, es7210_extended, esp_aec, flash_layout, gsl3680_v3, no_touch, paper_glass, sd_card, smart_display, xpt2046]

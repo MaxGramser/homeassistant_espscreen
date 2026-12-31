@@ -90,10 +90,13 @@ struct Widgets {
   uint8_t panel_pair = 0;
   int panel_w = 0;
   uint16_t panel_layout_w = 0, panel_layout_h = 0;
-  std::array<lv_obj_t *, 3> keys{}, key_icons{};
-  std::array<int, 3> key_commands{};
-  std::array<std::string, 3> key_args;
-  std::array<int, 3> key_checked{};
+  // A row's three keys, and after them the - and + of a player's volume over that row (VOLUME_KEYS), which say nothing
+  // with their command.
+  static constexpr unsigned VOLUME_KEYS = 3;
+  std::array<lv_obj_t *, VOLUME_KEYS + 2> keys{}, key_icons{};
+  std::array<int, VOLUME_KEYS + 2> key_commands{};
+  std::array<std::string, VOLUME_KEYS> key_args;
+  std::array<int, VOLUME_KEYS + 2> key_checked{};
 #ifdef SD_MOD_LIGHT_PRESETS
   // A light's presets on its panel (module light_presets): a round key each, the presets they were made for and their
   // size.

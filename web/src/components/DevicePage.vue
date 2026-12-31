@@ -8,7 +8,7 @@ import { usePageMenu } from "../composables/usePageMenu";
 import { usePageTitle } from "../composables/usePageTitle";
 import { useTileAsk } from "../composables/useTileAsk";
 import { vDrag } from "../drag";
-import { movePage, pageTitleShown } from "../editor/pages";
+import { movePage, pagerName, pageTitleShown } from "../editor/pages";
 import { t } from "../i18n";
 import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
@@ -141,7 +141,7 @@ async function onKey(e: KeyboardEvent) {
     <Transition name="page-updating">
       <span v-if="updating" class="page-updating" role="status" :title="t('editor.page.updating_hint')"><span class="spin small" aria-hidden="true"></span>{{ t("editor.page.updating") }}</span>
     </Transition>
-    <div class="device" :class="{ paged: canvas.pageBarShown }">
+    <div class="device" :class="{ paged: canvas.foot }">
       <PageGlass v-if="owned" :page-id="owned.id" class="glass" />
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
         @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
@@ -161,7 +161,7 @@ async function onKey(e: KeyboardEvent) {
         </template>
         <SectionMaker :page="page" />
       </div>
-      <div v-if="owned && canvas.pageBarShown" class="foot-wrap" :class="{ selected: footSelected }" role="button" tabindex="0" :title="t('editor.page.edit_pager')" :aria-label="t('editor.page.edit_pager')"
+      <div v-if="owned && canvas.foot" class="foot-wrap" :class="{ selected: footSelected }" role="button" tabindex="0" :title="pagerName()" :aria-label="pagerName()"
         @click="insp.openPager(owned.id)" @keydown.enter.prevent="insp.openPager(owned.id)">
         <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
       </div>

@@ -15,7 +15,7 @@ import urllib.error
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / 'screen_manager/app'), str(ROOT / 'tests')]
+sys.path[:0] = [str(ROOT / 'screen_manager/app'), str(ROOT / 'tests'), str(ROOT / 'tools')]
 import passport  # noqa: E402
 from test_passport import image  # noqa: E402
 
@@ -31,6 +31,18 @@ if HAS_AIOHTTP:
 _spec = importlib.util.spec_from_file_location('prebuilt_tool', ROOT / 'tools/prebuilt.py')
 tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tool)
+
+def listed(plugin, needs, **manifest):
+    return {'id': plugin, 'repo': 'https://github.com/x/y', 'path': f'plugins/{plugin}', 'release': {'sha': 'f' * 40}, 'status': 'ok',
+            'manifest': {'id': plugin, 'version': '1.0.0', 'requires': {'features': needs}, 'boards': 'any', **manifest}}
+
+
+# The plugins index as tools/prebuilt.py reads it, with what the boards' firmware takes of it.
+INDEX = {entry['id']: entry for entry in (
+    listed('screen_camera', ['camera_sensor'], provides=['camera'], parts=[
+        {'id': 'video', 'file': 'parts/video.yaml', 'features': ['microphone'], 'default': True},
+        {'id': 'extra', 'file': 'parts/extra.yaml', 'default': False}, {'id': 'far', 'file': 'parts/far.yaml', 'features': ['harp'], 'default': True}]),
+    listed('voice_assist', ['microphone', 'speaker', 'media_player']), listed('tap_sound', ['speaker']))}
 
 BOARD = 'sensecapd1'
 IMAGE = image()
@@ -62,10 +74,10 @@ class TheTool(unittest.TestCase):
         for board, shape in shapes.items():
             if shape.get('board') == board and shape['catalog'].get('recommended'):
                 self.assertIn(board, variants)
-        for key, (board, _) in variants.items():
-            self.assertIn(shapes[board]['chip'], tool.BOOTLOADERS)
-            self.assertFalse(shapes[board].get('wide_slots'), 'no room for a passport')
-        self.assertEqual({key: parts for key, (board, parts) in variants.items() if board == BOARD},
+        for one in variants.values():
+            self.assertIn(shapes[one.board]['chip'], tool.BOOTLOADERS)
+            self.assertFalse(shapes[one.board].get('wide_slots'), 'no room for a passport')
+        self.assertEqual({key: one.parts for key, one in variants.items() if one.board == BOARD},
                          {BOARD: {'PANEL': 'GX'}, f'{BOARD}-dx': {'PANEL': 'DX'}})
         self.assertLessEqual({'jc8012p4a1', 'jc8012p4a1v2', 'jc8012p4a1v3'}, set(variants))
         self.assertNotIn('cyd', variants)
@@ -80,9 +92,34 @@ class TheTool(unittest.TestCase):
     def test_the_app_asks_by_the_key_it_is_built_under(self):
         import prebuilt_variants
         shapes = tool.shapes()
-        for key, (board, parts) in tool.variants().items():
-            self.assertEqual(prebuilt_variants.key(board, shapes[board], parts), key)
+        for key, one in tool.variants().items():
+            self.assertEqual(prebuilt_variants.key(one.board, shapes[one.board], one.parts, one.edition), key)
         self.assertEqual(prebuilt_variants.key(BOARD, shapes[BOARD], {'PANEL': 'nonsense', 'OTHER': 'x'}), BOARD)
+        with self.assertRaises(KeyError, msg='never the standard firmware for another edition'):
+            prebuilt_variants.key(BOARD, shapes[BOARD], None, 'nonsense')
+
+    def test_a_board_names_its_editions(self):
+        import prebuilt_variants
+        shapes = tool.shapes()
+        # What Max asked for: every recommended ESP32-P4 screen with a camera, a speaker and a microphone.
+        full = {one.board: one.adds for one in tool.variants().values() if one.edition == 'full'}
+        self.assertEqual(full, {board: ('voice_assist', 'tap_sound') for board in prebuilt_variants.boards(shapes)
+                                if {'camera_sensor', 'speaker', 'microphone'} <= set(shapes[board]['features'])})
+        # An edition of a board sold with other parts is made for each of them, under a name of its own.
+        shapes[BOARD] = {**shapes[BOARD], 'catalog': {**shapes[BOARD]['catalog'], 'prebuilt': {'quiet': ['one'], 'loud': ['one', 'two']}}}
+        self.assertEqual({key: one.adds for key, one in prebuilt_variants.variants(shapes).items() if one.board == BOARD}, {
+            BOARD: (), f'{BOARD}-quiet': ('one',), f'{BOARD}-loud': ('one', 'two'),
+            f'{BOARD}-dx': (), f'{BOARD}-dx-quiet': ('one',), f'{BOARD}-dx-loud': ('one', 'two')})
+
+    def test_what_boards_yaml_may_say_of_an_edition(self):
+        import generate_board_shapes as generator
+        parts = {'PANEL': ['GX', 'DX']}
+        self.assertEqual(generator.editions_of('b', {}, parts), {})
+        self.assertEqual(generator.editions_of('b', {'prebuilt': {'full': ['tap_sound']}}, parts), {'full': ['tap_sound']})
+        for wrong in ({'dx': ['tap_sound']}, {'Full': ['tap_sound']}, {'a-b': ['tap_sound']}, {'full': []}, {'full': 'tap_sound'},
+                      {'full': ['tap_sound', 'tap_sound']}, {'full': ['../x']}, ['full'], 'full'):
+            with self.subTest(wrong=wrong), self.assertRaises(SystemExit):
+                generator.editions_of('b', {'prebuilt': wrong}, parts)
 
     def test_a_board_keeps_its_firmware_while_the_next_builds_and_when_that_fails(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -147,13 +184,35 @@ class TheTool(unittest.TestCase):
         self.assertIn('nl', tool.languages())
 
     def test_no_secret_of_a_person_can_be_in_it(self):
-        for board, (_, parts) in tool.variants().items():
-            with patch.object(tool, 'camera', return_value=('https://github.com/x/y', 'plugins/screen_camera', 'f' * 40, {'version': '1.0.0', 'parts': []})):
-                text, _ = tool.profile(board, 'dev')
+        for key, one in tool.variants().items():
+            with patch.object(tool, 'offered', return_value=INDEX):
+                text, _ = tool.profile(key, 'dev')
             self.assertNotIn('!secret', text)
             self.assertIn('passport: true', text)
-            for name, value in parts.items():
+            for name, value in one.parts.items():
                 self.assertIn(f'  {name}: "{value}"\n', text)
+
+    def test_what_is_in_a_firmware(self):
+        with patch.object(tool, 'offered', return_value=INDEX) as asked:
+            inside = {key: tool.profile(key, 'dev') for key in tool.variants()}
+        self.assertEqual(asked.call_count, sum(bool(plugins) for _, plugins in inside.values()), 'the index is read only for a firmware with plugins')
+        ids = {key: [plugin['id'] for plugin in plugins] for key, (_, plugins) in inside.items()}
+        self.assertEqual((ids['guition'], ids['reterminald1001'], ids['reterminald1001-full']),
+                         ([], ['screen_camera'], ['screen_camera', 'voice_assist', 'tap_sound']))
+        text, plugins = inside['reterminald1001-full']
+        self.assertEqual(plugins[0]['parts'], ['video'], 'the parts it proposes, on a board that has what they need')
+        for name in ids['reterminald1001-full']:
+            self.assertEqual(text.count(f'  plugin_{name}:\n'), 1)
+            self.assertEqual(text.count(f'path: plugins/{name}/components\n'), 1)
+        self.assertEqual((text.count('\npackages:\n'), text.count('\nexternal_components:\n')), (1, 1))
+
+    def test_a_firmware_has_what_it_promises_or_is_not_built(self):
+        def without(name): return {key: entry for key, entry in INDEX.items() if key != name}
+        def changed(name, **manifest): return {**INDEX, name: {**INDEX[name], 'manifest': {**INDEX[name]['manifest'], **manifest}}}
+        for index in (without('voice_assist'), without('screen_camera'), {**INDEX, 'tap_sound': {**INDEX['tap_sound'], 'status': 'gone'}},
+                      changed('tap_sound', requires={'features': ['harp']}), changed('tap_sound', boards=['cyd'])):
+            with patch.object(tool, 'offered', return_value=index), self.assertRaises(SystemExit):
+                tool.profile('reterminald1001-full', 'dev')
 
 
 @unittest.skipUnless(HAS_AIOHTTP, 'Run using .venv-portal/bin/python for server tests')
@@ -257,6 +316,76 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
         await f.task
         self.assertEqual(f.job['state'], 'success', list(f.logs))
         self.assertTrue(f.image('kitchen.yaml')[0].read_bytes().endswith(b'DXDX'))
+
+    async def test_another_edition_is_the_one_that_goes_on_also_at_a_try_again(self):
+        board, full = 'reterminald1001', IMAGE[:-4] + b'FULL'
+        self.answer['boards'] = {board: self.entry}
+        ahead = Prebuilt()
+        self.assertEqual((await ahead.of(board, 'nl', edition='full'))['state'], 'missing', 'a manifest from before this edition')
+        self.answer['boards'][f'{board}-full'] = {'state': 'building'}
+        self.assertEqual((await Prebuilt().of(board, 'nl', edition='full'))['state'], 'building')
+        self.answer['boards'][f'{board}-full'] = {**ENTRY, 'file': f'dev-0123456789-{board}-full.bin.gz', 'sha256': hashlib.sha256(full).hexdigest(),
+                                                  'plugins': [{'id': 'tap_sound'}]}
+        ahead = Prebuilt()
+        self.assertEqual((await ahead.of(board, 'nl', edition='full'))['plugins'], [{'id': 'tap_sound'}])
+        self.assertEqual((await ahead.of(board, 'nl'))['plugins'], [], 'the standard one is as it was')
+        for wrong in ('nonsense', ['full'], 1):
+            self.assertEqual((await ahead.of(board, 'nl', edition=wrong))['state'], 'missing', wrong)
+        f = self.firmware()
+        self.packed = b'broken'
+        f.install({**SCREEN, 'board': board, 'edition': 'full', 'target': 'download'})
+        await f.task
+        self.assertEqual(f.job['state'], 'failed')
+        self.packed = gzip.compress(full)
+        f.start({'file': 'kitchen.yaml', 'action': 'download'})
+        await f.task
+        self.assertEqual(f.job['state'], 'success', list(f.logs))
+        self.assertTrue(f.image('kitchen.yaml')[0].read_bytes().endswith(b'FULL'))
+
+    async def test_new_screen_offers_an_edition_and_puts_it_on_with_its_plugins(self):
+        """The whole way: what the page asks, what it sends, the image it gets and the plugins file the next build takes."""
+        from aiohttp.test_utils import TestClient
+        from manager import Manager
+        from plugins.known import Entry, read_folder
+        from server import create_app
+        from test_screen_owned_settings import fake_ha
+        board, full = 'reterminald1001', IMAGE[:-4] + b'FULL'
+        names = ['screen_camera', 'voice_assist', 'tap_sound']
+        self.answer['boards'] = {board: self.entry, f'{board}-full': {
+            **ENTRY, 'file': f'dev-0123456789-{board}-full.bin.gz', 'sha256': hashlib.sha256(full).hexdigest(),
+            'plugins': [{'id': name, 'version': '1.0.0', 'ref': 'b' * 40, 'parts': []} for name in names]}}
+        self.packed = gzip.compress(full)
+        seen = read_folder(ROOT / 'tests/fixtures/plugins/clock_words').snapshot()
+        index = {name: Entry(**{**seen, 'raw': {**seen['raw'], 'id': name}, 'source': 'index', 'label': 'tessera', 'ref': 'a' * 40,
+                                'repo': 'https://github.com/x/y', 'path': f'plugins/{name}'}) for name in names}
+        with patch.dict(os.environ, {'ESPHOME_CONFIG': str(self.tmp / 'esphome')}), patch.object(core, 'plugins_enabled', lambda: True):
+            m = Manager(fake_ha(), self.tmp / 'screens.json')
+            m.plugins.index, m.plugins.ready = index, True
+            async with TestClient(TestServer(create_app(m, True))) as client:
+                headers = {'X-Screen-CSRF': (await (await client.get('/api/inventory')).json())['csrf']}
+
+                async def offers(of=board):
+                    answer = await (await client.get(f'/api/boards/{of}/prebuilt')).json()
+                    return answer['state'], [(one['id'], one['state'], [plugin['id'] for plugin in one['adds']]) for one in answer['editions']]
+                self.assertEqual(await offers(), ('ready', [('full', 'ready', ['voice_assist', 'tap_sound'])]))
+                self.assertEqual(await offers('cyd'), ('off', []))
+                self.assertEqual(await offers('nonsense'), ('off', []))
+                sent = {**SCREEN, 'board': board, 'edition': 'full', 'target': 'download'}
+                # A plugin this app cannot keep on the screen: the edition is not offered, and refused before a file is made.
+                gone = index.pop('tap_sound')
+                self.assertEqual(await offers(), ('ready', []))
+                self.assertEqual((await client.post('/api/firmware/profiles', headers=headers, json=sent)).status, 400)
+                index['tap_sound'] = gone
+                self.assertEqual((await client.post('/api/firmware/profiles', headers=headers, json={**sent, 'edition': 'nonsense'})).status, 400)
+                self.assertFalse((self.tmp / 'esphome/kitchen.yaml').exists())
+                made = await client.post('/api/firmware/profiles', headers=headers, json=sent)
+                self.assertEqual(made.status, 200, await made.text())
+                await m.build_queue.idle()
+                image = await (await client.get('/api/firmware/profiles/kitchen.yaml/download')).read()
+                self.assertTrue(image.endswith(b'FULL'))
+                text = (self.tmp / 'esphome/kitchen.plugins.yaml').read_text()
+                for name in names:
+                    self.assertIn(f'ref: {"b" * 40}  # {name} 1.0.0', text)
 
     async def test_a_try_again_takes_it_again_until_a_person_builds_it(self):
         f = self.firmware()

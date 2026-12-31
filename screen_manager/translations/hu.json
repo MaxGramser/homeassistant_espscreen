@@ -184,7 +184,7 @@
       "ends": "Vége",
       "night_brightness": "Éjszakai fényerő",
       "night_lit": "Kijelző be éjszaka",
-      "back_to_page_1": "Vissza a kezdőlapra",
+      "back_to_page_1": "Automatikusan vissza a kezdőlapra",
       "after": "Ennyi után",
       "also_on_standby": "Készenlétkor is",
       "swipe_between_pages": "Lapozás húzással",
@@ -214,7 +214,8 @@
       "do_not_disturb": "Ne zavarjanak",
       "call_voice_switching": "Hangváltás",
       "echo_cancellation": "Visszhangszűrés",
-      "loop_pages": "Körbelapozás"
+      "loop_pages": "Körbelapozás",
+      "dock_standing": "Dock mindig látható"
     },
     "doorbell": {
       "sound_on": "Hang be",
@@ -1119,6 +1120,7 @@
         "other_include": "Ennek a kijelzőnek a YAML-jében már van egy másik tessera_plugins include.",
         "link_invalid": "Ez nem egy GitHub-tárolóra mutató hivatkozás (https://github.com/tulajdonos/tarolo).",
         "link_not_found": "Ott nem található bővítmény: nincs kiadás, vagy nincs tessera-plugin.yaml abban a mappában.",
+        "link_no_branch": "Ebben a repositoryban nincs {branch} nevű branch.",
         "link_rate": "A GitHub most nem válaszol (túl sok kérés egy órán belül). Próbáld újra később.",
         "folder": "A tessera-plugins {folder} mappája még nem bővítmény: {why}",
         "manifest": "A bővítmény leírása érvénytelen: {why}",
@@ -1230,6 +1232,22 @@
         "enough": "Már két fájl úton van. Próbáld újra egy pillanat múlva.",
         "lost": "Ez a fájl elveszett, mert az alkalmazás újraindult. Add hozzá újra.",
         "unknown": "Ennek a kijelzőnek a firmware-e ezt még nem tudja."
+      },
+      "boards": {
+        "is_plugin": "Ez bővítmény, nem panel. A Bővítmények oldalon add hozzá.",
+        "not_found": "Ott nem található panel: nincs ott tessera-board.yaml.",
+        "invalid": "Ez a panel még nem használható. A készítőjének: {why}",
+        "taken": "Már van egy másik paneled ezzel az azonosítóval: {name}. Előbb azt felejtsd el.",
+        "other_id": "A készítő más azonosítót adott ennek a panelnek. Add hozzá újra, új panelként.",
+        "no_folder": "Nincs panel itt: {folder}.",
+        "zip": "Ez nem olyan zip, amelyben egyetlen panel van.",
+        "slow": "A panel beolvasása túl sokáig tartott. Próbáld újra.",
+        "in_use": "Ezek a képernyők még használják ezt a panelt: {screens}.",
+        "unknown": "A Tesserában nincs (már) meg ez a panel.",
+        "not_listed": "Ez a panel már nincs a közösségi panelek listáján.",
+        "blocked": "Ezt a panelt leállították: {why}",
+        "waits": "Az új Tessera még nem készíthető el ehhez a panelhez. {maker}, aki gondozza, már tud róla. A kijelződ tovább működik, és a frissítés itt jelenik meg, amikor a panel elkészült.",
+        "together": "Ez a Tessera a paneled {version} verziójához való. Frissítsd a panelt, és a kettő együtt érkezik."
       }
     },
     "status": {
@@ -1333,7 +1351,9 @@
         "media_player": {
           "volume": "Hangerő és némítás",
           "playback": "Előző, lejátszás/szünet, következő",
-          "volume_playback": "Hangerő és előző, lejátszás/szünet, következő"
+          "volume_playback": "Hangerő és előző, lejátszás/szünet, következő",
+          "volume_stepper": "Hangerő − / +",
+          "volume_stepper_playback": "Hangerő − / + és előző, lejátszás/szünet, következő"
         },
         "number": {
           "stepper": "Érték − / +",
@@ -1803,6 +1823,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Értesítések",
+        "now": "Most kell",
+        "care": "Karbantartás",
+        "find": "Keresés",
+        "go_on": "Folytatás",
+        "empty": "Ürítés",
+        "solved": "Megoldva",
+        "done": "Kész",
+        "over": "{n} üzemórával túllépve | {n} üzemórával túllépve",
+        "due": "Most esedékes",
+        "water": "Üres víztartály",
+        "water_do": "Töltsd fel a robot víztartályát",
+        "clean": "Elfogyott a víz",
+        "clean_do": "Töltsd fel a tisztavíz-tartályt",
+        "dirty": "Szennyvíz tele",
+        "dirty_do": "Ürítsd ki a szennyvíztartályt",
+        "fluid": "Nincs tisztítószer",
+        "fluid_do": "Töltsd fel a dokkolóban",
+        "bin": "Portartály tele",
+        "bin_do": "Ürítsd ki a portartályt",
+        "bag": "Porzsák tele",
+        "bag_do": "Cseréld ki a zsákot a dokkolóban",
+        "no_bin": "Nincs portartály",
+        "no_bin_do": "Tedd vissza a portartályt",
+        "duct": "Elzáródott",
+        "duct_do": "Nézd meg a zsákot és a szűrőt",
+        "stuck": "Elakadt",
+        "stuck_do": "Szabadítsd ki a robotot",
+        "lifted": "Megemelve",
+        "lifted_do": "Tedd egyenesen a padlóra",
+        "lost": "Nincs dokkoló",
+        "lost_do": "Tedd vissza a dokkolóba",
+        "filter": "Eltömött szűrő",
+        "filter_do": "Tisztítsd meg a szűrőt",
+        "side": "Kefe elakadt",
+        "side_do": "Vedd ki, ami beakadt",
+        "brush": "Kefe elakadt",
+        "brush_do": "Vedd ki, ami beakadt",
+        "stopped": "Megállt",
+        "stopped_do": "Nézd meg a robotot",
+        "main_brush": "Főkefe",
+        "side_brush": "Oldalkefe",
+        "air_filter": "Szűrő",
+        "sensors": "Érzékelők",
+        "dock_strainer": "A dokkoló szűrője",
+        "dock_brush": "A dokkoló keféje"
+      },
       "map": {
         "since_time": "{time} óta",
         "battery": "Akkumulátor"
@@ -2167,6 +2235,25 @@
       "no_layout": "Még nincs elrendezés",
       "in_tessera": "Előbb frissítsd a Tesserában"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Kiváló",
+        "good": "Jó",
+        "fair": "Közepes",
+        "weak": "Gyenge"
+      },
+      "falls": "Megszakadt ma",
+      "times": "egyszer | {n} alkalommal",
+      "trouble": {
+        "weak": "Gyakran gyenge Wi-Fi",
+        "falls": "Gyakran megszakad"
+      },
+      "why": {
+        "weak": "A Wi-Fi itt a nap nagy részében gyenge. Tedd a képernyőt közelebb a routerhez, vagy adj hozzá egy hozzáférési pontot.",
+        "falls": "A kapcsolat egy nap alatt {n} alkalommal megszakadt, a képernyő újraindulása nélkül. Ha más képernyőkkel is ez történik, először a routert nézd meg; különben tedd közelebb hozzá a képernyőt."
+      }
+    },
     "broken": {
       "screens": "1 kijelzőn | {n} kijelzőn",
       "summary": {
@@ -2278,7 +2365,6 @@
       "updating_hint": "Ezek a csempék az előző látogatásodból valók. Most frissülnek.",
       "remove": "Oldal eltávolítása",
       "edit_bar": "Felső sáv szerkesztése",
-      "edit_pager": "Az oldalak sávja és a Dock beállítása",
       "move_title": "Húzd ezt az oldalt máshová a sorban, vagy használd a ← és → billentyűket",
       "move_aria": "A(z) {page}. oldal áthelyezése",
       "cell": {
@@ -2831,6 +2917,9 @@
       "sizes_or_page": "{min} és {max} között, vagy az egész oldal; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_only_page": "Ez a csempe mindig egy egész oldalt foglal el.",
       "whole_page": "Egész oldal",
+      "takeover": "Takeover",
+      "takeover_hint": "A bővítmény az egész képernyőre rajzol, a felső sáv és az oldalgombok mögé. Azok továbbra is működnek.",
+      "takeover_update": "Ez a képernyő a következő frissítés után mutatja.",
       "placeholder": "Amit a bővítmény rajzol, az magán a kijelzőn jelenik meg; a szerkesztő azt mutatja, hol áll a csempéje.",
       "live": "A szerkesztő azt mutatja, amit maga a bővítmény rajzol a saját adataiból.",
       "entity": "Entitás",
@@ -3004,6 +3093,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Másodpercek",
+      "takeover_hint": "A borító az egész képernyőt kitölti, a felső sáv és az oldalgombok mögött. Azok továbbra is működnek.",
       "refresh": {
         "label": "Frissítés",
         "seconds": "{n} mp-enként",
@@ -3673,7 +3763,7 @@
         }
       },
       "camera_controls": {
-        "title": "Vezérlés",
+        "title": "Teljes nézet",
         "panel": "Panel a teljes nézetben",
         "panel_hint": "A kép mellett vagy alatt, amikor a kamera megnyílik: az irányok, a zoom és az adatvédelmi mód. A többi kapcsoló saját oldalon van.",
         "found": "Megtalálva itt: {device}: minden magától beáll. Kapcsold ki, amit nem szeretnél, vagy válassz másik entitást.",
@@ -3841,14 +3931,15 @@
         "night_end": "Vége",
         "night_brightness": "Éjszakai fényerő",
         "night_lit": "Kijelző be éjszaka",
-        "auto_home": "Vissza a kezdőlapra",
+        "auto_home": "Automatikusan vissza a kezdőlapra",
         "auto_home_seconds": "Ennyi után",
         "home_on_standby": "Készenlétkor is",
         "swipe_pages": "Lapozás húzással",
         "page_buttons": "Lapozógombok",
         "home_button": "Kezdőlap gomb",
         "rotation": "Elforgatás",
-        "loop_pages": "Körbelapozás"
+        "loop_pages": "Körbelapozás",
+        "dock_standing": "Dock mindig látható"
       },
       "actions": {
         "calibrate": {
@@ -4056,7 +4147,8 @@
         "display": "Fényerő és elforgatás",
         "standby": "Készenlét",
         "night": "Éjszaka",
-        "navigation": "Navigáció"
+        "pages": "Oldalról oldalra",
+        "home": "Vissza a kezdőlapra"
       }
     },
     "update": {
@@ -4443,6 +4535,19 @@
       },
       "retry": "Újra",
       "start_over": "Újrakezdés",
+      "unfinished": {
+        "title": "Ez még félbemaradt: {name}",
+        "made": "A telepítés nem fejeződött be.",
+        "maybe": "Még nincs a Home Assistantban. A szoftvere talán már a kijelzőn van.",
+        "installed": "A szoftvere a kijelzőn van, de a Home Assistantban még nincs benne.",
+        "adding": "Csatlakozott a Wi-Fi-hez. A Tessera hozzáadja a Home Assistanthoz.",
+        "asks": "A Tessera nem tudja magától hozzáadni a Home Assistanthoz. A kijelzők listájában olvasható, mi a teendő.",
+        "building": "A szoftvere most készül.",
+        "follow": "Ugrás a telepítéshez",
+        "other_cable": "A kábel máshol van",
+        "cost_keys": "Ha újrakezded, a Tessera eldobja a szoftver kulcsait: a Home Assistant csak azután tudja hozzáadni a kijelzőt, hogy USB-n újra telepítetted.",
+        "cost_override": "Az Override YAML-be írt saját soraid is törlődnek."
+      },
       "done": "Kész",
       "key_more": "API-kulcs megjelenítése",
       "pick_title": "Milyen kijelződ van?",
@@ -4624,6 +4729,10 @@
             "override": "Saját YAML-hoz (helyi override) ez kell",
             "slow": "Lassú: gyakran 5–20 perc, mire települhet"
           },
+          "extras": {
+            "hint": "Rögtön a gyors kezdéssel. A telepítés ugyanolyan gyors marad.",
+            "building": "A GitHub még készíti ezt a változatot. Amint elkészül, bekapcsolhatod."
+          },
           "why": {
             "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Ez fél óráig is tarthat. Ez az oldal észreveszi, ha kész, vagy készítsd el most magad.",
             "missing": "A gyors kezdés most nem érhető el. Saját készítés mindig lehetséges.",
@@ -4652,6 +4761,23 @@
         "note": "Partnerlinkek: ugyanannyit vagy kevesebbet fizetsz.",
         "code": "A(z) {shop} kedvezményéhez jelentkezz be ott a fiókodba, és fizetéskor használd a(z) {code} kódot.",
         "off": "{n}% kedvezmény"
+      },
+      "own": {
+        "tag": "Te adtad hozzá",
+        "add": "Panel hozzáadása linkkel vagy mappából",
+        "title": "Panel hozzáadása",
+        "lead": "Olyan képernyőhöz, amelyet a Tessera még nem ismer, és amelyet valaki más vagy te készítettél elő.",
+        "file": "Fájl",
+        "file_hint": "A zip, amelyet valaki küldött neked",
+        "folder_hint": "Tedd a panel mappáját ide a Home Assistantodon: {folder}, és megjelenik itt.",
+        "read": "Panel beolvasása",
+        "warning": "Csak olyantól adj hozzá panelt, akiben megbízol: a szoftvere a hálózatod egyik eszközén fut.",
+        "made_by": "Készítette: {maker}, verzió: {version}. A Tessera nem tesztelte ezt a panelt.",
+        "page": "A panelről",
+        "forget": "Panel elfelejtése",
+        "helper_title": "Nincs a listában a képernyőd?",
+        "helper_text": "A panelsegéddel egy MI-vel, például a Claude Code-dal együtt működésre bírhatod. Kideríti, hogyan van bekötve a paneled, és USB-n keresztül veled együtt teszteli. Az eredményt itt használhatod, vagy elküldheted valakinek.",
+        "helper_button": "Panelsegéd letöltése"
       }
     },
     "alerts": {
@@ -4920,22 +5046,34 @@
       "is_home": "Kezdőlap",
       "set_home": "Beállítás kezdőlapnak",
       "drag_home": "Kezdőlap. Húzd egy másik oldalra a kezdőlap áthelyezéséhez.",
-      "include_navigation": "Megjelenítés az oldalpontokban és a lapozásban",
+      "include_navigation": "Megjelenítés a navigációban",
       "migration_dropped": "{count} csempét nem sikerült átvinni: {names}. Az eredeti elrendezés a screens.v1.backup.json fájlban megmaradt.",
       "dismiss_migration": "Megjegyzés elvetése",
       "start_fresh": "Újrakezdés ezzel a kijelzővel",
       "start_fresh_confirm": "Egy üres oldallal kezdesz ezen a kijelzőn? Az eredeti elrendezés a migrációs biztonsági mentésben megmarad. A többi kijelző nem változik.",
       "offline_notice": "Várakozás a kijelző újracsatlakozására. A szerkesztés az utoljára ellenőrzött képességeit használja.",
-      "include_navigation_hint": "Kikapcsolva a közvetlen hivatkozások továbbra is megnyitják ezt az oldalt. A Vissza az alsó sávban jelenik meg, vagy a Kezdőlap helyén, ha az a sáv rejtett.",
-      "dock_picture": "Az oldal képe",
+      "include_navigation_hint": "Kikapcsolva a lapozás átugorja ezt az oldalt, és nincs ott az oldalpontok között és a Dockban sem. Egy csempe vagy hivatkozás továbbra is megnyitja, a Vissza pedig kivisz belőle.",
       "in_dock": "A Dockban",
-      "in_dock_hint": "A Dock az alsó szélről felfelé húzva nyílik meg, és minden oldalt megmutat, hogy odaugorj.",
-      "dock_mode_picture": "Kép",
-      "dock_mode_icon": "Ikon",
-      "dock_mode_hidden": "Rejtett",
-      "dock_hint_picture": "A Dock egy kis képet mutat erről az oldalról.",
-      "dock_hint_icon": "A Dock ezt az ikont mutatja az oldal képe helyett.",
-      "dock_hint_hidden": "Az oldal megmarad a lapozásban és az oldalpontokban; csak a Dock hagyja ki.",
+      "in_dock_hint": "A Dock minden oldalt megmutat az ikonjával és a nevével, egyetlen érintésre. Az alsó szélről felfelé húzva jelenik meg; nagyobb kijelzőn mindig ott is maradhat.",
+      "dock_automatic": "Automatikus",
+      "dock_shown": "Az oldal megjelenítése a Dockban",
+      "dock_shown_hint": "Kikapcsolva csak a Dock hagyja ki ezt az oldalt: lapozással és az oldalpontokkal továbbra is elérhető. Maga a Dock minden oldalon megmarad.",
+      "dock_name": "Név",
+      "dock_name_hint": "Az oldal címe. A Dockban az ikon alatt áll, és az oldal felső sávjában is ez látható.",
+      "dock_change_icon": "Ikon módosítása",
+      "dock_go_to": "Ugrás ide: {page}",
+      "dock_needs_two": "A Dock akkor jelenik meg, ha két oldal van benne.",
+      "dock_not_reached": "Ez az oldal nincs a navigációban, ezért a Dockban sincs.",
+      "foot": {
+        "label": "A kijelző alján",
+        "buttons": "Lapozógombok",
+        "dock": "Dock",
+        "none": "Semmi",
+        "hint_buttons": "Nyilak és oldalpontok.",
+        "hint_dock": "Minden oldal az ikonjával és a nevével. A csempék helyet adnak neki.",
+        "hint_none": "A csempék kapják az összes helyet.",
+        "hint_swipe": "Az alsó szélről felfelé húzva megjelenik a Dock."
+      },
       "wizard_home": "Kezdőlap gomb",
       "home_control": "Kezdőlap gomb megjelenítése ezen az oldalon",
       "order": "Oldalsorrend",
@@ -5749,7 +5887,7 @@
       "widgets": "Oldalsáv",
       "light": "Világos konzol",
       "bar_settings": "A felső sáv beállításai",
-      "pager_settings": "Dokk és oldalak",
+      "pager_settings": "Dock és oldalak",
       "page_settings": "Az oldal beállításai",
       "add": "Hozzáadás",
       "inside": "Tartalma",
@@ -6024,6 +6162,7 @@
       "update": "Frissítés",
       "not_now": "Most nem",
       "not_done": "nincs kész",
+      "is_done": "kész",
       "kept": "Rendben. A(z) {screen} menüjében vár.",
       "kinds": {
         "chip_firmware": {
@@ -6058,18 +6197,34 @@
             "drag": "Megjelenik egy {drive} nevű meghajtó. Húzd rá a fájlt. A meghajtó magától eltűnik, és a chip elindul.",
             "did": "Megcsináltam"
           }
+        },
+        "plug_sensor": {
+          "picture": "A kijelző hátulja a talpával. A talp mögött két fehér csatlakozó van, közöttük az USB-kábel. Az érzékelő a jobb oldaliba való.",
+          "here": "Ide",
+          "waiting": "Várakozás az érzékelőre.",
+          "other_port": "Az érzékelő a másik csatlakozóban van. Dugd át az USB-kábeltől jobbra lévőbe.",
+          "found": "A kijelző megtalálta az érzékelőt.",
+          "silent": "A kijelző nem válaszol. Nézd meg, be van-e kapcsolva."
         }
       },
       "buzzer": {
         "menu": "Zümmer firmware",
         "title": "Adj hangot a zümmernek",
-        "lead": "Ebben a kijelzőben egy második chip hajtja a zümmert. Ha a Tessera firmware-e van azon a chipen, a zümmer lejátssza az ajtócsengő csengőhangját és a figyelmeztetéseid hangjait. Fél percig tart.",
-        "note": "Ez lecseréli a Seeed firmware-ét azon a chipen, amelyet a Seeedtől visszakaphatsz. A Tesseráé nem olvassa a D1S vagy a D1Pro érzékelőit.",
+        "lead": "Ebben a kijelzőben egy második chip hajtja a zümmert. Ha a Tessera firmware-e van azon a chipen, a zümmer lejátssza az ajtócsengő csengőhangját és a figyelmeztetéseid hangjait. Egy D1S-en vagy D1Prón a chip a CO2- és a levegőminőség-érzékelőt is olvassa. Fél percig tart.",
+        "note": "Ez lecseréli a Seeed firmware-ét azon a chipen, amelyet a Seeedtől visszakaphatsz.",
         "button": "Húzd ki az USB-kábelt a kijelzőből. Egy gemkapoccsal tartsd lenyomva a ház kis lyukában lévő gombot, és dugd vissza a kábelt úgy, hogy a másik vége ebben a számítógépben van.",
         "done_title": "A zümmernek van hangja",
         "done_lead": "Az Események alatt válaszd ki, mit játsszon a figyelmeztetésekhez és az ajtócsengőhöz.",
         "update_title": "Újabb firmware a zümmerhez",
-        "update_lead": "A Tesserának újabb firmware-e van a kijelző zümmerét hajtó chiphez, mint ami rajta van. Fél percig tart."
+        "update_lead": "A Tesserának újabb firmware-e van a kijelző zümmerét hajtó chiphez, mint ami rajta van. Egy D1S-en vagy D1Prón a chip a CO2- és a levegőminőség-érzékelőt is olvassa. Fél percig tart."
+      },
+      "climate": {
+        "menu": "Hőmérséklet-érzékelő",
+        "title": "Csatlakoztasd a hőmérséklet-érzékelőt",
+        "lead": "A kijelző dobozában van egy külön érzékelő, amely a szoba hőmérsékletét és páratartalmát méri. Nézd a hátulját: az USB-kábeltől jobbra lévő csatlakozóba kell dugni.",
+        "note": "A kijelző bekapcsolva maradhat. Nem használod az érzékelőt? Válaszd a Később gombot.",
+        "done_title": "A hőmérséklet-érzékelő működik",
+        "done_lead": "A hőmérséklet és a páratartalom ott van a Home Assistantban, a CO2 és a levegőminőség mellett. Tedd őket egy oldalra, mint bármely más érzékelőt."
       }
     },
     "welcome": {
@@ -6096,16 +6251,28 @@
         "again": "Ezeket az ötleteket újra megtalálod az Ötletek alatt az oldalsávban."
       },
       "ideas": {
+        "home": {
+          "label": "Konzol",
+          "title": "Az egész otthonod egy pillantással",
+          "text": "Nagy gyűrűk a fűtéshez, egy lámpához, a zenédhez és a robothoz, egy ujjal forgatva. Mellettük nyugodt oszlop az idővel, az időjárással és a napi programmal.",
+          "needs": "A konzol minden kijelzőn elfér. Az oldalsáv 7 hüvelykes és nagyobb kijelzőkre való."
+        },
+        "door": {
+          "label": "Kapucsengő és hívások",
+          "title": "Nyiss ajtót bármelyik szobából",
+          "text": "Valaki csenget, és a kijelző megmutatja, ki az, gombokkal a beszédhez és az ajtónyitáshoz. A kijelzők egymást is hívják, videóval, ahol van kamera.",
+          "needs": "A kapucsengőt az Események alatt állíthatod be. Az élő képhez, a hanghoz és a hívásokhoz ESP32-P4-es kijelző kell."
+        },
         "energy": {
           "label": "Energia",
           "title": "Lásd, hová megy az áram",
-          "text": "A napelem, a hálózat, az akkumulátor és a legnagyobb fogyasztóid egy élő képen, egyenesen a Home Assistant Energia irányítópultjáról. Koppints egy körre a napjáért.",
+          "text": "A napelem, a hálózat, az akkumulátor és a legnagyobb fogyasztóid egy élő képen, egyenesen a Home Assistant Energia irányítópultjáról. Gyűrűk, skálák és sávok mutatják bármely más érzékelőt a tartományában.",
           "needs": "A Home Assistant Energia irányítópultjának beállítása kell hozzá."
         },
         "music": {
           "label": "Zene",
           "title": "Az albumborító, nagyban",
-          "text": "Nagyítsd meg egy lejátszó csempéjét, és a borító szélétől széléig kitölti, a számmal és a gombokkal a sarkokban.",
+          "text": "Nagyítsd meg egy lejátszó csempéjét, és a borító szélétől széléig kitölti. Böngéssz a lejátszási listáid és albumaid között a kijelzőn, és játszd le őket bármelyik hangszórón a házban.",
           "needs": "A nagy borító 7 hüvelykes és nagyobb kijelzőkre való."
         },
         "calendar": {
@@ -6144,18 +6311,6 @@
           "text": "Egy időjárás-csempe a következő napokat vagy órákat mutatja, az esővel és annak esélyével.",
           "needs": "Bármely Home Assistant időjárás-entitással működik."
         },
-        "meters": {
-          "label": "Műszerek",
-          "title": "Érzékelők egy pillantással",
-          "text": "Gyűrűk, skálák és sávok mutatják, hol áll egy érték a tartományában, mögötte a napjával.",
-          "needs": "Bármely számot adó érzékelőhöz."
-        },
-        "albums": {
-          "label": "Zenetár",
-          "title": "A zenéd, a borítók szerint",
-          "text": "Böngéssz lejátszási listák és albumok között a kijelzőn, és játszd le őket bármelyik hangszórón a házban.",
-          "needs": "Olyan lejátszó kell hozzá, amelynek tárát a Home Assistant böngészni tudja, például Spotify vagy Sonos."
-        },
         "clocks": {
           "label": "Képernyővédő",
           "title": "Egy óra, amíg a kijelző pihen",
@@ -6165,8 +6320,8 @@
         "events": {
           "label": "Események",
           "title": "Ha valami történik, a kijelző szól",
-          "text": "Egy automatizálás figyelmeztetést mutat válaszgombokkal, egy kapucsengő megnyitja a kameráját egy beszélgombbal, és a kijelzők felhívják egymást.",
-          "needs": "Az Események alatt állíthatod be őket. A hívásokhoz és a kapucsengő hangos élő képéhez ESP32-P4-es kijelző kell."
+          "text": "Egy automatizálás figyelmeztetést mutat az oldal fölött, válaszgombokkal: nyitva maradt a garázskapu, kész a mosás.",
+          "needs": "Az Események alatt állíthatod be őket."
         },
         "plugins": {
           "label": "Bővítmények",
@@ -6321,6 +6476,64 @@
       "no_screen": "Most egyik képernyő sem képes erre. Elérhetőnek kell lennie, a legújabb firmware-rel.",
       "tells": "Amit a Home Assistantnak jelez",
       "tells_hint": "Saját automatizálás indításához: adj hozzá egy triggert, a menüjében válaszd a YAML szerkesztését, és illeszd be ezt."
+    },
+    "boards": {
+      "shelf": "Panelek",
+      "own": {
+        "title": "Kijelzőt vennél? Kezdd a Tessera saját paneljeivel",
+        "text": "Ezeket a paneleket maga a Tessera gondozza.",
+        "action": "A Tessera paneljei"
+      },
+      "title": "A közösség készítette",
+      "lead": "Valaki működésre bírta rajtuk a Tesserát, és gondozza a panelt meg a frissítéseit. A Tessera nem tesztelte őket.",
+      "none": "Még nincs panel a közösségtől. A tiéd lehet az első.",
+      "failed": "A közösségi panelek listája most nem olvasható. A már használt panelek tovább működnek.",
+      "waiting": "A készítőjére vár",
+      "kind": "Közösségi panel",
+      "version": "{version} verzió, {date}",
+      "printed": "A panelen ez áll: {model}. Nézd meg, hogy a tiéden is ez van-e, mert a hasonló panelek bekötése eltérhet.",
+      "set_up": "Kijelző beállítása ezzel a panellel",
+      "waits": "A legújabb Tessera még nem készíthető el ehhez a panelhez. {maker} már tud róla.",
+      "what_works": "Mi működik",
+      "part": {
+        "works": "A készítőjénél működik",
+        "does_not_work": "Nem működik",
+        "not_tested": "Még senki sem próbálta"
+      },
+      "who": "Ki gondozza",
+      "keeps": "{maker} teszi közzé a frissítéseit",
+      "keeps_hint": "Valami baj van a panellel? Szólj a készítőjének a panel oldalán.",
+      "builds": "Működik ezzel: Tessera {version}",
+      "builds_hint": "Minden új Tesserával újra kipróbáljuk.",
+      "untested": "A Tessera nem tesztelte ezt a panelt. A szoftvere a hálózatod egyik eszközén fut, ezért csak olyan készítő paneljét használd, akiben megbízol.",
+      "changes": "Mi változott",
+      "page": "A panel oldala",
+      "report": "Hiba jelentése",
+      "group": "A közösségtől · {n}",
+      "group_hint": "Mások készítették. A Tessera nem tesztelte ezeket.",
+      "wrong": "Valami baj van? {maker} gondozza ezt a panelt, és közzéteszi a frissítéseit.",
+      "held": "Ez a kijelző egyelőre marad, ahogy van",
+      "ready": "Elkészült a panel {version} verziója",
+      "update_screen": "Kijelző frissítése",
+      "pages_stay": "Az oldalaid maradnak, ahogy vannak.",
+      "maker": {
+        "title": "Nincs itt a kijelződ?",
+        "lead": "Bírd működésre egy MI-vel, és oszd meg. A panel a tiéd marad: a frissítéseit a saját GitHubodról teszed közzé, és mindenki megkapja, aki használja.",
+        "guide": "Hogyan működik",
+        "make": {
+          "title": "Bírd működésre",
+          "text": "A panelsegéddel egy MI, például a Claude Code kideríti, hogyan van bekötve a paneled, és USB-n veled együtt teszteli."
+        },
+        "use": {
+          "title": "Használd otthon",
+          "text": "Add hozzá a paneledet egy hivatkozással vagy mappával. Hogy mi működik, mi nem és mit nem próbáltál, az a fájljában áll."
+        },
+        "share": {
+          "title": "Oszd meg mindenkivel",
+          "text": "A segéd azt is elmondja az MI-nek, hogyan kerül a paneled erre a listára. Utána minden közzétett verziód magától megjelenik itt. Mondd az MI-nek:",
+          "say": "Oszd meg a panelemet mindenkivel."
+        }
+      }
     }
   }
 }

@@ -74,7 +74,7 @@ class OtherFirmwareTests(unittest.TestCase):
     def updater(self, resolved=(None, None)):
         updater = Updater.__new__(Updater)
         # German here, and the screen has no language sensor: that is no update for it either.
-        updater.manager = mock.Mock(region=mock.Mock(language=lambda: 'de'))
+        updater.manager = mock.Mock(region=mock.Mock(language=lambda: 'de'), own_boards=None)
         updater.results = {}
         updater.resolve = lambda screen, profiles: resolved
         updater.build_of = lambda inbox: None

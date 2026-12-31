@@ -31,7 +31,8 @@ SERVICES = json.loads('''{"cover":{"toggle":{"target":{"entity":[{"domain":["cov
 "stop_cover":{"target":{"entity":[{"domain":["cover"],"supported_features":[8]}]}},"set_cover_position":{"target":{"entity":[{"domain":["cover"],"supported_features":[4]}]}}},
 "media_player":{"toggle":{"target":{"entity":[{"domain":["media_player"],"supported_features":[384]}]}},"turn_on":{"target":{"entity":[{"domain":["media_player"],"supported_features":[128]}]}},
 "turn_off":{"target":{"entity":[{"domain":["media_player"],"supported_features":[256]}]}},"volume_set":{"target":{"entity":[{"domain":["media_player"],"supported_features":[4]}]}},
-"volume_mute":{"target":{"entity":[{"domain":["media_player"],"supported_features":[8]}]}},"media_play_pause":{"target":{"entity":[{"domain":["media_player"],"supported_features":[16385]}]}},
+"volume_mute":{"target":{"entity":[{"domain":["media_player"],"supported_features":[8]}]}},
+"volume_up":{"target":{"entity":[{"domain":["media_player"],"supported_features":[4,1024]}]}},"volume_down":{"target":{"entity":[{"domain":["media_player"],"supported_features":[4,1024]}]}},"media_play_pause":{"target":{"entity":[{"domain":["media_player"],"supported_features":[16385]}]}},
 "media_next_track":{"target":{"entity":[{"domain":["media_player"],"supported_features":[32]}]}},"media_previous_track":{"target":{"entity":[{"domain":["media_player"],"supported_features":[16]}]}}},
 "light":{"toggle":{"target":{"entity":[{"domain":["light"]}]}},"turn_on":{"target":{"entity":[{"domain":["light"]}]},"fields":{"brightness_pct":{"filter":{"attribute":{"supported_color_modes":["brightness","color_temp","hs","xy","rgb","rgbw","rgbww"]}},"selector":{"number":{"min":0.0,"max":100.0,"unit_of_measurement":"%","step":1.0,"mode":"slider"}}},"additional_fields":{"collapsed":true,"fields":{"white":{"filter":{"attribute":{"supported_color_modes":["white"]}}}}}}},
 "turn_off":{"target":{"entity":[{"domain":["light"]}]}}},
@@ -149,8 +150,9 @@ class WhatTheEditorOffers(unittest.TestCase):
         self.assertEqual((caps('cover.curtains')['inline'], caps('cover.curtains')['controls']), (True, ['buttons', 'position']))
         self.assertEqual((caps('cover.garage')['inline'], caps('cover.garage')['controls']), (False, ['buttons']))
         self.assertEqual((caps('cover.position_only')['inline'], caps('cover.position_only')['controls']), (True, ['position']))
-        # Volume over the playback keys came with the taller card (catalogue/media_player.yaml volume_playback, firmware 0.56.0).
-        self.assertEqual(caps('media_player.sonos')['controls'], ['volume', 'playback', 'volume_playback'])
+        # Volume over the playback keys came with the taller card (catalogue/media_player.yaml volume_playback, firmware 0.56.0), and
+        # the volume between - and + beside the slider after it (volume_stepper).
+        self.assertEqual(caps('media_player.sonos')['controls'], ['volume', 'playback', 'volume_playback', 'volume_stepper', 'volume_stepper_playback'])
         self.assertEqual(caps('climate.old_thermostat')['controls'], ['setpoint', 'mode', 'setpoint_mode'])
         self.assertEqual((caps('fan.ceiling')['inline'], caps('fan.ceiling')['controls']), (False, ['toggle']))
         self.assertEqual(caps('scene.evening')['controls'], ['run'])

@@ -76,7 +76,16 @@ describe("a finger on the Preview's glass", () => {
     finger("pointermove", 110, 60);
     expect(firmware._preview_touch).not.toHaveBeenCalled();
     finger("pointerdown", 220, 170); finger("pointermove", 160, 170); finger("pointerdown", 300, 100, 2); finger("pointerup", 160, 170);
-    expect(firmware._preview_touch.mock.calls).toEqual([[240, 240, 1], [120, 240, 1], [120, 240, 0]]);
+    // A click of no time at all stays down long enough to be a tap, also once the browser has let the pointer go.
+    finger("lostpointercapture", 160, 170);
+    expect(firmware._preview_touch.mock.calls).toEqual([[240, 240, 1], [120, 240, 1]]);
+    await vi.waitFor(() => expect(firmware._preview_touch.mock.calls).toEqual([[240, 240, 1], [120, 240, 1], [120, 240, 0]]));
+    expect(firmware._preview_cancel).not.toHaveBeenCalled();
+    // The next finger does not wait for it.
+    finger("pointerdown", 220, 170); finger("pointerup", 220, 170); finger("pointerdown", 160, 170);
+    expect(firmware._preview_touch.mock.calls.slice(3)).toEqual([[240, 240, 1], [240, 240, 0], [120, 240, 1]]);
+    finger("pointerup", 160, 170);
+    await vi.waitFor(() => expect(firmware._preview_touch).toHaveBeenCalledTimes(7));
     // One that is taken away was no tap.
     finger("pointerdown", 220, 170); finger("pointercancel", 220, 170);
     expect(firmware._preview_cancel).toHaveBeenCalledTimes(1);

@@ -1,19 +1,16 @@
-// The Dock's drawer in numbers, run: every rule of components/smart_display/dock_layout.h on every glass that has a
-// Dock (the sizes and densities of boards.json, lying and stood up), for one to eight pages.
-//
-// What it holds: the drawer leaves a finger's room of the page above it wherever a layout can, a small glass stood up
-// takes one row and leafs, every page has its place in a view, and a glass whose two rows fitted keeps exactly the
-// drawer it had (before() is the arithmetic of module_dock.h up to firmware 0.68.0, kept here to say so).
+// The Dock in numbers, run: every rule of components/smart_display/dock_layout.h on every glass that has a Dock (the sizes
+// and densities of boards.json, lying and stood up), for one to twenty pages, as it stands and as it lies over the page.
 #include "components/smart_display/dock_layout.h"
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 
-struct Glass {
+struct Panel {
   const char *name;
   int width, height, dpi, line;  // line: the height of a page's name in the board's small face
 };
 // One of each size and density that has a Dock (screen_manager/app/boards.json, modules with "dock").
-static const Glass GLASSES[] = {
+static const Panel GLASSES[] = {
     {"3.5 inch stood up, 144 dpi", 320, 480, 144, 17},  {"3.5 inch stood up, 165 dpi", 320, 480, 165, 19},
     {"3.5 inch lying, 144 dpi", 480, 320, 144, 17},     {"3.5 inch lying, 165 dpi", 480, 320, 165, 19},
     {"4 inch square, 170 dpi", 480, 480, 170, 19},      {"4 inch square, 172 dpi", 480, 480, 172, 19},
@@ -31,116 +28,64 @@ static const Glass GLASSES[] = {
     {"8 inch lying", 1280, 800, 189, 22},
 };
 
-struct Before {
-  int cols, rows, height;
-};
-// The drawer as module_dock.h worked it out up to firmware 0.68.0: two rows whenever the pages did not fit in one.
-static Before before(int glass, int H, int pages, int line) {
-  const int W = std::min(glass, ui::mm(120));
-  const int pad = ui::mm(4), gap = ui::mm(3), inset = ui::mm(1) + ui::mm(1) / 2;
-  const int grab = ui::mm(6), dots_h = ui::mm(4), room_w = W - 2 * pad;
-  auto item_w_of = [&](int cols) { return (room_w - (cols - 1) * gap) / cols; };
-  auto item_h_of = [&](int cols) { return inset + (item_w_of(cols) - 2 * inset) * H / glass + ui::mm(1) + line + inset; };
-  auto rows_of = [&](int cols) { return pages > cols ? 2 : 1; };
-  auto drawer_of = [&](int cols) {
-    return grab + rows_of(cols) * item_h_of(cols) + (rows_of(cols) - 1) * gap + (pages > 2 * cols ? dots_h : 0) + pad;
-  };
-  const int most = std::max(1, (room_w + gap) / (ui::mm(13) + gap));
-  const int fewest = (room_w + gap + ui::mm(32) + gap - 1) / (ui::mm(32) + gap);
-  int cols = std::min(std::max({1, (pages + 1) / 2, fewest}), most);
-  while (cols < most && drawer_of(cols) > H / 2) ++cols;
-  return {cols, rows_of(cols), drawer_of(cols)};
-}
 
-static const Glass &glass_of(int width, int height, int dpi) {
-  for (const auto &g : GLASSES)
-    if (g.width == width && g.height == height && g.dpi == dpi) return g;
-  assert(!"no such glass in the table");
-  return GLASSES[0];
-}
-static dock_layout::Drawer on(const Glass &g, int pages) {
-  ui::configure(g.dpi, "standard");
-  return dock_layout::drawer(g.width, g.height, pages, g.line);
-}
+using dock_layout::Kind;
 
 int main() {
-  int changed = 0, cases = 0;
+  int cases = 0;
   for (const auto &g : GLASSES) {
-    for (int pages = 1; pages <= 8; ++pages) {
-      const auto d = on(g, pages);
-      const auto was = before(g.width, g.height, pages, g.line);
-      const int room = g.height - ui::touch_min();
-      ++cases;
-      // A finger's room of the page stays above the drawer, wherever two rows or one can leave it.
-      if (d.height > room) {
-        std::printf("%s, %d pages: the drawer is %d of %d px\n", g.name, pages, d.height, g.height);
-        assert(d.rows == 1);  // one row is the least a drawer can be
-        assert(!"no glass that ships has a drawer of one row that fills the glass");
+    ui::configure(g.dpi, "standard", g.width, g.height);
+    const int margin = std::min(16, 16 * g.dpi / 170), gap = std::min(12, 12 * g.dpi / 170);
+    for (int columns = 1; columns <= 7; ++columns) {
+      if ((g.width - 2 * margin - (columns - 1) * gap) / columns < ui::mm(20) && columns > 1) continue;
+      const dock_layout::Glass glass{g.width, g.height, margin, gap, columns, 42 * g.dpi / 170, 26 * g.dpi / 170, g.line};
+      const int tile = (g.width - 2 * margin - (columns - 1) * gap) / columns;
+      for (auto kind : {Kind::STANDS, Kind::OVER, Kind::PAPER}) {
+        if (kind == Kind::STANDS && !dock_layout::large_enough()) continue;
+        for (int pages = 1; pages <= 20; ++pages) {
+          const auto s = dock_layout::shelf(glass, pages, kind);
+          ++cases;
+          // In the middle of the glass, off its foot, a small part of it.
+          assert(std::abs(s.x - (g.width - s.x - s.w)) <= 1 && s.x >= 0);
+          assert(s.y + s.h < g.height && s.y > 0 && s.h * 100 <= g.height * 30);
+          // A whole number of tiles wide (the last pixels of a division are the margins'), or what the arrows leave of it.
+          bool whole = std::abs(s.w - (g.width - 2 * margin)) <= 1;
+          for (int k = 1; k <= columns; ++k) whole = whole || std::abs(s.w - (k * tile + (k - 1) * gap)) <= 1;
+          assert(whole || (kind == Kind::STANDS && s.more && s.key));
+          // Every page has its width, the icon and the name fit on the shelf, and the pages stand inside it.
+          assert(s.cell >= ui::mm(12) || s.pages == 1);
+          assert(s.name_y + g.line < s.h && s.icon_y < s.name_y);
+          assert(s.from >= s.pad && s.from + s.window <= s.w - s.pad);
+          assert(s.more == (s.belt() > s.window));
+          // A finger beside the shelf means none of its pages, and one on it, its round ends too, always one.
+          assert(s.page_at(-1, 0) == -1 && s.page_at(s.w, 0) == -1);
+          assert(s.page_at(0, 0) == 0 && s.page_at(s.w - 1, s.most()) == s.pages - 1);
+          for (int i = 0; i < s.pages; ++i) {
+            const int gone = std::min(i * s.cell, s.most());
+            assert(s.page_at(s.from + i * s.cell - gone + s.cell / 2, gone) == i);
+          }
+          if (!s.more) {
+            assert(s.key == 0 && s.most() == 0);
+            continue;
+          }
+          assert(s.step >= 1 && s.step * s.cell <= s.window);
+          // The moving pages lie clear of the round corners, a pixel around them too, or each step draws the page below.
+          const int cx = s.corner - (s.from - 1), cy = s.corner - (s.pad - 1);
+          assert(cx <= 0 || cx * cx + cy * cy <= s.corner * s.corner);
+          // One page at a time is no Dock.
+          if (kind == Kind::STANDS) assert(s.step >= 2);
+          // What tells the eye that there is more: an arrow a finger can hit, or half a page.
+          if (kind == Kind::OVER) assert(s.key == 0 && s.window % s.cell > s.cell / 4 && s.window % s.cell < s.cell * 3 / 4);
+          else assert(s.key >= ui::touch_min() && s.window % s.cell == 0);
+        }
       }
-      // Where two rows left that room, nothing changed: the same columns, rows and height, to the pixel.
-      if (was.height <= room) {
-        assert(d.cols == was.cols && d.rows == was.rows && d.height == was.height);
-      } else {
-        ++changed;
-        // Only two glasses, both small and stood up: the 3.5-inch boards at 165 dpi and the reTerminal Sticky.
-        assert(g.height > g.width && ((g.width == 320 && g.dpi == 165) || (g.width == 480 && g.dpi == 235)));
-        assert(was.rows == 2 && d.rows == 1);
-        assert(d.views > 1);  // the pages that stood in the second row are a view further
-      }
-      // Every page has a place, and no view stands empty.
-      assert(d.views * d.per_view() >= pages && (d.views - 1) * d.per_view() < pages);
-      assert(d.rows == 1 || pages > d.cols);  // a second row only for pages that do not fit in the first
-      // The pictures stand inside the drawer, in the glass's proportions, and the drawer is made of its parts.
-      assert(d.cols * d.item_w + (d.cols - 1) * d.gap <= d.width - 2 * d.pad);
-      assert(d.pic_w == d.item_w - 2 * d.inset && d.pic_h == d.pic_w * g.height / g.width);
-      assert(d.band == d.rows * d.item_h + (d.rows - 1) * d.gap);
-      assert(d.height == d.grab + d.band + (d.views > 1 ? d.dots_h : 0) + d.pad);
-      // No picture under 13 mm but where a single one is all the drawer holds, and the drawer no wider than 12 cm.
-      assert(d.cols == 1 || d.item_w >= ui::mm(13));
-      assert(d.width == std::min(g.width, ui::mm(120)));
+      if (!dock_layout::large_enough()) continue;
+      // What it takes of the tiles stays small, with more air above it than below.
+      const auto s = dock_layout::shelf(glass, 5, Kind::STANDS);
+      const int band = dock_layout::band(glass);
+      assert(band - (g.height - s.y) >= g.height - s.y - s.h && band * 100 <= g.height * 26);
+      if (columns == 4) std::printf("%s: %d of %d px, %d tiles wide\n", g.name, band, g.height, (s.w + gap) / (tile + gap));
     }
   }
-  // The glasses the change is for, as the real firmware logged them (tools/render/run.py --only dock, 2026-11-28):
-  // a 3.5-inch board stood up had a drawer of 516 of its 480 px, a reTerminal Sticky stood up one of 822 of its 800.
-  {
-    const auto &g = glass_of(320, 480, 165);
-    ui::configure(g.dpi, "standard");
-    assert(before(g.width, g.height, 7, g.line).height == 516);
-    const auto d = on(g, 7);
-    assert(d.rows == 1 && d.cols == 2 && d.views == 4);
-    assert(d.height <= g.height - ui::touch_min());
-  }
-  {
-    const auto &g = glass_of(480, 800, 235);
-    ui::configure(g.dpi, "standard");
-    assert(before(g.width, g.height, 7, g.line).height == 822);
-    const auto d = on(g, 7);
-    assert(d.rows == 1 && d.cols == 2 && d.views == 4);
-    assert(d.height <= g.height - ui::touch_min());
-    // Two pages fit in its one row: no dots, no leafing.
-    const auto two = on(g, 2);
-    assert(two.rows == 1 && two.views == 1 && two.height == two.grab + two.item_h + two.pad);
-  }
-  // The same 3.5-inch board lying keeps its two rows of four, 274 of its 320 px: exactly a finger's room above it.
-  {
-    const auto &g = glass_of(480, 320, 165);
-    const auto d = on(g, 7);
-    assert(d.rows == 2 && d.cols == 4 && d.views == 1 && d.height == 274);
-    assert(d.height == g.height - ui::touch_min());
-  }
-  // A 10.1-inch glass holds eight pages at once, two rows of four, within half the glass.
-  {
-    const auto &g = glass_of(1280, 800, 149);
-    const auto d = on(g, 8);
-    assert(d.rows == 2 && d.cols == 4 && d.views == 1 && d.height <= g.height / 2);
-  }
-  // One page is one picture, in every glass.
-  for (const auto &g : GLASSES) {
-    const auto d = on(g, 1);
-    assert(d.rows == 1 && d.views == 1);
-  }
-  // Only small glasses stood up changed: the 3.5-inch boards and the Sticky.
-  std::printf("dock layout: %d cases, %d of them a drawer that was higher than its glass left room for\n", cases, changed);
-  assert(changed > 0);
-  return 0;
+  std::printf("dock layout: %d cases ok\n", cases);
 }

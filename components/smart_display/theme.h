@@ -557,6 +557,42 @@ inline uint32_t swatch(const std::string &name) {
   for (const auto &s : SWATCHES) if (name == s.name) return s.light;
   return 0;
 }
+// ---- the hues a drawing of data is in (plugin API 0.39, tessera::Hue in this order)
+// A line, a bar, a ring or an icon on a card: full enough to carry a tile by itself on white, and lifted on graphite so
+// it is as strong there. INK and GREY are the words' own.
+struct HueOf { uint32_t light, dark; };
+inline constexpr HueOf HUES[] = {
+  {0x2B3138, 0xE8EBEE},  // INK
+  {0x8A929B, 0x8E969F},  // GREY
+  {0xE5404A, 0xFF6B6B},  // RED
+  {0xF57C1F, 0xFF9F45},  // ORANGE
+  {0xF2B01E, 0xFFD25A},  // YELLOW
+  {0x2FA84F, 0x4FD675},  // GREEN
+  {0x0FA3A3, 0x43D3CC},  // TEAL
+  {0x1E88E5, 0x55AEFF},  // BLUE
+  {0x5B5FD9, 0x8F92FF},  // INDIGO
+  {0x9A4FD6, 0xC58BFA},  // PURPLE
+  {0xE0427F, 0xFF7FAE},  // PINK
+};
+inline constexpr size_t HUE_COUNT = sizeof(HUES) / sizeof(HUES[0]);
+inline uint32_t hue(size_t i) {
+  if (inked()) return hex(i == 1 ? MUTED : INK);
+  const auto &h = HUES[i < HUE_COUNT ? i : 0];
+  return dark ? h.dark : h.light;
+}
+// The colour of a thing itself, the same in both looks: a tomato is as red at night.
+inline uint32_t pigment(size_t i) { return inked() ? hue(i) : HUES[i < HUE_COUNT ? i : 0].light; }
+// A hue as words on `ground`: the same colour, deepened (or lifted, on a dark ground) until it reads (WCAG's 4.5 for
+// small words). A yellow line is a line; a yellow word on white is none.
+inline uint32_t hue_words(size_t i, uint32_t ground) {
+  const uint32_t own = hue(i), towards = lightness(ground) >= 128 ? 0x000000 : 0xFFFFFF;
+  for (int keep = 255; keep > 60; keep -= 15) {
+    const uint32_t c = mix(own, towards, static_cast<uint8_t>(keep));
+    if (contrast(c, ground) >= 4.5f) return c;
+  }
+  return hex(INK);
+}
+
 // The same names on an alert's button (firmware 0.3.3+): a full key colour instead of a pastel, so a green Accept and a
 // red Decline stand out on any card. Like Home Assistant's state colours they are the same in both looks; the words on
 // them are white, or ink on the light ones (yellow), whichever reads.

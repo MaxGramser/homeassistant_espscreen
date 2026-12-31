@@ -123,6 +123,6 @@ switching the look asks for the other map.
 | The choices | `catalogue/person.yaml` (`map`), `core.validate_layout`, the map tile `screen.map` in `core.BUILTIN` |
 | The firmware | `Tile::is_map()`, `card_art`, `live_wanted` (the mark and `dark`), the tap into `camera_open`, `MapSheet` and `map_sheet_draw` in `components/smart_display` |
 | The editor | `TileInspector.vue`, `model/tile-options.ts`, `model/page-validation.ts` |
-| Tests and renders | `tests/test_map_card.py`, `tools/render/map_tiles.py` |
+| Tests and renders | `tests/test_map_card.py`, `tools/render/map_pages.py` |
 
 The picture pipeline the map shares is described in [CAMERA.md](CAMERA.md).

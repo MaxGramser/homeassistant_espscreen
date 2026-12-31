@@ -27,7 +27,7 @@ import type { SectionBlock, Tile } from "../types";
 // "Parts of a card"). `wait`: it stands without its picture, which is on its way; `moves`: something in it is in motion.
 type Area = [number, number, number, number];
 export type GlassCard = { i: number; slot: number; x: number; y: number; w: number; h: number; r: number; plugin: boolean; n: number;
-  icon?: Area; name?: Area; parent?: number; key?: number; wait?: boolean; moves?: boolean; clear?: boolean };
+  icon?: Area; name?: Area; parent?: number; key?: number; wait?: boolean; moves?: boolean; clear?: boolean; over?: boolean };
 // A part of a card in the card's own pixels.
 export type Box = { x: number; y: number; w: number; h: number };
 // The parts of a card the editor answers on: its icon (the way to the icons), its name (the way to the Name field), and a
@@ -164,9 +164,10 @@ export const useFacesStore = defineStore("faces", () => {
   }
 
   const pageKey = (id: string) => JSON.stringify([glass.value, PAGE, id]);
-  /** A page's glass from the firmware's frame, the places of its cards filled in their ground. */
+  /** A page's glass from the firmware's frame, the places of its cards filled in their ground. A card that takes the page
+   * over (`over`) has none: what it draws runs on behind the bars, so the page keeps it. */
   function takePage(id: string, frame: ImageData, cards: GlassCard[], blocks: string) {
-    const before = pages.get(id), canvas = cut(without(frame, cards.filter((card) => card.parent === undefined)), whole(frame), before?.canvas ?? document.createElement("canvas"));
+    const before = pages.get(id), canvas = cut(without(frame, cards.filter((card) => card.parent === undefined && !card.over)), whole(frame), before?.canvas ?? document.createElement("canvas"));
     pages.set(id, { canvas, width: frame.width, height: frame.height, stamp: (before?.stamp ?? 0) + 1, blocks });
     drawn.add(pageKey(id));
   }

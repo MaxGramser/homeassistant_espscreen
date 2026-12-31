@@ -31,7 +31,7 @@ const style = computed(() => canvas.styleFor(props.glass));
 const box = computed(() => {
   const shape = doc.screenShape as Parameters<typeof frameOf>[0], grid = doc.editorLayout.grid, frame = frameOf(shape);
   const width = cardContent(shape, grid.columns, props.sample.columns) + 2 * frame.tile_pad + 2;
-  const height = cardHeight(shape, grid.rows, props.sample.rows, 0, canvas.pageBarShown);
+  const height = cardHeight(shape, grid.rows, props.sample.rows, 0, canvas.foot);
   return { width: width * props.glass, height: height * props.glass };
 });
 // One scale for every tile, so they compare; a tile higher or wider than its room (the energy card's diagram, a

@@ -54,15 +54,15 @@ def allowed(url, manifest, tile, of_entity=None):
 
 def refused_source(source, count, manifest, tile, of_entity=None):
     """Why a plugin's place may not show `source` (one of `count` places), as a sentence for the log; None when it may.
-    The core's sources (`camera`, `cover`, `entity`, plugin API 0.17) are a place's of an entity; picture_sources checks
-    that it is the place's own entity."""
+    The core's sources (`camera`, `cover`, `entity`, plugin API 0.17, and `model`, 0.40) are a place's of an entity;
+    picture_sources checks that it is the place's own entity."""
     if not manifest or not tile:
         return 'the screen does not run the plugin, or the plugin has no such place'
     if not tile.get('pictures'):
         return 'the manifest gives the place no pictures'
     if count > tile['pictures']:
         return f'{count} pictures asked, the manifest allows {tile["pictures"]}'
-    if source.kind in ('camera', 'cover', 'entity'):
+    if source.kind in ('camera', 'cover', 'entity', 'model'):
         of = bool(tile.get('domains')) if of_entity is None else of_entity
         return None if of else f'{source.text[:80]}: the place shows no entity'
     if not allowed(source.text, manifest, tile, of_entity):

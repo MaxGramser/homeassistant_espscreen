@@ -304,7 +304,7 @@ class Rules(unittest.TestCase):
         # The Guition's: its canvas, and the frame its alert card makes for a picture (screen_alert::layout), which
         # is the one the standard look was drawn with.
         subs = profiles.substitutions('checkout/guition.yaml')
-        self.assertEqual(pq.BOXES['guition'], {'full': (int(subs['CAMERA_FULL_W']), int(subs['CAMERA_FULL_H'])),
+        self.assertEqual(pq.board_boxes('guition'), {'full': (int(subs['CAMERA_FULL_W']), int(subs['CAMERA_FULL_H'])),
                                                'thumb': (392, 220)})
 
     def test_the_firmware_and_the_app_speak_the_same_words(self):

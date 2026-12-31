@@ -169,7 +169,7 @@ class Saving:
 
     def check_pictures(self):
         """A camera and a map (app 0.4.33) are pictures: not on a board without room for them."""
-        if board_of(self.screen) in picture_question.BOXES:
+        if picture_question.board_boxes(board_of(self.screen)):
             return
         if any(tile['entity'].split('.')[0] in CAMERA_DOMAINS for tile in self.flat['tiles']):
             raise LayoutError(t('addon.errors.layout.camera_unsupported'))
@@ -282,7 +282,7 @@ class Round:
 
     def __init__(self, manager, inbox, record, sender, context):
         self.manager, self.inbox, self.record, self.sender, self.context = manager, inbox, record, sender, context
-        self.pages, self.revision = record['layout']['pages'], record['revision']
+        self.pages, self.revision, self.grid = record['layout']['pages'], record['revision'], grid_of_record(record)
         # What its hello said it takes (app 0.4.32), and a light group's lamps (firmware 0.3.9+): the first hello of a
         # delivery can change either.
         self.lamps, self.features = self.taken()
@@ -331,7 +331,7 @@ class Round:
     # ----- The messages
 
     def tile_message(self, i, tile):
-        return self.manager.tile_message(i, tile, lamps=self.lamps, features=self.features, inbox=self.inbox)
+        return self.manager.tile_message(i, tile, lamps=self.lamps, features=self.features, inbox=self.inbox, grid=self.grid)
 
     async def value(self, i, tile):
         return self.before['values'][i] if not self.full and self.unchanged(i, tile) else await self.tile_message(i, tile)

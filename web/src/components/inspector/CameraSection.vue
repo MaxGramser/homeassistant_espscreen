@@ -68,8 +68,7 @@ function pick(slot: string, value: string) {
 
 <template>
   <Section :title="T('title')" class="camera-section">
-    <p class="cc-note">{{ offer && Object.keys(offer.found).length ? T("found", { device: tile.name || tile.entity }) : T("none") }}</p>
-    <SwitchRow :label="T('panel')" :description="T('panel_hint')" icon="dock-left" :model-value="panel"
+    <SwitchRow :label="T('panel')" :description="T('panel_hint')" :model-value="panel"
       @update:model-value="(on: boolean) => save({ ...stored, panel: on ? undefined : false })" />
     <template v-if="panel && offer">
       <div v-for="row in rows" :key="row.role" class="cc-role">
@@ -77,13 +76,15 @@ function pick(slot: string, value: string) {
         <UiSelect v-if="row.pickable && !row.hidden" class="cc-pick" :model-value="row.value" :options="row.choices"
           :aria-label="T(`roles.${row.role}`)" @update:model-value="(v: string) => pick(row.slot, v)" />
       </div>
-      <p v-if="!anything" class="cc-note">{{ T("off") }}</p>
+    </template>
+    <template #foot>
+      <small class="help">{{ offer && Object.keys(offer.found).length ? T("found", { device: tile.name || tile.entity }) : T("none") }}</small>
+      <small v-if="panel && offer && !anything" class="help">{{ T("off") }}</small>
     </template>
   </Section>
 </template>
 
 <style scoped>
-.cc-note { margin: 0 0 8px; color: var(--muted); font-size: 12px; line-height: 1.4; }
 .cc-role { display: flex; flex-direction: column; gap: 4px; }
-.cc-pick { margin: 0 0 6px 28px; }
+.cc-pick { margin: 0 0 6px; }
 </style>

@@ -129,6 +129,15 @@ inline void look_to(lv_obj_t *obj, bool other) {
   theme::restyle_card(obj, other);
 }
 
+// The top bar in the other look, or back in the screen's: its items, and the title, which may stand on another ground.
+inline void look_to_bar(bool other, bool title) {
+  header_other_look = other;
+  if (room_label) look_to(room_label, title);
+  if (auto *root = header_renderer.root()) look_to(root, other);
+  header_renderer.restyle();
+  refresh_header_only();
+}
+
 // The tiles of the console share its width evenly, whatever its cells: which of them this one is, and of how many.
 struct Share {
   int at = 0, of = 0;
@@ -388,11 +397,7 @@ inline void console_place(int page) {
       }
   }
   const bool other = s && console_other(s->light);
-  header_other_look = other;
-  if (room_label) look_to(room_label, other && s->column == 0);  // beside a column the title stands on the page
-  if (auto *root = header_renderer.root()) look_to(root, other);
-  header_renderer.restyle();
-  refresh_header_only();
+  look_to_bar(other, other && s->column == 0);  // beside a column the title stands on the page
 }
 
 // The page's decorations on the glass, every other page's off it. Called by place_page once its cards are placed.

@@ -4,16 +4,16 @@ This is hardware support for the **ESP32-P4-86-Panel-ETH-2RO**. No assistant, wa
 AI provider, conversation backend, Spotify control or Ethernet implementation is included.
 The two relays are ordinary HA switches; [WAVESHAREP4.md](WAVESHAREP4.md) describes them.
 
-Three other Waveshare ESP32-P4 boards wire their audio exactly as the 86 panel does, per Waveshare's
+Four other Waveshare ESP32-P4 boards wire their audio exactly as the 86 panel does, per Waveshare's
 schematics, and take the same codecs (declared in `packages/hardware/wavesharep4-audio.yaml`, the parts in `packages/hardware/parts/`), transports and
-settings: the [ESP32-P4-WIFI6-Touch-LCD-7B](WAVESHAREP47B.md), the [ESP32-P4-WIFI6-Touch-LCD-7](WAVESHAREP47.md)
-and the [ESP32-P4-WIFI6-Touch-LCD-10.1](WAVESHARE101.md). All three are experimental; their pages say who tried what.
+settings: the [ESP32-P4-WIFI6-Touch-LCD-7B](WAVESHAREP47B.md), the [ESP32-P4-WIFI6-Touch-LCD-7](WAVESHAREP47.md),
+the [ESP32-P4-WIFI6-Touch-LCD-10.1](WAVESHARE101.md) and the [ESP32-P4-WIFI6-Touch-LCD-4.3](WAVESHAREP443.md). All four are experimental; their pages say who tried what.
 
 ## Which P4 boards have audio
 
 | Board | Codecs | Transport | Echo cancellation | Extras |
 | --- | --- | --- | --- | --- |
-| Waveshare 86 panel, LCD-7B, LCD-7, LCD-10.1 | ES8311 + ES7210 | AEC by default, half-duplex I2S optional | Yes (ES7210 MIC3 reference) | Volume, Microphone, Microphone gain, Automatic gain, Echo cancellation |
+| Waveshare 86 panel, LCD-7B, LCD-7, LCD-10.1, P4 LCD-4.3 | ES8311 + ES7210 | AEC by default, half-duplex I2S optional | Yes (ES7210 MIC3 reference) | Volume, Microphone, Microphone gain, Automatic gain, Echo cancellation |
 | M5Stack Tab5 | ES8388 + ES7210 | AEC by default, half-duplex I2S optional | Yes | Volume, Microphone, Echo cancellation |
 | Guition JC8012P4A1 (all builds), JC1060P470 (both), JC4880P443 | ES8311 alone | AEC by default on the codec's one bus; two I2S ports on it without the AEC libraries by choice | Yes: the codec's own feedback is the reference (below) | Volume, Microphone, Echo cancellation |
 | CrowPanel Advanced 10.1 | NS4168 amplifier, PDM microphone | Two I2S buses | No | Volume, Microphone |

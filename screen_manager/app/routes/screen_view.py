@@ -1,6 +1,8 @@
 """One screen as the editor knows it: its layout, what it reported, what it can do and what is left to do with it. Each
 subject adds its own fields to the screen Manager.screens() found; routes/inventory.py sends the lot.
 tests/test_page_api.py and tests/test_web_api.py read it over the app's own address."""
+import time
+
 import button as button_tile
 import calls
 import core
@@ -13,7 +15,7 @@ import text_tile
 import todo_feed
 import zoom_calls
 from core import (alert_service, BOARD_KEYS, board_of, can_standby, COVER_WINDOW, firmware_features, has_module, is_paper,
-    SCENE_TILES, PLACES_FEATURE, SCREENSAVER_MIN_FIRMWARE, SECTIONS_FEATURE, shape_of, SHAPES, update_in_tessera, version_text)
+    SCENE_TILES, MEDIA_TAKEOVER_FEATURE, PLACES_FEATURE, SCREENSAVER_MIN_FIRMWARE, SECTIONS_FEATURE, shape_of, SHAPES, TAKEOVER_FEATURE, update_in_tessera, version_text)
 from i18n import screen_t, shown, t
 from page_layout import fingerprint
 
@@ -142,6 +144,8 @@ class ScreenView:
                              or (bool(status) and getattr(status, 'key', None) == 'addon.status.sent'
                                  and shown(screen.get('status')) == 'Synced'))
         screen['status'] = status_text(screen.get('status'))
+        # Its Wi-Fi: the signal, how often it fell away today and whether that lasts (screen_link.py).
+        screen['link'] = self.manager.screen_links.told(screen.get('device_id'), time.time())
 
     def firmware(self, screen):
         screen['update'] = self.manager.updates.state_for(screen, self.profiles)
@@ -186,7 +190,7 @@ class ScreenView:
         # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
         # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
         # separate question the editor asks by version, so an older screen still learns what an update brings.
-        screen['pictures'] = board_of(screen) in picture_question.BOXES
+        screen['pictures'] = bool(picture_question.board_boxes(board_of(screen)))
         # Its SD card (docs/STORAGE.md): None where the editor has no Storage tab.
         screen['storage'] = self.manager.storage_view(screen)
 
@@ -202,6 +206,12 @@ class ScreenView:
         screen['sections_drawn'] = SECTIONS_FEATURE in said
         # Its console and widget column; `places_drawn`: the screen draws them now.
         screen['places_drawn'] = PLACES_FEATURE in said
+        # A plugin's tile over the whole page that draws behind the bars too; `takeover_drawn`: the screen does it now.
+        screen['takeover'] = has_module(screen, 'takeover')
+        screen['takeover_drawn'] = TAKEOVER_FEATURE in said
+        # A media player over the whole page that does the same (docs/MEDIA_SHOW.md); never on a glass of ink.
+        screen['media_takeover'] = screen['takeover'] and not inks
+        screen['media_takeover_drawn'] = MEDIA_TAKEOVER_FEATURE in said
         # A vacuum's larger tile (docs/VACUUM.md, "A larger tile"): its map, rooms and routines. A screen whose hello
         # lacks vacuum_tile gets the keys (catalogue screen else). Its floor ("A floor") moves, so a glass of ink has none.
         screen['vacuum_tile'] = has_module(screen, 'vacuum_card')

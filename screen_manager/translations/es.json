@@ -184,7 +184,7 @@
       "ends": "Termina",
       "night_brightness": "Brillo nocturno",
       "night_lit": "Pantalla encendida de noche",
-      "back_to_page_1": "Volver a Inicio",
+      "back_to_page_1": "Volver a Inicio automáticamente",
       "after": "Tras",
       "also_on_standby": "También en reposo",
       "swipe_between_pages": "Deslizar entre páginas",
@@ -214,7 +214,8 @@
       "do_not_disturb": "No molestar",
       "call_voice_switching": "Alternancia de voz",
       "echo_cancellation": "Cancelación de eco",
-      "loop_pages": "Páginas en bucle"
+      "loop_pages": "Páginas en bucle",
+      "dock_standing": "Dock siempre visible"
     },
     "doorbell": {
       "sound_on": "Sonido activado",
@@ -1119,6 +1120,7 @@
         "other_include": "El YAML de esta pantalla ya tiene otro include tessera_plugins.",
         "link_invalid": "Eso no es un enlace a un repositorio de GitHub (https://github.com/propietario/repositorio).",
         "link_not_found": "No se encontró ningún plugin: no hay versión publicada o no hay tessera-plugin.yaml en esa carpeta.",
+        "link_no_branch": "Este repositorio no tiene ninguna rama llamada {branch}.",
         "link_rate": "GitHub no responde ahora (demasiadas peticiones en una hora). Inténtalo más tarde.",
         "folder": "La carpeta {folder} de tessera-plugins aún no es un plugin: {why}",
         "manifest": "La descripción del plugin no es válida: {why}",
@@ -1230,6 +1232,22 @@
         "enough": "Ya hay dos archivos en camino. Vuelve a intentarlo en un momento.",
         "lost": "Este archivo se ha perdido porque la aplicación se reinició. Añádelo de nuevo.",
         "unknown": "El firmware de esta pantalla todavía no puede hacer eso."
+      },
+      "boards": {
+        "is_plugin": "Esto es un plugin, no una placa. Añádelo en la página Plugins.",
+        "not_found": "No se encontró ninguna placa: no hay tessera-board.yaml en ese lugar.",
+        "invalid": "Esta placa aún no se puede usar. Para quien la hizo: {why}",
+        "taken": "Ya tienes otra placa con este id: {name}. Olvida esa primero.",
+        "other_id": "Quien hizo esta placa le dio otro id. Añádela de nuevo como placa nueva.",
+        "no_folder": "No hay ninguna placa en {folder}.",
+        "zip": "Esto no es un zip con una sola placa.",
+        "slow": "Leer la placa tardó demasiado. Inténtalo de nuevo.",
+        "in_use": "Estas pantallas todavía usan esta placa: {screens}.",
+        "unknown": "Tessera no tiene esta placa (o ya no la tiene).",
+        "not_listed": "Esta placa ya no está en la lista de placas de la comunidad.",
+        "blocked": "Esta placa se ha detenido: {why}",
+        "waits": "El nuevo Tessera aún no se compila para esta placa. {maker}, que se ocupa de ella, ya está al tanto. Tu pantalla sigue funcionando, y la actualización aparecerá aquí cuando la placa esté lista.",
+        "together": "Este Tessera va con la versión {version} de tu placa. Actualiza la placa y llegarán las dos cosas juntas."
       }
     },
     "status": {
@@ -1333,7 +1351,9 @@
         "media_player": {
           "volume": "Volumen y silenciar",
           "playback": "Anterior, reproducir/pausa, siguiente",
-          "volume_playback": "Volumen y anterior, reproducir/pausa, siguiente"
+          "volume_playback": "Volumen y anterior, reproducir/pausa, siguiente",
+          "volume_stepper": "Volumen − / +",
+          "volume_stepper_playback": "Volumen − / + y anterior, reproducir/pausa, siguiente"
         },
         "number": {
           "stepper": "Valor − / +",
@@ -1803,6 +1823,54 @@
         "max_plus": "Máx+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Avisos",
+        "now": "Hace falta",
+        "care": "Mantenimiento",
+        "find": "Buscar",
+        "go_on": "Reanudar",
+        "empty": "Vaciar",
+        "solved": "Resuelto",
+        "done": "Hecho",
+        "over": "{n} hora de uso de más | {n} horas de uso de más",
+        "due": "Toca ahora",
+        "water": "Depósito vacío",
+        "water_do": "Llena el depósito del robot",
+        "clean": "Sin agua",
+        "clean_do": "Llena el depósito de agua limpia",
+        "dirty": "Agua sucia llena",
+        "dirty_do": "Vacía el depósito de agua sucia",
+        "fluid": "Sin detergente",
+        "fluid_do": "Rellénalo en la base",
+        "bin": "Polvo lleno",
+        "bin_do": "Vacía el depósito de polvo",
+        "bag": "Bolsa llena",
+        "bag_do": "Cambia la bolsa de la base",
+        "no_bin": "Sin depósito",
+        "no_bin_do": "Vuelve a poner el depósito",
+        "duct": "Conducto tapado",
+        "duct_do": "Revisa la bolsa y el filtro",
+        "stuck": "Atascado",
+        "stuck_do": "Libera el robot",
+        "lifted": "Levantado",
+        "lifted_do": "Ponlo plano en el suelo",
+        "lost": "Base perdida",
+        "lost_do": "Ponlo de nuevo en la base",
+        "filter": "Filtro tapado",
+        "filter_do": "Limpia el filtro",
+        "side": "Cepillo atascado",
+        "side_do": "Quita lo que lo bloquea",
+        "brush": "Cepillo atascado",
+        "brush_do": "Quita lo que lo bloquea",
+        "stopped": "Parado",
+        "stopped_do": "Mira el robot",
+        "main_brush": "Cepillo principal",
+        "side_brush": "Cepillo lateral",
+        "air_filter": "Filtro",
+        "sensors": "Sensores",
+        "dock_strainer": "Filtro de la base",
+        "dock_brush": "Cepillo de la base"
+      },
       "map": {
         "since_time": "desde las {time}",
         "battery": "Batería"
@@ -2167,6 +2235,25 @@
       "no_layout": "Aún sin diseño",
       "in_tessera": "Actualiza primero en Tessera"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excelente",
+        "good": "Buena",
+        "fair": "Regular",
+        "weak": "Débil"
+      },
+      "falls": "Cortes hoy",
+      "times": "una vez | {n} veces",
+      "trouble": {
+        "weak": "Wi-Fi a menudo débil",
+        "falls": "Se corta a menudo"
+      },
+      "why": {
+        "weak": "El Wi-Fi ha sido débil aquí la mayor parte del día. Acerca la pantalla al router o añade un punto de acceso.",
+        "falls": "La conexión se cortó {n} veces en un día sin que la pantalla se reiniciara. Si les pasa a otras pantallas, mira primero el router; si no, acerca la pantalla."
+      }
+    },
     "broken": {
       "screens": "1 pantalla | {n} pantallas",
       "summary": {
@@ -2278,7 +2365,6 @@
       "updating_hint": "Estos mosaicos son de tu última visita. Se están actualizando.",
       "remove": "Eliminar página",
       "edit_bar": "Editar barra superior",
-      "edit_pager": "Ajustar la barra de páginas y el Dock",
       "move_title": "Arrastra esta página a otro lugar de la fila, o usa ← y →",
       "move_aria": "Mover la página {page}",
       "cell": {
@@ -2831,6 +2917,9 @@
       "sizes_or_page": "De {min} a {max}, o la página entera; arrastra un borde del mosaico para cambiar su tamaño.",
       "sizes_only_page": "Este mosaico ocupa siempre una página entera.",
       "whole_page": "Página entera",
+      "takeover": "Takeover",
+      "takeover_hint": "El plugin dibuja en toda la pantalla, detrás de la barra superior y los botones de página. Estos siguen funcionando.",
+      "takeover_update": "Esta pantalla lo mostrará tras su próxima actualización.",
       "placeholder": "Lo que dibuja el plugin aparece en la propia pantalla; el editor muestra dónde está su mosaico.",
       "live": "El editor muestra lo que dibuja el propio plugin, con sus propios datos.",
       "entity": "Entidad",
@@ -3004,6 +3093,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Segundos",
+      "takeover_hint": "La carátula llena toda la pantalla, detrás de la barra superior y los botones de página. Estos siguen funcionando.",
       "refresh": {
         "label": "Actualizar",
         "seconds": "Cada {n} s",
@@ -3673,7 +3763,7 @@
         }
       },
       "camera_controls": {
-        "title": "Controles",
+        "title": "Vista completa",
         "panel": "Panel en la vista completa",
         "panel_hint": "Junto o debajo de la imagen al abrir la cámara: las direcciones, el zoom y el modo privacidad. Los demás interruptores están en una página propia.",
         "found": "Encontrado en {device}: todo se configura solo. Desactiva lo que no quieras o elige otra entidad.",
@@ -3841,14 +3931,15 @@
         "night_end": "Termina",
         "night_brightness": "Brillo nocturno",
         "night_lit": "Pantalla encendida de noche",
-        "auto_home": "Volver a Inicio",
+        "auto_home": "Volver a Inicio automáticamente",
         "auto_home_seconds": "Tras",
         "home_on_standby": "También en reposo",
         "swipe_pages": "Deslizar entre páginas",
         "page_buttons": "Botones de página",
         "home_button": "Mostrar el botón de inicio",
         "rotation": "Rotación",
-        "loop_pages": "Páginas en bucle"
+        "loop_pages": "Páginas en bucle",
+        "dock_standing": "Dock siempre visible"
       },
       "actions": {
         "calibrate": {
@@ -4056,7 +4147,8 @@
         "display": "Brillo y rotación",
         "standby": "Reposo",
         "night": "Noche",
-        "navigation": "Navegación"
+        "pages": "De página en página",
+        "home": "Volver a Inicio"
       }
     },
     "update": {
@@ -4443,6 +4535,19 @@
       },
       "retry": "Reintentar",
       "start_over": "Empezar de nuevo",
+      "unfinished": {
+        "title": "Aún no habías terminado con {name}",
+        "made": "La instalación no se terminó.",
+        "maybe": "Aún no está en Home Assistant. Puede que su software ya esté en la pantalla.",
+        "installed": "Su software está en la pantalla, pero Home Assistant aún no la tiene.",
+        "adding": "Está en tu Wi-Fi. Tessera la está añadiendo a Home Assistant.",
+        "asks": "Tessera no puede añadirla por sí sola a Home Assistant. La lista de pantallas dice qué hacer.",
+        "building": "Su software se está creando ahora.",
+        "follow": "Ir a la instalación",
+        "other_cable": "El cable está en otro sitio",
+        "cost_keys": "Si empiezas de nuevo, Tessera borra las claves del software: Home Assistant solo podrá añadir la pantalla cuando la instales otra vez por USB.",
+        "cost_override": "También se borra lo que escribiste en su Override YAML."
+      },
       "done": "Hecho",
       "key_more": "Mostrar la clave API",
       "pick_title": "¿Qué pantalla tienes?",
@@ -4624,6 +4729,10 @@
             "override": "Necesario si usas tu propio YAML (override local)",
             "slow": "Lento: a menudo de 5 a 20 minutos antes de instalar"
           },
+          "extras": {
+            "hint": "Ya con el inicio rápido. La instalación sigue siendo igual de rápida.",
+            "building": "GitHub todavía está creando esta versión. Podrás activarla en cuanto esté lista."
+          },
           "why": {
             "building": "GitHub todavía está creando el inicio rápido de esta versión. Puede tardar media hora. Esta página lo verá cuando esté listo, o créalo tú ahora.",
             "missing": "El inicio rápido no está disponible ahora. Siempre puedes crear el software tú.",
@@ -4652,6 +4761,23 @@
         "note": "Enlaces de afiliado: pagas lo mismo o menos.",
         "code": "Para el descuento en {shop}, inicia sesión en tu cuenta allí y usa el código {code} al pagar.",
         "off": "{n} % de descuento"
+      },
+      "own": {
+        "tag": "Añadida por ti",
+        "add": "Añadir una placa con un enlace o una carpeta",
+        "title": "Añadir una placa",
+        "lead": "Para una pantalla que Tessera aún no conoce, preparada por otra persona o por ti.",
+        "file": "Archivo",
+        "file_hint": "El zip que te enviaron",
+        "folder_hint": "Pon la carpeta de la placa en {folder} en tu Home Assistant y aparecerá aquí.",
+        "read": "Leer la placa",
+        "warning": "Añade solo una placa de alguien en quien confíes: su software se ejecuta en un dispositivo de tu red.",
+        "made_by": "Hecha por {maker}, versión {version}. Tessera no ha probado esta placa.",
+        "page": "Sobre esta placa",
+        "forget": "Olvidar esta placa",
+        "helper_title": "¿Tu pantalla no está en la lista?",
+        "helper_text": "Con el asistente de placas la haces funcionar junto con una IA como Claude Code. Averigua cómo está conectada tu placa y la prueba contigo por USB. El resultado lo usas aquí o se lo envías a alguien.",
+        "helper_button": "Descargar el asistente de placas"
       }
     },
     "alerts": {
@@ -4920,22 +5046,34 @@
       "is_home": "Página de inicio",
       "set_home": "Usar como inicio",
       "drag_home": "Página de inicio. Arrastra a otra página para cambiar el inicio.",
-      "include_navigation": "Mostrar en los puntos de página y la navegación por deslizamiento",
+      "include_navigation": "Mostrar en la navegación",
       "migration_dropped": "No se pudieron transferir {count} tarjetas: {names}. El diseño original se conserva en screens.v1.backup.json.",
       "dismiss_migration": "Cerrar aviso",
       "start_fresh": "Empezar de cero en esta pantalla",
       "start_fresh_confirm": "¿Empezar con una página vacía en esta pantalla? El diseño original se conserva en la copia de migración. Las demás pantallas no cambian.",
       "offline_notice": "Esperando a que la pantalla vuelva a conectarse. El editor usa las últimas funciones verificadas.",
-      "include_navigation_hint": "Si se desactiva, los enlaces directos siguen abriendo esta página. Volver aparece en la barra inferior o sustituye a Inicio si la barra está oculta.",
-      "dock_picture": "Vista de la página",
+      "include_navigation_hint": "Desactivado, al deslizar se salta esta página y no aparece en los puntos de página ni en el Dock. Un mosaico o un enlace la sigue abriendo, y Volver te saca de ella.",
       "in_dock": "En el Dock",
-      "in_dock_hint": "El Dock se abre deslizando hacia arriba desde el borde inferior y muestra cada página para ir a ella.",
-      "dock_mode_picture": "Vista",
-      "dock_mode_icon": "Icono",
-      "dock_mode_hidden": "Oculta",
-      "dock_hint_picture": "El Dock muestra una pequeña vista de esta página.",
-      "dock_hint_icon": "El Dock muestra este icono para la página en lugar de su vista.",
-      "dock_hint_hidden": "La página sigue en el deslizamiento y los puntos de página; solo el Dock la omite.",
+      "in_dock_hint": "El Dock muestra cada página con su icono y su nombre, a un toque. Aparece al deslizar hacia arriba desde el borde inferior; en una pantalla más grande también puede quedarse ahí.",
+      "dock_automatic": "Automático",
+      "dock_shown": "Mostrar esta página en el Dock",
+      "dock_shown_hint": "Desactivado, solo el Dock omite esta página: el deslizamiento y los puntos de página siguen llevando a ella. El Dock en sí sigue en todas las páginas.",
+      "dock_name": "Nombre",
+      "dock_name_hint": "El título de la página. Aparece bajo el icono en el Dock y en la barra superior de la página.",
+      "dock_change_icon": "Cambiar el icono",
+      "dock_go_to": "Ir a {page}",
+      "dock_needs_two": "El Dock aparece en cuanto hay dos páginas en él.",
+      "dock_not_reached": "Esta página no está en la navegación, así que tampoco está en el Dock.",
+      "foot": {
+        "label": "En la parte inferior de la pantalla",
+        "buttons": "Botones de página",
+        "dock": "Dock",
+        "none": "Nada",
+        "hint_buttons": "Flechas y puntos de página.",
+        "hint_dock": "Cada página con su icono y su nombre. Los mosaicos le hacen sitio.",
+        "hint_none": "Los mosaicos ocupan todo el espacio.",
+        "hint_swipe": "Al deslizar hacia arriba desde el borde inferior aparece el Dock."
+      },
       "wizard_home": "Botón de inicio",
       "home_control": "Mostrar un botón de inicio en esta página",
       "order": "Orden de las páginas",
@@ -6024,6 +6162,7 @@
       "update": "Actualizarlo",
       "not_now": "Ahora no",
       "not_done": "sin hacer",
+      "is_done": "hecho",
       "kept": "De acuerdo. Espera en el menú de {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6058,18 +6197,34 @@
             "drag": "Aparece una unidad llamada {drive}. Arrastra el archivo a ella. La unidad desaparece sola y el chip arranca.",
             "did": "Ya lo he hecho"
           }
+        },
+        "plug_sensor": {
+          "picture": "La parte trasera de la pantalla, con su soporte. Detrás del soporte hay dos puertos blancos, con el cable USB en medio. El sensor va en el de la derecha.",
+          "here": "Aquí",
+          "waiting": "Esperando al sensor.",
+          "other_port": "El sensor está en el otro puerto. Pásalo al puerto a la derecha del cable USB.",
+          "found": "La pantalla ha encontrado el sensor.",
+          "silent": "La pantalla no responde. Comprueba que está encendida."
         }
       },
       "buzzer": {
         "menu": "Firmware del zumbador",
         "title": "Dale su sonido al zumbador",
-        "lead": "Un segundo chip de esta pantalla controla su zumbador. Con el firmware de Tessera en ese chip, el zumbador reproduce la campanilla del timbre y los sonidos de tus alertas. Tarda medio minuto.",
-        "note": "Esto sustituye el firmware de Seeed en ese chip, que puedes recuperar de Seeed. El de Tessera no lee los sensores de un D1S o D1Pro.",
+        "lead": "Un segundo chip de esta pantalla controla su zumbador. Con el firmware de Tessera en ese chip, el zumbador reproduce la campanilla del timbre y los sonidos de tus alertas. En un D1S o D1Pro el chip también lee los sensores de CO2 y de calidad del aire. Tarda medio minuto.",
+        "note": "Esto sustituye el firmware de Seeed en ese chip, que puedes recuperar de Seeed.",
         "button": "Quita el cable USB de la pantalla. Mantén pulsado con un clip el botón que hay dentro del pequeño agujero de la carcasa y vuelve a conectar el cable, con el otro extremo en este ordenador.",
         "done_title": "El zumbador ya tiene su sonido",
         "done_lead": "Elige en Eventos qué reproduce para las alertas y para el timbre.",
         "update_title": "Un firmware más nuevo para el zumbador",
-        "update_lead": "Tessera tiene un firmware más nuevo para el chip que controla el zumbador de esta pantalla que el que lleva. Tarda medio minuto."
+        "update_lead": "Tessera tiene un firmware más nuevo para el chip que controla el zumbador de esta pantalla que el que lleva. En un D1S o D1Pro el chip también lee los sensores de CO2 y de calidad del aire. Tarda medio minuto."
+      },
+      "climate": {
+        "menu": "Sensor de temperatura",
+        "title": "Conecta el sensor de temperatura",
+        "lead": "La caja de esta pantalla trae un sensor suelto para la temperatura y la humedad de la habitación. Mira la parte trasera: va en el puerto a la derecha del cable USB.",
+        "note": "La pantalla puede seguir encendida. ¿No usas el sensor? Elige Más tarde.",
+        "done_title": "El sensor de temperatura funciona",
+        "done_lead": "La temperatura y la humedad están en Home Assistant, junto al CO2 y la calidad del aire. Ponlas en una página como cualquier otro sensor."
       }
     },
     "welcome": {
@@ -6096,16 +6251,28 @@
         "again": "Vuelves a encontrar estas ideas en Ideas, en la barra lateral."
       },
       "ideas": {
+        "home": {
+          "label": "Consola",
+          "title": "Toda tu casa de un vistazo",
+          "text": "Anillos grandes para la calefacción, una lámpara, tu música y el robot, que giras con un dedo. Al lado, una columna tranquila con la hora, el tiempo y los planes del día.",
+          "needs": "La consola cabe en cualquier pantalla. La barra lateral es para pantallas de 7 pulgadas o más."
+        },
+        "door": {
+          "label": "Timbre y llamadas",
+          "title": "Abre la puerta desde cualquier habitación",
+          "text": "Alguien llama y la pantalla muestra quién es, con teclas para hablar y abrir la puerta. Las pantallas también se llaman entre sí, con vídeo donde hay una cámara.",
+          "needs": "Configura el timbre en Eventos. La imagen en directo, el sonido y las llamadas necesitan una pantalla con un ESP32-P4."
+        },
         "energy": {
           "label": "Energía",
           "title": "Mira adónde va tu electricidad",
-          "text": "La solar, la red, la batería y tus mayores consumos en una imagen en directo, directamente del panel de Energía de Home Assistant. Toca un círculo para ver su día.",
+          "text": "La solar, la red, la batería y tus mayores consumos en una imagen en directo, directamente del panel de Energía de Home Assistant. Anillos, reglas y barras muestran cualquier otro sensor en su rango.",
           "needs": "Necesita el panel de Energía configurado en Home Assistant."
         },
         "music": {
           "label": "Música",
           "title": "La portada del álbum, en grande",
-          "text": "Agranda el mosaico de un reproductor y su portada lo llena de borde a borde, con la canción y las teclas en las esquinas.",
+          "text": "Agranda el mosaico de un reproductor y su portada lo llena de borde a borde. Explora tus listas y álbumes en la pantalla y ponlos en cualquier altavoz de la casa.",
           "needs": "La portada grande es para pantallas de 7 pulgadas o más."
         },
         "calendar": {
@@ -6144,18 +6311,6 @@
           "text": "Un mosaico del tiempo muestra los próximos días o las próximas horas, con la lluvia y su probabilidad.",
           "needs": "Funciona con cualquier entidad de tiempo de Home Assistant."
         },
-        "meters": {
-          "label": "Indicadores",
-          "title": "Los sensores de un vistazo",
-          "text": "Anillos, reglas y barras muestran dónde está un valor dentro de su rango, con su día detrás.",
-          "needs": "Para cualquier sensor con un número."
-        },
-        "albums": {
-          "label": "Biblioteca de música",
-          "title": "Tu música, por sus portadas",
-          "text": "Explora listas y álbumes en la pantalla y ponlos en cualquier altavoz de la casa.",
-          "needs": "Necesita un reproductor cuya biblioteca pueda explorar Home Assistant, como Spotify o Sonos."
-        },
         "clocks": {
           "label": "Salvapantallas",
           "title": "Un reloj mientras la pantalla descansa",
@@ -6165,8 +6320,8 @@
         "events": {
           "label": "Eventos",
           "title": "Cuando pasa algo, la pantalla lo dice",
-          "text": "Una automatización muestra un aviso con teclas para responder, un timbre abre su cámara con una tecla para hablar, y las pantallas se llaman entre sí.",
-          "needs": "Configúralos en Eventos. Las llamadas y la imagen en directo con sonido de un timbre necesitan una pantalla con un ESP32-P4."
+          "text": "Una automatización muestra un aviso sobre la página, con teclas para responder: el garaje sigue abierto, la lavadora ha terminado.",
+          "needs": "Configúralos en Eventos."
         },
         "plugins": {
           "label": "Plugins",
@@ -6321,6 +6476,64 @@
       "no_screen": "Ninguna pantalla puede hacerlo ahora. Debe estar en línea y tener el firmware más reciente.",
       "tells": "Lo que comunica a Home Assistant",
       "tells_hint": "Para iniciar una automatización tuya: añade allí un disparador, elige Editar en YAML en su menú y pega esto."
+    },
+    "boards": {
+      "shelf": "Placas",
+      "own": {
+        "title": "¿Vas a comprar una pantalla? Empieza por una de Tessera",
+        "text": "De estas placas se ocupa Tessera.",
+        "action": "Ver las placas de Tessera"
+      },
+      "title": "Hechas por la comunidad",
+      "lead": "Alguien consiguió que Tessera funcione en ellas y se ocupa de la placa y sus actualizaciones. Tessera no las ha probado.",
+      "none": "Todavía no hay placas de la comunidad. La tuya puede ser la primera.",
+      "failed": "Ahora no se puede leer la lista de placas de la comunidad. Las placas que ya usas siguen funcionando.",
+      "waiting": "Esperando a su autor",
+      "kind": "Placa de la comunidad",
+      "version": "Versión {version}, {date}",
+      "printed": "En la placa pone: {model}. Comprueba que en la tuya ponga lo mismo, porque placas parecidas pueden tener otro cableado.",
+      "set_up": "Configurar una pantalla con esta placa",
+      "waits": "El Tessera más reciente aún no se compila para esta placa. {maker} ya está al tanto.",
+      "what_works": "Qué funciona",
+      "part": {
+        "works": "Le funciona a su autor",
+        "does_not_work": "No funciona",
+        "not_tested": "Nadie lo ha probado todavía"
+      },
+      "who": "Quién se ocupa",
+      "keeps": "{maker} publica sus actualizaciones",
+      "keeps_hint": "¿Algo falla en la placa? Díselo a su autor, en la página de la placa.",
+      "builds": "Funciona con Tessera {version}",
+      "builds_hint": "Se vuelve a comprobar con cada nuevo Tessera.",
+      "untested": "Tessera no ha probado esta placa. Su software funciona en un dispositivo de tu red, así que usa solo una placa de alguien en quien confíes.",
+      "changes": "Qué ha cambiado",
+      "page": "Página de la placa",
+      "report": "Informar de un problema",
+      "group": "De la comunidad · {n}",
+      "group_hint": "Hechas por otras personas. Tessera no las ha probado.",
+      "wrong": "¿Algo falla? {maker} se ocupa de esta placa y publica sus actualizaciones.",
+      "held": "Esta pantalla se queda como está por ahora",
+      "ready": "La versión {version} de esta placa está lista",
+      "update_screen": "Actualizar esta pantalla",
+      "pages_stay": "Tus páginas se quedan como están.",
+      "maker": {
+        "title": "¿Tu pantalla no está aquí?",
+        "lead": "Haz que funcione junto con una IA y compártela. La placa sigue siendo tuya: publicas sus actualizaciones desde tu propio GitHub, y las recibe todo el que la usa.",
+        "guide": "Cómo funciona",
+        "make": {
+          "title": "Haz que funcione",
+          "text": "Con el asistente de placas, una IA como Claude Code averigua cómo está cableada tu placa y la prueba contigo por USB."
+        },
+        "use": {
+          "title": "Úsala en casa",
+          "text": "Añade tu placa con un enlace o una carpeta. Lo que funciona, lo que no y lo que nunca probaste queda en su archivo."
+        },
+        "share": {
+          "title": "Compártela con todos",
+          "text": "El asistente también le dice a la IA cómo poner tu placa en esta lista. Después, cada versión que publiques aparece aquí sola. Dile a la IA:",
+          "say": "Comparte mi placa con todos."
+        }
+      }
     }
   }
 }

@@ -299,17 +299,10 @@ inline bool media_hold_muted = false;  // the hold muted: its own release is no 
 inline Tile *media_volume_tile(lv_obj_t *key, bool card) {
   if (card) return detail_index < model.count ? &model.tiles[detail_index] : nullptr;
   for (auto &w : widgets)
-    if ((w.drawn == Drawn::MEDIA || w.drawn == Drawn::MEDIA_LARGE) && key &&
+    if ((w.drawn == Drawn::MEDIA || w.drawn == Drawn::MEDIA_LARGE || w.drawn == Drawn::MEDIA_SHOW) && key &&
         (w.parts[media_part::DOWN] == key || w.parts[media_part::UP] == key))
       return w.index < model.count ? &model.tiles[w.index] : nullptr;
   return nullptr;
-}
-
-// Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).
-inline void media_mute(Tile &t, bool muted) {
-  if (muted == t.muted) return;
-  wish(t, optimistic::Field::MUTED, muted ? "1" : "0", "media_player.volume_mute", "is_volume_muted",
-       muted ? "true" : "false", media_entity(t));
 }
 
 inline void media_volume_event(lv_event_t *e) {

@@ -184,7 +184,7 @@
       "ends": "Fin",
       "night_brightness": "Luminosité de nuit",
       "night_lit": "Écran allumé la nuit",
-      "back_to_page_1": "Retour à l’accueil",
+      "back_to_page_1": "Retour automatique à l’accueil",
       "after": "Après",
       "also_on_standby": "Aussi en veille",
       "swipe_between_pages": "Balayer entre les pages",
@@ -214,7 +214,8 @@
       "do_not_disturb": "Ne pas déranger",
       "call_voice_switching": "Alternance des voix",
       "echo_cancellation": "Annulation d'écho",
-      "loop_pages": "Pages en boucle"
+      "loop_pages": "Pages en boucle",
+      "dock_standing": "Dock toujours visible"
     },
     "doorbell": {
       "sound_on": "Son activé",
@@ -1119,6 +1120,7 @@
         "other_include": "Le YAML de cet écran a déjà un autre include tessera_plugins.",
         "link_invalid": "Ce n'est pas un lien vers un dépôt GitHub (https://github.com/proprietaire/depot).",
         "link_not_found": "Aucun plugin trouvé ici : pas de version publiée, ou pas de tessera-plugin.yaml dans ce dossier.",
+        "link_no_branch": "Ce dépôt n'a pas de branche nommée {branch}.",
         "link_rate": "GitHub ne répond pas pour le moment (trop de demandes en une heure). Réessayez plus tard.",
         "folder": "Le dossier {folder} de tessera-plugins n'est pas encore un plugin : {why}",
         "manifest": "La description du plugin n'est pas valide : {why}",
@@ -1230,6 +1232,22 @@
         "enough": "Deux fichiers sont déjà en route. Réessayez dans un instant.",
         "lost": "Ce fichier a été perdu parce que l'application a redémarré. Ajoutez-le à nouveau.",
         "unknown": "Le firmware de cet écran ne sait pas encore le faire."
+      },
+      "boards": {
+        "is_plugin": "C'est un plugin, pas une carte. Ajoutez-le sur la page Plugins.",
+        "not_found": "Aucune carte trouvée ici : pas de tessera-board.yaml à cet endroit.",
+        "invalid": "Cette carte n'est pas encore utilisable. Pour son auteur : {why}",
+        "taken": "Vous avez déjà une autre carte avec cet identifiant : {name}. Oubliez-la d'abord.",
+        "other_id": "L'auteur a donné un autre identifiant à cette carte. Ajoutez-la comme une nouvelle carte.",
+        "no_folder": "Il n'y a pas de carte dans {folder}.",
+        "zip": "Ce n'est pas un zip contenant une seule carte.",
+        "slow": "La lecture de la carte a pris trop de temps. Réessayez.",
+        "in_use": "Ces écrans utilisent encore cette carte : {screens}.",
+        "unknown": "Tessera n'a pas (ou plus) cette carte.",
+        "not_listed": "Cette carte n'est plus dans la liste des cartes de la communauté.",
+        "blocked": "Cette carte a été arrêtée : {why}",
+        "waits": "Le nouveau Tessera ne se compile pas encore pour cette carte. {maker}, qui s'en occupe, a été prévenu. Votre écran continue de fonctionner, et la mise à jour apparaîtra ici quand la carte sera prête.",
+        "together": "Ce Tessera va avec la version {version} de votre carte. Mettez la carte à jour, et les deux arrivent ensemble."
       }
     },
     "status": {
@@ -1333,7 +1351,9 @@
         "media_player": {
           "volume": "Volume et sourdine",
           "playback": "Précédent, lecture/pause, suivant",
-          "volume_playback": "Volume et précédent, lecture/pause, suivant"
+          "volume_playback": "Volume et précédent, lecture/pause, suivant",
+          "volume_stepper": "Volume − / +",
+          "volume_stepper_playback": "Volume − / + et précédent, lecture/pause, suivant"
         },
         "number": {
           "stepper": "Valeur − / +",
@@ -1803,6 +1823,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Alertes",
+        "now": "À faire",
+        "care": "Entretien",
+        "find": "Trouver",
+        "go_on": "Reprendre",
+        "empty": "Vider",
+        "solved": "Résolu",
+        "done": "Fait",
+        "over": "{n} heure d'usage de trop | {n} heures d'usage de trop",
+        "due": "À faire maintenant",
+        "water": "Réservoir vide",
+        "water_do": "Remplissez le réservoir du robot",
+        "clean": "Plus d'eau",
+        "clean_do": "Remplissez le bac d'eau propre",
+        "dirty": "Eau sale pleine",
+        "dirty_do": "Videz le bac d'eau sale",
+        "fluid": "Plus de produit",
+        "fluid_do": "Remplissez-le dans la station",
+        "bin": "Bac plein",
+        "bin_do": "Videz le bac à poussière",
+        "bag": "Sac plein",
+        "bag_do": "Changez le sac de la station",
+        "no_bin": "Bac absent",
+        "no_bin_do": "Remettez le bac à poussière",
+        "duct": "Conduit bouché",
+        "duct_do": "Vérifiez le sac et le filtre",
+        "stuck": "Coincé",
+        "stuck_do": "Libérez le robot",
+        "lifted": "Soulevé",
+        "lifted_do": "Posez-le à plat au sol",
+        "lost": "Station perdue",
+        "lost_do": "Remettez-le sur sa station",
+        "filter": "Filtre bouché",
+        "filter_do": "Nettoyez le filtre",
+        "side": "Brosse bloquée",
+        "side_do": "Retirez ce qui la bloque",
+        "brush": "Brosse bloquée",
+        "brush_do": "Retirez ce qui la bloque",
+        "stopped": "Arrêté",
+        "stopped_do": "Allez voir le robot",
+        "main_brush": "Brosse principale",
+        "side_brush": "Brosse latérale",
+        "air_filter": "Filtre",
+        "sensors": "Capteurs",
+        "dock_strainer": "Tamis de la station",
+        "dock_brush": "Brosse de la station"
+      },
       "map": {
         "since_time": "depuis {time}",
         "battery": "Batterie"
@@ -2167,6 +2235,25 @@
       "no_layout": "Pas encore de disposition",
       "in_tessera": "Mettez d'abord à jour dans Tessera"
     },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excellent",
+        "good": "Bon",
+        "fair": "Moyen",
+        "weak": "Faible"
+      },
+      "falls": "Coupures aujourd’hui",
+      "times": "une fois | {n} fois",
+      "trouble": {
+        "weak": "Wi-Fi souvent faible",
+        "falls": "Coupures fréquentes"
+      },
+      "why": {
+        "weak": "Le Wi-Fi est faible ici la plus grande partie de la journée. Rapprochez l’écran du routeur ou ajoutez un point d’accès.",
+        "falls": "La connexion a été coupée {n} fois en une journée, sans que l’écran redémarre. Si d’autres écrans ont le même problème, vérifiez d’abord le routeur ; sinon, rapprochez l’écran."
+      }
+    },
     "broken": {
       "screens": "1 écran | {n} écrans",
       "summary": {
@@ -2278,7 +2365,6 @@
       "updating_hint": "Ces tuiles datent de votre dernière visite. Elles sont en cours de mise à jour.",
       "remove": "Supprimer la page",
       "edit_bar": "Modifier la barre supérieure",
-      "edit_pager": "Régler la barre des pages et le Dock",
       "move_title": "Faites glisser cette page ailleurs dans la rangée, ou utilisez ← et →",
       "move_aria": "Déplacer la page {page}",
       "cell": {
@@ -2831,6 +2917,9 @@
       "sizes_or_page": "De {min} à {max}, ou la page entière ; faites glisser un bord de la tuile pour changer sa taille.",
       "sizes_only_page": "Cette tuile prend toujours une page entière.",
       "whole_page": "Page entière",
+      "takeover": "Takeover",
+      "takeover_hint": "Le plugin dessine sur tout l’écran, derrière la barre du haut et les boutons de page. Ceux-ci continuent de fonctionner.",
+      "takeover_update": "Cet écran l’affichera après sa prochaine mise à jour.",
       "placeholder": "Ce que le plugin dessine apparaît sur l'écran lui-même ; l'éditeur montre où se trouve sa tuile.",
       "live": "L'éditeur montre ce que le plugin dessine lui-même, avec ses propres données.",
       "entity": "Entité",
@@ -3004,6 +3093,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Secondes",
+      "takeover_hint": "La pochette remplit tout l’écran, derrière la barre du haut et les boutons de page. Ceux-ci continuent de fonctionner.",
       "refresh": {
         "label": "Rafraîchir",
         "seconds": "Toutes les {n} s",
@@ -3673,7 +3763,7 @@
         }
       },
       "camera_controls": {
-        "title": "Commandes",
+        "title": "Vue complète",
         "panel": "Panneau dans la vue complète",
         "panel_hint": "À côté ou sous l’image à l’ouverture de la caméra : les directions, le zoom et le mode confidentialité. Les autres interrupteurs ont leur propre page.",
         "found": "Trouvé sur {device} : tout se règle tout seul. Désactivez ce que vous ne voulez pas, ou choisissez une autre entité.",
@@ -3841,14 +3931,15 @@
         "night_end": "Fin",
         "night_brightness": "Luminosité de nuit",
         "night_lit": "Écran allumé la nuit",
-        "auto_home": "Retour à l’accueil",
+        "auto_home": "Retour automatique à l’accueil",
         "auto_home_seconds": "Après",
         "home_on_standby": "Aussi en veille",
         "swipe_pages": "Balayer entre les pages",
         "page_buttons": "Boutons de page",
         "home_button": "Afficher le bouton accueil",
         "rotation": "Rotation",
-        "loop_pages": "Pages en boucle"
+        "loop_pages": "Pages en boucle",
+        "dock_standing": "Dock toujours visible"
       },
       "actions": {
         "calibrate": {
@@ -4056,7 +4147,8 @@
         "display": "Luminosité et rotation",
         "standby": "Veille",
         "night": "Nuit",
-        "navigation": "Navigation"
+        "pages": "De page en page",
+        "home": "Retour à l’accueil"
       }
     },
     "update": {
@@ -4443,6 +4535,19 @@
       },
       "retry": "Réessayer",
       "start_over": "Recommencer",
+      "unfinished": {
+        "title": "Vous n'aviez pas fini avec {name}",
+        "made": "L'installation n'a pas été terminée.",
+        "maybe": "Pas encore dans Home Assistant. Son logiciel est peut-être déjà sur l'écran.",
+        "installed": "Son logiciel est sur l'écran, mais Home Assistant ne l'a pas encore.",
+        "adding": "Il est sur votre Wi-Fi. Tessera l'ajoute à Home Assistant.",
+        "asks": "Tessera ne peut pas l'ajouter seul à Home Assistant. La liste des écrans indique quoi faire.",
+        "building": "Son logiciel est en cours de création.",
+        "follow": "Aller à l'installation",
+        "other_cable": "Le câble est branché ailleurs",
+        "cost_keys": "Si vous recommencez, Tessera supprime les clés du logiciel : Home Assistant ne pourra ajouter l'écran qu'après une nouvelle installation par USB.",
+        "cost_override": "Ce que vous avez écrit dans son Override YAML disparaît aussi."
+      },
       "done": "Terminé",
       "key_more": "Afficher la clé API",
       "pick_title": "Quel écran as-tu ?",
@@ -4624,6 +4729,10 @@
             "override": "Nécessaire si tu utilises ton propre YAML (override local)",
             "slow": "Lent : souvent 5 à 20 minutes avant l'installation"
           },
+          "extras": {
+            "hint": "Inclus dès le démarrage rapide. L'installation reste aussi rapide.",
+            "building": "GitHub prépare encore cette version. Tu pourras l'activer dès qu'elle sera prête."
+          },
           "why": {
             "building": "GitHub prépare encore le démarrage rapide de cette version. Cela peut prendre une demi-heure. Cette page le verra dès qu'il est prêt, ou crée-le toi-même maintenant.",
             "missing": "Le démarrage rapide n'est pas disponible pour le moment. Tu peux toujours créer le logiciel toi-même.",
@@ -4652,6 +4761,23 @@
         "note": "Liens affiliés : vous payez autant ou moins.",
         "code": "Pour la remise chez {shop}, connectez-vous à votre compte et utilisez le code {code} au paiement.",
         "off": "{n} % de remise"
+      },
+      "own": {
+        "tag": "Ajoutée par vous",
+        "add": "Ajouter une carte avec un lien ou un dossier",
+        "title": "Ajouter une carte",
+        "lead": "Pour un écran que Tessera ne connaît pas encore, préparé par quelqu'un d'autre ou par vous.",
+        "file": "Fichier",
+        "file_hint": "Le zip que quelqu'un vous a envoyé",
+        "folder_hint": "Placez le dossier de la carte dans {folder} sur votre Home Assistant et il apparaîtra ici.",
+        "read": "Lire la carte",
+        "warning": "N'ajoutez une carte que si vous faites confiance à son auteur : son logiciel tourne sur un appareil de votre réseau.",
+        "made_by": "Par {maker}, version {version}. Tessera n'a pas testé cette carte.",
+        "page": "À propos de cette carte",
+        "forget": "Oublier cette carte",
+        "helper_title": "Votre écran n'est pas dans la liste ?",
+        "helper_text": "L'assistant de carte vous permet de le faire fonctionner avec une IA comme Claude Code. Elle découvre comment votre carte est câblée et la teste avec vous par USB. Utilisez le résultat ici ou envoyez-le à quelqu'un.",
+        "helper_button": "Télécharger l'assistant de carte"
       }
     },
     "alerts": {
@@ -4920,22 +5046,34 @@
       "is_home": "Page d’accueil",
       "set_home": "Définir comme accueil",
       "drag_home": "Page d’accueil. Glisser vers une autre page pour changer l’accueil.",
-      "include_navigation": "Afficher dans les points de pagination et la navigation par balayage",
+      "include_navigation": "Afficher dans la navigation",
       "migration_dropped": "{count} tuiles n’ont pas pu être transférées : {names}. La disposition d’origine est conservée dans screens.v1.backup.json.",
       "dismiss_migration": "Fermer cet avis",
       "start_fresh": "Repartir de zéro pour cet écran",
       "start_fresh_confirm": "Commencer avec une page vide sur cet écran ? La disposition d’origine reste dans la sauvegarde de migration. Les autres écrans restent inchangés.",
       "offline_notice": "En attente de reconnexion de l’écran. L’éditeur utilise ses dernières capacités vérifiées.",
-      "include_navigation_hint": "Si désactivé, les liens directs ouvrent toujours cette page. Retour apparaît en bas, ou remplace Accueil si la barre est masquée.",
-      "dock_picture": "Aperçu de la page",
+      "include_navigation_hint": "Désactivé, le balayage saute cette page et elle n’est ni dans les points de pagination ni dans le Dock. Une tuile ou un lien l’ouvre toujours, et Retour permet d’en sortir.",
       "in_dock": "Dans le Dock",
-      "in_dock_hint": "Le Dock s'ouvre d'un balayage vers le haut depuis le bord inférieur et montre chaque page pour y aller.",
-      "dock_mode_picture": "Aperçu",
-      "dock_mode_icon": "Icône",
-      "dock_mode_hidden": "Masquée",
-      "dock_hint_picture": "Le Dock montre un petit aperçu de cette page.",
-      "dock_hint_icon": "Le Dock montre cette icône pour la page au lieu de son aperçu.",
-      "dock_hint_hidden": "La page reste dans le balayage et les points de pagination ; seul le Dock l'omet.",
+      "in_dock_hint": "Le Dock montre chaque page avec son icône et son nom, à portée de doigt. Un balayage vers le haut depuis le bord inférieur le fait apparaître ; sur un écran plus grand, il peut aussi y rester.",
+      "dock_automatic": "Automatique",
+      "dock_shown": "Afficher cette page dans le Dock",
+      "dock_shown_hint": "Désactivé, seul le Dock omet cette page : le balayage et les points de pagination y mènent toujours. Le Dock lui-même reste sur chaque page.",
+      "dock_name": "Nom",
+      "dock_name_hint": "Le titre de la page. Il figure sous l'icône dans le Dock et dans la barre supérieure de la page.",
+      "dock_change_icon": "Changer l'icône",
+      "dock_go_to": "Aller à {page}",
+      "dock_needs_two": "Le Dock apparaît dès que deux pages s’y trouvent.",
+      "dock_not_reached": "Cette page n’est pas dans la navigation, donc pas dans le Dock non plus.",
+      "foot": {
+        "label": "En bas de l'écran",
+        "buttons": "Boutons de page",
+        "dock": "Dock",
+        "none": "Rien",
+        "hint_buttons": "Flèches et points de pagination.",
+        "hint_dock": "Chaque page avec son icône et son nom. Les tuiles lui font de la place.",
+        "hint_none": "Les tuiles prennent toute la place.",
+        "hint_swipe": "Un balayage vers le haut depuis le bord inférieur fait apparaître le Dock."
+      },
       "wizard_home": "Touche Accueil",
       "home_control": "Afficher un bouton d’accueil sur cette page",
       "order": "Ordre des pages",
@@ -6024,6 +6162,7 @@
       "update": "Mettre à jour",
       "not_now": "Pas maintenant",
       "not_done": "pas fait",
+      "is_done": "fait",
       "kept": "Très bien. Cela attend dans le menu de {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -6058,18 +6197,34 @@
             "drag": "Un lecteur nommé {drive} apparaît. Faites glisser le fichier dessus. Le lecteur disparaît tout seul et la puce démarre.",
             "did": "C'est fait"
           }
+        },
+        "plug_sensor": {
+          "picture": "L'arrière de l'écran, avec son pied. Derrière le pied se trouvent deux ports blancs, avec le câble USB entre les deux. Le capteur se branche dans celui de droite.",
+          "here": "Ici",
+          "waiting": "En attente du capteur.",
+          "other_port": "Le capteur est dans l'autre port. Mettez-le dans le port à droite du câble USB.",
+          "found": "L'écran a trouvé le capteur.",
+          "silent": "L'écran ne répond pas. Vérifiez qu'il est allumé."
         }
       },
       "buzzer": {
         "menu": "Firmware du buzzer",
         "title": "Donnez sa voix au buzzer",
-        "lead": "Une deuxième puce de cet écran pilote son buzzer. Avec le firmware de Tessera sur cette puce, le buzzer joue le carillon de la sonnette et les sons de vos alertes. Cela prend une demi-minute.",
-        "note": "Cela remplace le firmware de Seeed sur cette puce, que vous pouvez récupérer auprès de Seeed. Celui de Tessera ne lit pas les capteurs d'un D1S ou d'un D1Pro.",
+        "lead": "Une deuxième puce de cet écran pilote son buzzer. Avec le firmware de Tessera sur cette puce, le buzzer joue le carillon de la sonnette et les sons de vos alertes. Sur un D1S ou un D1Pro, la puce lit aussi les capteurs de CO2 et de qualité de l'air. Cela prend une demi-minute.",
+        "note": "Cela remplace le firmware de Seeed sur cette puce, que vous pouvez récupérer auprès de Seeed.",
         "button": "Débranchez le câble USB de l'écran. Maintenez enfoncé avec un trombone le bouton situé dans le petit trou du boîtier, puis rebranchez le câble, l'autre extrémité sur cet ordinateur.",
         "done_title": "Le buzzer a sa voix",
         "done_lead": "Choisissez sous Événements ce qu'il joue pour les alertes et pour la sonnette.",
         "update_title": "Un firmware plus récent pour le buzzer",
-        "update_lead": "Tessera a un firmware plus récent que celui installé pour la puce qui pilote le buzzer de cet écran. Cela prend une demi-minute."
+        "update_lead": "Tessera a un firmware plus récent que celui installé pour la puce qui pilote le buzzer de cet écran. Sur un D1S ou un D1Pro, la puce lit aussi les capteurs de CO2 et de qualité de l'air. Cela prend une demi-minute."
+      },
+      "climate": {
+        "menu": "Capteur de température",
+        "title": "Branchez le capteur de température",
+        "lead": "La boîte de cet écran contient un capteur séparé pour la température et l'humidité de la pièce. Regardez l'arrière : il se branche dans le port à droite du câble USB.",
+        "note": "L'écran peut rester allumé. Vous n'utilisez pas le capteur ? Choisissez Plus tard.",
+        "done_title": "Le capteur de température fonctionne",
+        "done_lead": "La température et l'humidité sont dans Home Assistant, à côté du CO2 et de la qualité de l'air. Placez-les sur une page comme tout autre capteur."
       }
     },
     "welcome": {
@@ -6096,16 +6251,28 @@
         "again": "Vous retrouvez ces idées sous Idées dans la barre latérale."
       },
       "ideas": {
+        "home": {
+          "label": "Console",
+          "title": "Toute la maison en un coup d’œil",
+          "text": "De grands anneaux pour le chauffage, une lampe, votre musique et le robot, à tourner du doigt. À côté, une colonne calme avec l’heure, la météo et le programme du jour.",
+          "needs": "La console va sur tous les écrans. La barre latérale est pour les écrans de 7 pouces et plus."
+        },
+        "door": {
+          "label": "Sonnette et appels",
+          "title": "Ouvrez la porte depuis n’importe quelle pièce",
+          "text": "On sonne et l’écran montre qui est là, avec des touches pour parler et ouvrir la porte. Les écrans s’appellent aussi entre eux, en vidéo là où il y a une caméra.",
+          "needs": "Configurez la sonnette sous Événements. L’image en direct, le son et les appels demandent un écran avec un ESP32-P4."
+        },
         "energy": {
           "label": "Énergie",
           "title": "Voyez où va votre électricité",
-          "text": "Le solaire, le réseau, la batterie et vos plus gros consommateurs en une image en direct, tirée du tableau Énergie de Home Assistant. Touchez un cercle pour sa journée.",
+          "text": "Le solaire, le réseau, la batterie et vos plus gros consommateurs en une image en direct, tirée du tableau Énergie de Home Assistant. Anneaux, règles et barres montrent tout autre capteur dans sa plage.",
           "needs": "Nécessite le tableau Énergie configuré dans Home Assistant."
         },
         "music": {
           "label": "Musique",
           "title": "La pochette, en grand",
-          "text": "Agrandissez la tuile d’un lecteur et sa pochette la remplit d’un bord à l’autre, avec le morceau et les touches dans les coins.",
+          "text": "Agrandissez la tuile d’un lecteur et sa pochette la remplit d’un bord à l’autre. Parcourez vos playlists et albums sur l’écran et lancez-les sur n’importe quelle enceinte de la maison.",
           "needs": "La grande pochette est pour les écrans de 7 pouces et plus."
         },
         "calendar": {
@@ -6144,18 +6311,6 @@
           "text": "Une tuile météo montre les jours à venir ou les heures à venir, avec la pluie et sa probabilité.",
           "needs": "Fonctionne avec toute entité météo de Home Assistant."
         },
-        "meters": {
-          "label": "Jauges",
-          "title": "Les capteurs en un coup d’œil",
-          "text": "Anneaux, règles et barres montrent où une valeur se situe dans sa plage, avec sa journée derrière.",
-          "needs": "Pour tout capteur avec un nombre."
-        },
-        "albums": {
-          "label": "Bibliothèque musicale",
-          "title": "Votre musique, par ses pochettes",
-          "text": "Parcourez playlists et albums sur l’écran et lancez-les sur n’importe quelle enceinte de la maison.",
-          "needs": "Nécessite un lecteur dont Home Assistant peut parcourir la bibliothèque, comme Spotify ou Sonos."
-        },
         "clocks": {
           "label": "Économiseur d’écran",
           "title": "Une horloge quand l’écran se repose",
@@ -6165,8 +6320,8 @@
         "events": {
           "label": "Événements",
           "title": "Quand il se passe quelque chose, l’écran le dit",
-          "text": "Une automatisation affiche une alerte avec des touches pour y répondre, une sonnette ouvre sa caméra avec une touche pour parler, et les écrans s’appellent entre eux.",
-          "needs": "Configurez-les sous Événements. Les appels et l’image en direct avec le son d’une sonnette demandent un écran avec un ESP32-P4."
+          "text": "Une automatisation affiche une alerte sur la page, avec des touches pour y répondre : le garage est resté ouvert, la lessive est finie.",
+          "needs": "Configurez-les sous Événements."
         },
         "plugins": {
           "label": "Plugins",
@@ -6321,6 +6476,64 @@
       "no_screen": "Aucun écran ne peut le faire maintenant. Il doit être en ligne, avec son dernier firmware.",
       "tells": "Ce qu'il signale à Home Assistant",
       "tells_hint": "Pour lancer votre propre automatisation : ajoutez-y un déclencheur, choisissez Modifier en YAML dans son menu et collez ceci."
+    },
+    "boards": {
+      "shelf": "Cartes",
+      "own": {
+        "title": "Vous achetez un écran ? Commencez par une carte de Tessera",
+        "text": "Tessera s'occupe elle-même de ces cartes.",
+        "action": "Voir les cartes de Tessera"
+      },
+      "title": "Créées par la communauté",
+      "lead": "Quelqu'un a fait fonctionner Tessera dessus et s'occupe de la carte et de ses mises à jour. Tessera ne les a pas testées.",
+      "none": "Pas encore de carte de la communauté. La vôtre peut être la première.",
+      "failed": "La liste des cartes de la communauté est illisible pour le moment. Les cartes que vous utilisez déjà continuent de fonctionner.",
+      "waiting": "En attente de son auteur",
+      "kind": "Carte de la communauté",
+      "version": "Version {version}, {date}",
+      "printed": "Inscription sur la carte : {model}. Vérifiez que la vôtre porte la même, car des cartes qui se ressemblent peuvent être câblées autrement.",
+      "set_up": "Configurer un écran avec cette carte",
+      "waits": "Le dernier Tessera ne se compile pas encore pour cette carte. {maker} a été prévenu.",
+      "what_works": "Ce qui fonctionne",
+      "part": {
+        "works": "Fonctionne chez son auteur",
+        "does_not_work": "Ne fonctionne pas",
+        "not_tested": "Personne ne l'a encore essayé"
+      },
+      "who": "Qui s'en occupe",
+      "keeps": "{maker} publie ses mises à jour",
+      "keeps_hint": "Un problème avec la carte ? Dites-le à son auteur, sur la page de la carte.",
+      "builds": "Fonctionne avec Tessera {version}",
+      "builds_hint": "Vérifié à nouveau avec chaque nouveau Tessera.",
+      "untested": "Tessera n'a pas testé cette carte. Son logiciel tourne sur un appareil de votre réseau : n'utilisez qu'une carte dont l'auteur a votre confiance.",
+      "changes": "Ce qui a changé",
+      "page": "La page de la carte",
+      "report": "Signaler un problème",
+      "group": "De la communauté · {n}",
+      "group_hint": "Créées par d'autres personnes. Tessera ne les a pas testées.",
+      "wrong": "Un problème ? {maker} s'occupe de cette carte et publie ses mises à jour.",
+      "held": "Cet écran reste tel quel pour le moment",
+      "ready": "La version {version} de cette carte est prête",
+      "update_screen": "Mettre à jour cet écran",
+      "pages_stay": "Vos pages restent telles quelles.",
+      "maker": {
+        "title": "Votre écran n'est pas ici ?",
+        "lead": "Faites-le fonctionner avec une IA, puis partagez-le. La carte reste la vôtre : vous publiez ses mises à jour depuis votre propre GitHub, et tous ceux qui l'utilisent les reçoivent.",
+        "guide": "Comment ça marche",
+        "make": {
+          "title": "Faites-la fonctionner",
+          "text": "Avec l'assistant de carte, une IA comme Claude Code découvre comment votre carte est câblée et la teste avec vous par USB."
+        },
+        "use": {
+          "title": "Utilisez-la chez vous",
+          "text": "Ajoutez votre carte avec un lien ou un dossier. Ce qui fonctionne, ce qui ne fonctionne pas et ce que vous n'avez jamais essayé figure dans son fichier."
+        },
+        "share": {
+          "title": "Partagez-la avec tous",
+          "text": "L'assistant explique aussi à l'IA comment mettre votre carte dans cette liste. Ensuite, chaque version que vous publiez apparaît ici toute seule. Dites à l'IA :",
+          "say": "Partage ma carte avec tout le monde."
+        }
+      }
     }
   }
 }

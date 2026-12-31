@@ -291,6 +291,10 @@ tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one
 - A key is never wider than a quarter of its controls' width on a card of one row, and a sixth on a taller card. So the
   number between - and +, a volume's track and a thermostat's large number keep their room, and a narrow, tall card
   (a 10-inch standing up) keeps the look's key.
+- The number between - and + never lies under a key, and a key never gets smaller for it (`whole_number` in
+  `tile_controls_lvgl.h`): on a tile too narrow for its widest value the number takes a smaller face, then leaves out its
+  unit, which the line under the name says, and only then rolls by. `web/wasm/test_stepper_number.mjs` measures it on
+  every board and grid.
 - What grows: the -/+ pill and its keys, a row of keys, a slider's height, a volume's mute key, a thermostat's keys
   and mode bar, a cover's keys and slats, a player's keys on a taller card. A switch keeps its size, which decides
   whether a panel fits a card at all. A mode bar grows taller, never a mode fewer: its segments are counted at the

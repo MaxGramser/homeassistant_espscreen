@@ -136,9 +136,12 @@ inline kept_pages::Visit keep_page(int page, uint32_t leaving_synced) {
 }
 
 inline unsigned kept_count() { return (unsigned) shelf.pages(); }
-// The picture a card's own face draws beside its picture object (a robot's map on its larger tile), for the store's
-// count.
+// The picture a card's own face draws beside its picture object (a robot's map on its larger tile, the cover of a
+// player that takes the page over), for the store's count.
 inline lv_obj_t *face_picture(const Widgets &w) {
+#ifdef SD_MOD_TAKEOVER
+  if (auto *cover = media_show_view::picture(w)) return cover;
+#endif
 #ifdef SD_MOD_VACUUM_CARD
   return vacuum_face::picture(w);
 #else

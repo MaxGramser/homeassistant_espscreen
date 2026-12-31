@@ -1,9 +1,9 @@
 {
   "name": "indicator-rp2040",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "file": "indicator-rp2040.uf2",
-  "size": 70144,
-  "sha256": "b6af7162ebef0e1fbc2f994c5f922bf9bb8a43777768779fa3f2238cee1dc079",
+  "size": 89600,
+  "sha256": "96a66011879dbdc41a9b4e6bc0e70b3a45a5cdd721d16aabc4d4fb253b20a8f8",
   "usb": [
     {
       "vendor": 10374,
@@ -11,5 +11,5 @@
     }
   ],
   "drive": "RPI-RP2",
-  "source": "816471ee32a9e5bcd182123a8351ff3a1d84699fa70b5ae6bd015468b0c3bf83"
+  "source": "ffc5a67cdfad55a363d9d0d036f7aca51a42a7012088fe56ae7dbb79fc236435"
 }

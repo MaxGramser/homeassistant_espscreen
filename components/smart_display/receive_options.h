@@ -200,6 +200,10 @@ OWN_STACK void read_options(Tile &tile, JsonVariant options) {
   // Direct controls (0.2.19+): the manager sends only the set a wide card really shows.
   tile.controls = string(options["controls"], 24);  // the longest, brightness_presets, is 18
   read_size(tile, string(options["size"]));
+#ifdef SD_MOD_TAKEOVER
+  // A plugin's or a player's, and the app says it only to a glass that draws it (docs/MEDIA_SHOW.md).
+  tile.takeover = tile.full && yes(options["takeover"]) && (tile.is_plugin() || tile.domain() == Domain::MEDIA_PLAYER);
+#endif
 }
 
 }  // namespace runtime_tiles::receiver

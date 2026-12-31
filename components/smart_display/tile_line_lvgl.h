@@ -61,6 +61,7 @@ inline std::string state_words(const Tile &t, bool watch) {
     case Domain::SUN: return sun_line(t);
     case Domain::TIMER: return timer_text(t);
     case Domain::VACUUM:
+      if (t.available() && t.extra().notice_said(t.state)) return vacuum_notices::words(t);
       if (const char *word = tile_controls::vacuum_text(t.state)) return word;
       if (t.state == "error" && t.extra().state_word.empty()) return tr(txt::vacuum_check_robot);
       break;
@@ -147,7 +148,7 @@ inline TileLine tile_line(const Tile &t, size_t index, bool with_panel) {
     } else {
       // A vacuum's status ends on its battery (#293).
       const std::string battery = tile_controls::vacuum_tail(t);
-      if (!battery.empty()) {
+      if (!battery.empty() && !t.extra().notice_said(t.state)) {
         line.text += battery;
         line.tail = battery;
       }

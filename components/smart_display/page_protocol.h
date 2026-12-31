@@ -1,5 +1,6 @@
 #pragma once
 #include "section_layout.h"
+#include <algorithm>
 #include <array>
 #include <bitset>
 #include <cstdint>
@@ -119,9 +120,10 @@ struct Page {
   // Whether the Dock shows it (module dock, docs/MODULES.md): `"dock": false` in its page message hides it, and a
   // message without the key, from an app before it, shows it.
   bool dock = true;
-  // Its own icon, an MDI codepoint (tile_icon::codepoint), which the Dock shows instead of the page's picture; 0 for
-  // none.
+  // Its icon in the Dock, an MDI codepoint (tile_icon::codepoint): the one its page settings chose, else the one the
+  // app found for it; 0 from an app that sends none.
   uint32_t icon = 0;
+  bool in_dock() const { return dock && !excluded; }
 #ifdef SD_MOD_SECTIONS
   // Its sections (module sections, docs/PAGES.md "Sections"): blocks of its cells with a title and a panel.
   std::vector<section_layout::Section> sections;
@@ -182,6 +184,15 @@ struct Pages {
     // Reserve the same room on every page. When hidden, detail pages offer
     // Back through the leading top-bar control instead.
     return records.size() > 1 && page_buttons;
+  }
+  // Whether the Dock shows this page. An app from before the page settings sends no records: then every page.
+  bool in_dock(int index) const { return static_cast<size_t>(index) >= records.size() || records[index].in_dock(); }
+  // Whether a screen of `pages` pages has a Dock, over the page or under it: with fewer than two there is nowhere to
+  // go.
+  bool has_dock(int pages) const {
+    int shown = 0;
+    for (int i = 0; i < pages && shown < 2; ++i) shown += in_dock(i);
+    return shown == 2;
   }
   bool detail(int index) const {
     return index >= 0 && static_cast<size_t>(index) < records.size() && records[index].excluded;

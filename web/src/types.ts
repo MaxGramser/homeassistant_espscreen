@@ -30,6 +30,9 @@ export type TileOptions = {
   plugin?: Record<string, PluginValue>;
   // The entity a plugin tile belongs to, when its manifest names a domain (`entity`).
   plugin_entity?: string;
+  // `false`: over the whole page it does not take the page over, which a player does by itself (docs/MEDIA_SHOW.md) and a
+  // plugin's tile where its plugin can (docs/PLUGINS.md "Takeover").
+  takeover?: boolean;
   display?: string;
   size?: string;
   controls?: string;
@@ -165,7 +168,9 @@ export type PageTile = {
     // A sensor's meter (firmware 0.56.0): TileOptions' meter, min, max, segments, colors and thresholds.
     meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[];
     // How a cover is drawn: TileOptions' cover_kind, closes, cover_look and fabric.
-    coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string };
+    coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string;
+    // A plugin's tile over the whole page that does not take the page over: TileOptions' takeover.
+    takeover?: boolean };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
     presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions; camera?: CameraControls };
   children?: ChildTile[];
@@ -180,7 +185,7 @@ export type Page = {
     trailing: (HeaderItem & { id: string })[];
   };
   tiles: PageTile[];
-  // The page's own icon by name (a pickable MDI icon), which the Dock shows instead of its picture; left out, the picture.
+  // The page's own icon by name (a pickable MDI icon), for the Dock; left out, one that fits (model/page-icon.ts).
   icon?: string;
   // Sections (docs/PAGES.md "Sections"): blocks of cells with a title, an icon and a panel. Left out on a page without
   // any. Every tile of the page stands in `tiles`, as before sections; a tile belongs to the section whose block it lies
@@ -284,6 +289,14 @@ export type BoardCatalog = {
   settings?: string[];
   // Its own steps beyond its firmware (boards.yaml `steps`, docs/BOARD_STEPS.md), as the catalog lists them.
   steps?: { id: string; kind: string }[];
+  // A board someone added themselves (docs/OWN_BOARDS.md): what its maker says of it.
+  own?: OwnBoard;
+};
+export type OwnBoard = {
+  key: string; maker: string; version: string; link: string | null; source: "link" | "branch" | "folder" | "file" | "index";
+  // Who keeps it up on GitHub, for one of the community list (source index).
+  maintainer?: string;
+  works: string[]; does_not_work: string[]; not_tested: string[];
 };
 // A step of a screen's board (docs/BOARD_STEPS.md, the add-on's board_steps.view): what it is, how far it is for this
 // screen (open, put off, done, or done with something older than the app has), what the screen found of it, and what
@@ -295,6 +308,8 @@ export type ChipFirmwareStep = BoardStep & {
   kind: "chip_firmware"; chip: string; version: string; size: number; file: string; download: string;
   usb: { vendor: number; product: number }[]; drive: string;
 };
+// The kind plug_sensor: a loose sensor from the screen's box into its port. `found` is what the screen says of it.
+export type PlugSensorStep = BoardStep & { kind: "plug_sensor"; found: "" | "found" | "missing" | "other_port" };
 export type BoardChoice = BoardCatalog & {
   square: boolean; orientations: Partial<Record<Orientation, BoardOrientation>>;
   width: number; height: number; dpi: number; look?: string; camera: boolean; dimmable: boolean; can_standby: boolean;
@@ -380,6 +395,8 @@ export type Screen = {
   hang?: "landscape" | "portrait" | null;
   tile_sizes?: string[];
   page_capability?: "ready" | "update_screen" | "offline";
+  // Its Wi-Fi (screen_link.py): the signal in dBm and bars, how often it fell away in a day, and what of it lasts.
+  link?: { signal: number | null; bars: number; falls: number; trouble: "weak" | "falls" | null } | null;
   // Home Assistant ignores its taps: it may not perform actions (app 0.4.63, the ESPHome integration's own repair issue).
   actions_blocked?: boolean;
   page_last_capability?: "ready" | "update_screen" | null;
@@ -427,7 +444,9 @@ export type Screen = {
       watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
     // The grid in glass pixels (boards.json); its heights (gap_y, top, page_bar) and a card's circle from app 0.4.74, a
     // card's corner and its icon's face (fonts.icon) from app 0.4.90.
-    spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
+    spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number;
+      // The band of a Dock that always stands, lying down and standing up; only on a board that offers it.
+      dock?: number[] };
     // A section's band on this glass (boards.json, module_sections.h): its height and its title's top in it.
     section?: { band: number; title_top: number; ink_top?: number; line?: number };
     // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
@@ -435,6 +454,10 @@ export type Screen = {
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).
   sections?: boolean; sections_drawn?: boolean; places_drawn?: boolean;
+  // A plugin's tile over the whole page may take the page over (module takeover): its board can, and it does so now.
+  takeover?: boolean; takeover_drawn?: boolean;
+  // A media player over the whole page that does the same (docs/MEDIA_SHOW.md).
+  media_takeover?: boolean; media_takeover_drawn?: boolean;
   // Which way it was built to hang (app 0.2.107): a screen standing up has another canvas and another grid, and
   // while it is offline only the YAML of its own profile says so.
   orientation?: Orientation;
@@ -444,7 +467,7 @@ export type Screen = {
   firmware_image?: { size: number; slot: number } | null;
   // Whether it has a battery the top bar can show (app 0.4.68, firmware 0.41.0): its hello said so, or its board has one.
   battery?: boolean;
-  // Whether its board has the Dock (boards.json `modules`, docs/MODULES.md): a page then offers Show in Dock.
+  // Whether its board has the Dock (boards.json `modules`, docs/MODULES.md): a page then says how it stands there.
   dock?: boolean;
   // Whether its board draws the template tile (boards.json `modules` has text_card, docs/TEXT_TILE.md).
   text_tiles?: boolean;
@@ -571,7 +594,8 @@ export type Inventory = {
   trackers?: Entity[];
   // `seen`: Home Assistant found it on the network, waiting to be paired (app 0.4.32). `pairing`: the app adds it itself
   // (app 0.4.73), `failed` when Home Assistant asked something only the person can answer.
-  pending?: { friendly: string; file: string; node?: string; installed?: boolean; downloaded?: boolean; api_key?: string; seen?: boolean; pairing?: "adding" | "failed" | null }[];
+  pending?: { friendly: string; file: string; node?: string; installed?: boolean; downloaded?: boolean; api_key?: string; seen?: boolean; pairing?: "adding" | "failed" | null;
+    reached?: "made" | "tried" | "downloaded" | "installed" | null; override?: boolean }[];
   // `channel`: the branch the screens build from, when the app was added from this repository (docs/RELEASING.md).
   // `reinstallable`: on the dev channel, how many screens Reinstall all from dev builds again (Updater.reinstallable).
   updates?: { target: string; busy?: boolean | string | null; pending?: number; auto?: boolean;

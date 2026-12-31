@@ -3,8 +3,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, familyLead, familyOf, familyStatus, familyTiers,
-  firstCable, installStages, nameClash, portLabel, portName, profileRequest, prebuiltPath, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
+  firstCable, installStages, nameClash, portLabel, portName, profileRequest, prebuiltPath, roomOf, screenPorts, shownEditions, sizeOfInch, stillBuilding, type BoardRow, type InstallForm,
+  type PrebuiltOffer } from "../src/model/installer";
 import { elapsedText, followDetail, journey, type Follow, type Progress } from "../src/model/install-progress";
+import { previewProfiles, validPreviewShape } from "../src/model/preview";
 import { useArrival } from "../src/composables/useArrival";
 import { useInventoryStore } from "../src/stores/inventory";
 import { inScope } from "./helpers/with-setup";
@@ -82,6 +84,16 @@ describe("how the firmware gets onto it", () => {
     expect(prebuiltPath("sensecapd1", { PANEL: "DX" })).toBe("boards/sensecapd1/prebuilt?PANEL=DX");
   });
 
+  it("shows the editions that are there or on their way, and asks again while GitHub makes one", () => {
+    const edition = (id: string, state: any) => ({ id, state, adds: [] });
+    const offer: PrebuiltOffer = { state: "ready", editions: [edition("full", "ready"), edition("later", "building"), edition("gone", "missing"), edition("other", "language")] };
+    expect(shownEditions(offer).map((one) => one.id)).toEqual(["full", "later"]);
+    expect(stillBuilding(offer)).toBe(true);
+    expect(stillBuilding({ state: "building" })).toBe(true);
+    // An app or a manifest of before the editions says nothing about them.
+    expect([shownEditions({ state: "ready" }), shownEditions(null), stillBuilding({ state: "ready" }), stillBuilding(null)]).toEqual([[], [], false, false]);
+  });
+
   it("names a port by itself, and keeps what is certainly not a screen out of the way", () => {
     expect(portLabel("/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_AA-if00")).toBe("USB · Espressif USB JTAG serial debug unit AA");
     expect(portName("/dev/ttyUSB0")).toBe("ttyUSB0");
@@ -116,6 +128,9 @@ describe("how the firmware gets onto it", () => {
       .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "download", choices: { display: "B" }, wifi_ssid: "Home" });
     expect(profileRequest({ ...form, choices: { display: "A" }, target: "usb" }, { choices, wifiMissing: null, browser: false }))
       .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "usb" });
+    // An edition goes with the quick start alone.
+    expect(profileRequest(form, { choices, wifiMissing: null, browser: false, prebuilt: true, edition: "full" })).toMatchObject({ prebuilt: true, edition: "full" });
+    expect(profileRequest(form, { choices, wifiMissing: null, browser: false, prebuilt: false, edition: "full" })).not.toHaveProperty("edition");
   });
 });
 
@@ -199,5 +214,20 @@ describe("the bar while the software is made", () => {
       { key: "restart", state: "waiting", percent: null }, { key: "done", state: "waiting", percent: null }] }) as Progress;
     expect(journey(steps(null), null, false).percent).toBe(0);
     expect(journey(steps(75), null, false).percent).toBe(7);
+  });
+});
+
+describe("a board someone added", () => {
+  const own = { key: "own-x", maker: "Someone", version: "0.1", link: null, source: "file" as const, works: [], does_not_work: [], not_tested: ["Everything"] };
+  it("stands after Tessera's, also one of the same name and size", () => {
+    const rows = boardsMatching([...ROWS, board("own-x", { status: "experimental", own })], "", "");
+    const tiers = familyTiers(boardFamilies(rows));
+    expect(tiers.more.map((family) => family.map((b) => b.key))).toEqual([["a", "a2"], ["b"], ["c"], ["own-x"]]);
+    expect(familyOf(rows, rows[4]).map((b) => b.key)).toEqual(["own-x"]);
+  });
+  it("is drawn with the letters nearest to its own density", () => {
+    const profiles = previewProfiles({ "own-x": { ...board("own-x", { dpi: 173, look: "standard" }), own } });
+    expect(profiles[0].shape.dpi).not.toBe(173);
+    expect(validPreviewShape(profiles[0].shape)).toBe(true);
   });
 });

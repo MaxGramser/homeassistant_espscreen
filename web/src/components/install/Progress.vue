@@ -9,7 +9,7 @@
 // A board with steps of its own (docs/BOARD_STEPS.md: a second chip that takes a firmware of its own) gets each of them
 // as a page before the last one, once the screen works: the same page the card above a screen opens later. Later goes
 // on and is kept by the add-on, so the card does not ask again.
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { send } from "../../api";
 import { stepsToDo } from "../../model/board-steps";
 import { useInventoryStore } from "../../stores/inventory";
@@ -18,6 +18,7 @@ import FirmwareDownload from "../FirmwareDownload.vue";
 import { KINDS as STEP_KINDS } from "../steps/kinds";
 import { ESPHOME_WEB } from "../../model/firmware-job";
 import { injectInstaller } from "../../composables/useInstaller";
+import { useStepAsk } from "../../composables/useStepAsk";
 import { useStickToBottom } from "../../composables/useStickToBottom";
 import { t } from "../../i18n";
 import { useSessionStore } from "../../stores/session";
@@ -80,6 +81,22 @@ watch(() => [ready.value, install.made?.steps] as const, () => {
 }, { immediate: true });
 const stepsDone = computed(() => (install.made?.steps || []).filter((step) => step.state === "done" && STEP_KINDS[step.kind]));
 const boardStep = computed(() => (install.made?.steps || []).find((step) => step.id === stepId.value) || null);
+// A chip that has its firmware may bring the next step: a SenseCAP Indicator finds its air sensors with it, restarts
+// once and then speaks of the loose one's plug. So the screen is asked for a while, also when the person went on.
+const ASK_MS = 3000, ASKS = 20;
+const askScreen = useStepAsk(() => boardStep.value, () => install.made);
+let alive = true, asking = false;
+onBeforeUnmount(() => { alive = false; });
+watch(() => boardStep.value?.kind === "chip_firmware" && boardStep.value.state === "done", async (chipDone) => {
+  if (!chipDone || asking) return;
+  asking = true;
+  const known = (install.made?.steps || []).length;
+  for (let n = 0; alive && n < ASKS && (install.made?.steps || []).length <= known; n++) {
+    await new Promise((resolve) => setTimeout(resolve, ASK_MS));
+    if (alive) await askScreen();
+  }
+  asking = false;
+});
 function stepPassed() {
   if (stepId.value) passed.value.push(stepId.value);
   stepId.value = stepsToDo(install.made).find((step) => STEP_KINDS[step.kind] && !passed.value.includes(step.id))?.id ?? null;
@@ -203,12 +220,13 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
       </template>
       <template v-else-if="paused">
         <button type="button" class="ob-go" id="install-resume" :disabled="install.flash.busy()" @click="install.retry()"><span v-if="install.flash.busy()" class="spin small"></span>{{ t("editor.installer.flow.resume_go") }}</button>
+        <button type="button" class="ob-quiet" id="install-elsewhere" :disabled="install.flash.busy()" @click="install.askCable">{{ t("editor.installer.unfinished.other_cable") }}</button>
         <button type="button" class="ob-quiet" id="install-close" @click="install.close">{{ t("editor.installer.flow.resume_later") }}</button>
       </template>
       <template v-else-if="!install.running && !install.ok">
         <button type="button" class="ob-go" id="install-retry" @click="install.retry()">{{ t("editor.installer.retry") }}</button>
         <button v-if="quick && install.job?.state === 'failed'" type="button" class="ob-quiet" id="install-build" :disabled="install.flash.busy()" @click="install.buildInstead">{{ t("editor.installer.flow.way.build_instead") }}</button>
-        <button type="button" class="ob-quiet" id="install-close" :disabled="install.flash.busy()" @click="install.reset">{{ t("editor.installer.start_over") }}</button>
+        <button type="button" class="ob-quiet" id="install-close" :disabled="install.flash.busy()" @click="install.startOverHere">{{ t("editor.installer.start_over") }}</button>
       </template>
       <template v-else-if="saved">
         <button type="button" class="ob-go" @click="install.close">{{ t("editor.installer.done") }}</button>

@@ -98,7 +98,7 @@ one ends in dots. One header does it for every part, `rolling_line.h`:
 | `rolling_line::roll(label, Roll().ends(my_edges))` | Its own rule for what it stands on: `my_edges` calls `rolling_line::edges(e, find)` |
 
 Who uses it: a tile's name and second line and a player's title (the cards' `marquee()`, whose ends know the card's
-own picture), a plugin's line (`ui::marquee`), and the name and the state in the top bar of every page a tap opens
+own picture), the line under a ring of the console (`spot_view.cpp`), a plugin's line (`ui::marquee`), and the name and the state in the top bar of every page a tap opens
 (`detail_bar.h`). A new part with a line that may be too long calls `roll()` once after it sets the label's size.
 
 ## An icon that moves
@@ -155,9 +155,18 @@ small steps and adds nothing.
 - **The release** is `sheet_motion.h`: a cubic that starts at the finger's speed and ends at rest, never past its
   place, in a time between a shortest and a longest that follows the way left.
 
+- **The main loop** takes no rest while something moves (`hurry`, which `start` calls for every movement of at most a
+  second). ESPHome's loop rests until 16 ms after it began and LVGL draws every 16 ms, so a round that came a hair
+  early left the drawing to the next. Measured on a D1001 with the Dock's patch, 12 page turns each: 33 to 46 drawings a
+  second before, 58 to 64 after, on a panel of 67 Hz. One drawing took 5 ms on average, 16 at most.
+
 ## Who uses it
 
 The Dock (`dim`, `settle`), and alerts, plugin popups and the modes of a console's instrument (`show`, `hide`). What
+moves on the Dock itself, its pages under a finger and the patch that glides to the page on the glass, has its rules in
+`dock_motion.h`; the patch leaves once the new page is on the glass, so none of its way is lost to drawing it. Each time it has moved
+the log says how even that was (`dock: moved in 22 drawings over 360 ms, 61 a second, longest wait 28 ms, drawing 115 ms
+(most 13)`). What
 moves on an instrument itself (a flame, a fan, the bars of music) stands still where motion rests (`rests`).
 
 The screensaver does not: a finger on it takes it off at once, the light comes up without a fade and the page is drawn

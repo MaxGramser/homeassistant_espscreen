@@ -30,8 +30,8 @@ inline unsigned media_large_keys(const Tile &t, std::array<tile_controls::Key, 3
 
 inline bool media_large_volume(const Tile &t) {
   using namespace tile_controls;
-  return panel_available(t) && (media_volume_selected(t) || panel_kind(t) == "volume") && !media_off(t) &&
-         (t.supported & (feature::MEDIA_VOLUME_SET | feature::MEDIA_VOLUME_STEP));
+  return panel_available(t) && (media_volume_selected(t) || media_volume_steps(t) || panel_kind(t) == "volume") &&
+         !media_off(t) && (t.supported & (feature::MEDIA_VOLUME_SET | feature::MEDIA_VOLUME_STEP));
 }
 
 inline void media_large_key_event(lv_event_t *e) {

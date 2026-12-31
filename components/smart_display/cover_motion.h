@@ -8,6 +8,10 @@
 // A finger may take the handle at any moment, also while the cover is on its way: the drag starts from where the handle
 // stands, and what it was sent to before is forgotten when a new place goes out.
 //
+// Many covers say "opening" at once and their new position only when they stand still. So a cover on its way goes along
+// by itself, slower and slower, and never says it is there: `Guess`. The first position it reports on the way ends
+// that.
+//
 // What it knows: positions of 0 to 100, time, and who holds the handle. What it does not know: LVGL, an entity, which
 // way the cover closes. What proves it: tests/test_cover_motion.cpp.
 #include <algorithm>
@@ -63,10 +67,40 @@ struct Wave {
   }
 };
 
+// Where a cover on its way will be about now, for as long as it does not say so itself.
+constexpr float PACE = 10;  // seconds: after this long it is two thirds of the way
+constexpr float SHORT = 4;  // it waits this far before the end: only Home Assistant says it is there
+struct Guess {
+  float at = NAN, seen = NAN;  // the place, and the position last reported
+  int way = 0;                 // +1 opening, -1 closing, 0 not on its way
+  bool told = false;           // it reports positions on its way: those count
+  void forget() { *this = Guess(); }
+  // The place to draw: `real` as reported, `heading` as reported, `end` where it goes.
+  float step(float real, int heading, float end, float dt) {
+    if (!heading || !std::isfinite(real)) {
+      forget();
+      seen = real;
+      return real;
+    }
+    if (heading != way) {
+      // Setting off with a place other than where it stood is a report on the way.
+      *this = Guess{std::isfinite(at) ? at : real, real, heading, std::isfinite(seen) && real != seen};
+    } else if (real != seen) {
+      seen = real;
+      told = true;
+    }
+    if (!told && (end - at) * way > SHORT) at += (end - at) * (1 - std::exp(-dt / PACE));
+    // A report from behind the guess does not take the cover back: it waits there until the reports catch up.
+    if (told && (real - at) * way > 0) at = real;
+    return at;
+  }
+};
+
 struct Motion {
   // What the caller says.
   float real = NAN;    // where Home Assistant says it is, NAN while it does not say
   float asked = NAN;   // where it was sent and is not yet, NAN when nothing is asked
+  int heading = 0;     // the way Home Assistant says it goes now: +1 opening, -1 closing, 0 it stands
   float finger = NAN;  // where the finger holds the handle, NAN without one
   bool swipe = false;  // the finger pulls at a cover that only opens and closes: the handle gives way slowly
   // What is drawn.
@@ -81,6 +115,8 @@ struct Motion {
   float goal() const { return held() ? finger : waiting() ? asked : known() ? real : handle.value; }
   // Stand as the caller says, without a way to it: a card just built, a page that was off the glass.
   void settle() {
+    guess_.forget();
+    guess_.seen = real;
     cover.jump(known() ? real : cover.value);
     drawn = held() ? finger : cover.value;
     handle.jump(goal());
@@ -90,7 +126,8 @@ struct Motion {
   // One step of `dt` seconds; whether anything moved.
   bool step(float dt) {
     dt = std::clamp(dt, 0.001f, 0.1f);
-    bool moved = known() && cover.move(real, dt);
+    const float goes = guess_.step(real, heading, waiting() ? asked : heading > 0 ? 100 : 0, dt);
+    bool moved = known() && cover.move(goes, dt);
     // The handle.
     const Phase before = handle_to_;
     if (held()) handle_to_ = Phase::HELD;
@@ -129,6 +166,7 @@ struct Motion {
   enum class Phase : uint8_t { FOLLOWS, HELD, ASKED, RETURNS };
   Phase handle_to_ = Phase::FOLLOWS, cover_to_ = Phase::FOLLOWS;
   Spring back_;
+  Guess guess_;
 };
 
 // A finger on a cover. It takes the handle where that stands and moves it along, so nothing jumps under it; a finger

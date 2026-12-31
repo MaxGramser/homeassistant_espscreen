@@ -61,7 +61,7 @@ const short = computed(() => (grid.value?.rows ?? 9) <= 3);
 const heights = computed(() => {
   const shape = doc.screenShape, rows = grid.value?.rows ?? 3, m = sectionMetrics(shape as Parameters<typeof sectionMetrics>[0]);
   const dpi = (shape as { dpi?: number }).dpi || 170, mm = (px: number) => Math.round((px * 25.4) / dpi);
-  const cell = cardHeight(shape, rows, 1, 0, canvas.pageBarShown), room = insideMargins(m, block.value?.rows ?? 1, 0, 0);
+  const cell = cardHeight(shape, rows, 1, 0, canvas.foot), room = insideMargins(m, block.value?.rows ?? 1, 0, 0);
   return { without: mm(cell), with: mm(cell - room.top - room.bottom) };
 });
 const loose = computed(() => (block.value && grid.value && doc.layout ? looseBeside(doc.layout, grid.value, block.value.page).length : 0));
@@ -75,7 +75,7 @@ const needsUpdate = computed(() => Boolean(scr.currentScreen?.online) && scr.cur
       :crumbs="[{ text: t('editor.page.label', { page: block.page + 1 }), open: () => insp.openPage(doc.document!.pages[block!.page].id) }, { text: t('editor.sections.kind') }]" />
     <div class="dr-body section-body">
       <p v-if="needsUpdate" class="notice warn section-update"><Icon name="alert-circle-outline" />{{ t("editor.sections.update_screen") }}</p>
-      <Section :title="t('editor.sections.head')" icon="format-title">
+      <Section :title="t('editor.sections.head')">
         <div class="f">
           <span class="f-label"><label for="section-title">{{ t("editor.sections.title") }}</label></span>
           <input id="section-title" :value="titleDraft.value.value" maxlength="48" :placeholder="t('editor.sections.name_placeholder')"
@@ -103,7 +103,7 @@ const needsUpdate = computed(() => Boolean(scr.currentScreen?.online) && scr.cur
         <SwitchRow v-if="block.contrast" class="section-contrast-tiles" :label="t('editor.sections.contrast_tiles')" :description="t('editor.sections.contrast_tiles_hint')"
           :model-value="Boolean(block.contrastTiles)" @update:model-value="(on: boolean) => setSectionFields(id, { contrastTiles: on || undefined })" />
       </Section>
-      <Section :title="t('editor.sections.size')" icon="view-grid-outline">
+      <Section :title="t('editor.sections.size')">
         <div class="section-size">
           <span class="section-size-label">{{ t("editor.sections.columns") }}</span>
           <button type="button" class="btn quiet mini" :aria-label="t('editor.sections.narrower')" :disabled="block.columns <= 1" @click="resizeSection(id, block.columns - 1, block.rows)"><Icon name="minus" /></button>

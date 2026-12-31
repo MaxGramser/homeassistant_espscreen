@@ -43,6 +43,13 @@ only; a browser that cannot draw the tiles, such as an older iPad, gets that by 
 Home Assistant downloads about 31 MB from nodejs.org. On the app's own Info page in Home Assistant, turn
 on **Watchdog**: Home Assistant then starts Tessera again if it ever stops or stops answering.
 
+**An AI can lay out your screens.** With Home Assistant 2026.12 or newer, **Settings → Devices & services** shows Tessera under
+**Discovered**, as a Model Context Protocol server: choose **Add**. Then **Configure** the assistant you use in Home Assistant
+and tick **Tessera** beside Assist. For one outside, such as Claude on your computer, add the integration **Model Context
+Protocol Server** and give the assistant Tessera's own address, under **Settings → System → AI**. The server's main address
+gives an assistant everything Home Assistant shares, switching your devices too; Tessera's own gives it the screens alone. Then ask: "Make a page for the kitchen on the
+screen in the hall", or "Undo that". The assistant sees the names and states of all your devices, as the editor does. It cannot switch them, but a button it makes acts when somebody presses it. For a button such as "Everything off", or an alert when the laundry is done, it makes a script or an automation in Home Assistant, after telling you what goes in. These start with "Tessera:" and are under **Settings → Automations & scenes**, where you can change or delete them; "Undo that" takes a button away and leaves its script. If you don't add it, nothing changes.
+
 Tap the bar at the top of any page in the mockup to set the **Top bar** of a screen: the name on the left, up
 to six items on the right (time, analog clock, date, or an entity with an icon, such as
 temperature, a door, the alarm, or "last changed"). Drag to reorder, tap

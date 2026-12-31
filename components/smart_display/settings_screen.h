@@ -44,7 +44,7 @@ namespace settings_screen {
 // this namespace, a reference into the record, which is how the rest of the firmware reaches it.
 struct Beside {
   int32_t swipe_pages = 0, rotation = 0, auto_home = 1, auto_home_seconds = 120, dark_mode = 0, page_buttons = 1,
-          loop_pages = 1, home_button = 1;
+          loop_pages = 1, home_button = 1, dock_standing = 0;
   bool operator==(const Beside &other) const { return std::memcmp(this, &other, sizeof(Beside)) == 0; }
 };
 
@@ -52,7 +52,8 @@ static_assert(std::has_unique_object_representations_v<Beside>, "int32_t values 
 inline Beside beside;
 inline int32_t &swipe_pages = beside.swipe_pages, &rotation = beside.rotation, &auto_home = beside.auto_home,
                &auto_home_seconds = beside.auto_home_seconds, &dark_mode = beside.dark_mode,
-               &page_buttons = beside.page_buttons, &loop_pages = beside.loop_pages, &home_button = beside.home_button;
+               &page_buttons = beside.page_buttons, &loop_pages = beside.loop_pages, &home_button = beside.home_button,
+               &dock_standing = beside.dock_standing;
 // Debug mode: the screen's whole log while on (INFO, and DEBUG where its YAML builds that level), its warnings and
 // errors alone while off, which is how a screen starts. Every line the screen writes, to its UART or to a subscriber of
 // its log in Home Assistant or Tessera, came with a flash on the live tiles of a Guition 10.1 (2026-10-27,
@@ -73,6 +74,10 @@ inline bool dimmable = true;
 // these rows, the entities behind them and the add-on's Settings leave them out, and screen_standby::enter does
 // nothing there.
 inline bool can_standby = true;
+// Whether the Dock can always stand under the tiles here: a screen with the module, on a glass larger than 4 inches
+// that is lit (runtime_tiles::grid_bind). dock_standing, off until someone turns it on, says whether it does; it then
+// takes the place of the page buttons. Elsewhere the row is not there and the value does nothing.
+inline bool dock_can_stand = false;
 // Whether the glass has a light of its own. A glass of ink has none (docs/PAPER.md): it is read by the light of the
 // room, so it has no brightness and no night, and "standby" is the picture it keeps while it rests. Its dark look
 // stays: ink and paper traded.
@@ -359,6 +364,7 @@ inline SetResult set(const std::string &key, int32_t value) {
   else if (key == "page_buttons") reported = page_buttons = flag(value);
   else if (key == "loop_pages") reported = loop_pages = flag(value);
   else if (key == "home_button") reported = home_button = flag(value);
+  else if (key == "dock_standing") reported = dock_standing = flag(value);
   else return SetResult::unknown;
   if (s == before && beside == before_beside) return SetResult::same;
   changed(key.c_str(), reported);
@@ -673,8 +679,8 @@ inline constexpr Row standby_rows[] = {
     toggle(
         screen_text::txt::settings_auto_standby, []() -> int32_t { return screen_settings::current.standby_enabled; },
         [](int32_t value) { set("standby_enabled", value); }, [] { return can_standby; }),
-    // "After", as under Back to Home: the row stands right under Auto standby, and the longer "Standby after" was cut
-    // to "Stan..." beside its keys on every narrow glass.
+    // "After", as under Back to Home automatically: the row stands right under Auto standby, and the longer "Standby
+    // after" was cut to "Stan..." beside its keys on every narrow glass.
     duration(
         screen_text::txt::settings_after, []() -> int32_t { return screen_settings::current.standby_seconds; },
         [](int32_t value) { set("standby_seconds", value); }, 60, 86400,
@@ -732,8 +738,11 @@ inline constexpr Row navigation_rows[] = {
         screen_text::txt::settings_swipe_between_pages, []() -> int32_t { return swipe_pages; },
         [](int32_t value) { set("swipe_pages", value); }),
     toggle(
+        screen_text::txt::settings_dock_standing, []() -> int32_t { return dock_standing; },
+        [](int32_t value) { set("dock_standing", value); }, [] { return dock_can_stand; }),
+    toggle(
         screen_text::txt::settings_page_buttons, []() -> int32_t { return page_buttons; },
-        [](int32_t value) { set("page_buttons", value); }),
+        [](int32_t value) { set("page_buttons", value); }, [] { return !dock_can_stand || !dock_standing; }),
     toggle(
         screen_text::txt::settings_loop_pages, []() -> int32_t { return loop_pages; },
         [](int32_t value) { set("loop_pages", value); }),

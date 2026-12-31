@@ -8,7 +8,8 @@
 // (New screen writes it over USB) is found at the next ask, without a restart, and so is one that restarted: it says a
 // new number in its answer, and whoever listens (on_present) tells it again what it forgot, as its volume.
 //
-// What it does not know: what the frames are for. The speaker (chip_speaker.h) sends the sound and reads the STATUS.
+// What it does not know: what the frames are for. The speaker (chip_speaker.h) sends the sound and reads the STATUS, and
+// the air sensors (chip_air.h) ask for the READINGS.
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -38,8 +39,12 @@ class ChipLink : public Component {
   uint32_t room() const { return this->room_; }
   // A frame onto the line. False when the line has no room for it this moment: ask again at the next pass.
   bool send(uint8_t type, const uint8_t *payload, size_t length);
+  // Whether that chip can say what its air sensors read (firmware 1.1.0 and later).
+  bool senses() const { return this->present_ && (this->what_ & chip_protocol::WHAT_SENSORS); }
   // For every STATUS of the chip: stream, state, samples taken, samples played.
   void on_status(std::function<void(uint8_t, uint8_t, uint32_t, uint32_t)> &&heard) { this->status_ = std::move(heard); }
+  // For every READINGS of the chip: its payload.
+  void on_readings(std::function<void(const uint8_t *, size_t)> &&heard) { this->readings_ = std::move(heard); }
   // When a chip came or went.
   void on_present(std::function<void(bool)> &&heard) { this->changed_ = std::move(heard); }
 
@@ -50,12 +55,13 @@ class ChipLink : public Component {
 
   int port_{1}, tx_pin_{-1}, rx_pin_{-1};
   bool present_{false};
-  uint8_t version_[3]{}, unanswered_{0};
+  uint8_t version_[3]{}, what_{0}, unanswered_{0};
   uint32_t room_{0}, asked_{0};
   uint16_t started_{0};  // the number the chip drew at its start (HELLO_BACK), to tell a chip that restarted
   chip_protocol::Reader reader_;
   uint8_t wire_[chip_protocol::WIRE_MOST];
   std::function<void(uint8_t, uint8_t, uint32_t, uint32_t)> status_;
+  std::function<void(const uint8_t *, size_t)> readings_;
   std::function<void(bool)> changed_;
 };
 

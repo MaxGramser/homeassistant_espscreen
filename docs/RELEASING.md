@@ -114,7 +114,8 @@ release" below, and `tools/release.py status` says which of the two it is.
 2. **Prepare.** `tools/release.py prepare` writes the release's edits into the working tree: the app version (the last
    number up, or `--version`), the app's name without " (dev)", the CHANGELOG heading in place of `## Unreleased` with the firmware it ships with, the
    firmware numbers `tools/affected_boards.py` works out (the shared one in `packages/core.yaml` and
-   `FIRMWARE_VERSION`, or a board file's own), and `screen_manager/app/boards.json`. docs/BOARD_RELEASES.md explains the
+   `FIRMWARE_VERSION`, or a board file's own), `screen_manager/app/boards.json` and the app's copy of the core in
+   `screen_manager/app/board_kit`. docs/BOARD_RELEASES.md explains the
    numbers. Read the CHANGELOG section once more: it is what Home Assistant shows under the update, with concrete test
    results. With a new firmware number, rebuild the preview (below, "Firmware preview").
 3. **Check everything** (below, "The checks of a release"): `tools/check.sh` on the release's working tree, and the
@@ -129,7 +130,8 @@ release" below, and `tools/release.py status` says which of the two it is.
    `tools/release.py ci` starts CI on that commit: `tools/check.sh` and, beside it, the four boards of the sample
    (`SAMPLE` in `tools/profiles.py`) on the app's ESPHome with the flash budget. That is what `publish` waits for:
    some 40 minutes (the checks 25 to 40, the sample about 20; until 0.4.113 it waited for every board, three to four
-   hours), so start it first and run the upgrade test meanwhile. When a fix cannot wait that long,
+   hours), so start it first and run the upgrade test meanwhile. Before a release that changes much, have GitHub build
+   every board on dev the night before: `gh workflow run ci.yml --ref dev -f boards=all`. When a fix cannot wait that long,
    `publish --without-ci` says so in so many words: use it only with the whole check passed on the commit, the upgrade
    test done, and a change small enough to say why the boards will build, and read the run to its end afterwards.
    The same command has GitHub build the quick start's firmware for this version (docs/PREBUILT.md), some 15 minutes.

@@ -162,7 +162,7 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
       <IconChoices v-else-if="iconChoosing && item" :selected="item.icon || 'auto'" :automatic="automatic" :auto-label="t('editor.topbar.auto_icon')"
         @pick="(n) => screensaver.updateSaverItem(index, { icon: n })" />
       <template v-else-if="item">
-        <PropRow :label="T('item_look')" icon="eye-outline" stack>
+        <PropRow :label="T('item_look')" stack>
           <Segmented :choices="looks" :value="look" @pick="pickLook" />
         </PropRow>
         <IconPicker v-if="look !== 'text'" aside :selected="item.icon || 'auto'" :automatic="automatic" :auto-label="t('editor.topbar.auto_icon')" :allow-none="false"
@@ -174,7 +174,7 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
         <SwitchRow :label="T('on')" :model-value="screensaver.isOn('clock')" @update:model-value="(on: boolean) => screensaver.toggleStep('clock', on)" />
         <!-- The glass as it will stand, above the faces to choose from: a face picked shows there at once. -->
         <SaverGlass :height="150" />
-        <PropRow v-if="facesShown" :label="T('face')" icon="clock-outline" stack>
+        <PropRow v-if="facesShown" :label="T('face')" stack>
           <div class="face-picks" id="saver-faces" role="radiogroup" :aria-label="T('face')">
             <button v-for="c in faceChoices" :key="c.kind" type="button" role="radio" class="face-pick" :data-face="c.kind"
               :aria-checked="!pluginFace && faceKind === c.kind ? 'true' : 'false'" @click="pickFace(c.kind)">
@@ -196,16 +196,16 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
           <PluginOptions v-if="pluginFaceKind.saver.options?.length" :plugin="pluginFaceKind.plugin" :options="pluginFaceKind.saver.options"
             :values="screensaver.pluginValues(pluginFace)" @change="setFaceOption" />
         </template>
-        <PropRow v-if="library" :label="T('look')" icon="theme-light-dark" stack>
+        <PropRow v-if="library" :label="T('look')" stack>
           <Segmented :choices="looks2" :value="screensaver.saver.look ?? 'dark'" @pick="(v: 'dark' | 'light' | 'auto') => screensaver.changeSaver({ look: v })" />
         </PropRow>
         <SwitchRow v-if="librarySeconds" id="saver-library-seconds" :label="T('library_seconds')" :model-value="screensaver.saver.library_seconds ?? false"
           @update:model-value="(on: boolean) => screensaver.changeSaver({ library_seconds: on })" />
         <template v-if="analog">
-          <PropRow :label="T('look')" icon="theme-light-dark" stack>
+          <PropRow :label="T('look')" stack>
             <Segmented :choices="looks2" :value="screensaver.saver.look ?? 'dark'" @pick="(v: 'dark' | 'light' | 'auto') => screensaver.changeSaver({ look: v })" />
           </PropRow>
-          <PropRow v-if="faceKind === 'glass'" :label="T('numerals')" icon="format-list-bulleted" stack>
+          <PropRow v-if="faceKind === 'glass'" :label="T('numerals')" stack>
             <Segmented :choices="numeralChoices" :value="numerals" @pick="(v: number) => screensaver.changeSaver({ numerals: Number(v) })" />
           </PropRow>
           <SwitchRow id="saver-minute-hand" :label="T('minute_hand')" :description="T('minute_hand_hint')" :model-value="screensaver.minuteHand"

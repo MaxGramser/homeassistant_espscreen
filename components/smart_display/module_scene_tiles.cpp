@@ -44,7 +44,7 @@ struct Word {
 };
 
 // A sky and what it is drawn from.
-struct Weather {
+struct Weather : roomy::InPsram {
   weather_sky::Scene scene;
   std::string word;
   weather_mood::Air air;

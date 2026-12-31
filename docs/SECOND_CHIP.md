@@ -2,16 +2,17 @@
 
 Some boards have a second chip beside the ESP32 that Tessera runs on. The SenseCAP Indicator has an RP2040, which
 drives its buzzer, reads its sensors and holds its microSD slot. Tessera has a firmware of its own for that chip, and
-with it the buzzer is the screen's speaker.
+with it the buzzer is the screen's speaker and the air sensors are sensors in Home Assistant.
 
 ## The parts
 
 | Part | Where |
 |---|---|
-| The chip's firmware | `chips/indicator-rp2040/` (the Pico SDK): `src/main.cpp`, `src/sound_out.cpp` |
+| The chip's firmware | `chips/indicator-rp2040/` (the Pico SDK): `src/main.cpp`, `src/sound_out.cpp`, `src/air.cpp` (its numbers in `src/air_words.h`), and Sensirion's own algorithm in `lib/sensirion/` |
 | The words between the two chips | `components/chip_link/chip_protocol.h`, built by both ends |
-| The screen's side | `components/chip_link/`: the line (`chip_link.cpp`) and ESPHome's speaker on it (`chip_speaker.cpp`) |
+| The screen's side | `components/chip_link/`: the line (`chip_link.cpp`), ESPHome's speaker on it (`chip_speaker.cpp`) and the air sensors (`chip_air.cpp`, their rules in `chip_readings.h`) |
 | The speaker in a board file | `packages/features/chip-speaker.yaml` |
+| The air sensors in a board file | `packages/features/chip-air.yaml` |
 | The built file in the app | `screen_manager/app/chips/<name>.uf2` and `.json`, by `tools/build_chips.py` |
 | How it gets onto the chip | a step of the board (docs/BOARD_STEPS.md, the kind `chip_firmware`) |
 | The chip from a computer | `tools/chip.py` |
@@ -32,6 +33,8 @@ without the check and with types from 0xA0; Tessera's types stay below that, so 
 | `END` | screen | the sound is over: play out what is held, or stop at once |
 | `VOLUME` | screen | what every sample is multiplied by |
 | `TRY` | screen | play your own two notes |
+| `SENSE` | screen | what do your air sensors read? |
+| `READINGS` | chip | which sensors there are, whether the loose one sits in the wrong port, and what they read |
 | `STATUS` | chip | the samples taken in and played, 50 times a second while a sound is open |
 
 `chip_protocol.h` also names `LOG` (0xF0), text for whoever listens on the chip's USB port. No firmware sends it yet,
@@ -93,6 +96,38 @@ A tick is an ordinary short sound to the chip (`BEGIN`, one `AUDIO` and `END`), 
 one sound at a time, so while an alert, a chime or a plugin's sound plays, ticks are left out rather than cut it off. The
 steps of a drag keep 30 ms between them. The screen's Volume counts for the ticks as for every sound.
 
+## The sensors
+
+A D1S and a D1Pro have two air sensors inside and a third loose in the box, all on the RP2040's I2C bus (GPIO20 and
+GPIO21, with their power on GPIO18):
+
+| Sensor | Where | What Home Assistant gets |
+|---|---|---|
+| Sensirion SCD41, 0x62 | inside | CO2 in ppm |
+| Sensirion SGP40, 0x59 | inside | the VOC index: 1 to 500, where 100 is what this room usually is |
+| Aosong AHT20, 0x38 | loose, in the port on the right of the USB cable | temperature and humidity |
+
+`air.cpp` finds out which there are and keeps asking for a missing one, so the loose one may be plugged in while the
+screen is on. It never waits for a sensor, so a sound plays on. The SGP40 is read once a second, which Sensirion's
+algorithm is made for (`lib/sensirion/`, unchanged, BSD licence); it says nothing for about its first minute and learns
+what is usual over some hours, anew after each start of the chip. When every sensor has been silent for a minute the
+chip takes their power away for a moment.
+
+**The temperature is the loose sensor's.** The SCD41 measures one too, for itself, but it sits in the warm case: on a
+D1Pro (2026-12-29) it read 23.6 degrees and 57 % beside the loose sensor's 22.05 and 49 %. Home Assistant does not get it.
+
+The screen asks every three seconds and Home Assistant gets a reading every half minute. **A screen shows only the
+sensors it has.** ESPHome decides that while a screen starts, so the screen keeps what the chip found, and one that finds
+more restarts once, eight seconds later. With the CO2 sensor the loose one's two come along, unknown until it is plugged
+in, so its plug asks for no second restart.
+
+**The port.** The two white ports look the same. The loose sensor pulls both of its lines up, which the chip sees in the
+port for analog sensors: some 1010 of 1023 with the sensor in it, some 210 with nothing in it. So New screen can say that
+it sits in the wrong one (docs/BOARD_STEPS.md, `plug_sensor`).
+
+The CO2 sensor corrects itself and takes the lowest value of a week for fresh outside air. In a room that is never aired
+it reads too low after a while.
+
 ## Building it
 
 `tools/build_chips.py` builds every chip under `chips/` (each folder's `build.sh`: the Pico SDK in `PICO_SDK_PATH`, an
@@ -111,30 +146,31 @@ uv run --with pyserial python tools/chip.py hello          # which firmware the 
 uv run --with pyserial python tools/chip.py flash FILE.uf2  # restart it as a drive and copy the file
 uv run --with pyserial python tools/chip.py play FILE.wav   # play a WAV on it
 uv run --with pyserial python tools/chip.py try             # its own two notes
+uv run --with pyserial python tools/chip.py sense           # what its air sensors read
 ```
 
 ## Going back
 
 Seeed's firmware goes back on the same way: restart the chip as the drive `RPI-RP2` (`tools/chip.py flash` does it, or
 hold the button inside the small hole of the case while the USB cable goes in) and copy Seeed's `.uf2` onto it. The
-screen then works as before, without sound.
+screen then works as before, without sound or sensors.
 
 ## Not yet
 
-- The sensors of a D1S and a D1Pro (CO2, temperature and humidity, tVOC), the Grove ports and the microSD slot. The
-  frame types leave room for them.
+- Other sensors in the two Grove ports, and the microSD slot. The frame types leave room for them.
 - A new firmware for the chip over the screen itself, without the USB cable.
 
 ## Tests
 
-`tests/test_chip_protocol.cpp` (the frames and the room), `tests/test_chip_tick.cpp` (the ticks), `tests/test_sounds.py` (a buzzer's sounds and their volume),
+`tests/test_chip_protocol.cpp` (the frames and the room), `tests/test_chip_tick.cpp` (the ticks),
+`tests/test_chip_air.cpp` (the sensors' numbers), `tests/test_chip_readings.cpp` (what the screen makes of them), `tests/test_sounds.py` (a buzzer's sounds and their volume),
 `tests/test_board_steps.py` (the built file and its record, and every frame type: its number the same in the header,
 `tools/chip.py` and the editor's `web/src/model/board-steps.ts`, and its name on this page).
 
 ## Places a change touches
 
 - **A frame type, or a field of one**: `components/chip_link/chip_protocol.h`, which both ends build; the screen's side
-  in `components/chip_link/` (`chip_link.cpp`, and `chip_speaker.cpp` for the sound); the chip's own sources,
+  in `components/chip_link/` (`chip_link.cpp`, `chip_speaker.cpp` for the sound, `chip_air.cpp` for the sensors); the chip's own sources,
   `chips/<name>/src`; the table above; `tools/chip.py`, and `web/src/model/board-steps.ts` for what the editor asks over
   the chip's USB port; `tests/test_chip_protocol.cpp`. A type keeps below 0xA0, away from Seeed's own.
 - **The chip's firmware**: its sources under `chips/<name>/src`, and `chip_protocol.h`, which its `chip.json` names

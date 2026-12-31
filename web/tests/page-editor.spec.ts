@@ -530,7 +530,7 @@ describe('creating a page', () => {
     expect(view.emitted('close')).toHaveLength(1);
     doc.undo(); expect(JSON.stringify(doc.document)).toBe(before);
   });
-  it('adds a clock from its chip, and on a screen with the Dock takes an icon and Show in Dock in the same step', async () => {
+  it('adds a clock from its chip, and on a screen with the Dock takes an icon and its place in the Dock in the same step', async () => {
     const inv = useInventoryStore();
     inv.inventory.header = { ...(inv.inventory.header || {}), builtin: [{ type: 'clock', label: 'Time' }] } as any;
     inv.inventory.screens[0].dock = true;
@@ -541,7 +541,7 @@ describe('creating a page', () => {
     expect(chips.map((chip) => chip.attributes('data-state'))).toEqual(['on', 'off']);
     await chips[1].trigger('click');
     expect(view.find('.dock-group').exists()).toBe(true);
-    await view.findAll('.dock-group .seg button')[1].trigger('click');
+    await view.find('.dock-group .choice-field').trigger('click');
     await view.find('.dock-group .icon-choice:not(.icon-auto)').trigger('click');
     await view.find('form').trigger('submit');
     const page = doc.document!.pages.at(-1)!;
@@ -552,8 +552,8 @@ describe('creating a page', () => {
     doc.undo(); expect(JSON.stringify(doc.document)).toBe(before);
     // Left out of the Dock: the page says so, and no icon is asked for.
     const again = mount(PageWizard);
-    await again.findAll('.dock-group .seg button')[2].trigger('click');
-    expect(again.find('.dock-group .picker').exists()).toBe(false);
+    await again.find('.dock-group .dock-shown [role="switch"]').trigger('click');
+    expect(again.find('.dock-group .choice-field').exists()).toBe(false);
     await again.find('form').trigger('submit');
     expect(doc.document!.pages.at(-1)!.navigation.showInDock).toBe(false);
   });

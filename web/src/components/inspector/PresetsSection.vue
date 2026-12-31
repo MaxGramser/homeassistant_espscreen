@@ -189,8 +189,10 @@ const knob = (p: Preset) => { const c = p.k !== undefined ? kelvinRgb(p.k) : p.h
         </PopoverTrigger>
         <PopoverPortal>
           <!-- Focus stays on the key that opened it: Reka's first field (White) took it with a focus ring, as if chosen. -->
-          <PopoverContent class="ui-popover lp-pop" align="start" :side-offset="8" :collision-padding="10" :aria-label="T('preset', { n: i + 1 })"
+          <PopoverContent class="ui-popover" align="start" :side-offset="8" :collision-padding="10" :aria-label="T('preset', { n: i + 1 })"
             @open-auto-focus.prevent>
+            <!-- Its own box: a scoped rule does not reach the popover itself, which Reka draws outside this component. -->
+            <div class="lp-pop">
             <div class="lp-pop-head">
               <PresetDisc class="lp-pop-disc" :preset="preset" :level="true" />
               <b>{{ T("preset", { n: i + 1 }) }}</b>
@@ -270,6 +272,7 @@ const knob = (p: Preset) => { const c = p.k !== undefined ? kelvinRgb(p.k) : p.h
                 <Icon name="crosshairs" />{{ T("use_light") }}</button>
               <button type="button" class="btn quiet mini danger-soft lp-remove" @click="remove(i)"><Icon name="delete-outline" />{{ t("editor.common.remove") }}</button>
             </div>
+            </div>
           </PopoverContent>
         </PopoverPortal>
       </PopoverRoot>
@@ -285,7 +288,7 @@ const knob = (p: Preset) => { const c = p.k !== undefined ? kelvinRgb(p.k) : p.h
 
 <style scoped>
 .lp { display: grid; gap: 8px; padding: 2px 0 6px; }
-.lp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 4px; }
+.lp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 3px; }
 .lp-swatch { padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; touch-action: none; }
 .lp-swatch .preset-disc { width: 36px; height: 36px; font-size: 12px; --ring-pad: 3px; --ring-w: 2px; }
 .lp-swatch:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; }
@@ -295,7 +298,7 @@ const knob = (p: Preset) => { const c = p.k !== undefined ? kelvinRgb(p.k) : p.h
 .lp-add:hover .lp-add-disc, .lp-add:focus-visible .lp-add-disc { border-color: var(--accent); color: var(--accent); }
 .lp-add.first { color: var(--accent); font-weight: 600; }
 .lp-add.first .lp-add-disc { border-color: var(--accent); background: var(--accent-soft); }
-.lp-pop { width: 260px; padding: 12px; display: grid; gap: 12px; }
+.lp-pop { width: 288px; max-width: 100%; padding: 9px; display: grid; gap: 14px; }
 .lp-pop-head { display: flex; align-items: center; gap: 10px; }
 .lp-pop-disc { width: 28px; height: 28px; font-size: 10px; }
 .lp-field { display: grid; gap: 6px; }

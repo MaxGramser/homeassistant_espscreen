@@ -96,7 +96,7 @@ function pickIconSize(value: string) { store({ ...button.value, icon_size: value
 <template>
   <Section :title="t('editor.tile.button.does')">
     <PropRow v-for="which in (['tap', 'hold'] as const)" :key="which" :class="`button-${which}`" :label="t(`editor.tile.button.${which}`)"
-      :icon="which === 'tap' ? 'gesture-tap' : 'clock-outline'" :hint="t(`editor.tile.button.${which}_hint`)" stack>
+      :hint="t(`editor.tile.button.${which}_hint`)" stack>
       <ButtonPressWizard :model-value="button[which]" :which="which" :pages="pages" @update:model-value="(press) => (press || which === 'hold') && setPress(which, press)" />
     </PropRow>
     <SwitchRow class="button-ask" :label="t('editor.tile.button.ask')" :description="t('editor.tile.button.ask_hint')" :model-value="Boolean(button.ask)"
@@ -104,7 +104,7 @@ function pickIconSize(value: string) { store({ ...button.value, icon_size: value
   </Section>
 
   <Section :title="t('editor.tile.sections.look')">
-    <PropRow :label="t('editor.tile.button.photo')" icon="palette-outline" :hint="t(scr.pictures ? 'editor.tile.button.photo_hint' : 'editor.tile.button.photo_none_here')" stack>
+    <PropRow :label="t('editor.tile.button.photo')" :hint="t(scr.pictures ? 'editor.tile.button.photo_hint' : 'editor.tile.button.photo_none_here')" stack>
       <div v-if="scr.pictures" class="button-photos" :class="{ dropping }" @dragover.prevent="dropping = true" @dragleave="dropping = false" @drop.prevent="dropped">
         <button type="button" class="photo none" :aria-pressed="!button.image ? 'true' : 'false'" :title="t('editor.tile.button.photo_off')" @click="store({ ...button, image: undefined })">
           <span>{{ t("editor.tile.button.photo_off") }}</span></button>
@@ -118,11 +118,11 @@ function pickIconSize(value: string) { store({ ...button.value, icon_size: value
         <input ref="fileInput" type="file" accept="image/*" hidden @change="picked" />
       </div>
     </PropRow>
-    <PropRow :label="t('editor.tile.button.line')" icon="text-short" :hint="t('editor.tile.button.line_hint')">
+    <PropRow :label="t('editor.tile.button.line')" :hint="t('editor.tile.button.line_hint')">
       <input class="button-line" :value="subText" maxlength="60" :placeholder="t('editor.tile.sub.text_placeholder')" :aria-label="t('editor.tile.button.line')"
         @focus="doc.beginFieldEdit(`sub:${tile.id}`)" @blur="doc.endFieldEdit()" @input="writeSub(($event.target as HTMLInputElement).value)" />
     </PropRow>
-    <PropRow v-if="!scr.paper" :label="t('editor.tile.button.color')" icon="palette-outline" :hint="t('editor.tile.button.color_hint')">
+    <PropRow v-if="!scr.paper" :label="t('editor.tile.button.color')" :hint="t('editor.tile.button.color_hint')">
       <PopoverRoot :open="colorOpen" @update:open="(on) => (colorOpen = on)">
         <PopoverTrigger as-child>
           <button type="button" class="button-swatch" :style="{ background: swatch(button.color) }" :title="colorName(button.color)" :aria-label="colorName(button.color)"></button>
@@ -140,13 +140,13 @@ function pickIconSize(value: string) { store({ ...button.value, icon_size: value
     </PropRow>
     <SwitchRow v-if="!scr.paper && button.color && !pureColor(button.color)" class="button-bold" :label="t('editor.tile.button.bold')" :description="t('editor.tile.button.bold_hint')"
       :model-value="Boolean(button.bold)" @update:model-value="(on) => store({ ...button, bold: on ? true : undefined })" />
-    <PropRow :label="t('editor.tile.button.align')" icon="text-short">
+    <PropRow :label="t('editor.tile.button.align')">
       <UiSegmented class="button-align" :model-value="button.align ?? 'center'" :segments="aligns" :label="t('editor.tile.button.align')" @update:model-value="pickAlign" />
     </PropRow>
-    <PropRow v-if="offersLargeIcon" :label="t('editor.tile.button.icon_size')" icon="resize" :hint="t('editor.tile.button.icon_size_hint')">
+    <PropRow v-if="offersLargeIcon" :label="t('editor.tile.button.icon_size')" :hint="t('editor.tile.button.icon_size_hint')">
       <UiSegmented class="button-icon-size" :model-value="button.icon_size ?? 'normal'" :segments="iconSizes" :label="t('editor.tile.button.icon_size')" @update:model-value="pickIconSize" />
     </PropRow>
-    <PropRow :label="t('editor.tile.button.size')" icon="format-title" :hint="t('editor.tile.button.size_hint')">
+    <PropRow :label="t('editor.tile.button.size')" :hint="t('editor.tile.button.size_hint')">
       <UiSegmented class="button-size" :model-value="shownSize" :segments="sizes" :label="t('editor.tile.button.size')" @update:model-value="pickSize" />
     </PropRow>
   </Section>

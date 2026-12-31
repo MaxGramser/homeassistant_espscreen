@@ -6,6 +6,7 @@
 import { columnFaces } from "./catalogue";
 import { dimensions, isKey, sizeOf } from "./layout";
 import { inBlock } from "./sections";
+import type { Foot } from "./pages";
 import { cardHeight, type Shape } from "./ui-scale";
 import type { Layout, PageGrid, SectionBlock, Tile } from "../types";
 
@@ -28,10 +29,10 @@ export function columnsOf(pageColumns: number, widthMm: number) {
 /** What a page of this glass and grid takes: the console's rows and the column's columns (0: none), and the instruments
  * a console holds that is `columns` cells wide. */
 export type PlaceRoom = { rows: number; columns: number; slots(columns: number): number };
-export function placeRoom(shape: Shape, grid: PageGrid, paged: boolean): PlaceRoom {
+export function placeRoom(shape: Shape, grid: PageGrid, foot: Foot): PlaceRoom {
   const mm = (px: number) => (px * 25.4) / (shape.dpi || 170), width = mm(shape.width ?? 320);
   const gap = shape.spacing?.gap_y ?? shape.spacing?.gap ?? 12;
-  return { rows: rowsOf(grid.rows, mm(cardHeight(shape, grid.rows, 1, 0, paged)), mm(gap)), columns: columnsOf(grid.columns, width),
+  return { rows: rowsOf(grid.rows, mm(cardHeight(shape, grid.rows, 1, 0, foot)), mm(gap)), columns: columnsOf(grid.columns, width),
     slots: (columns) => Math.min(columns, slotsOf((width * columns) / grid.columns)) };
 }
 

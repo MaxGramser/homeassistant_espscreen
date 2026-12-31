@@ -186,6 +186,11 @@ class Updater:
         board = (SHAPES.get(package) or {}).get('board') if isinstance(package, str) else None
         return firmware_target(board or board_of(screen))
 
+    def held(self, profile, profiles, updating=False):
+        """Why the screen of this profile is offered no update now, or None (own_boards.OwnBoards.held)."""
+        boards = getattr(self.manager, 'own_boards', None)
+        return boards.held((profiles.get(profile) or {}).get('package'), profile, updating) if boards and profile else None
+
     def state_for(self, screen, profiles=None):
         if profiles is None:
             profiles = self.manager.firmware.profile_names()
@@ -205,7 +210,10 @@ class Updater:
         # only says which protocol it speaks, and its own project updates it.
         if screen.get('other_firmware') and not profile:
             version = None
-        return {'available': bool(version and version < parse_version(target)) or (bool(version) and language),
+        # A board someone else keeps up waits while this Tessera does not build for it yet (docs/OWN_BOARDS.md).
+        held = self.held(profile, profiles)
+        return {'available': not held and (bool(version and version < parse_version(target)) or (bool(version) and language)),
+                **({'held': held} if held else {}),
                 'language': bool(version) and language, 'target': target,
                 'profile': profile, 'host': host, 'state': state, 'phase': build.phase if state == 'running' else None,
                 'result': shown_result(result)}
@@ -248,10 +256,11 @@ class Updater:
         self.auto, self.hour = choices.get('auto', self.auto), hour
         self.save()
 
-    def start(self, inbox, host=None, reinstall=False):
+    def start(self, inbox, host=None, reinstall=False, again=None):
         """Update one screen. `reinstall` builds and installs it again although it runs this firmware already: on the
         dev channel only, where the firmware number stays the same from one commit to the next (docs/RELEASING.md,
-        "Testing dev"), so the newest dev is never an update by its number."""
+        "Testing dev"), so the newest dev is never an update by its number. `again`: the same for a screen whose YAML changes with it
+        (its board file, docs/OWN_BOARDS.md): what writes that, called once the update can start."""
         if reinstall and channel() != 'dev':
             raise ValueError(t('addon.errors.updates.reinstall_dev'))
         screen = self.screen(inbox)
@@ -267,7 +276,7 @@ class Updater:
             return self.state_for(screen)
         if not screen['online']:
             raise ValueError(t('addon.errors.updates.offline'))
-        if not reinstall and not self.state_for(screen)['available']:
+        if not reinstall and again is None and not self.state_for(screen)['available']:
             raise ValueError(t('addon.errors.updates.latest'))
         if host is not None:
             if not isinstance(host, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}', host.strip()):
@@ -277,9 +286,13 @@ class Updater:
         profile, host = self.resolve(screen)
         if not profile:
             raise ValueError(t('addon.errors.updates.no_profile'))
+        if held := self.held(profile, self.manager.firmware.profile_names(), again is not None):
+            raise ValueError(held)
         if not host:
             raise ValueError(t('addon.errors.updates.ip_unknown'))
         self.manager.preflight_update(inbox)
+        if again is not None:
+            again()
         self.launch([inbox])
         return self.state_for(screen)
 

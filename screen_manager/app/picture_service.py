@@ -26,10 +26,10 @@ KEPT = 48
 KEPT_BYTES = 48 * 1024 * 1024
 SUFFIX = {'jpeg': 'jpg', 'bmp8': 'bmp', 'bmp24': 'bmp'}
 # What a screen names as the formats it takes, best first, is what this app answers in, but a drawn picture (a map, a
-# vacuum's map: lines, words and flat colours) goes as the first BMP the screen takes, since JPEG blurs its lines and
+# vacuum's map, a print being built: lines, words and flat colours) goes as the first BMP the screen takes, since JPEG blurs its lines and
 # the 8-bit palette keeps them sharp and small. Photographs (a camera, a cover, a photo, a poster) go as the screen
 # named first: JPEG on a P4, a tenth of a BMP's bytes (docs/PICTURES.md, "Formats").
-DRAWN = ('map:', 'vacuum:')
+DRAWN = ('map:', 'vacuum:', 'model:')
 
 
 def format_for(question, resolved):

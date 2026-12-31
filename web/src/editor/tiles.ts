@@ -14,6 +14,7 @@ import { canonicalOptions, coupledOptions, growthOf, withoutTap, type TilePanel 
 import { isPluginTile, PLUGIN_TILE_OPTIONS } from "../model/plugins";
 import { startLook } from "../model/sensor-look";
 import { energyFits } from "../model/ui-scale";
+import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
 import { useInspectorStore } from "../stores/inspector";
@@ -239,7 +240,7 @@ export function tileSizeChoices(tile: Tile): Size[] {
   // The energy card's diagram takes a size it fits (app 0.4.77): on a small glass a page of its own, never a single cell.
   if (tile.entity === "screen.energy") return choices.filter((size) => {
     const { columns, rows } = dimensions(size, grid);
-    return energyFits(doc.screenShape, grid.columns, grid.rows, columns, rows);
+    return energyFits(doc.screenShape, grid.columns, grid.rows, columns, rows, useCanvasStore().foot ?? "bar");
   });
   return choices;
 }

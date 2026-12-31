@@ -779,6 +779,14 @@ void feed(View &v, const Tile &t) {
     v.motion.real =
         on_way ? stands(t.travel.real, cover_travel::state_word(t.travel.real_state)) : stands(t.position, t.state);
   v.motion.asked = !on_way ? NAN : std::isfinite(t.travel.to) ? t.travel.to : t.travel.dir > 0 ? 100 : 0;
+  // Only what Home Assistant says: a key pressed here shows "opening" before the cover does anything.
+  const auto reported = on_way ? t.travel.real_state : cover_travel::state_of(t.state);
+  const int heading = v.turns                                    ? 0
+                      : reported == cover_travel::State::OPENING ? 1
+                      : reported == cover_travel::State::CLOSING ? -1
+                                                                 : 0;
+  const bool turned = heading != v.motion.heading;
+  v.motion.heading = heading;
   // Slats are a blind's whatever the cover is called: they turn the same way in every style (docs/COVERS.md).
   const Kind kind = v.turns ? BLIND : cover_look::kind(t.cover_choice, t.device_class);
   const Way way = v.turns ? DOWN : cover_look::way(t.cover_choice, t.device_class);
@@ -818,7 +826,7 @@ void feed(View &v, const Tile &t) {
     afresh(v);
     lv_obj_invalidate(v.obj);
     if (moving) wake();
-  } else if (changed || other(before_real, v.motion.real) || other(before_asked, v.motion.asked) ||
+  } else if (changed || turned || other(before_real, v.motion.real) || other(before_asked, v.motion.asked) ||
              v.tilt.value != v.tilt_to) {
     if (changed) {
       afresh(v);

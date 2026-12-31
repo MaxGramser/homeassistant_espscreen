@@ -126,6 +126,8 @@ moment opens a `LookScope` or asks `hex_in(role, dark)`; `tests/test_card_look.p
   card), and `runtime_tiles::card_surface(w)`, the card's own colour in the card's look. Every card colour goes through
   them: the card's palette, its panel and sliders, a picture over the card, a meter's ground, a stream's ground, a
   plugin tile's picture corners and `ui::card_color()`.
+- **A card never takes the colour of its state.** What is on shows in its icon, the icon's circle and its controls; the
+  card itself has a colour only where its owner chose one (Background in the editor). `web/wasm/test_state_look.mjs`.
 - **The card's colour is a value**, `theme::Face`: the card (`CARD`), one of the swatches, or an instrument's face
   (plugin API 0.28). `runtime_tiles::card_face(w)` gives it: what a plugin tile set with `ui::set_card_color`, else the
   tile's background. `theme::surface`, `outline` and `pressed` take it, so an instrument's face (dark in both looks)

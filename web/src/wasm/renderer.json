@@ -1,5 +1,5 @@
 {
-  "firmware": "0.82.0",
+  "firmware": "0.88.0",
   "profiles": [
     {
       "key": "crowpanel101",
@@ -165,7 +165,8 @@
       "look": "standard",
       "tier": "full",
       "boards": [
-        "jc4880p443"
+        "jc4880p443",
+        "wavesharep443"
       ]
     },
     {
@@ -212,7 +213,7 @@
       ]
     }
   ],
-  "plugin_abi": "d441ed852d4b0a35",
+  "plugin_abi": "3b5a3e5f62fc9622",
   "most": {
     "pages": 24,
     "tiles": 256

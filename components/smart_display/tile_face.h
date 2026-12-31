@@ -48,6 +48,7 @@ enum class Drawn : uint8_t {
   TALL,
   MEDIA,
   MEDIA_LARGE,
+  MEDIA_SHOW,  // over the whole page, with its cover to the glass's edges (media_show_lvgl.h)
   FAVORITE,
   COVER_TILT,
   // A tile on the console or in the widget column (spot_view.h).
@@ -82,6 +83,7 @@ inline const char *name_of(Drawn drawn) {
     case Drawn::TALL: return "tall";
     case Drawn::MEDIA: return "media";
     case Drawn::MEDIA_LARGE: return "media_large";
+    case Drawn::MEDIA_SHOW: return "media_show";
     case Drawn::FAVORITE: return "favorite";
     case Drawn::COVER_TILT: return "cover_tilt";
     case Drawn::SPOT: return "spot";
@@ -111,6 +113,8 @@ struct TileFace {
   bool (*part_at)(const Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, int &radius) = nullptr;
   // A short tap: true when a part of the face took it, false for the tile's own tap. Null where no part takes one.
   bool (*tap)(Widgets &w, const Tile &t) = nullptr;
+  // Whether that tap changes a value as a wish (docs/OPTIMISTIC.md), so every clean tap counts. Null: it does not.
+  bool (*tap_wishes)(const Widgets &w, const Tile &t) = nullptr;
   // The part of it that breathes while the tile waits (wait_sign_lvgl.h). Null: all it draws.
   lv_obj_t *(*waits)(const Widgets &w) = nullptr;
 };

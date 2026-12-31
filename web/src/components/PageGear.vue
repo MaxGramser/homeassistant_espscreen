@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // The gear on a page's top right corner (docs/PAGES.md "The console and the widget column"): what this page is made of.
 // The console and the widget column, on or off, where the glass has room for them; and the ways to the settings of the top
-// bar, of going from page to page with the Dock, and of the page itself.
+// bar, of going from page to page (with the Dock, on a board that has one), and of the page itself.
 import { computed } from "vue";
 import { t } from "../i18n";
 import { placeOffered, placeOn, setConsoleLight, setPlace } from "../editor/places";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
+import { pagerName } from "../editor/pages";
 import Icon from "./ui/Icon.vue";
 import UiMenu from "./ui/UiMenu.vue";
 import UiMenuCheck from "./ui/UiMenuCheck.vue";
@@ -35,7 +36,7 @@ const offers = computed(() => ({ console: placeOffered("console") || Boolean(con
       <UiMenuSeparator />
     </template>
     <UiMenuItem class="gear-bar" icon="page-layout-header" @select="insp.openBar(0, page)">{{ t("editor.places.bar_settings") }}</UiMenuItem>
-    <UiMenuItem class="gear-pager" icon="gesture-swipe-horizontal" @select="insp.openPager(id)">{{ t("editor.places.pager_settings") }}</UiMenuItem>
+    <UiMenuItem class="gear-pager" icon="gesture-swipe-horizontal" @select="insp.openPager(id)">{{ pagerName() }}</UiMenuItem>
     <UiMenuItem class="gear-page" icon="cog-outline" @select="insp.openPage(id)">{{ t("editor.places.page_settings") }}</UiMenuItem>
   </UiMenu>
 </template>

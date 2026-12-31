@@ -5,6 +5,8 @@
 import { useEventListener, useFileDialog } from "@vueuse/core";
 import { computed, provide, ref, watch } from "vue";
 import { t } from "../i18n";
+import { stepResult } from "../model/board-steps";
+import type { BoardStep } from "../types";
 import { needsUpdate, restarting, restartingText, sendingText } from "../model/screen-status";
 import { isEditableTarget } from "../composables/isEditableTarget";
 import { useConfirm } from "../composables/useConfirm";
@@ -47,10 +49,6 @@ const who = useWhoDrawsStore();
 const bot = useLayoutbotStore();
 // The library stands in a pane of its own under the page: LayoutView.vue moves it into this view's dock.
 provide("libraryDock", true);
-// A part of the Settings tab is in the address (`?settings=<part>`): an address with one opens the tab, and leaving the
-// tab takes the part out of the address again, in place, so Back does not walk through it.
-watch(() => ui.screenSettingsPart, (part) => { if (part) ui.tab = "settings"; }, { immediate: true });
-watch(() => ui.tab, (tab) => { if (tab !== "settings" && ui.screenSettingsPart) ui.openScreenSettings(null, { replace: true }); });
 const builds = useBuildsStore();
 const plugins = usePluginsStore();
 const scr = useScreenStore();
@@ -60,11 +58,18 @@ const doc = useDocumentStore();
 const insp = useInspectorStore();
 
 const screen = computed(() => scr.currentScreen!);
+// A part of the Settings tab is in the address (`?settings=<part>`): an address with one opens the tab, and leaving the
+// tab takes the part out of the address again, in place, so Back does not walk through it. Not while another screen is
+// opened, on its layout too: its address has no part (stores/ui.ts withChat), and the one of the screen that is left,
+// put in place here, would stop the way there.
+const stays = () => ui.screenNamed === scr.selected;
+watch(() => ui.screenSettingsPart, (part) => { if (part) ui.tab = "settings"; }, { immediate: true });
+watch(() => ui.tab, (tab) => { if (tab !== "settings" && ui.screenSettingsPart && stays()) ui.openScreenSettings(null, { replace: true }); });
 // The Storage tab's parts are in the address the same way (docs/STORAGE.md). A screen without the tab shows its layout.
 watch(() => ui.storagePart, (part) => { if (part) ui.tab = "storage"; }, { immediate: true });
 watch(() => [ui.tab, Boolean(screen.value.storage)] as const, ([tab, there]) => {
   if (tab === "storage" && !there) ui.tab = "layout";
-  if (tab !== "storage" && ui.storagePart) ui.openStorage(null, { replace: true });
+  if (tab !== "storage" && ui.storagePart && stays()) ui.openStorage(null, { replace: true });
 }, { immediate: true });
 const statusText = computed(() => screen.value.virtual ? t("editor.preview.virtual") : screen.value.online
   ? `${screen.value.delivery} · ${screen.value.status}`
@@ -80,6 +85,10 @@ function closeMenu() { ui.menuOpen = false; }
 // The board's own steps (docs/BOARD_STEPS.md): each in the menu, done or not, and the one that is open in its window.
 // The window keeps its step while it is open, so one that turns done under it shows its last page.
 const boardSteps = computed(() => (screen.value.steps || []).filter((step) => STEP_KINDS[step.kind]));
+function stepHint(step: BoardStep) {
+  const result = stepResult(step);
+  return typeof result === "string" ? result : t(result ? "editor.steps.is_done" : "editor.steps.not_done");
+}
 const stepOpen = ref(false), stepShown = ref<string | null>(null);
 const stepInWindow = computed(() => boardSteps.value.find((step) => step.id === stepShown.value) || null);
 function openStep(id: string) { stepShown.value = id; stepOpen.value = true; }
@@ -261,7 +270,7 @@ useEventListener(document, "keydown", onKey);
         <UiMenuLabel>{{ t("editor.screen_view.menu.group_advanced") }}</UiMenuLabel>
         <UiMenuItem id="open-override" icon="code-braces" :disabled="!screen.update?.profile" :title="screen.update?.profile ? '' : t('editor.screen_view.menu.override_none')" @select="openOverride">{{ t("editor.screen_view.menu.override") }}</UiMenuItem>
         <UiMenuItem icon="flash" @select="ui.go('#firmware')">{{ t("editor.nav.firmware") }}</UiMenuItem>
-        <UiMenuItem v-for="step in boardSteps" :key="step.id" :id="`board-step-${step.id}`" icon="chip" :hint="step.found || t('editor.steps.not_done')" @select="openStep(step.id)">{{ t(`editor.steps.${step.id}.menu`) }}</UiMenuItem>
+        <UiMenuItem v-for="step in boardSteps" :key="step.id" :id="`board-step-${step.id}`" icon="chip" :hint="stepHint(step)" @select="openStep(step.id)">{{ t(`editor.steps.${step.id}.menu`) }}</UiMenuItem>
         <template v-if="ui.narrowPhone">
           <UiMenuSeparator />
           <UiMenuItem v-if="ui.phone" icon="monitor-dashboard" @select="ui.setFullEditor(true)">{{ t("editor.phone.full_editor") }}</UiMenuItem>

@@ -21,6 +21,8 @@
 import { useDocumentVisibility, useIdle, useIntervalFn, useMediaQuery, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from "vue";
 import { withPageOnly } from "../model/faces";
+import { coversPage } from "../model/sizes";
+import { takesPage } from "../model/page-validation";
 import { isPluginTile } from "../model/plugins";
 import { draftLayout, faceLayout, placeFaces, type FaceRoom, type Placed } from "../model/face-layout";
 import { useCanvasStore } from "../stores/canvas";
@@ -35,7 +37,7 @@ import { useTopbarStore } from "../stores/topbar";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 import { useWhoDrawsStore } from "../stores/who-draws";
-import type { PageLayout } from "../types";
+import type { PageLayout, PageTile } from "../types";
 import { profileOf } from "../model/preview";
 import { warmFirmware } from "../wasm/load";
 import AppPreview from "./AppPreview.vue";
@@ -79,11 +81,11 @@ const barExamples = computed(() => [...new Set((doc.document?.pages ?? []).flatM
 const made = computed(() => (live.value && scr.currentScreen
   ? `${scr.currentScreen.id}:${live.value.width}x${live.value.height}:${live.value.columns}x${live.value.rows}:${profileOf(live.value)?.key}:${live.value.dark ? "dark" : "light"}:${live.value.inks ? `ink${live.value.inks}:` : ""}${inv.inventory.language?.effective || "en"}`
   : ""));
-// The glass a face is keyed by: that, and whether the pages have the bar under them, without which every card is a
-// little higher (a screen of one page, or with its page buttons off). The cards of another glass are other cards, and
+// The glass a face is keyed by: that, and what stands under the pages, without which every card is a
+// little higher (a screen of one page, or with its page buttons off) and under a Dock a little lower. The cards of another glass are other cards, and
 // the cards kept at the last visit to this one stand at once (stores/faces.ts drawFor). The bar comes and goes in the
 // firmware that runs, so a second page does not start another one.
-const glass = computed(() => (made.value ? `${made.value}${canvas.pageBarShown ? "" : ":bare"}` : ""));
+const glass = computed(() => (made.value ? `${made.value}${{ bar: "", dock: ":dock", none: ":bare" }[canvas.foot ?? "none"]}` : ""));
 watch(glass, (now) => void faces.drawFor(now), { immediate: true });
 
 // ---- What the firmware runs (model/face-layout.ts) ----
@@ -146,10 +148,14 @@ const urgent = () => wanted().some((ask) => ask.tile.id && !isAhead(ask));
 // the library stand beside the draft in it.
 const room = (): FaceRoom | null => (doc.documentGrid && made.value
   ? { columns: grid.columns, rows: grid.rows, ...renderer.most } : null);
-// The draft as it is, and what of it makes a page look as it does around its cards.
+// The draft as it is, and what of it makes a page look as it does around its cards. A tile that may take the page over (a
+// plugin's, a player) draws there too, by all its options.
 const draft = computed(() => (made.value && doc.document ? JSON.stringify(doc.document) : ""));
+const mayTakeOver = ({ content, appearance }: PageTile) => appearance.takeover !== false && (content.kind === "plugin"
+  ? appearance.presentation === "full"
+  : content.kind === "entity" && takesPage(content.entityId, appearance.display) && coversPage(appearance.presentation, grid));
 const around = computed(() => (draft.value ? JSON.stringify([glass.value, doc.document!.homePageId, doc.document!.title,
-  doc.document!.pages.map((page) => [page.id, page.topbar, page.icon, page.navigation, page.sections])]) : ""));
+  doc.document!.pages.map((page) => [page.id, page.topbar, page.icon, page.navigation, page.sections, page.tiles.filter(mayTakeOver)])]) : ""));
 const asking = computed(() => [...faces.asks.values()].filter((ask) => !isAhead(ask)).map((ask) => ask.key).join("\n"));
 let drawnAround = "";
 function say(reasons: Map<string, string>) {
@@ -212,9 +218,12 @@ function behind() {
   return Boolean(now) && (now!.kind !== "live" || now!.draft !== draft.value
     || (now!.asking !== asking.value && asksNow().some((ask) => ask.tile.id && !isAhead(ask) && !on.has(ask.key))));
 }
+// Whether the firmware drew every page of the draft from the layout that runs: the picture a page still shows may be of
+// the draft before.
+const paged = () => here.value!.pages.every((_, at) => glasses.has(at));
 // Whether everything in the layout that runs has its picture, or only waits for one of its own: the next cards are not
 // asked for while these are on their way, so a library scrolled fast never has the firmware start over and over.
-const complete = () => unsettled().every((item) => waiting(item.key)) && here.value!.pages.every((id) => faces.pages.has(id));
+const complete = () => unsettled().every((item) => waiting(item.key)) && paged();
 watch([() => [...faces.asks.keys()].join("\n"), made, around, draft, () => Boolean(doc.documentGrid)], () => {
   if (!made.value || !around.value) return;
   if (!here.value || drawnAround !== around.value) compose("own");
@@ -339,6 +348,8 @@ function look(at: number, whole: boolean, enough = false): { waiting: boolean } 
     faces.take(item.key, shot.frame(), card, shot.cards);
     copied.set(item.key, count); held.delete(item.key); pending.delete(item.key); changed = true;
     if (card.wait) spun.add(item.key); else spun.delete(item.key);
+    // What it draws runs on over the page: the two are one picture, taken from one frame.
+    if (card.over) glassDue.add(at);
   }
   const id = here.value?.pages[at];
   if (id && glassDue.delete(at)) {
@@ -369,7 +380,7 @@ function step() {
   const open = unsettled();
   if (open.some((item) => !waiting(item.key)) || here.value!.pages.some((id, at) => glassDue.has(at) && !faces.pages.has(id))) { pace.value = QUICK; return; }
   // The draft's own pages come before anything else: until the firmware has drawn them it keeps the draft.
-  if (here.value!.kind !== "quick" && !here.value!.pages.every((id) => faces.pages.has(id))) { pace.value = QUICK; return; }
+  if (!paged()) { pace.value = QUICK; return; }
   // Cards that were not in this layout: the next one, until each has had its turn.
   if (wanted().length) { composeNext(); return; }
   if (open.length) { pace.value = QUICK; return; }

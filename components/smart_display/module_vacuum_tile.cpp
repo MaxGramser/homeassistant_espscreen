@@ -127,6 +127,7 @@ static const char *key_icon(Key k) {
 
 static std::string state_words(const Tile &t, const View &v) {
   const auto *d = v.data.get();
+  if (t.available() && t.extra().notice_said(t.state)) return vacuum_notices::words(t);
   // Why it stopped where the robot says, else Home Assistant's word.
   if (t.state == "error" && d && !d->error.empty()) return d->error;
   std::string words = vacuum_badge_text(t);
@@ -344,6 +345,9 @@ struct TilePainter {
     const uint32_t colour = error() ? theme::ha::RED : t.active() ? tile_controls::accent(t) : theme::STATE_OFF;
     pen.box(l.circle, t.available() ? theme::field(colour, 38) : track, l.circle.w / 2);
     pen.glyph(vt::ICON, icon_for(t), l.circle, t.available() ? theme::icon(colour) : off);
+    if (const auto *n = vacuum_notices::shown(t))
+      vacuum_notices::badge(pen.layer, pen.ox + l.circle.x + l.circle.w + ui::px(3), pen.oy + l.circle.y - ui::px(1),
+                            vacuum_notices::badge_size(), n->level, card);
   }
   void name_and_battery() const {
     std::string level;
@@ -370,7 +374,9 @@ struct TilePainter {
     std::string words = state_words(t, v);
     if (error() && text_width(words, face(vt::SMALL)) > l.text.w) words = tr(txt::ha_vacuum_error);
     pen.text(vt::SMALL, fit(vt::SMALL, words, l.text.w), l.text.x, name_y() + label_h + ui::px(2), l.text.w,
-             error() ? theme::foreground(theme::ha::RED) : muted);
+             vacuum_notices::shown(t) && t.extra().notice_said(t.state) ? vacuum_notices::ink(t.extra().notice()->level)
+             : error()                                                  ? theme::foreground(theme::ha::RED)
+                                                                        : muted);
   }
 
   // The keys: a robot that is not there has none. The word that opens the rooms and the second key stand quiet on

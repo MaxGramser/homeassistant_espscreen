@@ -57,11 +57,12 @@ ENTITY_IDS = {
     'swipe_pages': 'switch.office_1_swipe_between_pages', 'rotation': 'select.office_1_rotation',
     'dark_mode': 'switch.office_1_dark_mode', 'page_buttons': 'switch.office_1_page_buttons',
     'home_button': 'switch.office_1_show_home_button', 'loop_pages': 'switch.office_1_loop_pages',
+    'dock_standing': 'switch.office_1_dock_always_visible',
 }
 STATES = {'brightness': '80.0', 'standby_enabled': 'on', 'standby_seconds': '600.0', 'standby_brightness': '20.0',
           'night_enabled': 'on', 'night_start': '22:30:00', 'night_end': '07:00:00', 'night_brightness': '5.0',
           'auto_home': 'on', 'auto_home_seconds': '120.0', 'home_on_standby': 'off',
-          'swipe_pages': 'on', 'rotation': '90°', 'dark_mode': 'off', 'page_buttons': 'on', 'home_button': 'on', 'loop_pages': 'on'}
+          'swipe_pages': 'on', 'rotation': '90°', 'dark_mode': 'off', 'page_buttons': 'on', 'home_button': 'on', 'loop_pages': 'on', 'dock_standing': 'off'}
 
 
 def top_block(text, key):
@@ -722,7 +723,7 @@ class Editor(unittest.TestCase):
         # editor, and no key the screen reports.
         screen_only = {english['debug_mode']}
         self.assertTrue(screen_only <= page_labels)
-        # The standby's time says After on the screen, as the row under Back to Home does: it stands right under Auto
+        # The standby's time says After on the screen, as the row under Back to Home automatically does: it stands right under Auto
         # standby, and its longer name was cut beside its keys on a narrow glass. The editor's row, in a list of its
         # own order, keeps the whole name.
         whole = {editor_sources.text('screen_settings.rows.standby_seconds')}
@@ -751,6 +752,11 @@ class Firmware(unittest.TestCase):
             # message it sends the real firmware (diagnostics/send_layout.api_sender); this rule is the older app's.
             self.assertIn('supports_response: optional', action, f'{path}: the message action answers who asks')
             self.assertIn("lambda: 'return call_id != 0;'", action, f'{path}: no answer, no warning, for a caller without a call id')
+            # The answer is over 640 bytes, which api.respond writes inside the chip: only a caller that asks for no
+            # data gets its plain yes that way.
+            self.assertIn('app_answer::send(call_id, root);', action, f'{path}: the answer takes PSRAM first')
+            said = action[action.index('- api.respond:'):]
+            self.assertEqual(said.count('root['), 1, f'{path}: api.respond carries nothing but the status')
 
     def test_home_assistant_sees_every_setting_change(self):
         # A setting the screen changes itself reaching Home Assistant is run on the real firmware: tools/render/run.py

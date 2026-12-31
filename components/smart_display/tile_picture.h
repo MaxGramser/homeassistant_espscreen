@@ -42,6 +42,9 @@ namespace tile_picture {
 // picture, where a large cover tile has its words (media_large.h), the rest in its own colours (picture_paint.WORDS_*).
 // Asked only of an app whose hello says `words_shade`.
 constexpr int SHADE = 170, WORDS = 1;
+// A player that takes the page over (media_show.h, picture_question.SHOWS): its cover goes over into its own dark at
+// its foot, all the way at its right, or all the way at its foot. An app that sends such a tile paints them.
+constexpr int SHOW_GLASS = 2, SHOW_SIDE = 3, SHOW_FOOT = 4;
 // The icon's circle an older app checks a question against (picture_legacy.LIVE_SIZES); the frame says the real size.
 constexpr int CIRCLE_MIN = 24, CIRCLE_MAX = 160;
 
@@ -62,7 +65,7 @@ inline Frame frame(int width, int height, int radius, int shade, uint32_t ground
   f.w = std::max(1, picture_store::scaled(width, scale));
   f.h = std::max(1, picture_store::scaled(height, scale));
   f.radius = std::max(0, std::min(picture_store::scaled(radius, scale), std::min(f.w, f.h) / 2));
-  f.shade = shade == SHADE || shade == WORDS ? shade : 0;
+  f.shade = shade == SHADE || (shade >= WORDS && shade <= SHOW_FOOT) ? shade : 0;
   f.ground = f.w < width || f.h < height ? smaller_ground : ground;
   return f;
 }

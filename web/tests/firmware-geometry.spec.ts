@@ -44,9 +44,9 @@ describe("every board's cards stand where the firmware draws them", () => {
       const wrong = cards.map(({ slot, x, y, w, h }) => {
         const column = slot % board.columns, row = Math.floor(slot / board.columns);
         const wide = (columns: number) => (columns ? cardContent(shape, board.columns, columns, 0) + 2 * frame.tile_pad + 2 + frame.gap : 0);
-        const high = (rows: number) => (rows ? cardHeight(shape, board.rows, rows, 0, pages > 1) + frame.gap_y : 0);
+        const high = (rows: number) => (rows ? cardHeight(shape, board.rows, rows, 0, pages > 1 ? "bar" : null) + frame.gap_y : 0);
         const at = { x: frame.margin + wide(column), y: frame.top + high(row),
-          w: cardContent(shape, board.columns, 1, column) + 2 * frame.tile_pad + 2, h: cardHeight(shape, board.rows, 1, row, pages > 1) };
+          w: cardContent(shape, board.columns, 1, column) + 2 * frame.tile_pad + 2, h: cardHeight(shape, board.rows, 1, row, pages > 1 ? "bar" : null) };
         return Math.max(Math.abs(at.x - x), Math.abs(at.y - y), Math.abs(at.w - w), Math.abs(at.h - h)) > 0 ? { slot, firmware: [x, y, w, h], editor: [at.x, at.y, at.w, at.h] } : null;
       }).filter(Boolean);
       expect({ pages, wrong: wrong.slice(0, 2) }).toEqual({ pages, wrong: [] });

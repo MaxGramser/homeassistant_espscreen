@@ -35,6 +35,38 @@ std::string vacuum_badge_text(const Tile &t);
 // Its line on the open card, or null.
 inline lv_obj_t *vacuum_badge = nullptr;
 void vacuum_badge_tick(Tile &t);
+// What a robot asks of its people (Extra::notices, docs/VACUUM.md): the badge on its tile's icon, the words in its
+// line, and the list a key in its card's bar opens (vacuum_view.cpp). Every board has them.
+namespace vacuum_notices {
+inline bool open = false;  // the card of a board without the module shows the list
+constexpr const char *ALERT = "\U000F0028";
+// The notice a tile and a card say, none while the robot cannot be reached.
+inline const Extra::Notice *shown(const Tile &t) {
+  return t.domain() == Domain::VACUUM && t.available() ? t.extra().notice() : nullptr;
+}
+
+// The same where its words say it too (Extra::notice_said).
+inline const Extra::Notice *said(const Tile &t) { return t.extra().notice_said(t.state) ? shown(t) : nullptr; }
+uint32_t ink(int level);           // its words and signs on a card
+kit::Tone tone(int level);         // a key or a disc of it
+std::string words(const Tile &t);  // the first, and how many more
+int badge_size();                  // on a tile
+void badge(lv_layer_t *layer, int right, int top, int d, int level, uint32_t ground);
+void disc_badge(lv_layer_t *layer, int cx, int cy, int disc, int level, uint32_t ground);
+void draw_tile(lv_event_t *e);
+void list(const Tile &t, int x, int y, int w, int h);
+void tick();    // a row that asked for a second tap says again what is due
+void forget();  // the card is taken down
+// What of them a card is laid out by (card_shape).
+template <class Hash>
+inline void shape(const Tile &t, Hash &f) {
+  if (!t.extra().notices) return;
+  for (auto &n : t.extra().notices->rows) {
+    f.write(static_cast<uint8_t>(n.level));
+    for (const auto *text : {&n.title, &n.note, &n.act}) f.add(*text);
+  }
+}
+}  // namespace vacuum_notices
 // The whole card (vacuum_view.cpp), on a board without the module's card.
 void render_vacuum_detail(const CardPage &page);
 }  // namespace runtime_tiles

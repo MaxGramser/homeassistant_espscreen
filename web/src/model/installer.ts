@@ -6,7 +6,7 @@
 import { boardTitle } from "./boards";
 import { matchesWords, queryWords } from "./search";
 import { entitySlug } from "./slug";
-import type { BoardChoice, BoardOrientation, Inventory, Orientation } from "../types";
+import type { BoardChoice, BoardOrientation, Inventory, Orientation, PluginSuggestion } from "../types";
 
 export type BoardRow = BoardChoice & { key: string };
 export type Grid = { columns: number; rows: number };
@@ -18,14 +18,15 @@ export type SizeFilter = (typeof SIZES)[number];
 export const sizeOfInch = (inch: number): Exclude<SizeFilter, ""> => (inch < 4 ? "small" : inch < 6 ? "medium" : "large");
 /** The boards a search and a size leave. Search reads what someone knows of their screen: the brand, the size ("4",
  * "4.3 inch", "4,3"), what is printed on it, its touch controller, the chip. */
-export function boardsMatching(rows: readonly BoardRow[], query: string, size: SizeFilter) {
+export function boardsMatching<Row extends Pick<BoardRow, "name" | "model" | "inch" | "touch" | "chip" | "key">>(rows: readonly Row[], query: string, size: SizeFilter) {
   const words = queryWords(query.replace(/[",]/g, ".")).map((word) => word.replace(/inch$/, ""));
   return rows.filter((board) => (!size || sizeOfInch(board.inch) === size) &&
     matchesWords(words, boardTitle(board), board.name, board.model, board.inch, board.touch, board.chip, board.key));
 }
 // Variants stay together only when brand, glass size, chip and resolution match. A board with a different chip or
 // resolution gets its own card and specifications; display-controller variants and board revisions stay in Model.
-const familyKey = (board: BoardChoice) => JSON.stringify([board.name, board.inch, board.chip || "", board.width, board.height]);
+// One someone added themselves is never a version of a board of Tessera's, also where its maker calls it the same.
+const familyKey = (board: BoardChoice) => JSON.stringify([board.own?.key || "", board.name, board.inch, board.chip || "", board.width, board.height]);
 /** The boards grouped into families, in the order the first of each comes. */
 export function boardFamilies(rows: readonly BoardRow[]) {
   const found = new Map<string, BoardRow[]>();
@@ -89,12 +90,12 @@ export type InstallForm = { board: string; orientation: Orientation; grid: Grid;
 /** What makes the screen's profile (api/firmware/profiles): only a choice that differs from the board file's own, never a
  * grid (the screen starts with the board's best), the Wi-Fi lines the add-on asks for. From this browser the add-on builds as for a
  * download. */
-export function profileRequest(form: InstallForm, options: { choices: { key: string; options: string[] }[]; wifiMissing: readonly string[] | null; browser: boolean; prebuilt?: boolean }) {
+export function profileRequest(form: InstallForm, options: { choices: { key: string; options: string[] }[]; wifiMissing: readonly string[] | null; browser: boolean; prebuilt?: boolean; edition?: string | null }) {
   const payload: Record<string, unknown> = { board: form.board, orientation: form.orientation, friendly_name: form.friendly_name, name: form.name,
     target: options.browser ? "download" : form.target };
   const picked = Object.fromEntries(options.choices.filter((choice) => form.choices[choice.key] !== choice.options[0]).map((choice) => [choice.key, form.choices[choice.key]]));
   if (Object.keys(picked).length) payload.choices = picked;
-  if (options.prebuilt && payload.target) payload.prebuilt = true;
+  if (options.prebuilt && payload.target) Object.assign(payload, { prebuilt: true }, options.edition ? { edition: options.edition } : {});
   if (form.room) payload.area = form.room.id ? { id: form.room.id } : { name: form.room.name };
   if (options.wifiMissing) {
     if (options.wifiMissing.includes("wifi_ssid")) payload.wifi_ssid = form.wifi_ssid;
@@ -129,7 +130,13 @@ export function arrivalOf(inventory: Pick<Inventory, "screens" | "pending">, fil
 export type InstallStage = "board" | "model" | "name" | "hang" | "way" | "plugins" | "wifi" | "cable" | "connect";
 /** The prebuilt firmware GitHub has for a board (api/boards/<board>/prebuilt, docs/PREBUILT.md). */
 export type PrebuiltState = "ready" | "building" | "missing" | "language";
-export type PrebuiltOffer = { state: PrebuiltState; size?: number; plugins?: { id: string; version: string }[] };
+/** Another edition of that firmware (boards.yaml `prebuilt`): the standard one with the plugins of `adds` in it as well. */
+export type PrebuiltEdition = { id: string; state: PrebuiltState | "revision"; size?: number | null; adds: Omit<PluginSuggestion, "why">[] };
+export type PrebuiltOffer = { state: PrebuiltState; size?: number; plugins?: { id: string; version: string }[]; editions?: PrebuiltEdition[] };
+/** The editions New screen shows: one that is there, and one GitHub is still making. */
+export const shownEditions = (offer: PrebuiltOffer | null) => (offer?.editions || []).filter((one) => one.state === "ready" || one.state === "building");
+/** Whether GitHub is still making something of this offer, so the page asks again. */
+export const stillBuilding = (offer: PrebuiltOffer | null) => !!offer && [offer, ...(offer.editions || [])].some((one) => one.state === "building");
 /** Where the app asks for the firmware of a board with the parts chosen for it (a SenseCAP's panel): each has its own. */
 export const prebuiltPath = (board: string, choices: Record<string, string>) =>
   `boards/${encodeURIComponent(board)}/prebuilt${Object.keys(choices).length ? `?${new URLSearchParams(choices)}` : ""}`;

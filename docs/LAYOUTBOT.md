@@ -253,9 +253,9 @@ Home Assistant offers four ways to an LLM; the source of `home-assistant/core` (
 - **A custom LLM API** (`homeassistant.helpers.llm.async_register_api`) would need code inside Home Assistant, a custom
   integration of our own.
 - **MCP**: Home Assistant's `mcp` client integration registers the tools of an MCP server as an LLM API, and since
-  2026.9 an app can announce its MCP server through Supervisor discovery (`async_step_hassio`). The add-on could serve
-  layout tools that way, so the person's own voice assistant could arrange a screen. That is a later step: the agent
-  would then also hold the Assist API, and the editor would not see the change before it is made.
+  2026.12 it takes the key of an app that announces one. Tessera does that too (docs/MCP.md), so a person's own assistant can
+  arrange a screen. It is no replacement for this chat: that agent also holds the Assist API, and nobody sees the change in the
+  editor before it is made.
 
 ## Later
 
@@ -265,4 +265,3 @@ Home Assistant offers four ways to an LLM; the source of `home-assistant/core` (
 - Device classes and Home Assistant's floors in the entity lines (the auto-layout maker reads them already), so "all
   blinds" and "per floor" are sure.
 - Only the entities exposed to Assist, as a choice, for people who want less to leave the house.
-- The layout tools as an MCP server announced to Home Assistant (above).
