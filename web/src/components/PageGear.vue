@@ -7,7 +7,7 @@ import { t } from "../i18n";
 import { placeOffered, placeOn, setConsoleLight, setPlace } from "../editor/places";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
-import { useScreenStore } from "../stores/screen";
+import { pagerName } from "../editor/pages";
 import Icon from "./ui/Icon.vue";
 import UiMenu from "./ui/UiMenu.vue";
 import UiMenuCheck from "./ui/UiMenuCheck.vue";
@@ -17,7 +17,6 @@ import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
 const props = defineProps<{ id: string; page: number }>();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
-const scr = useScreenStore();
 const open = defineModel<boolean>("open", { default: false });
 const console_ = computed(() => placeOn(props.page, "console"));
 const column = computed(() => placeOn(props.page, "widgets"));
@@ -37,7 +36,7 @@ const offers = computed(() => ({ console: placeOffered("console") || Boolean(con
       <UiMenuSeparator />
     </template>
     <UiMenuItem class="gear-bar" icon="page-layout-header" @select="insp.openBar(0, page)">{{ t("editor.places.bar_settings") }}</UiMenuItem>
-    <UiMenuItem class="gear-pager" icon="gesture-swipe-horizontal" @select="insp.openPager(id)">{{ t(scr.currentScreen?.dock ? "editor.places.pager_settings" : "editor.inspector.kind.pager") }}</UiMenuItem>
+    <UiMenuItem class="gear-pager" icon="gesture-swipe-horizontal" @select="insp.openPager(id)">{{ pagerName() }}</UiMenuItem>
     <UiMenuItem class="gear-page" icon="cog-outline" @select="insp.openPage(id)">{{ t("editor.places.page_settings") }}</UiMenuItem>
   </UiMenu>
 </template>

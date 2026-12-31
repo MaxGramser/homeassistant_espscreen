@@ -627,7 +627,7 @@ device in Home Assistant ([SETTINGS.md](SETTINGS.md)).
 | Starts / Ends | Night hours, hour and minute, can span midnight | 22:00–07:00 |
 | Night brightness | 0–100%, capped at normal brightness | 10% |
 | Clock | 24 or 12 hour, the same on every screen: Settings → Language & region in Tessera (firmware 0.2.76+); the Simple dial shows AM or PM beside the time (firmware 0.3.6+); the Flip clock on a card as wide as the page and the bedside clock put it under the time (firmware 0.17.0+) | Follows the language |
-| Back to Home | Closes an open card and goes back to the Home page after 30 seconds to 60 minutes without a touch, firmware 0.2.44+ | On, 2 minutes |
+| Back to Home automatically | Closes an open card and goes back to the Home page after 30 seconds to 60 minutes without a touch, firmware 0.2.44+ | On, 2 minutes |
 | Also on standby | Standby goes back to the Home page too (it always closes an open card) | Off |
 | Swipe between pages | Native horizontal swipe, firmware 0.2.7+ | On for a screen set up with New screen, off for one set up before |
 | Page buttons | Off: no buttons under the tiles, the tiles take their room, firmware 0.2.69+ | On |
@@ -636,7 +636,7 @@ device in Home Assistant ([SETTINGS.md](SETTINGS.md)).
 | Rotation | 0° or 180°, and also 90° and 270° on a square screen; every board from firmware 0.2.80 | 0° |
 
 The Waveshare 4.3-inch, 5-inch and 7-inch have a backlight that is only on or off and no standby, so they show no
-Brightness, standby or night rows. In Home Assistant the Back to Home entities keep their older names
+Brightness, standby or night rows. In Home Assistant the Back to Home automatically entities keep their older names
 (**Back to page 1**, **Back to page 1 after**, **Back to page 1 on standby**) so automations keep working; they
 go to the Home page.
 

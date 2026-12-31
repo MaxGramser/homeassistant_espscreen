@@ -260,6 +260,39 @@ inline Tones tones() {
   return {theme::mix(card, theme::hex(theme::PAGE), 115), theme::CARD, theme::LINE};
 }
 
+// ---- A finger beside the pages ----
+// The pages leave an edge of the shelf free around them, and the shelf floats a little off the foot of the glass. A
+// finger that means a page often comes down there: of 41 taps on a D1001 twelve fell under the shelf, and of 50 later
+// ones seven on its edge, a strip of 7 px. The page or the key above the finger hears it all, a press, its drag and its
+// tap, so the shelf has no spot that does nothing.
+inline lv_obj_t *aimed = nullptr;
+
+inline lv_obj_t *above(const Shelf &s, int x) {
+  lv_area_t a;
+  for (auto *key : s.keys) {
+    if (!key) continue;
+    lv_obj_get_coords(key, &a);
+    if (x >= a.x1 && x <= a.x2) return key;
+  }
+  lv_obj_get_coords(s.panel, &a);
+  const int page = s.l.page_at(x - a.x1, s.at);
+  return page < 0 ? nullptr : lv_obj_get_child(s.belt, page + 1);  // after the patch
+}
+
+inline void hand_over(lv_event_t *e) {
+  if (lv_event_get_target(e) != lv_event_get_current_target(e)) return;  // a page's own, on its way up
+  const auto code = lv_event_get_code(e);
+  const auto &s = *static_cast<Shelf *>(lv_event_get_user_data(e));
+  if (code == LV_EVENT_PRESSED) aimed = s.panel ? above(s, point().x) : nullptr;
+  if (aimed) lv_obj_send_event(aimed, code, lv_event_get_param(e));
+}
+
+inline void hand_over_from(lv_obj_t *part, Shelf &s) {
+  lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
+  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_CLICKED})
+    lv_obj_add_event_cb(part, hand_over, code, &s);
+}
+
 // The shelf at `x`, `y` of `parent`, its pages in place and `page` the one on the glass.
 inline void make(Shelf &s, lv_obj_t *parent, const dock_layout::Shelf &l, std::vector<int> pages, int page, int x,
                  int y) {
@@ -271,7 +304,7 @@ inline void make(Shelf &s, lv_obj_t *parent, const dock_layout::Shelf &l, std::v
       parent, {.at = {x, y, l.w, l.h}, .ground = tone.ground, .radius = l.corner, .line = tone.line, .stands = true});
   // Its hairline takes no room of what stands on it: LVGL counts a border as padding, so the parts step back by it.
   const int edge = lv_obj_get_style_border_width(s.panel, LV_PART_MAIN);
-  lv_obj_add_flag(s.panel, LV_OBJ_FLAG_CLICKABLE);
+  hand_over_from(s.panel, s);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(s.panel, on_drag, code, &s);
   // The pages' window is as high as the patch and so lies wholly on the shelf, clear of its round corners: LVGL then
@@ -279,7 +312,7 @@ inline void make(Shelf &s, lv_obj_t *parent, const dock_layout::Shelf &l, std::v
   // pages drew the dimmed page under them as well.
   const int high = l.h - 2 * l.pad;
   auto *window = kit::room(s.panel, {l.from - edge, l.pad - edge, l.window, high});
-  lv_obj_add_flag(window, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_EVENT_BUBBLE));
+  lv_obj_add_flag(window, LV_OBJ_FLAG_EVENT_BUBBLE);
   s.belt = kit::room(window, {0, 0, l.belt(), high});
   lv_obj_add_flag(s.belt, LV_OBJ_FLAG_EVENT_BUBBLE);
   s.patch = kit::box(
@@ -310,36 +343,10 @@ inline void make(Shelf &s, lv_obj_t *parent, const dock_layout::Shelf &l, std::v
 inline void enable_keys(Shelf &s) { run_belt(s, s.at); }
 
 // ---- Below the shelf ----
-// The shelf floats a little off the foot of the glass, and a finger that means a page often comes down in that strip:
-// of 41 taps on a D1001 twelve did. What is above the finger hears it all, a press, its drag and its tap.
-inline lv_obj_t *aimed = nullptr;
-
-inline lv_obj_t *above(const Shelf &s, int x) {
-  lv_area_t a;
-  for (auto *key : s.keys) {
-    if (!key) continue;
-    lv_obj_get_coords(key, &a);
-    if (x >= a.x1 && x <= a.x2) return key;
-  }
-  lv_obj_get_coords(s.panel, &a);
-  const int page = s.l.page_at(x - a.x1, s.at);
-  return page < 0 ? nullptr : lv_obj_get_child(s.belt, page + 1);  // after the patch
-}
-
-inline void hand_up(lv_event_t *e) {
-  const auto code = lv_event_get_code(e);
-  const auto &s = *static_cast<Shelf *>(lv_event_get_user_data(e));
-  if (code == LV_EVENT_PRESSED) aimed = s.panel ? above(s, point().x) : nullptr;
-  if (aimed) lv_obj_send_event(aimed, code, lv_event_get_param(e));
-}
-
 // The strip of `parent` from `y` down, `h` high, under the shelf `s`.
 inline void make_foot(Shelf &s, lv_obj_t *parent, int y, int h) {
   if (h <= 0) return;
-  auto *foot = kit::room(parent, {0, y, glass_now().w, h});
-  lv_obj_add_flag(foot, LV_OBJ_FLAG_CLICKABLE);
-  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_CLICKED})
-    lv_obj_add_event_cb(foot, hand_up, code, &s);
+  hand_over_from(kit::room(parent, {0, y, glass_now().w, h}), s);
 }
 
 // ---- Over the page ----
@@ -518,6 +525,7 @@ inline void let_go(Shelf &s, const lv_point_t &p) {
 inline void on_drag(lv_event_t *e) {
   auto &s = *static_cast<Shelf *>(lv_event_get_user_data(e));
   if (!s.panel || (&s == &over && !root)) return;
+  if (lv_event_get_target(e) == s.panel) return;  // handed over, and heard again from the page it means
   const auto code = lv_event_get_code(e);
   if (code == LV_EVENT_PRESSED) return take(s, point());
   if (!drag.down) return;

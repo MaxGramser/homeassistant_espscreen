@@ -104,7 +104,7 @@ const openPlugin = () => void (scr.selected && session.openTab(scr.selected, "pl
       <button type="button" class="btn link mini" @click="openPlugin">{{ t("editor.plugin_tile.details") }}</button></p>
 
     <Section v-if="kind.tile.domains?.length" :title="t('editor.plugin_tile.entity')">
-      <PropRow :label="t('editor.plugin_tile.entity')" icon="link-variant" for="plugin-entity">
+      <PropRow :label="t('editor.plugin_tile.entity')" for="plugin-entity">
         <UiSelect id="plugin-entity" :model-value="tile.options?.plugin_entity || ''" :options="entityChoices"
           :placeholder="t('editor.plugin_tile.choose')" @update:model-value="(value: string) => setTileOption(tile, 'plugin_entity', value)" />
         <template v-if="entityHealth" #note><small class="help warn" id="plugin-entity-broken">{{ healthText(entityHealth, ui.now) }}</small></template>

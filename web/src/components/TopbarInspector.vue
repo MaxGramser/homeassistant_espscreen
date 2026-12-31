@@ -23,6 +23,7 @@ import PageBarLeft from './PageBarLeft.vue';
 import Icon from './ui/Icon.vue';
 import InspectorHead from './ui/InspectorHead.vue';
 import PropRow from './ui/PropRow.vue';
+import Section from './ui/Section.vue';
 import UiMenu from './ui/UiMenu.vue';
 import UiMenuItem from './ui/UiMenuItem.vue';
 import PrecisionRow from './inspector/PrecisionRow.vue';
@@ -169,47 +170,53 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
       <IconChoices v-else-if="iconChoosing && item" :selected="item.icon || 'auto'" :automatic="entities.topbarPreviews[itemKey(item)]?.auto_icon || entities.automaticIcon(item.entity!)"
         :auto-label="t('editor.topbar.auto_icon')" :allow-none="item.content !== 'icon'" @pick="(n) => update({ icon: n })" />
       <template v-else-if="item">
-        <template v-if="item.type === 'entity'">
-          <PropRow :label="t('editor.topbar.content.label')" icon="eye-outline" :hint="t('editor.topbar.content.hint')" stack>
+        <Section v-if="item.type === 'entity'">
+          <PropRow :label="t('editor.topbar.content.label')" :hint="t('editor.topbar.content.hint')" stack>
             <Segmented :choices="(inv.inventory.header?.contents || []).map((c) => [c.key, c.label] as [string, string])" :value="item.content" @pick="(v) => update(v === 'icon' && item!.icon === 'none' ? { content: v, icon: 'auto' } : { content: v })" />
           </PropRow>
           <!-- An item that shows its icon alone (GitHub #144) needs one, so it offers no "No icon". -->
           <IconPicker aside :selected="item.icon || 'auto'" :automatic="entities.topbarPreviews[itemKey(item)]?.auto_icon || entities.automaticIcon(item.entity!)" :auto-label="t('editor.topbar.auto_icon')" :allow-none="item.content !== 'icon'" @pick="(n) => update({ icon: n })" />
-          <PropRow :label="t('editor.topbar.show.label')" icon="eye-outline" :hint="t('editor.topbar.show.hint')" stack>
+          <PropRow :label="t('editor.topbar.show.label')" :hint="t('editor.topbar.show.hint')" stack>
             <Segmented :choices="(inv.inventory.header?.shows || []).map((s) => [s.key, s.label] as [string, string])" :value="item.show" @pick="(v) => update({ show: v })" />
           </PropRow>
           <PrecisionRow v-if="precisionShown" :entity="item.entity!" stack />
-        </template>
+        </Section>
         <!-- The screen's own Wi-Fi signal (firmware 0.38.0): what stands beside the bars, and when it shows. -->
-        <template v-else-if="item.type === 'wifi'">
-          <PropRow :label="t('editor.topbar.content.label')" icon="eye-outline" stack>
+        <Section v-else-if="item.type === 'wifi'">
+          <PropRow :label="t('editor.topbar.content.label')" stack>
             <Segmented :choices="(inv.inventory.header?.wifi_contents || []).map((c) => [c.key, c.label] as [string, string])" :value="item.content || 'icon'" @pick="(v) => update({ content: v })" />
           </PropRow>
-          <PropRow :label="t('editor.topbar.show.label')" icon="eye-outline" :hint="t('editor.topbar.wifi_show_hint')" stack>
+          <PropRow :label="t('editor.topbar.show.label')" :hint="t('editor.topbar.wifi_show_hint')" stack>
             <Segmented :choices="(inv.inventory.header?.wifi_shows || []).map((s) => [s.key, s.label] as [string, string])" :value="item.show || 'always'" @pick="(v) => update({ show: v })" />
           </PropRow>
-          <small class="help">{{ t("editor.topbar.wifi_hint") }}</small>
-          <small v-if="!statusSupported" class="help warn">{{ t("editor.topbar.status_firmware", { version: statusNeeded }) }}</small>
-        </template>
+          <template #foot>
+            <small class="help">{{ t("editor.topbar.wifi_hint") }}</small>
+            <small v-if="!statusSupported" class="help warn">{{ t("editor.topbar.status_firmware", { version: statusNeeded }) }}</small>
+          </template>
+        </Section>
         <!-- The screen's own battery (firmware 0.41.0): the percentage beside Home Assistant's icon or not, and when it shows. -->
-        <template v-else-if="item.type === 'battery'">
-          <PropRow :label="t('editor.topbar.content.label')" icon="eye-outline" stack>
+        <Section v-else-if="item.type === 'battery'">
+          <PropRow :label="t('editor.topbar.content.label')" stack>
             <Segmented :choices="(inv.inventory.header?.battery_contents || []).map((c) => [c.key, c.label] as [string, string])" :value="item.content || 'icon'" @pick="(v) => update({ content: v })" />
           </PropRow>
-          <PropRow :label="t('editor.topbar.show.label')" icon="eye-outline" :hint="t('editor.topbar.battery_show_hint')" stack>
+          <PropRow :label="t('editor.topbar.show.label')" :hint="t('editor.topbar.battery_show_hint')" stack>
             <Segmented :choices="(inv.inventory.header?.battery_shows || []).map((s) => [s.key, s.label] as [string, string])" :value="item.show || 'always'" @pick="(v) => update({ show: v })" />
           </PropRow>
-          <small class="help">{{ t("editor.topbar.battery_hint") }}</small>
-          <small v-if="!batterySupported" class="help warn">{{ t("editor.topbar.status_firmware", { version: batteryNeeded }) }}</small>
-        </template>
-        <template v-else-if="item.type === 'plugin'">
+          <template #foot>
+            <small class="help">{{ t("editor.topbar.battery_hint") }}</small>
+            <small v-if="!batterySupported" class="help warn">{{ t("editor.topbar.status_firmware", { version: batteryNeeded }) }}</small>
+          </template>
+        </Section>
+        <Section v-else-if="item.type === 'plugin'">
           <!-- Its icon and the words its plugin gives, or its icon alone (plugin API 0.8). -->
-          <PropRow :label="t('editor.topbar.content.label')" icon="eye-outline" stack>
+          <PropRow :label="t('editor.topbar.content.label')" stack>
             <Segmented id="topbar-plugin-content" :choices="(inv.inventory.header?.plugin_contents || []).map((c) => [c.key, c.label] as [string, string])" :value="item.content || 'all'" @pick="(v) => update({ content: v })" />
           </PropRow>
           <!-- What stands in the bar is the plugin's example: what it says now only the screen knows. -->
-          <p v-if="topbar.onScreen(item)" class="help" id="topbar-plugin">{{ pluginExample ? t("editor.topbar.plugin_example", { example: pluginExample }) : t("editor.topbar.plugin_item") }}</p>
-        </template>
+          <template v-if="topbar.onScreen(item)" #foot>
+            <p class="help" id="topbar-plugin">{{ pluginExample ? t("editor.topbar.plugin_example", { example: pluginExample }) : t("editor.topbar.plugin_item") }}</p>
+          </template>
+        </Section>
         <template v-else-if="item.type === 'link'">
           <small class="help">{{ t("editor.topbar.link_hint") }}</small>
           <small v-if="!statusSupported" class="help warn">{{ t("editor.topbar.status_firmware", { version: statusNeeded }) }}</small>
@@ -223,13 +230,15 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
       <!-- The left side: the page's title and its Home button, set here where they were clicked (PageBarLeft.vue, the
            same fields as in the page's settings). -->
       <template v-else>
-        <PageBarLeft v-if="pageId" :id="pageId" />
-        <small v-if="supported && !overflow.size" class="help">{{ t("editor.topbar.strip.hint") }}</small>
+        <Section>
+          <PageBarLeft v-if="pageId" :id="pageId" />
+          <template v-if="supported && !overflow.size" #foot><small class="help">{{ t("editor.topbar.strip.hint") }}</small></template>
+        </Section>
       </template>
       <!-- The whole bar onto other pages: a button under whatever part is open, not a line in a menu. -->
-      <button v-if="canCopy && !copying && !adding && !iconChoosing" type="button" class="btn quiet bar-copy" id="topbar-copy" @click="copying = true; insp.iconPickerOpen = false">
-        <Icon name="content-copy" />{{ t("editor.topbar.strip.copy") }}
-      </button>
+      <div v-if="canCopy && !copying && !adding && !iconChoosing" class="insp-actions">
+        <button type="button" class="btn quiet" id="topbar-copy" @click="copying = true; insp.iconPickerOpen = false"><Icon name="content-copy" />{{ t("editor.topbar.strip.copy") }}</button>
+      </div>
     </div>
   </div>
   <div v-if="item && !iconChoosing && !copying" class="dr-foot">

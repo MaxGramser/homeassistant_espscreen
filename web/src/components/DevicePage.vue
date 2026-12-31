@@ -8,7 +8,7 @@ import { usePageMenu } from "../composables/usePageMenu";
 import { usePageTitle } from "../composables/usePageTitle";
 import { useTileAsk } from "../composables/useTileAsk";
 import { vDrag } from "../drag";
-import { movePage, pageTitleShown } from "../editor/pages";
+import { movePage, pagerName, pageTitleShown } from "../editor/pages";
 import { t } from "../i18n";
 import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
@@ -161,7 +161,7 @@ async function onKey(e: KeyboardEvent) {
         </template>
         <SectionMaker :page="page" />
       </div>
-      <div v-if="owned && canvas.foot" class="foot-wrap" :class="{ selected: footSelected }" role="button" tabindex="0" :title="t('editor.page.edit_pager')" :aria-label="t('editor.page.edit_pager')"
+      <div v-if="owned && canvas.foot" class="foot-wrap" :class="{ selected: footSelected }" role="button" tabindex="0" :title="pagerName()" :aria-label="pagerName()"
         @click="insp.openPager(owned.id)" @keydown.enter.prevent="insp.openPager(owned.id)">
         <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
       </div>

@@ -22,7 +22,7 @@ look.offer(() => scr.backgrounds.map(([key]) => withOption(props.tile, "backgrou
 </script>
 
 <template>
-  <PropRow :label="t('editor.tile.background.label')" icon="palette-outline" stack>
+  <PropRow :label="t('editor.tile.background.label')" stack>
     <template #aside>{{ name }}</template>
     <div class="sw" @pointerleave="show(null)">
       <button v-for="[option, choice] in scr.backgrounds" :key="option" type="button" :aria-label="t('editor.tile.background.aria', { name: choice.label })" :title="choice.label"

@@ -679,8 +679,8 @@ inline constexpr Row standby_rows[] = {
     toggle(
         screen_text::txt::settings_auto_standby, []() -> int32_t { return screen_settings::current.standby_enabled; },
         [](int32_t value) { set("standby_enabled", value); }, [] { return can_standby; }),
-    // "After", as under Back to Home: the row stands right under Auto standby, and the longer "Standby after" was cut
-    // to "Stan..." beside its keys on every narrow glass.
+    // "After", as under Back to Home automatically: the row stands right under Auto standby, and the longer "Standby
+    // after" was cut to "Stan..." beside its keys on every narrow glass.
     duration(
         screen_text::txt::settings_after, []() -> int32_t { return screen_settings::current.standby_seconds; },
         [](int32_t value) { set("standby_seconds", value); }, 60, 86400,

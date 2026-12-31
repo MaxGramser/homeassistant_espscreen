@@ -34,6 +34,8 @@ export const automaticPageIcon = (page: Page, home = false): string =>
 
 /** Whether the Dock shows a page: not one it leaves out, nor one a swipe skips. */
 export const inDock = (page: Page) => page.navigation.showInDock !== false && !page.navigation.excludeFromPagination;
+/** Whether there is a Dock at all: it needs two pages to choose from. */
+export const dockStarts = (layout: PageLayout) => layout.pages.filter(inDock).length > 1;
 
 /** What the Dock calls a page (name_of in module_dock.h): its own title, for the Home page without one the screen's, and
  * nothing for another, which goes by its number. */

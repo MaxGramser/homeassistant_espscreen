@@ -138,8 +138,6 @@ const title = (part: ScreenSettingsPart) => (part === "screensaver" ? t("editor.
 const rows = computed<PartRow<ScreenSettingsPart>[]>(() => parts.value.map((p) => ({ ...p, ...PART_LOOK[p.id], title: title(p.id) })));
 // The part the address names, while this screen has it.
 const part = computed(() => parts.value.find((p) => p.id === ui.screenSettingsPart) || null);
-// A block's own title, where the part shows more than that one block.
-const titled = (p: ScreenSettingsPart) => p !== "navigation";
 const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode, 150);
 </script>
 
@@ -198,7 +196,7 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
 
       <template v-else-if="part.id === 'navigation'">
         <section v-for="block in blocks('navigation')" :key="block.block" class="set-card">
-          <h4 v-if="titled('navigation')">{{ t(`editor.screen_settings.blocks.${block.block}`) }}</h4>
+          <h4>{{ t(`editor.screen_settings.blocks.${block.block}`) }}</h4>
           <SettingRows :keys="block.keys" />
           <p v-if="reachWarning" class="hint warn" id="settings-page-reach">{{ reachWarning }}</p>
         </section>

@@ -30,13 +30,13 @@ const pick = (id: string) => (id === props.id ? emit("icon") : emit("page", id))
 
 <template>
   <nav class="mini-dock" :aria-label="t('editor.pages.in_dock')">
-    <div v-if="items.length" ref="shelf" class="mini-shelf">
+    <div v-if="items.length > 1" ref="shelf" class="mini-shelf">
       <button v-for="item in items" :key="item.id" type="button" class="mini-page" :aria-current="item.id === id ? 'page' : undefined"
         :title="item.id === id ? t('editor.pages.dock_change_icon') : t('editor.pages.dock_go_to', { page: item.name })" @click="pick(item.id)">
         <span class="mdi" aria-hidden="true">{{ item.glyph }}</span><span class="mini-name">{{ item.name }}</span>
       </button>
     </div>
-    <small v-else>{{ t("editor.pages.dock_empty") }}</small>
+    <small v-else>{{ t("editor.pages.dock_needs_two") }}</small>
   </nav>
 </template>
 

@@ -453,6 +453,9 @@ describe("what the panel offers, as functions of the tile, Home Assistant and th
     expect(keys(displayChoices(tile("camera.door"), panel()))).toContain("live");
     expect(keys(displayChoices(tile("person.p"), panel({ pictures: false })))).not.toContain("map");
     expect(keys(displayChoices(tile("person.p", { display: "map" }), panel({ pictures: false })))).toContain("map");
+    // Also where it is offered no more: a cover on a tile made as large as the page, a sky moved into the column.
+    expect(keys(displayChoices(tile("media_player.m", { display: "cover", size: "full" }), panel()))).toContain("cover");
+    expect(keys(displayChoices(tile("weather.w", { display: "sky" }), panel({ place: "widgets" })))).toContain("sky");
     const caps = { toggle: false, inline: false, controls: [], displays: ["standard"] };
     expect(keys(displayChoices(tile("sensor.t"), panel({ caps })))).not.toContain("graph");
     expect(keys(displayChoices(tile("sensor.t"), panel()))).toContain("graph");

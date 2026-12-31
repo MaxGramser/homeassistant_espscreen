@@ -321,10 +321,10 @@ function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; in
     <!-- What the card shows first, then where it stands, what a finger does to it, and last its icon and colour. -->
     <template v-if="!ui.phone || more">
     <Section v-if="callTile" :title="t('editor.tile.call.section')">
-      <PropRow :label="t('editor.tile.call.who')" icon="phone" :hint="current('call_to', '') === 'zoom' ? t('editor.tile.call.who_hint_zoom') : current('call_to', '') ? t('editor.tile.call.who_hint_one') : t('editor.tile.call.who_hint_all')">
+      <PropRow :label="t('editor.tile.call.who')" :hint="current('call_to', '') === 'zoom' ? t('editor.tile.call.who_hint_zoom') : current('call_to', '') ? t('editor.tile.call.who_hint_one') : t('editor.tile.call.who_hint_all')">
         <UiSelect :model-value="String(current('call_to', ''))" :options="callChoices" :aria-label="t('editor.tile.call.who')" @update:model-value="(v) => setTileOption(tile, 'call_to', v || undefined)" />
       </PropRow>
-      <PropRow :label="t('editor.tile.call.kind')" icon="video" :hint="t('editor.tile.call.kind_hint')">
+      <PropRow :label="t('editor.tile.call.kind')" :hint="t('editor.tile.call.kind_hint')">
         <UiSelect :model-value="String(current('call_kind', 'video'))" :options="callKinds" :aria-label="t('editor.tile.call.kind')" @update:model-value="(v) => setTileOption(tile, 'call_kind', v === 'video' ? undefined : v)" />
       </PropRow>
     </Section>
@@ -332,10 +332,10 @@ function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; in
     <Section v-if="(lookShown || asCard) && !calendarCard && !textTile && !buttonTile" :title="t('editor.tile.sections.look')">
       <p v-if="textEntity" class="hint">{{ t(scr.currentScreen?.text_edit === false ? "editor.tile.text_entity.view_only" : "editor.tile.text_entity.edit") }}</p>
       <p v-if="energyTile" class="hint">{{ t(scr.supports(0, 47, 0) ? "editor.tile.energy.hint" : "editor.tile.energy.needs_firmware") }}</p>
-      <PropRow v-if="energyTile" :label="t('editor.tile.energy.flow.label')" icon="flash" :hint="t('editor.tile.energy.flow.hint')">
+      <PropRow v-if="energyTile" :label="t('editor.tile.energy.flow.label')" :hint="t('editor.tile.energy.flow.hint')">
         <ChoiceField :choices="flowChoices" :value="current('flow', rules.energyFlow[0])" :tile="tile" preview-key="flow" :aria-label="t('editor.tile.energy.flow.label')" @pick="(v) => setTileOption(tile, 'flow', v)" />
       </PropRow>
-      <PropRow v-if="lookShown && tile.entity !== 'screen.settings' && !mapTile && !energyTile && !dayTile" :label="t('editor.tile.display.label')" icon="eye-outline" :hint="shownHint && !shownHint.warn ? shownHint.text : undefined">
+      <PropRow v-if="lookShown && displays.length && tile.entity !== 'screen.settings' && !mapTile && !energyTile && !dayTile" :label="t('editor.tile.display.label')" :hint="shownHint && !shownHint.warn ? shownHint.text : undefined">
         <ChoiceField :choices="displays" :value="display" :tile="tile" preview-key="display" :aria-label="t('editor.tile.display.label')" @pick="(v) => setTileOption(tile, 'display', v)" />
         <template v-if="shownHint?.warn" #note><small class="help warn">{{ shownHint.text }}</small></template>
       </PropRow>
@@ -343,7 +343,7 @@ function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; in
         :model-value="tile.options?.seconds === true" @update:model-value="(on: boolean) => setTileOption(tile, 'seconds', on || undefined)" />
       <!-- A bedside clock and its keys have no second line: the clock draws the time, a key its name alone. A meter
            writes its value and name itself. Used today and Solar today draw the day's number and its hours. -->
-      <PropRow v-if="asCard && !mapCard && !energyTile && !meterCard && !dayTile" :label="t('editor.tile.sub.label')" icon="text-short" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">
+      <PropRow v-if="asCard && !mapCard && !energyTile && !meterCard && !dayTile" :label="t('editor.tile.sub.label')" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">
         <ChoiceField :choices="subList" :value="subKind" :tile="tile" preview-key="sub" :sample="subSample" :aria-label="t('editor.tile.sub.label')" @pick="pickSubKind" />
         <template v-if="subKind === 'attr' || subKind === 'text' || lineParts" #note>
           <UiChips v-if="lineParts" class="sub-parts" :model-value="climateParts(sub, domain)" :chips="linePartChips" :label="t('editor.tile.sub.parts_aria')"
@@ -365,22 +365,22 @@ function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; in
         :description="t('editor.tile.scroll.line_hint')" :model-value="tile.options?.sub_scroll !== 'off'"
         @update:model-value="(on) => setTileOption(tile, 'sub_scroll', on ? undefined : 'off')" />
       <PrecisionRow v-if="lookShown && precisionShown" :entity="tile.entity" />
-      <PropRow v-if="lookShown && display === 'live'" :label="t('editor.tile.refresh.label')" icon="refresh">
+      <PropRow v-if="lookShown && display === 'live'" :label="t('editor.tile.refresh.label')">
         <ChoiceField :choices="refreshChoices" :value="refresh" :aria-label="t('editor.tile.refresh.label')" @pick="(v) => setTileOption(tile, 'refresh', Number(v))" />
       </PropRow>
       <p v-if="lookShown && display === 'live' && liveTiles !== null" class="hint">{{ liveTiles === 1 ? t("editor.tile.refresh.cap_one") : t("editor.tile.refresh.cap", { n: liveTiles }) }}</p>
       <p v-if="lookShown && display === 'live' && liveStreams" class="hint">{{ t("editor.tile.refresh.streams", { used: liveStreams.used, most: liveStreams.most }) }}</p>
-      <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.fit.label')" icon="resize">
+      <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.fit.label')">
         <ChoiceField :choices="pictureChoices('fit')" :value="current('fit', 'fill')" :tile="tile" preview-key="fit" :aria-label="t('editor.tile.picture.fit.label')" @pick="(v) => setTileOption(tile, 'fit', v)" />
       </PropRow>
-      <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.overlay.label')" icon="format-title">
+      <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.overlay.label')">
         <ChoiceField :choices="pictureChoices('overlay')" :value="current('overlay', 'name')" :tile="tile" preview-key="overlay" :aria-label="t('editor.tile.picture.overlay.label')" @pick="(v) => setTileOption(tile, 'overlay', v)" />
       </PropRow>
       <template v-if="lookShown && canTakeOver">
         <SwitchRow class="takeover-choice" :label="t('editor.plugin_tile.takeover')" :model-value="tile.options?.takeover !== false" @update:model-value="setTakeover" />
         <p class="hint">{{ takeoverHint }}</p>
       </template>
-      <PropRow v-if="lookShown && domain === 'sensor'" :label="t('editor.tile.history.label')" icon="clock-outline">
+      <PropRow v-if="lookShown && domain === 'sensor'" :label="t('editor.tile.history.label')">
         <ChoiceField :choices="historyChoices" :value="history" :tile="tile" preview-key="history_hours" :aria-label="t('editor.tile.history.label')" @pick="(v) => setTileOption(tile, 'history_hours', Number(v))" />
       </PropRow>
     </Section>
@@ -413,7 +413,7 @@ function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; in
 
     <!-- A tile's size is set on the tile itself, with its handles (app 0.4.32): the settings keep what it does. -->
     <Section v-if="controlsShown || goesTo" :title="t('editor.tile.sections.controls')">
-      <PropRow v-if="goesTo" :label="t('editor.tile.goes_to.label')" icon="arrow-right" :hint="!goesHint.warn ? goesHint.text : undefined">
+      <PropRow v-if="goesTo" :label="t('editor.tile.goes_to.label')" :hint="!goesHint.warn ? goesHint.text : undefined">
         <ChoiceField :choices="pages" :value="goesTo" :aria-label="t('editor.tile.goes_to.label')" @pick="(v) => retargetPageTile(tile, Number(v))" />
         <template v-if="goesHint.warn" #note><small class="help warn">{{ goesHint.text }}</small></template>
       </PropRow>
@@ -424,7 +424,7 @@ function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; in
         </template>
         <ActionPicker v-if="domain !== 'screen' && tap === 'action'" :tile="tile" />
       </TilePresses>
-      <PropRow v-else-if="domain !== 'screen' && !goesTo" :label="t('editor.tile.tap.label')" icon="gesture-tap">
+      <PropRow v-else-if="domain !== 'screen' && !goesTo" :label="t('editor.tile.tap.label')">
         <ChoiceField :choices="taps" :value="tap" :aria-label="t('editor.tile.tap.label')" @pick="pickTap" />
         <template v-if="tapNote" #note>
           <small v-if="tapNote.warn" class="help warn">{{ tapNote.text }}</small>
@@ -432,13 +432,13 @@ function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; in
         </template>
       </PropRow>
       <ActionPicker v-if="!pressable && domain !== 'screen' && !goesTo && tap === 'action'" :tile="tile" />
-      <PropRow v-if="domain === 'lock'" :label="t('editor.tile.guard.label')" icon="check-circle" :hint="t(guard === 'lock_only' ? 'editor.tile.guard.lock_only_hint' : 'editor.tile.guard.confirm_hint')">
+      <PropRow v-if="domain === 'lock'" :label="t('editor.tile.guard.label')" :hint="t(guard === 'lock_only' ? 'editor.tile.guard.lock_only_hint' : 'editor.tile.guard.confirm_hint')">
         <ChoiceField :choices="guards" :value="guard" :aria-label="t('editor.tile.guard.label')" @pick="(v) => setTileOption(tile, 'guard', v)" />
       </PropRow>
-      <PropRow v-if="hasSlats && !goesTo" :label="t('editor.tile.tilt_open.label')" icon="sort-variant" :hint="t(tiltOpen === '50' ? 'editor.tile.tilt_open.50_hint' : 'editor.tile.tilt_open.100_hint')">
+      <PropRow v-if="hasSlats && !goesTo" :label="t('editor.tile.tilt_open.label')" :hint="t(tiltOpen === '50' ? 'editor.tile.tilt_open.50_hint' : 'editor.tile.tilt_open.100_hint')">
         <ChoiceField :choices="tiltOpens" :value="tiltOpen" :aria-label="t('editor.tile.tilt_open.label')" @pick="(v) => setTileOption(tile, 'tilt_open', v)" />
       </PropRow>
-      <PropRow v-if="controlsHere && !goesTo" :label="t('editor.tile.controls.label')" icon="tune-variant" :hint="!controlNote.warn ? controlNote.text : undefined">
+      <PropRow v-if="controlsHere && !goesTo" :label="t('editor.tile.controls.label')" :hint="!controlNote.warn ? controlNote.text : undefined">
         <ChoiceField :choices="controlList" :value="primaryControl" :tile="tile" preview-key="controls" :sample="controlSample" :aria-label="t('editor.tile.controls.label')" @pick="pickControl" />
         <template v-if="controlNote.warn" #note><small class="help warn">{{ controlNote.text }}</small></template>
       </PropRow>

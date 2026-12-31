@@ -119,7 +119,7 @@ const viewChoices = computed(() => rules.calendar.startViews.map((view) => [view
 <template>
   <Section :title="t('editor.tile.calendar.title')">
     <p v-if="!scr.supports(0, 56, 0)" class="hint warn">{{ t("editor.tile.calendar.needs_firmware") }}</p>
-    <PropRow :label="t('editor.tile.calendar.show.label')" icon="eye-outline" stack>
+    <PropRow :label="t('editor.tile.calendar.show.label')" stack>
       <div class="cal-presets" role="group" :aria-label="t('editor.tile.calendar.show.label')">
         <button v-for="value in rules.calendar.styles" :key="value" type="button" class="cal-preset" :aria-pressed="style === value ? 'true' : 'false'" @click="pickStyle(value)">
           <span class="cal-preset-head"><Icon :name="STYLE_ICONS[value] ?? 'eye-outline'" /><b>{{ t(`editor.tile.calendar.show.${value}`) }}</b></span>
@@ -127,7 +127,7 @@ const viewChoices = computed(() => rules.calendar.startViews.map((view) => [view
         </button>
       </div>
     </PropRow>
-    <PropRow :label="t('editor.tile.calendar.calendars.label')" icon="view-column-outline" :hint="t('editor.tile.calendar.calendars.hint', { n: rules.calendar.calendars + 1 })" stack>
+    <PropRow :label="t('editor.tile.calendar.calendars.label')" :hint="t('editor.tile.calendar.calendars.hint', { n: rules.calendar.calendars + 1 })" stack>
       <template #aside>{{ t("editor.tile.calendar.calendars.count", extra.length + 1) }}</template>
       <div class="cal-list">
         <CheckRow :checked="true" class="cal-own" aria-disabled="true">
@@ -143,16 +143,16 @@ const viewChoices = computed(() => rules.calendar.startViews.map((view) => [view
   </Section>
 
   <Section v-if="style === 'room'" :title="t('editor.tile.calendar.book.title')">
-    <PropRow :label="t('editor.tile.calendar.book.on')" icon="plus" :hint="t('editor.tile.calendar.book.on_hint')">
+    <PropRow :label="t('editor.tile.calendar.book.on')" :hint="t('editor.tile.calendar.book.on_hint')">
       <ChoiceField v-if="canBook" :choices="bookChoices" :value="bookOn" :aria-label="t('editor.tile.calendar.book.on')" @pick="(v) => set('book_on', v)" />
     </PropRow>
     <p v-if="!canBook" class="hint">{{ t("editor.tile.calendar.book.none") }}</p>
     <template v-if="canBook && bookOn !== 'none'">
-      <PropRow :label="t('editor.tile.calendar.book.place')" icon="map-marker-radius-outline" :hint="t('editor.tile.calendar.book.place_hint')" stack>
+      <PropRow :label="t('editor.tile.calendar.book.place')" :hint="t('editor.tile.calendar.book.place_hint')" stack>
         <TagField :values="current<string>('book_place') ? [current<string>('book_place')] : []" :suggestions="places" :max="1"
           :placeholder="t('editor.tile.calendar.book.place_add')" :label="t('editor.tile.calendar.book.place')" @change="(values) => set('book_place', values[0] ?? '')" />
       </PropRow>
-      <PropRow :label="t('editor.tile.calendar.book.name')" icon="format-title" :hint="t('editor.tile.calendar.book.name_hint')" stack>
+      <PropRow :label="t('editor.tile.calendar.book.name')" :hint="t('editor.tile.calendar.book.name_hint')" stack>
         <input class="cal-book-title" :value="titleDraft ?? current<string>('book_title')" :placeholder="t('editor.tile.calendar.book.name_placeholder')" :maxlength="rules.calendar.bookText"
           autocomplete="off" @input="titleDraft = ($event.target as HTMLInputElement).value" @blur="setTitle(($event.target as HTMLInputElement).value)"
           @keydown.enter="($event.target as HTMLInputElement).blur()" :aria-label="t('editor.tile.calendar.book.name')" />
@@ -161,11 +161,11 @@ const viewChoices = computed(() => rules.calendar.startViews.map((view) => [view
   </Section>
 
   <Section :title="t('editor.tile.calendar.filter.title')" :aside="found === null ? undefined : t('editor.tile.calendar.filter.found', found)">
-    <PropRow :label="t('editor.tile.calendar.places.label')" icon="map-marker-radius-outline" :hint="t('editor.tile.calendar.places.hint')" stack>
+    <PropRow :label="t('editor.tile.calendar.places.label')" :hint="t('editor.tile.calendar.places.hint')" stack>
       <TagField :values="list('places')" :suggestions="places" :max="rules.calendar.words" :placeholder="t('editor.tile.calendar.places.add')"
         :label="t('editor.tile.calendar.places.label')" @change="(values) => set('places', values)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.calendar.words.label')" icon="format-title" :hint="t('editor.tile.calendar.words.hint')" stack>
+    <PropRow :label="t('editor.tile.calendar.words.label')" :hint="t('editor.tile.calendar.words.hint')" stack>
       <div class="cal-words">
         <span class="cal-words-label">{{ t("editor.tile.calendar.words.only") }}</span>
         <TagField :values="list('words')" :max="rules.calendar.words" :placeholder="t('editor.tile.calendar.words.add')"
@@ -183,19 +183,19 @@ const viewChoices = computed(() => rules.calendar.startViews.map((view) => [view
   </Section>
 
   <Section :title="t('editor.tile.calendar.time.title')">
-    <PropRow :label="t('editor.tile.calendar.ahead')" icon="arrow-right" :hint="t('editor.tile.calendar.ahead_hint')">
+    <PropRow :label="t('editor.tile.calendar.ahead')" :hint="t('editor.tile.calendar.ahead_hint')">
       <ChoiceField :choices="aheadChoices" :value="current<number>('ahead')" :aria-label="t('editor.tile.calendar.ahead')" @pick="(v) => set('ahead', Number(v))" />
     </PropRow>
-    <PropRow :label="t('editor.tile.calendar.soon')" icon="clock-outline" :hint="t('editor.tile.calendar.soon_hint')">
+    <PropRow :label="t('editor.tile.calendar.soon')" :hint="t('editor.tile.calendar.soon_hint')">
       <ChoiceField :choices="soonChoices" :value="current<number>('soon')" :aria-label="t('editor.tile.calendar.soon')" @pick="(v) => set('soon', Number(v))" />
     </PropRow>
-    <PropRow :label="t('editor.tile.calendar.start_view')" icon="tablet-dashboard" :hint="t('editor.tile.calendar.start_view_hint')">
+    <PropRow :label="t('editor.tile.calendar.start_view')" :hint="t('editor.tile.calendar.start_view_hint')">
       <ChoiceField :choices="viewChoices" :value="current<string>('start_view')" :aria-label="t('editor.tile.calendar.start_view')" @pick="(v) => set('start_view', v)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.calendar.week_start')" icon="view-column-outline" :hint="t('editor.tile.calendar.week_start_hint')">
+    <PropRow :label="t('editor.tile.calendar.week_start')" :hint="t('editor.tile.calendar.week_start_hint')">
       <ChoiceField :choices="weekStartChoices" :value="current<string>('week_start')" :aria-label="t('editor.tile.calendar.week_start')" @pick="(v) => set('week_start', v)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.calendar.hours')" icon="clock-outline" :hint="t('editor.tile.calendar.hours_hint')">
+    <PropRow :label="t('editor.tile.calendar.hours')" :hint="t('editor.tile.calendar.hours_hint')">
       <ChoiceField :choices="hoursChoices" :value="hoursValue" :aria-label="t('editor.tile.calendar.hours')" @pick="(v) => pickHours(String(v))" />
     </PropRow>
     <SwitchRow :label="t('editor.tile.calendar.week_numbers')" :description="t('editor.tile.calendar.week_numbers_hint')"

@@ -65,7 +65,7 @@ async function pick(key: string | number) {
 </script>
 
 <template>
-  <PropRow class="precision-row" :label="t('editor.precision.label')" :icon="stack ? undefined : 'crosshairs'" :stack="stack">
+  <PropRow class="precision-row" :label="t('editor.precision.label')" :stack="stack">
     <ChoiceField :choices="choices" :value="chosen" :disabled="!info?.editable || busy" :aria-label="t('editor.precision.label')" @pick="pick" />
     <template #note>
       <small v-if="error" class="help warn">{{ error }}</small>

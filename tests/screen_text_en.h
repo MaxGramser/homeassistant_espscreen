@@ -159,7 +159,7 @@ const char *const screen_text::TABLE[] = {
     "Ends",
     "Night brightness",
     "Screen on at night",
-    "Back to Home",
+    "Back to Home automatically",
     "After",
     "Also on standby",
     "Swipe between pages",

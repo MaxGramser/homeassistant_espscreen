@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// How a page stands in the Dock (docs/PAGES.md "The Dock"): its icon, automatic until one is picked, and whether it is
-// there at all. The icon's own field shows what the Dock shows and opens the icons, Automatic first with the icon it
+// How a page stands in the Dock (docs/PAGES.md "The Dock"): whether it is there at all, and then its icon, automatic
+// until one is picked. The slot, between the two, takes what else there is to say of a page that is there. The icon's own field shows what the Dock shows and opens the icons, Automatic first with the icon it
 // gives. In a page's settings (PageDock.vue) and where a page is made (PageWizard.vue).
 import { computed } from "vue";
 import { t } from "../i18n";
@@ -16,13 +16,10 @@ const automaticCp = computed(() => entities.iconNamed(props.automatic)?.cp ?? ""
 </script>
 
 <template>
-  <div class="dock-field">
-    <IconPicker v-if="shown" :selected="icon || 'auto'" :automatic="automaticCp" :auto-label="t('editor.pages.dock_automatic')" @pick="(name) => emit('icon', name === 'auto' ? undefined : name)" />
+  <div class="dock-field insp-rows">
     <SwitchRow class="dock-shown" :label="t('editor.pages.dock_shown')" :description="t('editor.pages.dock_shown_hint')" :model-value="shown" :disabled="disabled"
       @update:model-value="(on) => emit('shown', on)" />
+    <slot v-if="shown" />
+    <IconPicker v-if="shown" :selected="icon || 'auto'" :automatic="automaticCp" :auto-label="t('editor.pages.dock_automatic')" @pick="(name) => emit('icon', name === 'auto' ? undefined : name)" />
   </div>
 </template>
-
-<style scoped>
-.dock-field { display: grid; gap: 10px; }
-</style>

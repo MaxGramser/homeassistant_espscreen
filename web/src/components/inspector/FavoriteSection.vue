@@ -49,7 +49,7 @@ const repeats = computed(() => choicesOf("repeat", rules.favoriteRepeats as stri
 
 <template>
   <Section :title="t('editor.tile.display.favorite')">
-    <PropRow :label="t('editor.tile.favorite.plays')" icon="playlist-music">
+    <PropRow :label="t('editor.tile.favorite.plays')">
       <div class="favorite-chosen">
         <span v-if="play" class="favorite-title">{{ play.title }}</span>
         <span v-else class="help warn">{{ t('editor.tile.favorite.none') }}</span>
@@ -59,13 +59,13 @@ const repeats = computed(() => choicesOf("repeat", rules.favoriteRepeats as stri
         <FavoritePicker :entity="tile.entity" :chosen="play" @pick="pick" />
       </template>
     </PropRow>
-    <PropRow :label="t('editor.tile.favorite.speaker')" icon="speaker" :hint="t('editor.tile.favorite.speaker_hint')">
+    <PropRow :label="t('editor.tile.favorite.speaker')" :hint="t('editor.tile.favorite.speaker_hint')">
       <UiSelect :model-value="(tile.options?.speaker as string) || ''" :options="speakers" :aria-label="t('editor.tile.favorite.speaker')" @update:model-value="pickSpeaker" />
     </PropRow>
-    <PropRow v-if="sets('shuffle')" :label="t('editor.tile.favorite.shuffle')" icon="shuffle-variant" :hint="t('editor.tile.favorite.shuffle_hint')">
+    <PropRow v-if="sets('shuffle')" :label="t('editor.tile.favorite.shuffle')" :hint="t('editor.tile.favorite.shuffle_hint')">
       <ChoiceField :choices="shuffles" :value="current('shuffle', 'keep')" :aria-label="t('editor.tile.favorite.shuffle')" @pick="(v) => setTileOption(tile, 'shuffle', keepOr(v))" />
     </PropRow>
-    <PropRow v-if="sets('repeat')" :label="t('editor.tile.favorite.repeat')" icon="repeat" :hint="t('editor.tile.favorite.repeat_hint')">
+    <PropRow v-if="sets('repeat')" :label="t('editor.tile.favorite.repeat')" :hint="t('editor.tile.favorite.repeat_hint')">
       <ChoiceField :choices="repeats" :value="current('repeat', 'keep')" :aria-label="t('editor.tile.favorite.repeat')" @pick="(v) => setTileOption(tile, 'repeat', keepOr(v))" />
     </PropRow>
   </Section>

@@ -25,7 +25,7 @@ const currentText = computed(() => (props.selected === "none" ? t("editor.icon.n
 </script>
 
 <template>
-  <PropRow :label="t('editor.icon.label')" icon="tablet-dashboard">
+  <PropRow :label="t('editor.icon.label')">
     <button type="button" class="choice-field" :aria-expanded="insp.iconPickerOpen ? 'true' : 'false'" :data-state="insp.iconPickerOpen ? 'open' : 'closed'" @click="insp.iconPickerOpen = !insp.iconPickerOpen">
       <span class="choice-glyph mdi" aria-hidden="true">{{ currentGlyph }}</span>
       <span class="choice-text">{{ currentText }}</span>

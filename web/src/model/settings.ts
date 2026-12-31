@@ -24,16 +24,17 @@ export const SETTING_GROUPS = [
     { key: "auto_home_seconds", kind: "duration", min: 30, max: 3600, needs: "auto_home" },
     { key: "home_on_standby", kind: "toggle" },
     { key: "swipe_pages", kind: "toggle" },
-    { key: "page_buttons", kind: "toggle", unless: "dock_standing" },
+    { key: "page_buttons", kind: "toggle" },
     { key: "dock_standing", kind: "toggle" },
     { key: "loop_pages", kind: "toggle" },
     { key: "home_button", kind: "toggle" },
     { key: "rotation", kind: "choice", options: [0, 90, 180, 270] },
   ] },
 ] as const;
-export type SettingRow = (typeof SETTING_GROUPS)[number]["rows"][number] & { min?: number; max?: number; step?: number; unit?: string; needs?: string; unless?: string; cap?: string; options?: readonly unknown[] };
-// `needs`: the switch a row works with; `unless`: the one that takes its place while on, as the Dock that stands takes
-// the page buttons' (the row is then not there, as on the screen).
+export type SettingRow = (typeof SETTING_GROUPS)[number]["rows"][number] & { min?: number; max?: number; step?: number; unit?: string; needs?: string; cap?: string; options?: readonly unknown[] };
+// `needs`: the switch a row works with.
+/** The row a setting is set in: what stands at the bottom is one choice (PageFoot.vue), in the row of the page buttons. */
+export const settingRowKey = (key: string) => (key === "dock_standing" ? "page_buttons" : key);
 export const settingLabel = (row: SettingRow) => t(`editor.screen_settings.rows.${row.key}`);
 // A choice in the same words in every language: the rotation's angle. The clock left this page for Settings → Language
 // & region, one choice for every screen (app 0.2.90).

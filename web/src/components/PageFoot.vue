@@ -1,33 +1,23 @@
 <script setup lang="ts">
-// What stands under the tiles of every page, as one choice: the page buttons, the Dock or nothing. On the screen and in
-// Home Assistant these are two switches, Page buttons and Dock always visible, of which the Dock goes first. Only for a
-// screen that has both; another has the switch for its page buttons.
-import { computed } from "vue";
+// What stands at the bottom of the screen, as one choice (composables/usePageFoot.ts): the row SettingRows.vue shows in
+// place of the screen's switches Page buttons and Dock always visible, wherever those are set.
 import { t } from "../i18n";
+import { usePageFoot } from "../composables/usePageFoot";
 import Segmented from "./Segmented.vue";
-import { useScreenStore } from "../stores/screen";
-import { useSettingsStore } from "../stores/settings";
 
-type Foot = "buttons" | "dock" | "none";
-const settings = useSettingsStore();
-const scr = useScreenStore();
-const view = computed(() => settings.settingsView());
-const values = computed(() => settings.settingValues());
-const foot = computed<Foot>(() => (values.value.dock_standing ? "dock" : values.value.page_buttons === false ? "none" : "buttons"));
-const choices = computed(() => (["buttons", "dock", "none"] as const).map((key) => [key, t(`editor.pages.foot.${key}`)] as const));
-const disabled = computed(() => (view.value?.owner === "screen" && !scr.currentScreen?.online) || Boolean(view.value?.unavailable.some((key) => key === "dock_standing" || key === "page_buttons")));
-function pick(next: Foot) {
-  if (next === foot.value) return;
-  if (Boolean(values.value.dock_standing) !== (next === "dock")) settings.setSetting("dock_standing", next === "dock", 150);
-  // The Dock leaves the page buttons as they were, so turning it off brings back what stood there.
-  if (next !== "dock" && (values.value.page_buttons !== false) !== (next === "buttons")) settings.setSetting("page_buttons", next === "buttons", 150);
-}
+const { foot, choices, disabled, hint, pick } = usePageFoot();
 </script>
 
 <template>
-  <div class="f page-foot">
-    <span id="page-foot-label" class="f-label">{{ t("editor.pages.foot.label") }}</span>
+  <div class="srow page-foot">
+    <span id="page-foot-label" class="s-label">{{ t("editor.pages.foot.label") }}</span>
     <Segmented :choices="choices" :value="foot" :disabled="disabled" aria-labelledby="page-foot-label" @pick="pick" />
-    <small class="help">{{ t(`editor.pages.foot.hint_${foot}`) }}</small>
+    <small class="help">{{ hint }}</small>
   </div>
 </template>
+
+<style scoped>
+.page-foot { display: grid; justify-items: start; justify-content: stretch; gap: 6px; }
+.insp-sec-body > .page-foot { justify-items: stretch; gap: 8px; }
+.insp-sec-body > .page-foot :deep(.seg button) { flex: 1; justify-content: center; }
+</style>

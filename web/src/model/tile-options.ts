@@ -257,21 +257,23 @@ const clockFace = (tile: Tile) => tile.entity === "screen.clock" && ["dial", "fl
 export function displayChoices(tile: Tile, panel: TilePanel) {
   const c = panel.caps, display = tileDisplay(tile), size = sizeOfTile(tile);
   const keys = ((rules.displays as Record<string, string[]>)[domainOf(tile)] || ["standard", "watch"]).filter((key) => {
+    // The face the tile has stays, also in a place or at a size that offers it no more: a choice never stands empty.
+    if (key === display) return true;
     if (panel.place === "widgets" && !lookInColumn(tile.entity, key)) return false;
-    if (key === "forecast") return !c || c.displays.includes("forecast") || display === "forecast";
+    if (key === "forecast") return !c || c.displays.includes("forecast");
     // The next hours, for a weather service that has an hourly forecast (Buienradar has days alone).
-    if (key === "hourly") return !c || c.displays.includes("hourly") || display === "hourly";
-    if (key === "graph") return !c || c.displays.includes("graph") || display === "graph";
+    if (key === "hourly") return !c || c.displays.includes("hourly");
+    if (key === "graph") return !c || c.displays.includes("graph");
     // A meter (firmware 0.56.0) for a sensor whose history is numbers, as a graph has.
-    if (key === "meter") return !c || c.displays.includes("meter") || display === "meter";
+    if (key === "meter") return !c || c.displays.includes("meter");
     // The album cover on a media tile (app 0.2.92), on a board that draws pictures; the tile over the whole page has the card's big cover.
-    if (key === "cover") return (panel.pictures || display === "cover") && size !== "full";
+    if (key === "cover") return panel.pictures && size !== "full";
     // A map (app 0.4.33) is a picture the add-on draws: only on a board that draws pictures.
-    if (key === "map") return panel.pictures || display === "map";
+    if (key === "map") return panel.pictures;
     // A light's glow and a weather tile's sky: only on a board with the module scene_tiles (8 MB of flash or more).
-    if (key === "glow" || key === "sky") return panel.sceneTiles !== false || display === key;
+    if (key === "glow" || key === "sky") return panel.sceneTiles !== false;
     // A favourite (app 0.4.42): a player whose library Home Assistant browses; never the whole page, where the card is the player.
-    if (key === "favorite") return ((!c || c.displays.includes("favorite")) && size !== "full") || display === "favorite";
+    if (key === "favorite") return (!c || c.displays.includes("favorite")) && size !== "full";
     return true;
   });
   return offer(tile, panel, "display", keys.map((key) => [key, t(`editor.tile.display.${key}`)] as [string, string]), display);

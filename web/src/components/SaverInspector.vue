@@ -106,11 +106,9 @@ const playerLine = (id: string) => {
 <template>
   <InspectorHead :title="screensaver.stepLabel(step)" :code="screensaver.stepIcon(step)" :crumbs="crumbs" />
   <div v-if="screensaver.saver" class="dr-body saver-drawer">
-    <section class="insp-sec">
-      <div class="insp-sec-body saver-use">
-        <SwitchRow :label="T('on')" :model-value="screensaver.isOn(step)" @update:model-value="(on: boolean) => screensaver.toggleStep(step, on)" />
-      </div>
-    </section>
+    <Section>
+      <SwitchRow :label="T('on')" :model-value="screensaver.isOn(step)" @update:model-value="(on: boolean) => screensaver.toggleStep(step, on)" />
+    </Section>
 
     <template v-if="step === 'media'">
       <Section :title="T('players_title')" :aside="`${screensaver.players.length} / ${MAX_PLAYERS}`">
@@ -150,18 +148,18 @@ const playerLine = (id: string) => {
         <small class="help">{{ T(screensaver.fromCard ? "photos_card_hint" : "photos_hint") }}</small>
       </Section>
       <Section :title="T('photos_show')">
-        <PropRow :label="T('photos_every')" icon="clock-outline" for="saver-photos-every">
+        <PropRow :label="T('photos_every')" for="saver-photos-every">
           <UiSelect id="saver-photos-every" :model-value="screensaver.photos.every" :options="everyChoices" @update:model-value="(value: number) => screensaver.setPhotos({ every: value })" />
         </PropRow>
-        <PropRow :label="T('photos_order')" icon="shuffle-variant" stack>
+        <PropRow :label="T('photos_order')" stack>
           <Segmented :choices="orderChoices" :value="screensaver.photos.order" @pick="(value: Photos['order']) => screensaver.setPhotos({ order: value })" />
         </PropRow>
-        <PropRow :label="T('photos_fit')" icon="crop-landscape" stack>
+        <PropRow :label="T('photos_fit')" stack>
           <Segmented :choices="fitChoices" :value="screensaver.photos.fit" @pick="(value: Photos['fit']) => screensaver.setPhotos({ fit: value })" />
         </PropRow>
         <small class="help">{{ T(`photos_fit_${screensaver.photos.fit}${screensaver.fromCard && screensaver.photos.fit !== "fill" ? "_card" : ""}_hint`) }}</small>
         <template v-if="!screensaver.fromCard">
-        <PropRow :label="T('photos_motion')" icon="arrow-right" stack>
+        <PropRow :label="T('photos_motion')" stack>
           <Segmented :choices="motionChoices" :value="screensaver.photos.motion || 'still'" @pick="(value: Photos['motion']) => screensaver.setPhotos({ motion: value })" />
         </PropRow>
         <small class="help">{{ T(`photos_motion_${screensaver.photos.motion || 'still'}_hint`) }}</small>
@@ -218,8 +216,6 @@ const playerLine = (id: string) => {
 </template>
 
 <style scoped>
-.saver-use { padding-top: 12px; }
-.saver-drawer .items { margin-bottom: 4px; }
 .saver-player { cursor: grab; }
 .saver-player .saver-only { color: var(--accent); }
 .saver-player .saver-where:hover { color: var(--ink-2); background: var(--seg); }
@@ -227,5 +223,5 @@ const playerLine = (id: string) => {
 .saver-player.single { cursor: default; }
 .saver-player .grip { color: var(--muted); opacity: 0.6; font-size: 16px; touch-action: none; }
 .saver-rank { width: 18px; height: 18px; border-radius: 50%; background: var(--seg); color: var(--ink-2); font-size: 11px; font-weight: 600; display: grid; place-items: center; flex: none; }
-.saver-foot-hint { margin: 4px 16px 0; }
+.saver-foot-hint { margin: 8px 18px 0; }
 </style>

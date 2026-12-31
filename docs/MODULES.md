@@ -162,7 +162,7 @@ the add-on and the editor offer a module's options only on boards that have it.
     a finger, so there the arrows stand on the shelf itself.
   - *What it shows.* A page's icon is the one its page settings choose (`icon` in its message), else the one the app finds
     for it from its name or its tiles (`dock_icon`, docs/PAGES.md). An app that sends neither gets the house for page 1 and
-    the first tile's icon for the others. A page left out (`"dock": false`, **Show in Dock**) or out of swiping is not in
+    the first tile's icon for the others. A page left out (`"dock": false`, **Show this page in the Dock**) or out of swiping is not in
     it; with every page left out the swipe goes home. On lite, up from the bottom goes home.
 - **sections** (full): sections on a page, blocks of cells with a title, an icon, a panel and a summary (docs/PAGES.md
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their

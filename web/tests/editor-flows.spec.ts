@@ -113,8 +113,9 @@ describe("the editor", () => {
     const icons = () => items().map((item) => item.find(".mdi").text());
     expect(items().map((item) => item.attributes("aria-current"))).toEqual([undefined, "page"]);
     expect(icons()).toEqual([glyph("F02DC"), glyph("F0521")]);
-    // Its name is the page's title, and gives the icon.
-    await view.find("#dock-page-title").setValue("Garden");
+    // Its name is the page's title, asked once in these settings, and gives the icon.
+    expect(view.find("#dock-page-title").exists()).toBe(false);
+    await view.find("#owned-page-title").setValue("Garden");
     expect(page().topbar.title).toEqual({ source: "text", text: "Garden" });
     expect(items()[1].text()).toContain("Garden");
     expect(icons()[1]).toBe(glyph("F024A"));
@@ -126,12 +127,12 @@ describe("the editor", () => {
     await view.find("#page-dock .icon-grid [title='Sofa']").trigger("click");
     expect(page().icon).toBe("sofa");
     expect(icons()[1]).toBe(glyph("F04B9"));
-    // Left out, the Dock shows the others and the page keeps its icon for when it comes back.
+    // Left out, one page stays, which makes no Dock, and the page keeps its icon for when it comes back.
     const shown = () => view.find("#page-dock .dock-shown [role='switch']");
     await shown().trigger("click");
     expect(page().navigation.showInDock).toBe(false);
     expect(page().icon).toBe("sofa");
-    expect(items()).toHaveLength(1);
+    expect(view.find("#page-dock .mini-dock").text()).toBe("The Dock appears once two pages are in it.");
     expect(view.find("#page-dock .choice-field").exists()).toBe(false);
     await shown().trigger("click");
     expect("showInDock" in page().navigation).toBe(false);

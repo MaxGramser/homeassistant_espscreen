@@ -79,11 +79,11 @@ function step(option: PluginTileOption, by: number) {
   <template v-for="option in options" :key="option.id">
     <SwitchRow v-if="option.kind === 'toggle'" :label="text(option.label)" :description="option.hint ? text(option.hint) : undefined"
       :model-value="Boolean(values[option.id])" @update:model-value="(on: boolean) => set(option, on)" />
-    <PropRow v-else-if="isList(option)" :label="text(option.label)" icon="format-list-bulleted" :hint="option.hint ? text(option.hint) : undefined" stack>
+    <PropRow v-else-if="isList(option)" :label="text(option.label)" :hint="option.hint ? text(option.hint) : undefined" stack>
       <template v-if="option.multiple" #aside>{{ count(option) }}</template>
       <PluginListOption :plugin="plugin" :option="option" :values="values" @change="(value: PluginValue) => set(option, value)" />
     </PropRow>
-    <PropRow v-else :label="text(option.label)" :icon="option.kind === 'entity' ? 'link-variant' : 'tune-variant'"
+    <PropRow v-else :label="text(option.label)"
       :hint="option.hint ? text(option.hint) : undefined" :for="`plugin-option-${option.id}`" :stack="option.kind === 'entity'">
       <template v-if="option.kind === 'entity'">
       <UiPicker :id="`plugin-option-${option.id}`" :items="entityItems(option)"

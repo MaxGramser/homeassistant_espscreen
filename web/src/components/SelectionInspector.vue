@@ -55,6 +55,6 @@ import { canMakeSection } from "../editor/sections";
 </template>
 
 <style scoped>
-.selection-list { padding: 12px 16px 4px; }
-.selection-hint { padding: 4px 16px 12px; margin: 0; }
+.selection-list { padding: 14px 14px 0; }
+.selection-hint { padding: 8px 18px 0; margin: 0; }
 </style>

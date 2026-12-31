@@ -723,7 +723,7 @@ class Editor(unittest.TestCase):
         # editor, and no key the screen reports.
         screen_only = {english['debug_mode']}
         self.assertTrue(screen_only <= page_labels)
-        # The standby's time says After on the screen, as the row under Back to Home does: it stands right under Auto
+        # The standby's time says After on the screen, as the row under Back to Home automatically does: it stands right under Auto
         # standby, and its longer name was cut beside its keys on a narrow glass. The editor's row, in a list of its
         # own order, keeps the whole name.
         whole = {editor_sources.text('screen_settings.rows.standby_seconds')}

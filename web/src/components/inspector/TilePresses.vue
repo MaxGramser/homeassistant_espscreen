@@ -48,7 +48,7 @@ const old = computed(() => scr.currentScreen?.tile_press === false && Boolean(pr
 </script>
 
 <template>
-  <PropRow class="tile-tap" :label="t('editor.tile.tap.label')" icon="gesture-tap">
+  <PropRow class="tile-tap" :label="t('editor.tile.tap.label')">
     <ChoiceField :choices="tapChoices" :value="tapValue" :aria-label="t('editor.tile.tap.label')" @pick="(v) => pick('tap', v)" />
     <template v-if="$slots.note && tapValue !== 'custom'" #note><slot name="note" /></template>
   </PropRow>
@@ -57,7 +57,7 @@ const old = computed(() => scr.currentScreen?.tile_press === false && Boolean(pr
     @update:model-value="(press) => set('tap', press)" @close="closed('tap')" />
   <SwitchRow v-if="asksFirst" class="tile-ask" :label="t('editor.tile.button.ask')" :description="t('editor.tile.button.ask_hint')" :model-value="Boolean(presses?.ask)"
     @update:model-value="(on) => store({ ...presses, ask: on ? true : undefined })" />
-  <PropRow class="tile-hold" :label="t('editor.tile.press.hold')" icon="clock-outline">
+  <PropRow class="tile-hold" :label="t('editor.tile.press.hold')">
     <ChoiceField :choices="holdChoices" :value="holdValue" :aria-label="t('editor.tile.press.hold')" @pick="(v) => pick('hold', v)" />
   </PropRow>
   <ButtonPressWizard v-if="holdValue === 'custom'" class="tile-hold-press" :key="`hold-${tile.id}`" :model-value="presses?.hold" which="hold" :pages="pages" :own="kinds" :asking="asking === 'hold'"

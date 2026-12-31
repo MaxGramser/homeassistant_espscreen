@@ -148,3 +148,6 @@ export function pageReachWarning() {
   if (result.noWayHome.length) messages.push(t("editor.pages.no_way_home", { pages: named(result.noWayHome) }));
   return messages.join(" ");
 }
+
+/** What the way from page to page is called, wherever its settings are opened: after the Dock too, on a screen that has one. */
+export const pagerName = () => t(useScreenStore().currentScreen?.dock ? "editor.places.pager_settings" : "editor.inspector.kind.pager");
