@@ -287,7 +287,7 @@ def _p4(config):
 # turns a JPEG still into the pixels LVGL draws (picture_engine_s3.cpp), and a live tile's picture into the RGB panel's
 # frame buffer past LVGL (glass_rgb.cpp, live_view.cpp). Every other build has the headers' inline stubs, nothing added.
 async def _engine(config):
-    from esphome.components.esp32 import add_idf_component
+    from esphome.components.esp32 import add_idf_component, get_esp32_variant
 
     lvgl = CORE.config.get("lvgl")
     lvgl = lvgl[0] if isinstance(lvgl, list) else lvgl
@@ -301,6 +301,11 @@ async def _engine(config):
         cg.add_build_flag(f"-Wl,--wrap={wrap}")
     for name, ref in engine["components"]:
         add_idf_component(name=name, ref=ref)
+    # An RGB panel on a P4: larger bounce buffers, through one more wrap (glass_rgb_p4.cpp).
+    platforms = [(item or {}).get("platform") for item in CORE.config.get("display") or []]
+    if engine_build.rgb_refill(str(get_esp32_variant()).lower(), platforms):
+        cg.add_define(engine_build.RGB_REFILL["define"])
+        cg.add_build_flag(f"-Wl,--wrap={engine_build.RGB_REFILL['wrap']}")
     if any(define.startswith("GLASS_") for define in engine["defines"]):
         from esphome.const import CONF_ID
 

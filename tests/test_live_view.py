@@ -146,6 +146,22 @@ class P4Build(unittest.TestCase):
         self.assertNotIn('CONFIG_LWIP_TCP_WND_DEFAULT', own.sdkconfig)
         self.assertEqual(own.sdkconfig['CONFIG_LWIP_TCP_SND_BUF_DEFAULT'], 65534)
 
+    def test_a_p4_with_an_rgb_panel_gets_the_larger_refill(self):
+        # glass_rgb_p4.cpp: a P4's RGB driver never recovers from a refill that came too late. No other build has it.
+        refill = engine_build.RGB_REFILL
+        for variant, platform, wanted in (('ESP32P4', 'mipi_rgb', True), ('ESP32P4', 'mipi_dsi', False),
+                                          ('ESP32S3', 'mipi_rgb', False)):
+            build = FakeBuild(variant)
+            build.modules['esphome.core'].CORE.config['display'] = [{'platform': platform}]
+            build.run()
+            self.assertEqual(refill['define'] in build.defines, wanted, (variant, platform))
+            engine = engine_build.ENGINES['p4' if variant == 'ESP32P4' else 's3']
+            self.assertEqual(build.flags, wraps(build.diagnostic) + wraps(engine['wraps']) +
+                             (wraps([refill['wrap']]) if wanted else []), (variant, platform))
+        code = (COMPONENT / 'glass_rgb_p4.cpp').read_text()
+        self.assertEqual(set(re.findall(r'__wrap_(\w+)\(', code)), {refill['wrap']})
+        self.assertIn(f"defined({refill['define']})", code)
+
     def test_every_p4_board_waits_twenty_seconds_on_its_main_loop(self):
         # The main loop's waits for the C6's answers (5 s each in esp_hosted) must fit the task watchdog, or a busy SDIO
         # link restarts the screen instead of failing a call (2026-10-24, the D1001, a Tab5 and a Guition 10.1).
@@ -242,10 +258,10 @@ class Sockets(unittest.TestCase):
 class ChipFactsBehindTheEngine(unittest.TestCase):
     """The P4's facts live behind the picture engine (docs/PLATFORM_PLAN.md 3.2): outside the engine's own files the
     code names no sixteenths, no PPA, no JPEG driver and no panel driver; it asks picture_engine (limits, fit, cut,
-    blit) and glass, whose panel files (glass_dsi.cpp, glass_dsi_refresh.cpp, glass_rgb.cpp) are the only ones to name ESP-IDF's panels.
+    blit) and glass, whose panel files (glass_dsi.cpp, glass_dsi_refresh.cpp, glass_rgb.cpp, glass_rgb_p4.cpp) are the only ones to name ESP-IDF's panels.
     Comments and strings may name them."""
     ALLOWED = {'picture_engine.h', 'picture_engine_p4.cpp', 'ppa_guard.h', 'ppa_guard.cpp', 'picture_jpeg.h',
-               'glass_dsi.cpp', 'glass_dsi_refresh.cpp', 'glass_rgb.cpp'}
+               'glass_dsi.cpp', 'glass_dsi_refresh.cpp', 'glass_rgb.cpp', 'glass_rgb_p4.cpp'}
     RULES = {'sixteenths': r'\bsixteenths\b', 'PPA': r'\bppa_\w+\s*\(|\bPPA_[A-Z0-9_]+',
              'JPEG driver': r'\bjpeg_(?:decoder|decode|alloc|new|del)\w*', 'MIPI': r'\bmipi\w*|\bMIPI\w*|\besp_lcd_\w+'}
 
