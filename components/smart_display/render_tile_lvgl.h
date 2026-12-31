@@ -10,11 +10,7 @@ namespace runtime_tiles {
 // A slot is another tile on another page: what only the tile before it had goes.
 inline void settle_card(Widgets &w, const Tile &t) {
   // A slot that showed a button under a finger stands its parts where they belong again (button_view::press).
-  if (w.cap_sink && !t.is_button()) {
-    lv_anim_delete(w.tile, nullptr);
-    w.cap_sink = 0;
-    for (auto *o : {w.circle, w.title, w.value}) lv_obj_set_style_translate_y(o, 0, 0);
-  }
+  if (!t.is_button()) button_view::stand(w);
   // Only a card that waits for its picture keeps a spinner.
   if (w.loading && !(t.live() || t.is_map() || t.favorite())) lv_obj_add_flag(w.loading, LV_OBJ_FLAG_HIDDEN);
 }

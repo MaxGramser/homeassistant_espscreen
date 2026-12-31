@@ -130,6 +130,7 @@ inline kept_pages::Visit keep_page(int page, uint32_t leaving_synced) {
   }
   for (size_t i = 0; i < CELLS_MAX; ++i) {
     std::swap(widgets[i], (*set)[i]);
+    button_view::stand((*set)[i]);  // the key that opened the page that comes
     if ((*set)[i].tile) lv_obj_add_flag((*set)[i].tile, LV_OBJ_FLAG_HIDDEN);
   }
   return visit;
