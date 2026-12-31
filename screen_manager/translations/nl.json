@@ -4233,8 +4233,7 @@
             "slow": "Langzaam: vaak 5 tot 20 minuten voordat hij kan installeren"
           },
           "extras": {
-            "title": "Meteen erbij",
-            "hint": "Ze zitten al in de kant-en-klare software, dus installeren blijft net zo snel. Later toevoegen kan ook.",
+            "hint": "Meteen bij de snelle start. Installeren blijft net zo snel.",
             "building": "GitHub maakt deze versie nog. Zodra hij klaar is, kun je hem aanzetten."
           },
           "why": {

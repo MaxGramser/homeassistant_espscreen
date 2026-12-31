@@ -328,7 +328,7 @@ describe("New screen, the quick start (docs/PREBUILT.md)", () => {
     const { view, profile } = await toWay({ state: "ready", editions: [FULL] });
     const row = view.find('[data-edition="full"]');
     expect(row.text()).toContain("Voice assistant and Tap sound");
-    expect(row.text()).toContain("A soft tick.");
+    expect(row.text()).toContain(t("editor.installer.flow.way.extras.hint"));
     expect(row.find('[role="switch"]').attributes("aria-checked")).toBe("false");
     await CABLE(view);
     expect(profile().prebuilt).toBe(true);

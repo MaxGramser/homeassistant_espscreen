@@ -4730,8 +4730,7 @@
             "slow": "Lento: spesso da 5 a 20 minuti prima dell'installazione"
           },
           "extras": {
-            "title": "Includi subito",
-            "hint": "Sono già nel software pronto all'uso, quindi l'installazione resta altrettanto veloce. Puoi anche aggiungerli più tardi.",
+            "hint": "Subito con l'avvio rapido. L'installazione resta altrettanto veloce.",
             "building": "GitHub sta ancora creando questa versione. Potrai attivarla appena è pronta."
           },
           "why": {

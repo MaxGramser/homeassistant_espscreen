@@ -4233,8 +4233,7 @@
             "slow": "Slow: often 5 to 20 minutes before it can install"
           },
           "extras": {
-            "title": "Include right away",
-            "hint": "These are in the ready-made software already, so installing stays just as fast. Without them, you can add them later.",
+            "hint": "With the quick start right away. Installing stays just as fast.",
             "building": "GitHub is still making this one. You can turn it on as soon as it is ready."
           },
           "why": {

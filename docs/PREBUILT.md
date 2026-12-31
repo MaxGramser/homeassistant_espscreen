@@ -19,8 +19,8 @@ reterminald1001:
 ```
 
 That line and `python3 tools/generate_board_shapes.py` (and `tools/generate_board_kit.py`) are all it takes: the workflow
-builds it, `tools/release.py` waits for it, and New screen offers it under the quick start as a switch, in the names and
-words of the plugins themselves, so no text goes with it. What to know when adding one:
+builds it, `tools/release.py` waits for it, and New screen offers it under the quick start as a switch, in the names
+of the plugins themselves, so no text goes with it. What to know when adding one:
 
 - The name (`full`) goes into the firmware's (`reterminald1001-full`). People never see it.
 - A plugin is one the plugins index offers, by its id, for every board that names it. One the index lacks, or whose needs

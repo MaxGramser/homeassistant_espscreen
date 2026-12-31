@@ -4730,8 +4730,7 @@
             "slow": "Lento: muitas vezes 5 a 20 minutos antes de instalar"
           },
           "extras": {
-            "title": "Incluir já",
-            "hint": "Já estão no software pronto a usar, por isso a instalação continua igualmente rápida. Também podes adicioná-los mais tarde.",
+            "hint": "Já com o início rápido. A instalação continua igualmente rápida.",
             "building": "O GitHub ainda está a criar esta versão. Podes ativá-la assim que estiver pronta."
           },
           "why": {

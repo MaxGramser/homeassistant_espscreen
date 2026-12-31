@@ -4730,8 +4730,7 @@
             "slow": "Wolno: często 5 do 20 minut przed instalacją"
           },
           "extras": {
-            "title": "Dodaj od razu",
-            "hint": "Są już w gotowym oprogramowaniu, więc instalacja trwa tak samo krótko. Możesz też dodać je później.",
+            "hint": "Od razu z szybkim startem. Instalacja trwa tak samo krótko.",
             "building": "GitHub wciąż przygotowuje tę wersję. Włączysz ją, gdy tylko będzie gotowa."
           },
           "why": {

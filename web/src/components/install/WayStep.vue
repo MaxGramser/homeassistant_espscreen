@@ -4,7 +4,8 @@
 // what a screen with plugins or lines of its own needs. Each card says what it gives and what it costs. A quick start
 // that is not there now stays on the page and says why, so nobody wonders where it went; building always works.
 // Under the quick start stand the other editions of that firmware, if the board has any (boards.yaml `prebuilt`): a switch
-// each, in the names of the plugins that come along. One at most is on, since each is a firmware of its own.
+// each, in the names of the plugins that come along and with one quiet line: the card and Continue stay the main thing.
+// One at most is on, since each is a firmware of its own.
 import { computed } from "vue";
 import { injectInstaller } from "../../composables/useInstaller";
 import { andList, t } from "../../i18n";
@@ -40,21 +41,17 @@ const cards = computed(() => [
         <span class="ob-tick" aria-hidden="true"><Icon name="check" /></span>
       </label>
     </fieldset>
-    <section v-if="install.quick && install.editions.length" class="way-extras" aria-labelledby="way-extras">
-      <h2 id="way-extras">{{ t("editor.installer.flow.way.extras.title") }}</h2>
-      <ul class="ob-group">
-        <li v-for="one in install.editions" :key="one.id" :data-edition="one.id">
-          <label class="ob-group-words" :for="`edition-${one.id}`">
-            <b>{{ andList(one.adds.map((plugin) => text(plugin.name))) }}</b>
-            <small v-for="plugin in one.adds" :key="plugin.id">{{ text(plugin.summary) }}</small>
-            <small v-if="one.state === 'building'" role="status">{{ t("editor.installer.flow.way.extras.building") }}</small>
-          </label>
-          <UiSwitch :id="`edition-${one.id}`" :model-value="install.edition === one.id" :disabled="one.state !== 'ready'"
-            @update:model-value="(on) => (install.edition = on ? one.id : null)" />
-        </li>
-      </ul>
-      <p class="ob-hint">{{ t("editor.installer.flow.way.extras.hint") }}</p>
-    </section>
+    <ul v-if="install.quick && install.editions.length" class="ob-group way-extras">
+      <li v-for="one in install.editions" :key="one.id" :data-edition="one.id">
+        <label class="ob-group-words" :for="`edition-${one.id}`">
+          <b>{{ andList(one.adds.map((plugin) => text(plugin.name))) }}</b>
+          <small v-if="one.state === 'building'" role="status">{{ t("editor.installer.flow.way.extras.building") }}</small>
+          <small v-else>{{ t("editor.installer.flow.way.extras.hint") }}</small>
+        </label>
+        <UiSwitch :id="`edition-${one.id}`" :model-value="install.edition === one.id" :disabled="one.state !== 'ready'"
+          @update:model-value="(on) => (install.edition = on ? one.id : null)" />
+      </li>
+    </ul>
     <p v-if="install.prebuilt && !install.quickReady" class="ob-note" id="way-why" role="status"><Icon name="alert-circle-outline" />{{ t(`editor.installer.flow.way.why.${install.quickState}`) }}</p>
   </section>
 </template>

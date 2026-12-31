@@ -4730,8 +4730,7 @@
             "slow": "Langsam: oft 5 bis 20 Minuten, bevor installiert wird"
           },
           "extras": {
-            "title": "Gleich mit dabei",
-            "hint": "Sie stecken schon in der fertigen Software, die Installation bleibt also genauso schnell. Du kannst sie auch später hinzufügen.",
+            "hint": "Gleich beim Schnellstart dabei. Die Installation bleibt genauso schnell.",
             "building": "GitHub erstellt diese Version noch. Sobald sie fertig ist, kannst du sie einschalten."
           },
           "why": {
