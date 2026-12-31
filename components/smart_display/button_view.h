@@ -22,6 +22,9 @@ void paint(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, bool strong)
 // The card's draw event (LV_EVENT_DRAW_MAIN_END) and its press (PRESSED, RELEASED, PRESS_LOST); user data: the slot.
 void draw(lv_event_t *e);
 void press(lv_event_t *e);
+// Stands a sunk key up at once, its movement ended: a card that becomes another tile or goes onto the shelf
+// (kept_pages_lvgl.h), where the movement would go on in the card that took its slot.
+void stand(runtime_tiles::Widgets &w);
 // The colour a line on a key's face stands on (a rolling name's soft ends, marquee_edges): the face, which the key
 // draws itself under a card without a ground of its own, as it stands under a finger now. False for a line on any other
 // card.

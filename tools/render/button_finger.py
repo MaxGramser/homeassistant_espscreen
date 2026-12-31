@@ -235,6 +235,11 @@ class Finger(run.Run):
             self.check(True, 'the black key goes back to page 1')
         except RuntimeError as error:
             self.check(False, f'the black key goes back to page 1: {error}')
+        # The key that opened the page stands again: its rise is cut short by the page that comes, and a kept card came
+        # back sunk and lit (only with KEPT_PAGES_HOST=1, the path a board with PSRAM takes).
+        await asyncio.sleep(0.4)
+        back = self.face_top(await self.snapshot(self.out / 'hall-back.ppm'), hbox)
+        self.check(back == rest, f'the key that opened page 2 stands again on the way back ({back}, at rest {rest})')
 
         # ---- the photo button, on a board that draws pictures
         if 'Cinema' in index:

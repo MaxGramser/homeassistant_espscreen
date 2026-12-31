@@ -123,6 +123,14 @@ void press(lv_event_t *e) {
   screen_motion::start(&a);
 }
 
+void stand(Widgets &w) {
+  if (!w.cap_sink) return;
+  lv_anim_delete(w.tile, nullptr);
+  w.cap_sink = 0;
+  for (auto *o : {w.circle, w.title, w.value, w.picture})
+    if (o) lv_obj_set_style_translate_y(o, 0, 0);
+}
+
 // The side of the square an icon of a font of line height `ih` stands in on a key. center_icon takes the smaller keys'
 // font for a glyph whose corners reach past 78 % of its box, which is right for a disc and not for a key's face: a
 // glyph's diagonal is at most 1.5 times its font's size, so twice the size keeps every one (tests/test_icon_glyphs.py).
