@@ -126,9 +126,11 @@ inline Rect title_room(lv_obj_t *title, const lv_obj_t *parent, int right) {
     if (need.x > room.w) {
       const auto m = metrics();
       const int from = middle(parent, 1).x;
-      const int end = right > 1 ? room.x + room.w : glass_left(parent) + overlay_card::screen_width() - m.x - ui::px(8);
+      // Up to the last key itself: with three keys on a narrow glass nothing is left around its middle.
+      const int end = right > 1 ? right_slot(parent, right - 1).x - ui::px(8)
+                                : glass_left(parent) + overlay_card::screen_width() - m.x - ui::px(8);
       room.x = from;
-      room.w = end - from;
+      room.w = std::max(1, end - from);
     }
   }
   return room;
