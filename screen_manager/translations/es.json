@@ -1269,6 +1269,7 @@
         "slow": "Leer la placa tardó demasiado. Inténtalo de nuevo.",
         "in_use": "Estas pantallas todavía usan esta placa: {screens}.",
         "unknown": "Tessera no tiene esta placa (o ya no la tiene).",
+        "rate_not_here": "Las estrellas son para quien tiene una pantalla con esta placa.",
         "not_listed": "Esta placa ya no está en la lista de placas de la comunidad.",
         "blocked": "Esta placa se ha detenido: {why}",
         "waits": "El nuevo Tessera aún no se compila para esta placa. {maker}, que se ocupa de ella, ya está al tanto. Tu pantalla sigue funcionando, y la actualización aparecerá aquí cuando la placa esté lista.",
@@ -6650,6 +6651,13 @@
           "text": "El asistente también le dice a la IA cómo poner tu placa en esta lista. Después, cada versión que publiques aparece aquí sola. Dile a la IA:",
           "say": "Comparte mi placa con todos."
         }
+      },
+      "like_ask": "Tu me gusta cuenta en un número público por placa. Solo el número es público: no se envía nada sobre ti, Home Assistant ni tus pantallas.",
+      "like_hint": "Dale me gusta, aunque no tengas ninguna: un agradecimiento a quien la hizo.",
+      "counting": {
+        "label": "Contar mis placas de la comunidad",
+        "hint": "Una vez al día, los nombres y versiones de las placas de la comunidad que tienes. Nada más.",
+        "on_hint": "Activado: una vez al día los nombres y versiones de tus placas de la comunidad van a Tessera. Al desactivarlo se borran allí."
       }
     },
     "drawing": {

@@ -90,6 +90,21 @@ with `source: index` in its record.
 The photo comes through the app (`/api/boards/community/<id>/photo`), kept per release, because the editor shows no picture
 of another address.
 
+## What people think of a board
+
+A heart, one to five stars and the homes a board is in, by the rules of the plugins (docs/PLUGINS.md, "Likes, ratings and
+counting") and along the same way: the website counts, the tessera-plugins repository copies the numbers into
+`board-stats.json` every hour, and the app reads them there (`board_numbers.py`). Looking at boards asks the website nothing.
+
+- **A heart** is for any board of the list. The first one asks once whether it may count in a public number.
+- **Stars** are for a listed board a screen here has, and go with the board's version. They show from three ratings.
+- **Counting** is off until the person turns it on, on the Boards page, where the switch stands once a screen here has such
+  a board. Once a day, and after a change, each board's id and version go to the website. Turning it off deletes them.
+
+They have a file (`board_likes.json`), a random key and a yes of their own: who agreed that their plugins are counted said
+nothing about their boards. The routes: `PUT api/boards/community/<id>/like` (`{"like": bool, "consent": bool}`),
+`PUT api/boards/community/<id>/rating` (`{"stars": 1-5 or null}`) and `PUT api/boards/community/counting` (`{"on": bool}`).
+
 ## The kit in the app
 
 The app's image holds only `screen_manager/`, and reading a board needs Tessera's parts. `screen_manager/app/board_kit/` is a

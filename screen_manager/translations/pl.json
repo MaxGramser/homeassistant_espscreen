@@ -1269,6 +1269,7 @@
         "slow": "Wczytywanie płytki trwało zbyt długo. Spróbuj ponownie.",
         "in_use": "Te ekrany nadal używają tej płytki: {screens}.",
         "unknown": "Tessera nie ma (już) tej płytki.",
+        "rate_not_here": "Gwiazdki może dać każdy, kto ma ekran z tą płytką.",
         "not_listed": "Tej płytki nie ma już na liście płytek społeczności.",
         "blocked": "Ta płytka została wstrzymana: {why}",
         "waits": "Nowa Tessera nie buduje się jeszcze dla tej płytki. {maker}, kto o nią dba, już o tym wie. Twój ekran działa dalej, a aktualizacja pojawi się tutaj, gdy płytka będzie gotowa.",
@@ -6650,6 +6651,13 @@
           "text": "Pomocnik mówi też AI, jak umieścić płytkę na tej liście. Potem każda opublikowana wersja pojawia się tu sama. Powiedz AI:",
           "say": "Udostępnij moją płytkę wszystkim."
         }
+      },
+      "like_ask": "Twoje polubienie liczy się w publicznej liczbie dla płytki. Publiczna jest tylko liczba: nic o tobie, Home Assistant ani twoich ekranach nie jest wysyłane.",
+      "like_hint": "Polub ją, nawet jeśli jej nie masz: to podziękowanie dla twórcy.",
+      "counting": {
+        "label": "Licz moje płytki społeczności",
+        "hint": "Raz dziennie nazwy i wersje płytek społeczności, które masz. Nic więcej.",
+        "on_hint": "Włączone: raz dziennie nazwy i wersje twoich płytek społeczności trafiają do Tessery. Wyłączenie usuwa je tam."
       }
     },
     "drawing": {

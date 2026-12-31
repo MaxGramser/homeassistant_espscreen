@@ -20,6 +20,9 @@ class Boards(Controller):
             web.post('/api/boards/own/file', self.add_file),
             web.get('/api/boards/community', self.community),
             web.get('/api/boards/community/{board}/photo', self.photo),
+            web.put('/api/boards/community/counting', self.counting),
+            web.put('/api/boards/community/{board}/like', self.like),
+            web.put('/api/boards/community/{board}/rating', self.rate),
             web.get('/api/boards/helper', self.helper),
             web.delete('/api/boards/own/{board}', self.forget),
             web.get('/api/screens/{inbox}/board', self.of_screen),
@@ -27,22 +30,45 @@ class Boards(Controller):
         ]
 
     async def start(self, app):
-        self.task = asyncio.create_task(self.manager.own_boards.recompute())
+        self.tasks = [asyncio.create_task(self.manager.own_boards.recompute()), asyncio.create_task(self.manager.board_numbers.counting())]
 
     async def stop(self, app):
-        self.task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await self.task
+        for task in self.tasks:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
 
     async def listed(self, request):
         boards = self.manager.own_boards
         return web.json_response({'boards': [boards.view(key) for key in boards.records], 'folders': boards.folders()})
 
     async def community(self, request):
-        """The boards other people keep up (community_boards.py), for the Boards page and New screen."""
-        boards = self.manager.own_boards
-        await boards.community.refresh(force=request.query.get('refresh') == '1')
-        return web.json_response({'boards': boards.community.view(set(boards.records))})
+        """The boards other people keep up (community_boards.py) and what people think of them (board_numbers.py), for the
+        Boards page and New screen."""
+        boards, numbers = self.manager.own_boards, self.manager.board_numbers
+        await asyncio.gather(boards.community.refresh(force=request.query.get('refresh') == '1'), numbers.refresh())
+        return web.json_response(numbers.view(boards.community.view(set(boards.records))))
+
+    @staticmethod
+    async def _asked(request, name, sound):
+        """The fields of a request, of which `name` has to be `sound`."""
+        data = await request.json()
+        if not isinstance(data, dict) or name not in data or not sound(data[name]):
+            raise ValueError(t('addon.errors.plugins.request'))
+        return data
+
+    async def like(self, request):
+        data = await self._asked(request, 'like', lambda like: isinstance(like, bool))
+        return web.json_response(await self.manager.board_numbers.like(request.match_info['board'], data['like'], data.get('consent') is True))
+
+    async def rate(self, request):
+        data = await self._asked(request, 'stars', lambda stars: stars is None or (type(stars) is int and 1 <= stars <= 5))
+        return web.json_response(await self.manager.board_numbers.rate(request.match_info['board'], data['stars']))
+
+    async def counting(self, request):
+        data = await self._asked(request, 'on', lambda on: isinstance(on, bool))
+        await self.manager.board_numbers.count(data['on'])
+        return web.json_response({'sharing': self.manager.board_numbers.view([])['sharing']})
 
     async def photo(self, request):
         """The photo of one, served by the app: the editor shows no picture of another address."""

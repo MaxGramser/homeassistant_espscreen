@@ -20,16 +20,20 @@ const PROTO = { id: "proto", key: "own-proto", maintainer: "maker", version: "0.
   does_not_work: ["Sound: the codec has no driver yet"], not_tested: ["Standing up"], chip: "ESP32-S3", touch: "GT911",
   glass: { width: 480, height: 480, columns: 2, rows: 3, inch: 4 }, repo: "https://github.com/maker/proto", link: "https://github.com/maker/proto",
   image: "api/boards/community/proto/photo?v=1", changes: [{ version: "0.2", text: "- Dims lower" }], built: "0.4.139", waits: "", added: false };
+// The words of a part, without the glyph of its icon.
+const words = (part: { text: () => string }) => part.text().replace(/[\u{F0000}-\u{FFFFF}]/gu, "").trim();
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); await new Promise((done) => setTimeout(done, 0)); };
 const says = (body: any, ok = true) => Promise.resolve({ ok, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)) });
 
-function addon({ boards = [PROTO] as any[], refuse = "", screen = {} as any } = {}) {
+function addon({ boards = [PROTO] as any[], refuse = "", screen = {} as any, sharing = undefined as any, numbers = {} as any } = {}) {
   const calls: { path: string; method: string; body?: any }[] = [];
   let kept: Record<string, any> = {};
   vi.stubGlobal("fetch", vi.fn((url: string, options: any = {}) => {
     const path = String(url), method = options.method || "GET";
     calls.push({ path, method, body: options.body ? JSON.parse(options.body) : undefined });
-    if (path.startsWith("api/boards/community")) return boards ? says({ boards }) : says({ error: "no" }, false);
+    if (path.endsWith("/community/counting")) return says({ sharing: { ...sharing, counting: calls.at(-1)!.body.on } });
+    if (path.startsWith("api/boards/community/proto/")) return numbers ? says(numbers) : says({ error: "The like did not go out." }, false);
+    if (path.startsWith("api/boards/community")) return boards ? says({ boards, sharing }) : says({ error: "no" }, false);
     if (path === "api/boards/own" && method === "POST") {
       if (refuse) return says({ error: refuse }, false);
       kept = { "own-proto": { ...TESSERAS["checkout/guition.yaml"] ?? Object.values(TESSERAS)[0], name: "Protopanel", model: "PP-43", recommended: false, order: 99,
@@ -93,6 +97,54 @@ describe("Plugins > Boards", () => {
   });
 });
 
+describe("What people think of a board", () => {
+  const sharing = { consented: false, counting: false, usable: true };
+  const LIKED = { ...PROTO, likes: 7, rating: 4.52, ratings: 4, homes: 3, liked: false, stars: null, here: false };
+  const boardsPage = async (options: any) => {
+    const { calls } = addon(options);
+    await router.replace("/plugins/boards");
+    const page = await view(PluginsView);
+    return { page, asked: () => calls.filter((call) => call.method === "PUT").map((call) => [call.path, call.body]) };
+  };
+
+  it("shows the stars, the homes and a heart, and asks once before the first heart counts", async () => {
+    const { page, asked } = await boardsPage({ boards: [LIKED], sharing, numbers: { ...LIKED, likes: 8, liked: true } });
+    const card = page.find("[data-board=proto]");
+    expect(card.findAll(".plugin-numbers").map(words)).toEqual(["4.5", "3"]);
+    expect(words(card.find(".plugin-likes"))).toBe("7");
+    await card.find(".plugin-likes").trigger("click"); await flush();
+    expect(asked()).toEqual([]);
+    expect(page.find("#board-like-ask").text()).toContain("public number per board");
+    expect(words(page.find("#board-numbers"))).toBe("4.5 from 4 ratings · used in 3 homes");
+    await page.find("#board-like-yes").trigger("click"); await flush();
+    expect(asked()).toEqual([["api/boards/community/proto/like", { like: true, consent: true }]]);
+    expect(words(page.find("#board-like"))).toBe("8");
+    expect(page.find("#board-like").attributes("aria-pressed")).toBe("true");
+    expect(page.find("#board-like-ask").exists()).toBe(false);
+  });
+
+  it("gives stars only to a board a screen here has, and counts only after a yes", async () => {
+    const away = await boardsPage({ boards: [LIKED], sharing });
+    await away.page.find("[data-board=proto]").trigger("click"); await flush();
+    expect(away.page.find("#board-rate").exists()).toBe(false);
+    expect(away.page.find("#board-counting").exists()).toBe(false);
+    away.page.unmount();
+    const { page, asked } = await boardsPage({ boards: [{ ...LIKED, here: true, stars: 4 }], sharing, numbers: { ...LIKED, here: true, stars: null } });
+    await page.find("[data-board=proto]").trigger("click"); await flush();
+    await page.find("#board-rate-clear").trigger("click"); await flush();
+    await page.find("#board-counting-switch").trigger("click"); await flush();
+    expect(asked()).toEqual([["api/boards/community/proto/rating", { stars: null }], ["api/boards/community/counting", { on: true }]]);
+    expect(page.find("#board-counting").text()).toContain("Turning it off removes them there");
+  });
+
+  it("keeps the heart as it was when it did not go out", async () => {
+    const { page } = await boardsPage({ boards: [LIKED], sharing: { ...sharing, consented: true }, numbers: null });
+    await page.find("[data-board=proto] .plugin-likes").trigger("click"); await flush();
+    expect(words(page.find("[data-board=proto] .plugin-likes"))).toBe("7");
+    expect(page.find("[data-board=proto] .plugin-likes").attributes("aria-pressed")).toBe("false");
+  });
+});
+
 describe("New screen", () => {
   it("leaves the way of a recommended board as short as it was", async () => {
     // Nothing of the community on the first page, and Continue asks and fetches nothing more.
@@ -139,7 +191,7 @@ describe("New screen", () => {
     await page.find('input[value="own-proto"]').setValue(); await flush();
     await page.find("#setup-next").trigger("click"); await flush();
     expect(page.find("[data-step]").attributes("data-step")).toBe("board-list");
-    expect(page.find("#install-status").text()).toBe("There is no board there.");
+    expect(words(page.find("#install-status"))).toBe("There is no board there.");
     await page.find('.ob-step > .ob-rows input[name="board"]').setValue(); await flush();
     expect(page.findAll(".ob-row.chosen")).toHaveLength(1);
     expect(page.find("#install-status").exists()).toBe(false);
@@ -165,7 +217,7 @@ describe("a screen on one", () => {
   it("says what changed and updates it", async () => {
     const { calls } = addon({ screen: { newest: "0.2", update: true, problem: null, held: null, changes: PROTO.changes } });
     const card = await view(ScreenBoard, { screen });
-    expect(card.find("#board-news").text()).toBe("Dims lower");
+    expect(words(card.find("#board-news"))).toBe("Dims lower");
     await card.find("#board-update").trigger("click"); await flush();
     expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/board/update"))).toBe(true);
   });

@@ -25,6 +25,7 @@
 - **A new screen has its first tiles sooner.** Once the installation is done, Tessera shows a first layout for it right away. Choose **Put it on the screen** and it is there, or **Choose it yourself** to start with an empty page. You can change everything afterwards. Updating the app is enough.
 - **A new network address no longer gets in the way.** When your build server gets another address, Tessera finds it again by itself, so your screens keep being built on the faster computer. And a screen whose address changes while its update is being built still gets that update.
 - **A screen that restarts comes back in one go.** Tessera could take a screen that was restarting for a new one and add it to Home Assistant again. It then fell away a second time, just after it was back.
+- **Hearts and stars for the boards of others.** On **Plugins**, **Boards**, give a board a heart, and one to five stars when you have a screen with it. You see in how many homes a board is. Whether yours count is up to you: it is off until you turn it on.
 
 ## 0.4.140 (firmware 0.88.0)
 - **The Dock always marks the page you are looking at.** With the Dock always under your tiles, it could mark another page, or two or three at once, after the page changed by itself, from an automation or with a swipe. It happened on screens with a page that is drawn to the edges of the glass, such as a media player over the whole page. Update your screens to get this.

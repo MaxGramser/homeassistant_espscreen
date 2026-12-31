@@ -5,6 +5,7 @@ import build_files
 import build_logs
 import build_memory
 import build_server
+import board_numbers
 import community_boards
 import own_boards
 import plugins
@@ -33,6 +34,8 @@ class Builds:
         self.own_boards = own_boards.OwnBoards(
             self.path.parent, self.firmware.root, self.firmware, self.plugins._github,
             community_boards.CommunityBoards(self.path.parent, self.plugins._read_repository_file, self.plugins.read_bytes))
+        # The likes, stars and homes of those boards (board_numbers.py).
+        self.board_numbers = board_numbers.BoardNumbers(self.path.parent, self.own_boards, self.plugins._read_repository_file)
         self.updates = Updater(self, self.path.parent / 'updates.json')
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile

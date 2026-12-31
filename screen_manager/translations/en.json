@@ -1267,6 +1267,7 @@
         "no_folder": "There is no board in {folder}.",
         "zip": "This is not a zip with one board in it.",
         "slow": "Reading the board took too long. Try again.",
+        "rate_not_here": "Stars are for people who have a screen with this board.",
         "not_listed": "This board is no longer in the list of community boards.",
         "blocked": "This board was stopped: {why}",
         "waits": "The new Tessera doesn't build for this board yet. {maker}, who looks after it, has been told. Your screen keeps working, and its update shows up here when the board is ready.",
@@ -6650,6 +6651,13 @@
           "text": "The helper also tells the AI how to put your board in this list. After that, every version you publish shows up here by itself. Say to the AI:",
           "say": "Share my board with everyone."
         }
+      },
+      "like_ask": "Your like counts in a public number per board. Only the number is public: nothing about you, Home Assistant or your screens goes along.",
+      "like_hint": "Like it, also when you don't have one: a thank-you to its maker.",
+      "counting": {
+        "label": "Count my community boards",
+        "hint": "Once a day the names and versions of the community boards you have. Nothing else.",
+        "on_hint": "On: once a day the names and versions of your community boards go to Tessera. Turning it off removes them there."
       }
     },
     "drawing": {

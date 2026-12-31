@@ -1269,6 +1269,7 @@
         "slow": "La lecture de la carte a pris trop de temps. Réessayez.",
         "in_use": "Ces écrans utilisent encore cette carte : {screens}.",
         "unknown": "Tessera n'a pas (ou plus) cette carte.",
+        "rate_not_here": "Les étoiles sont pour ceux qui ont un écran avec cette carte.",
         "not_listed": "Cette carte n'est plus dans la liste des cartes de la communauté.",
         "blocked": "Cette carte a été arrêtée : {why}",
         "waits": "Le nouveau Tessera ne se compile pas encore pour cette carte. {maker}, qui s'en occupe, a été prévenu. Votre écran continue de fonctionner, et la mise à jour apparaîtra ici quand la carte sera prête.",
@@ -6650,6 +6651,13 @@
           "text": "L'assistant explique aussi à l'IA comment mettre votre carte dans cette liste. Ensuite, chaque version que vous publiez apparaît ici toute seule. Dites à l'IA :",
           "say": "Partage ma carte avec tout le monde."
         }
+      },
+      "like_ask": "Votre j'aime compte dans un nombre public par carte. Seul le nombre est public : rien sur vous, Home Assistant ou vos écrans n'est envoyé.",
+      "like_hint": "Aimez-la, même si vous n'en avez pas : un merci à la personne qui l'a faite.",
+      "counting": {
+        "label": "Compter mes cartes de la communauté",
+        "hint": "Une fois par jour, les noms et versions des cartes de la communauté que vous avez. Rien d'autre.",
+        "on_hint": "Activé : une fois par jour, les noms et versions de vos cartes de la communauté partent vers Tessera. Le désactiver les y supprime."
       }
     },
     "drawing": {

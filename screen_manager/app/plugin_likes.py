@@ -54,6 +54,14 @@ STATE_KEYS = ('key', 'consented', 'liked', 'rated', 'seen', 'asking', 'later', '
 
 
 class Likes:
+    """The community's boards are shared by the same rules, with a file and a key of their own (board_numbers.BoardLikes)."""
+    THINGS = 'plugins'   # what counting names its list
+    ID = ID
+
+    @staticmethod
+    def _url(what, ident=''):
+        return {'like': LIKE_URL, 'rating': RATE_URL, 'usage': USAGE_URL}[what].format(plugin=ident)
+
     def __init__(self, path, clock=time.time):
         self.path = Path(path)
         self.clock = clock
@@ -124,7 +132,7 @@ class Likes:
     async def send(self, plugin, like, consent=False, session=None):
         """Like (or take back the like of) one plugin at the website. {'liked': bool, 'likes': count or None} when it
         went, else ValueError with the reason as a key of addon.errors.plugins: like_consent, like_off, like_failed."""
-        if not ID.match(str(plugin or '')):
+        if not self.ID.match(str(plugin or '')):
             raise ValueError('request')
         if not self.usable:
             raise ValueError('like_off')
@@ -135,7 +143,7 @@ class Likes:
                 self.data['consented'] = True
                 self._save()
         try:
-            data = await self._request('PUT' if like else 'DELETE', LIKE_URL.format(plugin=plugin), session=session)
+            data = await self._request('PUT' if like else 'DELETE', self._url('like', plugin), session=session)
         except ValueError:
             raise ValueError('like_failed') from None
         if data.get('liked') is not like:
@@ -152,7 +160,7 @@ class Likes:
     async def rate(self, plugin, stars, version=None, board=None, session=None):
         """Rate one plugin with one to five stars, or take the rating back (stars None). {'stars', 'rating', 'ratings'}
         from the website's answer when it went, else ValueError: rate_off, rate_failed, request."""
-        if not ID.match(str(plugin or '')) or not (stars is None or (isinstance(stars, int) and not isinstance(stars, bool)
+        if not self.ID.match(str(plugin or '')) or not (stars is None or (isinstance(stars, int) and not isinstance(stars, bool)
                                                                      and 1 <= stars <= 5)):
             raise ValueError('request')
         if not self.usable:
@@ -162,7 +170,7 @@ class Likes:
         board = board if isinstance(board, str) and re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', board) else None
         body = {'stars': stars, **({'version': version} if version else {}), **({'board_id': board} if board else {})}
         try:
-            data = await self._request('PUT' if stars else 'DELETE', RATE_URL.format(plugin=plugin),
+            data = await self._request('PUT' if stars else 'DELETE', self._url('rating', plugin),
                                        body if stars else None, session=session)
         except ValueError:
             raise ValueError('rate_failed') from None
@@ -245,7 +253,7 @@ class Likes:
             raise ValueError('rate_off')
         if not on and (self.data.get('counted') or self.data.get('sent')):
             try:
-                await self._request('DELETE', USAGE_URL, session=session)
+                await self._request('DELETE', self._url('usage'), session=session)
             except ValueError:
                 raise ValueError('count_failed') from None
         with self.lock:
@@ -274,7 +282,7 @@ class Likes:
         that did not tries again after RETRY."""
         now = self.clock() if now is None else now
         try:
-            await self._request('PUT', USAGE_URL, {'plugins': plugins}, session=session)
+            await self._request('PUT', self._url('usage'), {self.THINGS: plugins}, session=session)
         except ValueError:
             self.retry_at = now + RETRY
             return False

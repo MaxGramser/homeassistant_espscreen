@@ -1269,6 +1269,7 @@
         "slow": "Het lezen van het bord duurde te lang. Probeer het opnieuw.",
         "in_use": "Deze schermen gebruiken dit bord nog: {screens}.",
         "unknown": "Tessera heeft dit bord niet (meer).",
+        "rate_not_here": "Sterren geef je als je een scherm met dit bord hebt.",
         "not_listed": "Dit bord staat niet meer in de lijst met communityborden.",
         "blocked": "Dit bord is stopgezet: {why}",
         "waits": "De nieuwe Tessera werkt nog niet met dit bord. {maker}, die het bijhoudt, weet ervan. Je scherm blijft werken, en de update verschijnt hier zodra het bord klaar is.",
@@ -6650,6 +6651,13 @@
           "text": "De hulp vertelt de AI ook hoe je bord in deze lijst komt. Daarna verschijnt elke versie die je publiceert hier vanzelf. Zeg tegen de AI:",
           "say": "Deel mijn bord met iedereen."
         }
+      },
+      "like_ask": "Je like telt mee in een openbaar aantal per bord. Alleen het aantal is openbaar: er gaat niets mee over jou, Home Assistant of je schermen.",
+      "like_hint": "Geef een hartje, ook als je er geen hebt: een bedankje aan de maker.",
+      "counting": {
+        "label": "Tel mijn communityborden mee",
+        "hint": "Eén keer per dag de namen en versies van de communityborden die je hebt. Niets anders.",
+        "on_hint": "Aan: één keer per dag gaan de namen en versies van je communityborden naar Tessera. Uitzetten haalt ze daar weg."
       }
     },
     "drawing": {

@@ -11,9 +11,17 @@ export type CommunityBoard = {
   repo: string; link: string; image: string; changes: BoardChange[];
   // The Tessera it was built with last, and the one it does not build with yet ("" when it does).
   built: string; waits: string;
+  // What people think of it (board_numbers.py): the public numbers, this app's own heart and stars, and whether a screen
+  // here has the board, which is who can give stars.
+  likes?: number; rating?: number | null; ratings?: number; homes?: number;
+  liked?: boolean; stars?: number | null; here?: boolean;
   // Whether this app has the board already, so a screen can be built on it at once.
   added: boolean;
 };
+
+export type BoardNumbers = Pick<CommunityBoard, "likes" | "rating" | "ratings" | "homes" | "liked" | "stars" | "here">;
+// What this app shares about boards: whether a heart may count, and whether the boards of its screens are counted.
+export type BoardSharing = { consented: boolean; counting: boolean; usable: boolean };
 
 export type PartState = "works" | "does_not_work" | "not_tested";
 export type BoardPart = { state: PartState; name: string; why: string };

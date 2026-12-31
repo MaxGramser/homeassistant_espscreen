@@ -1269,6 +1269,7 @@
         "slow": "A panel beolvasása túl sokáig tartott. Próbáld újra.",
         "in_use": "Ezek a képernyők még használják ezt a panelt: {screens}.",
         "unknown": "A Tesserában nincs (már) meg ez a panel.",
+        "rate_not_here": "Csillagot az adhat, akinek van kijelzője ezzel a panellel.",
         "not_listed": "Ez a panel már nincs a közösségi panelek listáján.",
         "blocked": "Ezt a panelt leállították: {why}",
         "waits": "Az új Tessera még nem készíthető el ehhez a panelhez. {maker}, aki gondozza, már tud róla. A kijelződ tovább működik, és a frissítés itt jelenik meg, amikor a panel elkészült.",
@@ -6650,6 +6651,13 @@
           "text": "A segéd azt is elmondja az MI-nek, hogyan kerül a paneled erre a listára. Utána minden közzétett verziód magától megjelenik itt. Mondd az MI-nek:",
           "say": "Oszd meg a panelemet mindenkivel."
         }
+      },
+      "like_ask": "A kedvelésed egy panelenkénti nyilvános számba számít bele. Csak a szám nyilvános: rólad, a Home Assistantról vagy a kijelzőidről semmi sem kerül át.",
+      "like_hint": "Kedveld, akkor is, ha neked nincs ilyen: egy köszönet a készítőnek.",
+      "counting": {
+        "label": "A közösségi paneljeim számolása",
+        "hint": "Naponta egyszer a meglévő közösségi paneljeid neve és verziója. Semmi más.",
+        "on_hint": "Be: naponta egyszer a közösségi paneljeid neve és verziója a Tesserához kerül. Kikapcsolva ott törlődnek."
       }
     },
     "drawing": {

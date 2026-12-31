@@ -1269,6 +1269,7 @@
         "slow": "Das Lesen des Boards hat zu lange gedauert. Versuche es erneut.",
         "in_use": "Diese Bildschirme verwenden dieses Board noch: {screens}.",
         "unknown": "Tessera hat dieses Board nicht (mehr).",
+        "rate_not_here": "Sterne vergibt, wer einen Bildschirm mit diesem Board hat.",
         "not_listed": "Dieses Board steht nicht mehr in der Liste der Community-Boards.",
         "blocked": "Dieses Board wurde gestoppt: {why}",
         "waits": "Das neue Tessera lässt sich für dieses Board noch nicht bauen. {maker} kümmert sich darum und weiß Bescheid. Dein Bildschirm funktioniert weiter, und das Update erscheint hier, sobald das Board so weit ist.",
@@ -6650,6 +6651,13 @@
           "text": "Der Helfer sagt der KI auch, wie dein Board in diese Liste kommt. Danach erscheint jede Version, die du veröffentlichst, hier von selbst. Sag der KI:",
           "say": "Teile mein Board mit allen."
         }
+      },
+      "like_ask": "Dein Gefällt mir zählt in einer öffentlichen Zahl pro Board. Nur die Zahl ist öffentlich: nichts über dich, Home Assistant oder deine Bildschirme geht mit.",
+      "like_hint": "Gefällt mir, auch wenn du keins hast: ein Dankeschön an die Person, die es gemacht hat.",
+      "counting": {
+        "label": "Meine Community-Boards mitzählen",
+        "hint": "Einmal am Tag die Namen und Versionen der Community-Boards, die du hast. Sonst nichts.",
+        "on_hint": "An: Einmal am Tag gehen die Namen und Versionen deiner Community-Boards an Tessera. Ausschalten entfernt sie dort."
       }
     },
     "drawing": {

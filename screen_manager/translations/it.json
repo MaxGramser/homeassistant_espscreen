@@ -1269,6 +1269,7 @@
         "slow": "La lettura della scheda ha richiesto troppo tempo. Riprova.",
         "in_use": "Questi schermi usano ancora questa scheda: {screens}.",
         "unknown": "Tessera non ha (più) questa scheda.",
+        "rate_not_here": "Le stelle sono per chi ha uno schermo con questa scheda.",
         "not_listed": "Questa scheda non è più nell'elenco delle schede della community.",
         "blocked": "Questa scheda è stata fermata: {why}",
         "waits": "Il nuovo Tessera non si compila ancora per questa scheda. {maker}, che se ne occupa, è stato avvisato. Il tuo schermo continua a funzionare, e l'aggiornamento comparirà qui quando la scheda sarà pronta.",
@@ -6650,6 +6651,13 @@
           "text": "L'assistente spiega all'IA anche come mettere la tua scheda in questo elenco. Poi ogni versione che pubblichi compare qui da sola. Di' all'IA:",
           "say": "Condividi la mia scheda con tutti."
         }
+      },
+      "like_ask": "Il tuo mi piace conta in un numero pubblico per scheda. Solo il numero è pubblico: niente su di te, Home Assistant o i tuoi schermi viene inviato.",
+      "like_hint": "Metti mi piace, anche se non ne hai una: un grazie a chi l'ha fatta.",
+      "counting": {
+        "label": "Conta le mie schede della community",
+        "hint": "Una volta al giorno i nomi e le versioni delle schede della community che hai. Nient'altro.",
+        "on_hint": "Attivo: una volta al giorno i nomi e le versioni delle tue schede della community vanno a Tessera. Disattivandolo vengono rimossi lì."
       }
     },
     "drawing": {
