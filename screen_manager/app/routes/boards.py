@@ -18,6 +18,8 @@ class Boards(Controller):
             web.get('/api/boards/own', self.listed),
             web.post('/api/boards/own', self.add),
             web.post('/api/boards/own/file', self.add_file),
+            web.get('/api/boards/community', self.community),
+            web.get('/api/boards/community/{board}/photo', self.photo),
             web.get('/api/boards/helper', self.helper),
             web.delete('/api/boards/own/{board}', self.forget),
             web.get('/api/screens/{inbox}/board', self.of_screen),
@@ -35,6 +37,19 @@ class Boards(Controller):
     async def listed(self, request):
         boards = self.manager.own_boards
         return web.json_response({'boards': [boards.view(key) for key in boards.records], 'folders': boards.folders()})
+
+    async def community(self, request):
+        """The boards other people keep up (community_boards.py), for the Boards page and New screen."""
+        boards = self.manager.own_boards
+        await boards.community.refresh(force=request.query.get('refresh') == '1')
+        return web.json_response({'boards': boards.community.view(set(boards.records))})
+
+    async def photo(self, request):
+        """The photo of one, served by the app: the editor shows no picture of another address."""
+        found = await self.manager.own_boards.community.photo(request.match_info['board'])
+        if found is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=found[0], content_type=found[1])
 
     async def add(self, request):
         return web.json_response(await self.manager.own_boards.add(await request.json()))

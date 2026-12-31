@@ -26,6 +26,7 @@ import aiohttp
 
 import atomic
 import board_file
+from community_boards import changes_since
 from core import REPO, SHAPES
 from i18n import t
 from plugins.github import GitHubLink, NotThere
@@ -152,10 +153,12 @@ def from_zip(data):
 
 
 class OwnBoards:
-    """`ask(url, text=False)`: a question to GitHub (plugins.Shelf._github)."""
+    """`ask(url, text=False)`: a question to GitHub (plugins.Shelf._github). `community`: the list of the boards other
+    people keep up (community_boards.py), or None."""
 
-    def __init__(self, data, config, firmware, ask):
+    def __init__(self, data, config, firmware, ask, community=None):
         self.data, self.config, self.firmware, self.ask = Path(data) / 'own_boards', Path(config), firmware, ask
+        self.community = community
         self.records, self.checked = {}, {}
         firmware.own_board = self.screen_file
         for path in sorted(self.data.glob('*.json')) if self.data.is_dir() else ():
@@ -171,7 +174,7 @@ class OwnBoards:
     def _take(self, record):
         key = record['shape']['board']
         self.records[key] = record
-        where = {name: record.get(name) for name in ('source', 'repo', 'path', 'ref', 'branch', 'folder')}
+        where = {name: record.get(name) for name in ('source', 'repo', 'path', 'ref', 'branch', 'folder', 'maintainer')}
         shape = json.loads(json.dumps(record['shape']))
         shape['catalog']['own'] = {'key': key, **shape['own'], **where, 'link': self.link(record)}
         SHAPES[key] = shape
@@ -201,7 +204,7 @@ class OwnBoards:
     # ----- Adding, reading again, forgetting
 
     async def add(self, asked):
-        """{'url', 'branch'} or {'folder'}: the board there, read, checked and kept."""
+        """{'url', 'branch'}, {'folder'} or {'community'}, an id of the list: the board there, read, checked and kept."""
         if not isinstance(asked, dict):
             raise ValueError(t('addon.errors.boards.not_found'))
         return await self._keep(*await self._read(asked))
@@ -215,13 +218,31 @@ class OwnBoards:
             if name not in self.folders():
                 raise ValueError(t('addon.errors.boards.no_folder', folder=f'{FOLDER}/{name}'))
             return self._sound(from_folder, self.config.parent / FOLDER / name), {'source': 'folder', 'folder': name}
-        link = BoardLink(self.ask, asked.get('url'), branch=asked.get('branch'), path=asked.get('path'))
+        listed = self.community.entry(str(asked['community'])) if asked.get('community') and self.community else None
         try:
+            if listed:
+                return await self._listed(listed), {'source': 'index', 'repo': listed['repo'], 'path': listed['path'],
+                                                    'ref': listed['sha'], 'branch': None, 'maintainer': listed['maintainer']}
+            link = BoardLink(self.ask, asked.get('url'), branch=asked.get('branch'), path=asked.get('path'))
             return await link.texts(), link.origin()
         except board_file.BoardError as error:
             raise ValueError(t('addon.errors.boards.invalid', why=str(error))) from None
         except (aiohttp.ClientError, OSError, TimeoutError):
             raise ValueError(t('addon.errors.plugins.link_rate')) from None
+
+    async def _listed(self, entry):
+        """The two texts of a board of the community list, at the commit the list names: the one that was built."""
+        if why := self.community.stopped(entry['id'], entry['sha']):
+            raise ValueError(why)
+        try:
+            description = await self.ask(self.community.address(entry, board_file.DESCRIPTION), text=True)
+            about = board_file.description(description)
+            board = await self.ask(self.community.address(entry, about['file']), text=True)
+        except NotThere:
+            raise ValueError(t('addon.errors.boards.not_found')) from None
+        if about['id'] != entry['id']:
+            raise ValueError(t('addon.errors.boards.other_id'))
+        return description, board
 
     @staticmethod
     def _sound(read, given):
@@ -265,12 +286,20 @@ class OwnBoards:
         """The board as its maker has it now: a newer release or commit, or the folder as it stands. A zip has no newer
         one but the next zip. True when it changed."""
         record = self.record(key)
+        if record['source'] == 'index':
+            await self.community.refresh(force)
+            listed = self.community.listed_as(record)
+            # Not in the list any more, or nothing newer in it: the board stays what it is.
+            return bool(listed and listed['sha'] != record['ref'] and await self._renew(key, record, {'community': listed['id']}))
         if record['source'] == 'file' or (not force and time.monotonic() - self.checked.get(key, -LINK_TTL) < LINK_TTL
                                           and record['source'] != 'folder'):
             return False
         self.checked[key] = time.monotonic()
         asked = {'folder': record['folder']} if record['source'] == 'folder' else \
             {'url': record['repo'], 'path': record['path'], 'branch': record.get('branch')}
+        return await self._renew(key, record, asked)
+
+    async def _renew(self, key, record, asked):
         texts, origin = await self._read(asked)
         if list(texts) == [record['description'], record['board']]:
             return False
@@ -313,12 +342,18 @@ class OwnBoards:
     def view(self, key):
         return dict(SHAPES[key]['catalog']['own'])
 
+    def held(self, key):
+        """Why a screen on this board is offered no update now, or None (community_boards.CommunityBoards.held)."""
+        return self.community.held(self.records[key]) if self.community and key in self.records else None
+
     def on_screen(self, key, profile):
-        """What a screen runs of its board against what is kept: {'version', 'newest', 'update'}."""
+        """What a screen runs of its board against what is kept: {'version', 'newest', 'update', 'held', 'changes'}."""
         record, line = self.record(key), self.firmware.board_line(profile)
         words = line.split()
-        return {**self.view(key), 'version': words[3] if len(words) == 5 else '', 'newest': record['shape']['own']['version'],
-                'update': len(words) == 5 and words[4] != digest(record)}
+        version, listed = words[3] if len(words) == 5 else '', self.community and self.community.listed_as(record)
+        return {**self.view(key), 'version': version, 'newest': record['shape']['own']['version'], 'held': self.held(key),
+                'update': len(words) == 5 and words[4] != digest(record),
+                'changes': changes_since(listed['changelog'], version) if listed and version else []}
 
 
 # ----- The package to make one with

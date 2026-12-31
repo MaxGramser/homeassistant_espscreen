@@ -294,17 +294,8 @@ class StorePage:
             pass
         base = '' if entry.path in ('', '.') else entry.path.strip('/') + '/'
         url = GITHUB_RAW.format(owner=found.group(1), repo=found.group(2), ref=entry.ref, path=base + STORE_IMAGE)
-        import aiohttp
-        try:
-            if self.http is None or self.http.closed:
-                self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15),
-                                                  headers={'User-Agent': self.fetcher.user_agent})
-            async with self.http.get(url) as response:
-                if response.status != 200:
-                    return None
-                body = bytes(await read_whole(response, STORE_IMAGE_MAX))
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-            LOG.info('Plugin %s: picture not read (%s)', entry.id, error)
+        body = await self.read_bytes(url, STORE_IMAGE_MAX)
+        if body is None:
             return None
         if not store_image_ok(body):
             LOG.info('Plugin %s: %s is not a PNG the Plugins page takes', entry.id, STORE_IMAGE)
@@ -356,17 +347,8 @@ class StorePage:
             return (body, media) if media else None
         base = '' if entry.path in ('', '.') else entry.path.strip('/') + '/'
         url = GITHUB_RAW.format(owner=found.group(1), repo=found.group(2), ref=entry.ref, path=base + path)
-        import aiohttp
-        try:
-            if self.http is None or self.http.closed:
-                self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15),
-                                                  headers={'User-Agent': self.fetcher.user_agent})
-            async with self.http.get(url) as response:
-                if response.status != 200:
-                    return None
-                body = bytes(await read_whole(response, README_IMAGE_MAX))
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-            LOG.info('Plugin %s: README picture %s not read (%s)', entry.id, path, error)
+        body = await self.read_bytes(url, README_IMAGE_MAX)
+        if body is None:
             return None
         media = readme_image_type(body, kind)
         if media is None:

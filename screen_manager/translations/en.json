@@ -1242,6 +1242,9 @@
         "no_folder": "There is no board in {folder}.",
         "zip": "This is not a zip with one board in it.",
         "slow": "Reading the board took too long. Try again.",
+        "not_listed": "This board is no longer in the list of community boards.",
+        "blocked": "This board was stopped: {why}",
+        "waits": "The new Tessera doesn't build for this board yet. {maker}, who looks after it, has been told. Your screen keeps working, and its update shows up here when the board is ready.",
         "in_use": "These screens still use this board: {screens}.",
         "unknown": "Tessera does not have this board (any more)."
       }

@@ -359,6 +359,19 @@ class Shelf:
                 except Exception as error:   # offline, rate-limited, a release that no longer reads: keep what is there
                     LOG.info('Plugin %s: newest release not read (%s)', record['id'], error)
 
+    async def read_bytes(self, url, limit):
+        """A picture from GitHub, at most `limit` bytes; None when there is none or it could not be read."""
+        import aiohttp
+        try:
+            if self.http is None or self.http.closed:
+                self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15),
+                                                  headers={'User-Agent': self.fetcher.user_agent})
+            async with self.http.get(url) as response:
+                return await read_whole(response, limit) if response.status == 200 else None
+        except (aiohttp.ClientError, TimeoutError, ValueError) as error:
+            LOG.info('%s not read (%s)', url.rsplit('/', 1)[-1], error)
+            return None
+
     async def _github(self, url, text=False):
         import aiohttp
         if self.http is None or self.http.closed:

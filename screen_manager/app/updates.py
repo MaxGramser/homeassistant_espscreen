@@ -186,6 +186,11 @@ class Updater:
         board = (SHAPES.get(package) or {}).get('board') if isinstance(package, str) else None
         return firmware_target(board or board_of(screen))
 
+    def held(self, profile, profiles):
+        """Why the screen of this profile is offered no update now, or None (own_boards.OwnBoards.held)."""
+        boards = getattr(self.manager, 'own_boards', None)
+        return boards.held((profiles.get(profile) or {}).get('package')) if boards and profile else None
+
     def state_for(self, screen, profiles=None):
         if profiles is None:
             profiles = self.manager.firmware.profile_names()
@@ -205,7 +210,10 @@ class Updater:
         # only says which protocol it speaks, and its own project updates it.
         if screen.get('other_firmware') and not profile:
             version = None
-        return {'available': bool(version and version < parse_version(target)) or (bool(version) and language),
+        # A board someone else keeps up waits while this Tessera does not build for it yet (docs/OWN_BOARDS.md).
+        held = self.held(profile, profiles)
+        return {'available': not held and (bool(version and version < parse_version(target)) or (bool(version) and language)),
+                **({'held': held} if held else {}),
                 'language': bool(version) and language, 'target': target,
                 'profile': profile, 'host': host, 'state': state, 'phase': build.phase if state == 'running' else None,
                 'result': shown_result(result)}
@@ -278,6 +286,8 @@ class Updater:
         profile, host = self.resolve(screen)
         if not profile:
             raise ValueError(t('addon.errors.updates.no_profile'))
+        if held := self.held(profile, self.manager.firmware.profile_names()):
+            raise ValueError(held)
         if not host:
             raise ValueError(t('addon.errors.updates.ip_unknown'))
         self.manager.preflight_update(inbox)
