@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 # The plugin API this core offers (components/smart_display/plugin_api.h, PLUGIN_API_MAJOR/MINOR; a test keeps them
 # equal). A plugin names the API it was written for; it builds on every core with the same major and at least its minor.
 # Something new raises the minor; a plugin builds on the same major from its own minor up. Only a break raises the major.
-PLUGIN_API = (0, 40)
+PLUGIN_API = (0, 41)
 # Major 0 is the time before that promise: a minor may still change a name or a signature, or take a form away (a plugin
 # that uses it then fails in the compiler, 0.24). A minor after which an older plugin would still build but work wrongly
 # is listed here (and in __init__.py's PLUGIN_API_BREAKS; a test keeps them equal), so such a plugin is told so in one
@@ -111,7 +111,7 @@ MAX_TEXTS = 6                # attributes of an entity option that are sentences
 MAX_HAS_ATTRIBUTES = 8      # attributes an entity must have to be offered for a tile
 MAX_ANSWERS = 8             # answers of Home Assistant commands a plugin maps
 MAX_TILES = 8
-MAX_OPTIONS = 24            # a tile's options (0.26; twelve before, which a screensaver keeps)
+MAX_OPTIONS = 32            # a tile's options (0.41; 24 from 0.26, twelve before, which a screensaver keeps)
 MAX_SAVER_OPTIONS = 12
 MAX_FETCHES = 8
 MAX_INPUTS = 8
@@ -124,7 +124,7 @@ MAX_TEXT = 64               # a text option's value, a pick's value and its labe
 # A list option (0.12, `multiple`): how many values it keeps at most, and what a tile's options take together as JSON,
 # so the tile's data keeps most of the 4 KB message (core.PLUGIN_OPTIONS_BYTES and the editor keep the same number).
 MAX_MULTIPLE = 16
-OPTIONS_BYTES = 1280
+OPTIONS_BYTES = 1600        # 0.41: a printer's 25 entities by their names in Home Assistant took 1310 of the 1280 before
 # The text a person types in a searched list of choices (0.12, `search`): the placeholder `{search}` of its fetch.
 SEARCH = 'search'
 # Places for pictures on one tile (0.10, `pictures`): the screen asks for them as one picture (tile_picture.h's
@@ -144,6 +144,8 @@ ENTITY_OPTION_API = (0, 15)
 # it shapes the editor's inspector; the screen gets the same options, an empty number as no key at all.
 OPTIONS_API = (0, 26)
 OPTIONS_BEFORE = 12         # how many options a tile had at most before OPTIONS_API
+MANY_OPTIONS_API = (0, 41)  # more than MANY_OPTIONS_BEFORE of them
+MANY_OPTIONS_BEFORE = 24
 OPTION_NEWER = ('device_class', 'matches', 'group', 'optional', 'placeholder_from')
 MAX_FILTER = 8              # device classes, or words, an entity option names
 WORD = re.compile(r'^[a-z0-9_]{1,64}$')
@@ -480,6 +482,8 @@ def check_options(options, where, api, most=OPTIONS_BEFORE):
     if newer is None and len(options) > most:
         newer = f'more than {most} options'
     needs_api(newer, where, api, OPTIONS_API)
+    if len(options) > MANY_OPTIONS_BEFORE:
+        needs_api(f'more than {MANY_OPTIONS_BEFORE} options', where, api, MANY_OPTIONS_API)
     # An entity option that starts with an entity chosen (0.27): `default: zone.home`, so a tile works before anyone
     # opens its settings. Its domain is one of the option's (option_value, in check_option).
     for i, option in enumerate(options):

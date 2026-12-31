@@ -45,7 +45,7 @@ describe("a plugin's list option", () => {
     const big = Object.fromEntries([0, 1, 2, 3, 4].map((i) => [`o${i}`, [0, 1, 2, 3].map((j) => ({ value: `${i}${j}`, label: "l".repeat(60) }))]));
     expect(optionsFit(big)).toBe(false);
     expect(pluginOptionsShape(big)).toBe(false);
-    expect(PLUGIN_OPTIONS_BYTES).toBe(1280);
+    expect(PLUGIN_OPTIONS_BYTES).toBe(1600);
   });
 
   it("adds a pick of the plugin's own list with the words it shows, takes one off, and stops at its most", async () => {
@@ -90,7 +90,8 @@ describe("a plugin's list option", () => {
     await wrapper.find("input").setValue("a");
     await wrapper.find("form").trigger("submit");
     expect(wrapper.emitted("change")).toHaveLength(1);           // already there
-    const full = Object.fromEntries([0, 1, 2, 3].map((i) => [`o${i}`, [0, 1, 2, 3].map((j) => ({ value: `${i}${j}`, label: "l".repeat(60) }))]));
+    const full = Object.fromEntries([0, 1, 2, 3].map((i) => [`o${i}`, [0, 1, 2, 3].map((j) => ({ value: `${i}${j}`, label: "l".repeat(70) }))]));
+    expect(optionsFit({ ...full, tags: ["a"] })).toBe(true);    // what stands there fits, one long text more does not
     await wrapper.setProps({ values: { ...full, tags: ["a"] } });
     await wrapper.find("input").setValue("x".repeat(64));
     await wrapper.find("form").trigger("submit");

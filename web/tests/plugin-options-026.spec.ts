@@ -128,11 +128,11 @@ describe("options under a heading, and a number that may stay empty", () => {
     expect(withOption(undefined, "co2_limit", 900)).toEqual({ co2_limit: 900 });
   });
 
-  it("keeps 24 options of a tile within the same bytes, and refuses a 25th", () => {
+  it("keeps 32 options of a tile within the same bytes, and refuses a 33rd", () => {
     const many = (n: number, value: unknown = "sensor.hall_carbon_dioxide") => Object.fromEntries(Array.from({ length: n }, (_, i) => [`o${i}`, value]));
-    expect(PLUGIN_OPTION_MAX).toBe(24);
-    expect(pluginOptionsShape(many(24))).toBe(true);
-    expect(pluginOptionsShape(many(25, 1))).toBe(false);
+    expect(PLUGIN_OPTION_MAX).toBe(32);
+    expect(pluginOptionsShape(many(32))).toBe(true);
+    expect(pluginOptionsShape(many(33, 1))).toBe(false);
     expect(pluginOptionsShape(many(24, "x".repeat(64)))).toBe(false);
   });
 });

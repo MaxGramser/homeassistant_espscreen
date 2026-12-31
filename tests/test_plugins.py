@@ -1435,6 +1435,33 @@ class EntityOptions(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('name', part)
         self.assertEqual(x['entities']['part_0']['attributes']['error'], words, 'the whole sentence')
 
+    async def test_a_tile_with_more_than_24_entities_gets_every_value(self):
+        # Plugin API 0.41: a Bambu Lab printer with everything it has, and the smart plug it hangs on, by the names Home
+        # Assistant gives them in Dutch. Those names alone are more than the 1280 bytes a tile's options had.
+        spool = {'type': 'PETG', 'color': '#8E9089FF', 'remain': 64, 'active': False, 'empty': False}
+        printer = 'p1s_01p00c000000000'
+        parts = {**{f'spool_{n}': (f'sensor.{printer}_ams_1_tray_{n}', 'Bambu PETG HF', spool) for n in range(1, 5)},
+                 'speed': (f'select.{printer}_afdruksnelheid', 'standard', {'options': ['silent', 'standard', 'sport', 'ludicrous']}),
+                 'end': (f'sensor.{printer}_eindtijd', '2026-12-31T16:20:00+01:00', {}),
+                 'above': (f'image.{printer}_kies_afbeelding', '2026-12-31T09:12:44.123456+00:00', {}),
+                 'job': (f'sensor.{printer}_taaknaam', 'Shelf bracket for the workshop wall 0.2mm', {}),
+                 'power': ('switch.stekker_werkplaats_3d_printer', 'on', {}),
+                 **{f'figure_{n}': (f'sensor.{printer}_doeltemperatuur_nozzle_{n}', '218.5', {}) for n in range(16)}}
+        self.assertEqual(len(parts), 25)
+        self.kind['options'] = [{'id': name, 'kind': 'entity', 'label': 'stop', 'domains': [entity.split('.')[0]], 'attributes': list(has)}
+                                for name, (entity, _, has) in parts.items()]
+        for entity, state, has in parts.values():
+            self.states[entity] = {'state': state, 'last_updated': '2026-12-31T06:00:00+00:00',
+                                   'attributes': {'friendly_name': f'P1S {entity}', **has}}
+        chosen = {name: entity for name, (entity, _, _) in parts.items()}
+        self.assertGreater(len(json.dumps(chosen, separators=(',', ':'))), 1280)
+        self.assertTrue(core.plugin_options(chosen))
+        message = await self.message(chosen)
+        self.assertLess(len(json.dumps(message, separators=(',', ':'), ensure_ascii=False).encode()), 4096)
+        for name, (_, state, has) in parts.items():
+            got = message['x']['entities'][name]
+            self.assertEqual((got['state'], got['attributes']), (state, has), name)
+
     async def test_a_place_keeps_its_room_beside_a_long_list_whose_last_items_give_way(self):
         # A radar's sky fills the room on its own; its place (an entity option) still goes, and the sky loses items.
         self.states['zone.home'] = {'state': '2', 'attributes': {'friendly_name': 'Home', 'latitude': 52.37, 'longitude': 4.89}}
@@ -1637,18 +1664,23 @@ class MoreOptions(unittest.TestCase):
         several = [{**AIR_OPTIONS[3], 'multiple': 2, 'default': []}, AIR_OPTIONS[4]]
         self.refuses(air(several), 'choice')
 
-    def test_a_tile_takes_24_options_and_a_screensaver_twelve(self):
+    def test_a_tile_takes_32_options_and_a_screensaver_twelve(self):
         options = lambda n: [{'id': f'o{i}', 'kind': 'text', 'label': 'label'} for i in range(n)]
-        self.assertEqual(len(pm.check(air(options(24)), AIR_ENGLISH)['tiles'][0]['options']), 24)
-        self.refuses(air(options(25)), 'at most 24')
+        many = lambda n, api: {**air(options(n)), 'api': api}
+        self.assertEqual(len(pm.check(many(24, '0.26'), AIR_ENGLISH)['tiles'][0]['options']), 24)
+        self.refuses(many(25, '0.40'), '0.41')   # an app before it takes no more than 24
+        self.assertEqual(len(pm.check(many(32, '0.41'), AIR_ENGLISH)['tiles'][0]['options']), 32)
+        self.refuses(many(33, '0.41'), 'at most 32')
         saver = lambda n: {**air([]), 'savers': [{'id': 'face', 'name': 'tile', 'step': 'clock', 'memory': 900, 'options': options(n)}]}
         pm.check(saver(12), AIR_ENGLISH)
         self.refuses(saver(13), 'at most 12')
         # The layout check keeps as many, within the same bytes.
         self.assertEqual(core.PLUGIN_OPTION_MAX, pm.MAX_OPTIONS)
-        self.assertTrue(core.plugin_options({f'o{i}': 'sensor.hall_carbon_dioxide' for i in range(24)}))
-        self.assertFalse(core.plugin_options({f'o{i}': 1 for i in range(25)}))
-        self.assertFalse(core.plugin_options({f'o{i}': 'x' * 64 for i in range(24)}), 'the 1280 bytes stay')
+        self.assertTrue(core.plugin_options({f'o{i}': 'sensor.hall_carbon_dioxide' for i in range(32)}))
+        # A printer with all its sensors and keys, and its smart plug: 1310 bytes and more.
+        self.assertTrue(core.plugin_options({f'nozzle{i}': 'sensor.p1s_01p00c000000000_temperature' for i in range(25)}))
+        self.assertFalse(core.plugin_options({f'o{i}': 1 for i in range(33)}))
+        self.assertFalse(core.plugin_options({f'o{i}': 'x' * 64 for i in range(24)}), 'the 1600 bytes stay')
 
     def test_the_editor_gets_the_entities_that_fit_and_their_devices(self):
         import plugins as plugin_service
