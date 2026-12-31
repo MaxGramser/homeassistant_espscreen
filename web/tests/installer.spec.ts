@@ -3,7 +3,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { areaCalled, areaNames, arrivalOf, ARRIVE_MS, bestGrid, boardFamilies, boardOrientations, boardsMatching, familyLead, familyOf, familyStatus, familyTiers,
-  firstCable, installStages, nameClash, portLabel, portName, profileRequest, prebuiltPath, roomOf, screenPorts, sizeOfInch, type BoardRow, type InstallForm } from "../src/model/installer";
+  firstCable, installStages, nameClash, portLabel, portName, profileRequest, prebuiltPath, roomOf, screenPorts, shownEditions, sizeOfInch, stillBuilding, type BoardRow, type InstallForm,
+  type PrebuiltOffer } from "../src/model/installer";
 import { elapsedText, followDetail, journey, type Follow, type Progress } from "../src/model/install-progress";
 import { previewProfiles, validPreviewShape } from "../src/model/preview";
 import { useArrival } from "../src/composables/useArrival";
@@ -83,6 +84,16 @@ describe("how the firmware gets onto it", () => {
     expect(prebuiltPath("sensecapd1", { PANEL: "DX" })).toBe("boards/sensecapd1/prebuilt?PANEL=DX");
   });
 
+  it("shows the editions that are there or on their way, and asks again while GitHub makes one", () => {
+    const edition = (id: string, state: any) => ({ id, state, adds: [] });
+    const offer: PrebuiltOffer = { state: "ready", editions: [edition("full", "ready"), edition("later", "building"), edition("gone", "missing"), edition("other", "language")] };
+    expect(shownEditions(offer).map((one) => one.id)).toEqual(["full", "later"]);
+    expect(stillBuilding(offer)).toBe(true);
+    expect(stillBuilding({ state: "building" })).toBe(true);
+    // An app or a manifest of before the editions says nothing about them.
+    expect([shownEditions({ state: "ready" }), shownEditions(null), stillBuilding({ state: "ready" }), stillBuilding(null)]).toEqual([[], [], false, false]);
+  });
+
   it("names a port by itself, and keeps what is certainly not a screen out of the way", () => {
     expect(portLabel("/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_AA-if00")).toBe("USB · Espressif USB JTAG serial debug unit AA");
     expect(portName("/dev/ttyUSB0")).toBe("ttyUSB0");
@@ -117,6 +128,9 @@ describe("how the firmware gets onto it", () => {
       .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "download", choices: { display: "B" }, wifi_ssid: "Home" });
     expect(profileRequest({ ...form, choices: { display: "A" }, target: "usb" }, { choices, wifiMissing: null, browser: false }))
       .toEqual({ board: "a", orientation: "landscape", friendly_name: "Hall", name: "hall", target: "usb" });
+    // An edition goes with the quick start alone.
+    expect(profileRequest(form, { choices, wifiMissing: null, browser: false, prebuilt: true, edition: "full" })).toMatchObject({ prebuilt: true, edition: "full" });
+    expect(profileRequest(form, { choices, wifiMissing: null, browser: false, prebuilt: false, edition: "full" })).not.toHaveProperty("edition");
   });
 });
 

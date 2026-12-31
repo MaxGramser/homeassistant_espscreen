@@ -71,13 +71,18 @@ class Prebuilt:
             self.kept = (time.monotonic() + (KEEP if settled else KEEP_BUILDING), wanted, found)
             return found
 
-    async def of(self, board, language='en', picked=None, revision=None):
+    async def of(self, board, language='en', picked=None, revision=None, edition=None):
         """What New screen says of a board: {state, size, plugins}. `state`: 'ready'; 'building' (GitHub is at it and
         there is none yet); 'missing'; or why this screen needs a build of its own: 'language', 'revision' (another silicon
-        of the chip); 'off' for a board, or in an app, that has none at all. `picked`: the parts chosen for the board."""
+        of the chip); 'off' for a board, or in an app, that has none at all. `picked`: the parts chosen for the board;
+        `edition`: another edition than the standard one (prebuilt_variants.editions)."""
         if not self.on() or board not in prebuilt_variants.boards(SHAPES):
             return {'state': 'off'}
-        found = ((await self.manifest() or {}).get('boards') or {}).get(prebuilt_variants.key(board, SHAPES[board], picked))
+        try:
+            wanted = prebuilt_variants.key(board, SHAPES[board], picked, edition)
+        except (KeyError, TypeError):   # an edition this board does not have, or no name at all
+            return {'state': 'missing'}
+        found = ((await self.manifest() or {}).get('boards') or {}).get(wanted)
         if not found:
             return {'state': 'missing'}
         if not found.get('file'):

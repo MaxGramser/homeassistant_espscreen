@@ -4228,6 +4228,11 @@
             "override": "Needed if you use your own YAML (local override)",
             "slow": "Slow: often 5 to 20 minutes before it can install"
           },
+          "extras": {
+            "title": "Include right away",
+            "hint": "These are in the ready-made software already, so installing stays just as fast. Without them, you can add them later.",
+            "building": "GitHub is still making this one. You can turn it on as soon as it is ready."
+          },
           "why": {
             "building": "GitHub is still making the quick start of this version. That can take half an hour. This page sees it when it is ready, or you can build it yourself now.",
             "missing": "The quick start is not available right now. You can always build it yourself.",

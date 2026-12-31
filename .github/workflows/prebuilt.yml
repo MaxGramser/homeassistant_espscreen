@@ -18,6 +18,9 @@ on:
       - "boards.yaml"
       - "screen_manager/Dockerfile"
       - "screen_manager/app/boards.json"
+      - "screen_manager/app/prebuilt_variants.py"
+      - "screen_manager/app/plugin_defaults.py"
+      - "screen_manager/app/plugin_lines.py"
       - "screen_manager/translations/*.json"
       - "tools/prebuilt.py"
       - ".github/workflows/prebuilt.yml"
@@ -38,7 +41,7 @@ concurrency:
 env:
   GH_REPO: ${{ github.repository }}
   REF: ${{ inputs.release || github.ref_name }}
-  # Which plugins index names Screen camera. A release made on dev takes dev's: it goes to main with that release.
+  # Which plugins index names the plugins in it (docs/PREBUILT.md, "Editions"). A release made on dev takes dev's: it goes to main with that release.
   PLUGINS: ${{ github.ref_name == 'dev' && 'dev' || 'main' }}
 
 jobs:

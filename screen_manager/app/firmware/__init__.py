@@ -79,10 +79,11 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         self.server = None
         self.served = {}
         self.fresh = set()   # profiles whose next build starts from an empty build folder, on the server too
-        # The firmware GitHub made ahead (docs/PREBUILT.md), and the new screens a person chose it for: until one is on,
-        # a try again takes it again, unless they ask for a build of their own.
+        # The firmware GitHub made ahead (docs/PREBUILT.md), and the new screens a person chose it for, each with its
+        # edition (None: the standard one): until one is on, a try again takes it again, unless they ask for a build of
+        # their own.
         self.prebuilt = prebuilt.Prebuilt()
-        self.quick = set()
+        self.quick = {}
         # The board file of a board someone added, by its key (own_boards.OwnBoards.screen_file).
         self.own_board = None
 

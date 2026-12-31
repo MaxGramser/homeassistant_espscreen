@@ -11,7 +11,7 @@ import { afterBrowserBuild, errorLine, firmwareImage, memoryText } from "../mode
 import { customPreview, previewProfiles } from "../model/preview";
 import { boardAbilities, boardList } from "../model/boards";
 import { areaCalled, areaNames, bestGrid as bestOf, boardOrientations, familyOf, firstCable, installStages, nameClash, pluginChoice, profileRequest, prebuiltPath,
-  roomOf, screenPorts, type Area, type Cable, type InstallForm, type InstallStage, type PrebuiltOffer, type SizeFilter } from "../model/installer";
+  roomOf, screenPorts, shownEditions, stillBuilding, type Area, type Cable, type InstallForm, type InstallStage, type PrebuiltOffer, type SizeFilter } from "../model/installer";
 import { buildShare, elapsedText, followDetail, furthest, installProgress, journey as journeyOf, type Follow } from "../model/install-progress";
 import { nodeName } from "../model/slug";
 import { costs, standing, unfinishedCalled, type Unfinished } from "../model/unfinished";
@@ -115,7 +115,13 @@ export function useInstaller() {
   const quickReady = computed(() => quickState.value === "ready");
   const way = computed({ get: () => (quickReady.value && wayPicked.value !== "build" ? "quick" : "build"), set: (chosen: "quick" | "build") => { wayPicked.value = chosen; } });
   const quick = computed(() => way.value === "quick");
-  const askAgain = window.setInterval(() => { if (installer.view === "setup" && prebuilt.value?.state === "building" && !document.hidden) void askPrebuilt(); }, 30000);
+  // The other editions of that firmware, one of which a person can take instead of the standard one: `edition` is what
+  // they picked, and it stands only as long as that one is there.
+  const editions = computed(() => (quickReady.value ? shownEditions(prebuilt.value) : []));
+  const editionPicked = ref<string | null>(null);
+  const edition = computed({ get: () => editions.value.find((one) => one.id === editionPicked.value && one.state === "ready")?.id ?? null,
+    set: (chosen: string | null) => { editionPicked.value = chosen; } });
+  const askAgain = window.setInterval(() => { if (installer.view === "setup" && stillBuilding(prebuilt.value) && !document.hidden) void askPrebuilt(); }, 30000);
   onBeforeUnmount(() => window.clearInterval(askAgain));
   // The boards and everything said about them come from the add-on (boards.yaml and the board files, through
   // boards.json): the list, each board's glass drawn to one scale, its abilities, its choices. Nothing here names a board.
@@ -386,7 +392,7 @@ export function useInstaller() {
         showProgress(asked);
         return;
       }
-      const payload = profileRequest(form, { choices: choices.value, wifiMissing: askWifi.value ? wifiMissing.value : null, browser, prebuilt: quick.value });
+      const payload = profileRequest(form, { choices: choices.value, wifiMissing: askWifi.value ? wifiMissing.value : null, browser, prebuilt: quick.value, edition: edition.value });
       // What stayed ticked on the Plugins step goes into the first firmware; what was unticked is not suggested again.
       if (suggested.value.length && !payload.prebuilt) payload.plugins = pluginChoice(suggested.value, picks);
       // The chip's silicon revision, read from the board on the cable: the first firmware is built for it, so a board
@@ -515,7 +521,7 @@ export function useInstaller() {
     Object.assign(form, { board: firstBoard(boardRows.value), orientation: "landscape" as Orientation, choices: {}, friendly_name: "", name: "", room: null, wifi_ssid: "", wifi_password: "", target: "" });
     bestGrid();
     step.value = 1; query.value = ""; size.value = ""; wifiOther.value = false; browse.value = false; adding.value = false; more.value = false; restart();
-    cable.value = firstCable(support); form.target = wayOf(cable.value);
+    cable.value = firstCable(support); form.target = wayOf(cable.value); edition.value = null;
     for (const id of Object.keys(picks)) delete picks[id];
     for (const plugin of suggested.value) picks[plugin.id] = true;
     status.value = ""; note.value = ""; logOpen.value = false;
@@ -580,7 +586,7 @@ export function useInstaller() {
     browse, adding, boardAdded, forgetBoard, cable, more, haPorts, canGoOn, journey, made, rooms, areas, pickRoom, addRoom, job,
     boardRows, previews, previewForm, chosen, abilities, choices, orientations, siblings, clash, wifi, askWifi, wifiMissing,
     wifiNote, goDisabled, art, running, ok, download, memory, progressDetail, image, progress, elapsed, artState, arrival, tied,
-    prebuilt, quickState, quickReady, way, buildInstead, submit, installEvery, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,
+    prebuilt, quickState, quickReady, quick, way, editions, edition, buildInstead, submit, installEvery, retry, reset, close, next, back, tryVirtual, realScreen, pickWay, fixWifi, replaceKnown, againKnown, keepKnown, later, downloadInstead,
     unfinished, unfinishedHere, goOn, askCable, followUnfinished, startOver, startOverHere, startingOver,
   });
 }

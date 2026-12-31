@@ -6,9 +6,10 @@ from aiohttp import web
 
 import core
 import screen_rooms
-from core import name_clash
+from core import SHAPES, name_clash
 from i18n import t
 from page_layout import LayoutError
+from prebuilt_variants import editions
 from routes.editor import Controller
 
 LOG = logging.getLogger('screen_manager')
@@ -111,30 +112,46 @@ class Firmware(Controller):
         area = data.pop('area', None) if isinstance(data, dict) else None
 
         # The quick start (docs/PREBUILT.md): the firmware GitHub made ahead, with the plugins that are in it.
-        ready_made = None
-        if isinstance(data, dict) and data.get('prebuilt') is True:
-            ready_made = await self.manager.firmware.prebuilt.of(data.get('board'), data['language'], data.get('choices'),
-                                                                 data.get('chip_revision'))
-            if ready_made['state'] != 'ready':
-                state = 'missing' if ready_made['state'] == 'off' else ready_made['state']
-                raise ValueError(t(f'addon.errors.firmware.prebuilt.{state}'))
-            chosen = {'add': [plugin['id'] for plugin in ready_made['plugins']]}
+        ready_made = await self.ready_made(data) if isinstance(data, dict) and data.get('prebuilt') is True else None
+        if ready_made is not None:
+            chosen = {'add': [plugin['id'] for plugin in ready_made]}
 
         def prepared(made):
             self.manager.rooms.ask(data['name'], area)
             if isinstance(chosen, dict) and core.plugins_enabled():
                 try:
                     self.manager.plugins.start_with(made['file'], data['name'], data.get('board'), chosen,
-                                                         (ready_made or {}).get('plugins'))
+                                                         ready_made)
                 except Exception as error:  # noqa: BLE001 - the screen is made without them; its card suggests them again
                     LOG.warning('The plugins chosen for %s did not go into its first build: %s', made['file'], error)
         return web.json_response(self.manager.firmware.install(data, prepared=prepared))
 
+    async def ready_made(self, data):
+        """The plugins in the prebuilt firmware New screen asks for, `edition` its other edition; ValueError when it
+        cannot be had."""
+        board, edition = data.get('board'), data.get('edition')
+        found = await self.manager.firmware.prebuilt.of(board, data['language'], data.get('choices'), data.get('chip_revision'), edition)
+        state = found['state']
+        if state == 'ready' and edition and not self.manager.plugins.shown_for_board(board, editions(SHAPES[board])[edition]):
+            state = 'missing'
+        if state != 'ready':
+            raise ValueError(t(f'addon.errors.firmware.prebuilt.{"missing" if state == "off" else state}'))
+        return found['plugins']
+
     async def prebuilt(self, request):
         """New screen's question how the firmware is made: whether GitHub has it ready for this board, with the parts
-        the query names (`?PANEL=DX`), and language."""
-        return web.json_response(await self.manager.firmware.prebuilt.of(request.match_info['board'], self.manager.region.language(),
-                                                                         dict(request.query)))
+        the query names (`?PANEL=DX`), and language. `editions`: the board's others, each with how far it is and the plugins
+        it adds to the standard one."""
+        ahead, board, picked = self.manager.firmware.prebuilt, request.match_info['board'], dict(request.query)
+        language = self.manager.region.language()
+        offer = await ahead.of(board, language, picked)
+        others = []
+        for edition, plugins in editions(SHAPES[board]).items() if offer['state'] != 'off' else ():
+            adds = self.manager.plugins.shown_for_board(board, plugins)
+            if adds:
+                found = await ahead.of(board, language, picked, edition=edition)
+                others.append({'id': edition, 'state': found['state'], 'size': found.get('size'), 'adds': adds})
+        return web.json_response({**offer, 'editions': others})
 
     async def wifi(self, request):
         """New screen → Wi-Fi: another network or password in ESPHome's secrets.yaml (app 0.4.32), for a screen that did

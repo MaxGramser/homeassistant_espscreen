@@ -107,6 +107,20 @@ def dock_band(values, both):
 STATUSES = ('stable', 'new', 'experimental')
 
 
+def editions_of(board, entry, choices):
+    """The other editions of this board's prebuilt firmware (docs/PREBUILT.md), {name: [plugin]}, as boards.yaml writes
+    them. A name goes into the firmware's own, beside the parts chosen for the board, so it is a plain word and never one
+    of those parts."""
+    editions = entry.get('prebuilt') or {}
+    parts = {option.lower() for options in choices.values() for option in options}
+    word = re.compile(r'[a-z][a-z0-9_]*')
+    for name, plugins in editions.items() if isinstance(editions, dict) else [(editions, None)]:
+        if not (isinstance(name, str) and re.fullmatch(r'[a-z][a-z0-9]*', name) and name not in parts and isinstance(plugins, list)
+                and plugins and len(set(plugins)) == len(plugins) and all(isinstance(one, str) and word.fullmatch(one) for one in plugins)):
+            raise SystemExit(f'boards.yaml: {board} prebuilt is a name for each edition with its plugins, "full: [tap_sound]"')
+    return editions
+
+
 def catalog_of(board, values, lying):
     """What New screen and the screen list say about a board: its entry in boards.yaml, with what its files say.
 
@@ -152,13 +166,15 @@ def catalog_of(board, values, lying):
         steps = board_steps.checked(entry.get('steps'))
     except ValueError as error:
         raise SystemExit(f'boards.yaml: {board}: {error}') from None
+    editions = editions_of(board, entry, choices)
     return {'order': list(profiles.CATALOG).index(board), 'name': entry['name'].strip(), 'model': entry['model'].strip(),
             'status': entry['status'], 'recommended': recommended,
             'inch': round(math.hypot(lying['width'], lying['height']) / float(values['DISPLAY_DPI']), 1),
             # A controller can use a driver's protocol under another platform name (ST7121 on st7123).
             'touch': values.get('TOUCH_CONTROLLER', touch[1].split('_')[0].upper() if touch else '').strip('"'),
             'calibrate': any(path.name == 'resistive-touch.yaml' for path in chain),
-            'choices': choices, 'settings': settings, **({'steps': steps} if steps else {})}
+            'choices': choices, 'settings': settings, **({'steps': steps} if steps else {}),
+            **({'prebuilt': editions} if editions else {})}
 
 
 def chip_of(board):

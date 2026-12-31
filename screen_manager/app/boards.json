@@ -1731,6 +1731,12 @@
    "model": "JC8012P4A1",
    "name": "Guition",
    "order": 4,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -1938,6 +1944,12 @@
    "model": "JC8012P4A1 V2",
    "name": "Guition",
    "order": 15,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -2145,6 +2157,12 @@
    "model": "JC8012P4A1 V3",
    "name": "Guition",
    "order": 5,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",
@@ -2518,6 +2536,12 @@
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",
@@ -8170,6 +8194,12 @@
    "model": "JC8012P4A1",
    "name": "Guition",
    "order": 4,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -8377,6 +8407,12 @@
    "model": "JC8012P4A1 V2",
    "name": "Guition",
    "order": 15,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -8584,6 +8620,12 @@
    "model": "JC8012P4A1 V3",
    "name": "Guition",
    "order": 5,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",
@@ -10638,6 +10680,12 @@
    "model": "JC8012P4A1",
    "name": "Guition",
    "order": 4,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -10845,6 +10893,12 @@
    "model": "JC8012P4A1 V2",
    "name": "Guition",
    "order": 15,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -11052,6 +11106,12 @@
    "model": "JC8012P4A1 V3",
    "name": "Guition",
    "order": 5,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",
@@ -11425,6 +11485,12 @@
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",
@@ -15396,6 +15462,12 @@
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",

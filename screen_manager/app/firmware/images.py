@@ -66,7 +66,7 @@ class Images:
 
     def drop_prebuilt(self, name):
         """A prebuilt firmware is on the screen: the image with its keys goes, and the next build is one of its own."""
-        self.quick.discard(name)
+        self.quick.pop(name, None)
         path = self.build_folder(name) / self.PREBUILT
         if self.images.get(name) == path:
             self.images.pop(name)

@@ -4228,6 +4228,11 @@
             "override": "Nodig als je eigen YAML gebruikt (lokale override)",
             "slow": "Langzaam: vaak 5 tot 20 minuten voordat hij kan installeren"
           },
+          "extras": {
+            "title": "Meteen erbij",
+            "hint": "Ze zitten al in de kant-en-klare software, dus installeren blijft net zo snel. Later toevoegen kan ook.",
+            "building": "GitHub maakt deze versie nog. Zodra hij klaar is, kun je hem aanzetten."
+          },
           "why": {
             "building": "GitHub maakt de snelle start van deze versie nog. Dat kan een half uur duren. Deze pagina ziet het zodra hij klaar is, of bouw hem nu zelf.",
             "missing": "De snelle start is nu niet beschikbaar. Zelf bouwen kan altijd.",

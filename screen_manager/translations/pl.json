@@ -4725,6 +4725,11 @@
             "override": "Potrzebne, jeśli używasz własnego YAML (lokalny override)",
             "slow": "Wolno: często 5 do 20 minut przed instalacją"
           },
+          "extras": {
+            "title": "Dodaj od razu",
+            "hint": "Są już w gotowym oprogramowaniu, więc instalacja trwa tak samo krótko. Możesz też dodać je później.",
+            "building": "GitHub wciąż przygotowuje tę wersję. Włączysz ją, gdy tylko będzie gotowa."
+          },
           "why": {
             "building": "GitHub nadal tworzy szybki start tej wersji. Może to potrwać pół godziny. Ta strona zobaczy, gdy będzie gotowy, albo zbuduj teraz samodzielnie.",
             "missing": "Szybki start jest teraz niedostępny. Zawsze możesz zbudować oprogramowanie samodzielnie.",

@@ -320,6 +320,47 @@ describe("New screen, the quick start (docs/PREBUILT.md)", () => {
     expect(profile().plugins).toBeUndefined();
   });
 
+  const FULL = { id: "full", state: "ready", size: 5, adds: [{ ...CAMERA, id: "voice_assist", name: { en: "Voice assistant" }, summary: { en: "Talk to it." } },
+    { ...CAMERA, id: "tap_sound", name: { en: "Tap sound" }, summary: { en: "A soft tick." } }] };
+  const CABLE = async (view: ReturnType<typeof mount>) => { await next(view); await next(view); await submit(view); };
+
+  it("offers another edition by the plugins in it, off until a person wants it", async () => {
+    const { view, profile } = await toWay({ state: "ready", editions: [FULL] });
+    const row = view.find('[data-edition="full"]');
+    expect(row.text()).toContain("Voice assistant and Tap sound");
+    expect(row.text()).toContain("A soft tick.");
+    expect(row.find('[role="switch"]').attributes("aria-checked")).toBe("false");
+    await CABLE(view);
+    expect(profile().prebuilt).toBe(true);
+    expect(profile().edition).toBeUndefined();
+  });
+
+  it("sends the edition a person turned on, and none with a build of their own", async () => {
+    const { view, profile } = await toWay({ state: "ready", editions: [FULL] });
+    await view.find("#edition-full").trigger("click");
+    await flush();
+    expect(view.find("#edition-full").attributes("aria-checked")).toBe("true");
+    await view.find('input[name="way"][value="build"]').setValue();
+    await flush();
+    expect(view.find(".way-extras").exists()).toBe(false);
+    await view.find('input[name="way"][value="quick"]').setValue();
+    await flush();
+    await CABLE(view);
+    expect(profile()).toMatchObject({ prebuilt: true, edition: "full" });
+  });
+
+  it("has one edition on at a time, and shows one GitHub is still making", async () => {
+    const other = { ...FULL, id: "quiet" }, coming = { ...FULL, id: "later", state: "building" }, gone = { ...FULL, id: "gone", state: "missing" };
+    const { view } = await toWay({ state: "ready", editions: [FULL, other, coming, gone] });
+    expect(view.findAll("[data-edition]").map((row) => row.attributes("data-edition"))).toEqual(["full", "quiet", "later"]);
+    expect(view.find("#edition-later").attributes("disabled")).toBeDefined();
+    expect(view.find('[data-edition="later"]').text()).toContain(t("editor.installer.flow.way.extras.building"));
+    await view.find("#edition-full").trigger("click");
+    await view.find("#edition-quiet").trigger("click");
+    await flush();
+    expect(["full", "quiet"].map((id) => view.find(`#edition-${id}`).attributes("aria-checked"))).toEqual(["false", "true"]);
+  });
+
   it("asks about the plugins when a person builds it themselves", async () => {
     const { view } = await toWay({ state: "ready" }, { suggested: [CAMERA] });
     await view.find('input[name="way"][value="build"]').setValue();

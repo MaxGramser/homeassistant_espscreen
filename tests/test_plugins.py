@@ -3142,6 +3142,29 @@ class Suggested(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((record['state'], record['suggested'], service.store.starting), ('active', True, {}))
         self.assertEqual(started, [], 'the first build is New screen\'s own')
 
+    async def test_an_edition_of_the_quick_start_puts_its_plugins_on_the_screen(self):
+        from plugins.known import Entry
+        service, config, started = self.ready()
+        # Two of the index: one the board's hardware suggests, and one only the edition brings.
+        for name in ('clock_words', 'extra_words'):
+            seen = service.folders['clock_words'].snapshot()
+            service.index[name] = Entry(**{**seen, 'raw': {**seen['raw'], 'id': name}, 'source': 'index', 'label': 'tessera',
+                                           'repo': 'https://github.com/x/y', 'path': f'plugins/{name}', 'ref': 'a' * 40})
+        self.assertEqual([p['id'] for p in service.shown_for_board('guition', ['extra_words'])], ['extra_words'])
+        self.assertIsNone(service.shown_for_board('guition', ['extra_words', 'nowhere']), 'all of it, or it is not offered')
+        self.assertEqual(service.start_with('hall.yaml', 'hall', 'guition', {'add': ['extra_words']}), [], 'not in a build nobody chose it for')
+        inside = [{'id': name, 'version': '1.0.0', 'ref': 'b' * 40, 'parts': []} for name in ('clock_words', 'extra_words')]
+        paired = []
+        service.manager.screens = lambda: paired
+        self.assertEqual(service.start_with('hall.yaml', 'hall', 'guition', {'add': [one['id'] for one in inside]}, inside),
+                         ['clock_words', 'extra_words'])
+        text = (config / 'hall.plugins.yaml').read_text()
+        self.assertIn(f'ref: {"b" * 40}  # extra_words 1.0.0', text, 'the next build has the release that is on it')
+        paired.append(dict(service.manager.screen('hall')))
+        service.adopt_started()
+        self.assertEqual([service.store.get('hall', one['id']).get('suggested') for one in inside], [True, None])
+        self.assertEqual(started, [], 'nothing is built')
+
     async def test_new_screen_unticked_is_never_suggested_for_that_screen(self):
         service, config, _ = self.ready()
         service.manager.screens = lambda: [dict(service.manager.screen('hall'))]

@@ -4725,6 +4725,11 @@
             "override": "Saját YAML-hoz (helyi override) ez kell",
             "slow": "Lassú: gyakran 5–20 perc, mire települhet"
           },
+          "extras": {
+            "title": "Rögtön vele együtt",
+            "hint": "Már benne vannak a kész szoftverben, így a telepítés ugyanolyan gyors marad. Később is hozzáadhatod őket.",
+            "building": "A GitHub még készíti ezt a változatot. Amint elkészül, bekapcsolhatod."
+          },
           "why": {
             "building": "A GitHub még készíti ennek a verziónak a gyors kezdését. Ez fél óráig is tarthat. Ez az oldal észreveszi, ha kész, vagy készítsd el most magad.",
             "missing": "A gyors kezdés most nem érhető el. Saját készítés mindig lehetséges.",

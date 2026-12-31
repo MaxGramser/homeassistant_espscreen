@@ -139,7 +139,7 @@ class Profiles:
         self._names.pop(profile.name, None)
         self.images.pop(profile.name, None)
         self.unfetched.discard(profile.name)
-        self.quick.discard(profile.name)
+        self.quick.pop(profile.name, None)
         self.reached.forget(profile.name)
         if self.builds is not None:
             self.builds.forget(profile.name)   # what it built is gone: a new screen of this name starts without it

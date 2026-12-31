@@ -3,6 +3,7 @@ them."""
 import json
 from pathlib import Path
 
+import plugin_lines
 from i18n import t
 from plugins.known import FOLDER
 
@@ -30,9 +31,7 @@ class Files:
             if not entry or self.blocked_record(record) or self.fits(entry, screen, deep=False) == 'built_in':
                 continue
             variables = self.variables(entry, record)
-            # A part that needs a feature is built only on a screen that has it (a voice answering out loud: a speaker).
-            parts = [p['file'] for p in entry.manifest['parts']
-                     if p['id'] in (record.get('parts') or []) and set(p['features']) <= have]
+            parts = plugin_lines.parts_on(entry.manifest, record.get('parts') or [], have)
             name = f'plugin_{entry.id}'
             if record.get('source') == 'folder':
                 # Relative to the ESPHome folder, so the app, Device Builder and a shared folder find the same files.
@@ -41,18 +40,13 @@ class Files:
                     '!include {file: %s/plugin.yaml, vars: %s}' % (base, json.dumps(variables))
                 packages.append(f'  {name}: {include}')
                 for part in parts:
-                    packages.append(f'  {name}_{Path(part).stem}: !include {base}/{part}')
+                    packages.append(f'  {name}_{Path(part["file"]).stem}: !include {base}/{part["file"]}')
                 components.append(f'  - source: {{type: local, path: {base}/components}}')
                 continue
-            folder = '' if entry.path in ('', '.') else entry.path.rstrip('/') + '/'
             # Every source but a folder is pinned to one commit: what is built is what the editor showed.
-            packages += [f'  {name}:', f'    url: {entry.repo}', f'    ref: {entry.ref}  # {entry.id} {entry.version}',
-                         '    refresh: never', '    files:', f'      - path: {folder}plugin.yaml']
-            if variables:
-                packages.append(f'        vars: {json.dumps(variables)}')
-            packages += [f'      - path: {folder}{part}' for part in parts]
-            components += ['  - source:', '      type: git', f'      url: {entry.repo}', f'      ref: {entry.ref}',
-                           f'      path: {folder}components', '    refresh: never']
+            package, component = plugin_lines.from_git(entry.id, entry.version, entry.repo, entry.ref, entry.path, parts, variables)
+            packages += package
+            components += component
         lines = ['# Written by Tessera. Change plugins and icons in Tessera, not here.']
         fonts = self.manager.icons.font_lines(inbox) if inbox and getattr(self.manager, 'icons', None) else []
         if packages:

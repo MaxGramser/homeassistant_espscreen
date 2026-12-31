@@ -60,11 +60,27 @@ class Fitting:
                     return 'feature'
         return None
 
-    def _suggestion(self, rule, entry):
+    def _shown(self, entry):
         # Its texts in every language it has, as the stars card gives them: the editor picks.
         words = lambda key: dict(entry.texts.get(key) or {'en': key})
         return {'id': entry.id, 'name': words('name'), 'summary': words('summary'), 'version': entry.version,
-                'why': rule['why'], 'image': self.image_url(entry)}
+                'image': self.image_url(entry)}
+
+    def _suggestion(self, rule, entry):
+        return {**self._shown(entry), 'why': rule['why']}
+
+    def _listed_for(self, board, ids):
+        """{id: entry} of those of these plugins the index offers and that fit a new screen of this board."""
+        if not self.ready or not core.plugins_enabled():
+            return {}
+        found = ((plugin, self.index.get(plugin)) for plugin in ids)
+        return {plugin: entry for plugin, entry in found if entry and not self.fits(entry, {'id': None, 'board': board})}
+
+    def shown_for_board(self, board, ids):
+        """New screen's words for the plugins an edition of a board's prebuilt firmware adds (docs/PREBUILT.md), or None
+        when this app could not keep one of them on the screen: then its next build would take that plugin off again."""
+        found = self._listed_for(board, ids)
+        return [self._shown(found[plugin]) for plugin in ids] if set(found) == set(ids) else None
 
     def _suggested(self, screen):
         """[(rule, entry)]: the rules this screen's board meets whose plugin the index offers, at a version worth
@@ -146,11 +162,13 @@ class Fitting:
     def start_with(self, file, node, board, chosen, built=None):
         """New screen made the profile `file` of a screen called `node`: what its wizard kept ticked of the plugins
         suggested for its board goes into its plugins file before the first build, and is kept with what was unticked
-        until Home Assistant has the screen (adopt_started). Only what suggest_for_board offers is taken.
+        until Home Assistant has the screen (adopt_started). Only what suggest_for_board offers is taken, and what is in
+        the firmware already.
         `built`: what a prebuilt firmware has in it (docs/PREBUILT.md), [{id, version, ref, parts}], so the screen is known
         to run those releases, also when the index offers a newer one since."""
         chosen = chosen if isinstance(chosen, dict) else {}
-        offered = dict((entry.id, entry) for _, entry in self._suggested({'id': None, 'board': board}))
+        suggested = dict((entry.id, entry) for _, entry in self._suggested({'id': None, 'board': board}))
+        offered = {**suggested, **self._listed_for(board, [one['id'] for one in built or []])}
         listed = lambda key: [item for item in chosen.get(key) or [] if isinstance(item, str) and item in offered] \
             if isinstance(chosen.get(key), list) else []
         add = listed('add')
@@ -162,7 +180,8 @@ class Fitting:
             if inside and inside['ref'] != entry.ref:
                 entry = Entry(**{**entry.snapshot(), 'raw': {**entry.raw, 'version': inside['version']}, 'ref': inside['ref']})
             records.append({'id': entry.id, 'source': entry.source, 'repo': entry.repo, 'path': entry.path, 'ref': entry.ref,
-                            'version': entry.version, 'values': {}, 'suggested': True, 'state': 'active',
+                            'version': entry.version, 'values': {}, 'state': 'active',
+                            **({'suggested': True} if plugin in suggested else {}),
                             'parts': inside['parts'] if inside else [part['id'] for part in entry.manifest['parts'] if part['default']],
                             **({'repo_id': entry.repo_id} if entry.repo_id else {}),
                             'consent': {'permissions': pm.permission_hash(entry.manifest), 'at': int(time.time())}})

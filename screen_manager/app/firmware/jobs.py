@@ -83,7 +83,7 @@ class Jobs:
             request = {'file': result['file'], 'action': 'download'} if target == 'download' else \
                 {'file': result['file'], 'action': 'install', 'target': target}
             if data.get('prebuilt') is True:
-                self.quick.add(result['file'])
+                self.quick[result['file']] = data.get('edition')
             if self.builds is None:
                 result['job'] = self.start(request)
             else:
@@ -126,7 +126,7 @@ class Jobs:
                 notes = self.prepare(profile.name, data)
         ready_made = action in ('download', 'install') and self.takes_prebuilt(data)
         if not ready_made and makes_firmware(action):
-            self.quick.discard(profile.name)
+            self.quick.pop(profile.name, None)
         self._secret_values = self.secrets_of(profile)
         if action not in SENDS:
             self.images.pop(profile.name, None)  # until this job succeeds, the old image may no longer match the profile
@@ -274,7 +274,7 @@ class Jobs:
         secrets = self.named_secrets('!secret wifi_ssid !secret wifi_password')
         self.logs.append('Fetching the prebuilt firmware from GitHub; nothing is compiled here.')
         try:
-            variant = prebuilt_variants.key(shape['board'], shape, own['substitutions'])
+            variant = prebuilt_variants.key(shape['board'], shape, own['substitutions'], self.quick.get(profile.name))
             image = await self.prebuilt.image(variant, self.data / 'prebuilt')
         except prebuilt.Unavailable as error:
             raise RuntimeError(str(error)) from None

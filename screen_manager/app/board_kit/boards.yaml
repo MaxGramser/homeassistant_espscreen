@@ -25,6 +25,11 @@
 #             that board confirmed work belong here. The grid is no choice of the board's: every screen takes the
 #             grids its glass holds (packages/looks/shared/grid.yaml), New screen offers them under Advanced and the
 #             editor changes them later without a build.
+#   prebuilt  optional, for a board GitHub makes firmware of ahead (docs/PREBUILT.md): its other editions, each a name and
+#             the plugins it has on top of the standard one, `full: [voice_assist, tap_sound]`. GitHub builds one firmware
+#             more for each, and New screen offers it with the quick start, in the plugins' own names. A plugin is one of
+#             Tessera's own (the plugins repository); what the board's hardware calls for by itself (Screen camera,
+#             screen_manager/app/plugin_defaults.py) is in every edition and is not named here.
 #   steps     optional: what there is to do with the board beyond its firmware, once, in order (docs/BOARD_STEPS.md).
 #             New screen offers each after the screen works, and the screen's page until it is done. A step has an
 #             `id` (its words are the translations' editor.steps.<id>), a `kind` (the code that does it:
@@ -73,6 +78,8 @@ jc8012p4a1:
   status: new
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, echo_cancellation]
+  # Firmware GitHub also makes ahead, with these plugins in it (docs/PREBUILT.md).
+  prebuilt: {full: [voice_assist, tap_sound]}
 
 jc8012p4a1v3:
   file: guition-jc8012p4a1-v3.yaml
@@ -82,6 +89,8 @@ jc8012p4a1v3:
   recommended: true
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, echo_cancellation]
+  # Firmware GitHub also makes ahead, with these plugins in it (docs/PREBUILT.md).
+  prebuilt: {full: [voice_assist, tap_sound]}
 
 waveshare7:
   file: waveshare-esp32s3-7.yaml
@@ -151,6 +160,8 @@ jc8012p4a1v2:
   status: experimental
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, echo_cancellation]
+  # Firmware GitHub also makes ahead, with these plugins in it (docs/PREBUILT.md).
+  prebuilt: {full: [voice_assist, tap_sound]}
 
 tab5:
   file: tab5.yaml
@@ -195,6 +206,8 @@ reterminald1001:
   recommended: true
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, wake_when_moved, echo_cancellation]
+  # Firmware GitHub also makes ahead, with these plugins in it (docs/PREBUILT.md).
+  prebuilt: {full: [voice_assist, tap_sound]}
 
 jc4880p443:
   file: guition-jc4880p443.yaml
