@@ -8,6 +8,8 @@ import type { Inventory, Screen } from "../src/types";
 import { answerDialogs } from "./helpers/dialogs";
 import { fakeApi } from "./helpers/fake-api";
 import { screenFixture } from "./helpers/fixtures";
+import { router } from "../src/router";
+import { useScreenStore } from "../src/stores/screen";
 import { useSessionStore } from "../src/stores/session";
 import { useInventoryStore } from "../src/stores/inventory";
 import { setTileOption } from "../src/editor/tiles";
@@ -64,6 +66,30 @@ describe("a screen's head", () => {
     expect(asked).toEqual([{ kind: "prompt", message: "Name in this app", value: "Hall", confirm: "Rename" }]);
     expect(api.asked("PUT screens/:id/name")[0].body).toEqual({ name: "Living room" });
     expect(useInventoryStore().inventory.screens[0].name).toBe("Living room");
+  });
+});
+
+describe("the part of a tab in the address", () => {
+  it.each(["settings=navigation", "storage=photos"])("goes when another screen is opened from it, and with its tab (%s)", async (part) => {
+    const screens = useInventoryStore().inventory.screens;
+    Object.assign(screens[0], { storage: {} });
+    screens.push({ ...screens[0], id: "bedroom", name: "Bedroom" });
+    await router.push(`/screens/hall?${part}`);
+    const view = mount(ScreenView, { attachTo: document.body, shallow: true });
+    await flushPromises();
+    const [tab] = part.split("=");
+    expect(useUiStore().tab).toBe(tab);
+    await useSessionStore().select("bedroom");
+    await flushPromises();
+    expect([router.currentRoute.value.fullPath, useScreenStore().selected, useUiStore().tab]).toEqual(["/screens/bedroom", "bedroom", "layout"]);
+    // On the same screen it leaves the address with its tab.
+    await router.push(`/screens/bedroom?${part}`);
+    await flushPromises();
+    expect(useUiStore().tab).toBe(tab);
+    useUiStore().tab = "plugins";
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/screens/bedroom");
+    view.unmount();
   });
 });
 

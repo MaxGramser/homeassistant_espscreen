@@ -262,7 +262,7 @@ describe("the tile panel", () => {
     useInventoryStore().inventory.screens[0].firmware = "0.7.0";
     let panel = mount(TileInspector, { props: { tile: current(tile)! } });
     const tap = () => panel.findAll(".prop").find((f) => f.text().replace(/^[^\p{L}\d]+/u, "").startsWith("On tap"))!;
-    expect(tap().findAll(".seg button").map((b) => b.text())).toEqual(["On / off", "Run automation actions", "View only", "Perform action"]);
+    expect(tap().findAll(".seg button").map((b) => b.text())).toEqual(["On / off", "Run automation actions", "View only", "Perform action", "Something else"]);
     expect(tap().find(".seg button[aria-pressed='true']").text()).toBe("On / off");
     await tap().findAll(".seg button").find((b) => b.text() === "Run automation actions")!.trigger("click");
     expect(useUiStore().notice).toBeNull();
@@ -453,6 +453,9 @@ describe("what the panel offers, as functions of the tile, Home Assistant and th
     expect(keys(displayChoices(tile("camera.door"), panel()))).toContain("live");
     expect(keys(displayChoices(tile("person.p"), panel({ pictures: false })))).not.toContain("map");
     expect(keys(displayChoices(tile("person.p", { display: "map" }), panel({ pictures: false })))).toContain("map");
+    // Also where it is offered no more: a cover on a tile made as large as the page, a sky moved into the column.
+    expect(keys(displayChoices(tile("media_player.m", { display: "cover", size: "full" }), panel()))).toContain("cover");
+    expect(keys(displayChoices(tile("weather.w", { display: "sky" }), panel({ place: "widgets" })))).toContain("sky");
     const caps = { toggle: false, inline: false, controls: [], displays: ["standard"] };
     expect(keys(displayChoices(tile("sensor.t"), panel({ caps })))).not.toContain("graph");
     expect(keys(displayChoices(tile("sensor.t"), panel()))).toContain("graph");

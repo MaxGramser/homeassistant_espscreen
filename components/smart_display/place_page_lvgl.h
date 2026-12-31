@@ -9,10 +9,6 @@
 namespace runtime_tiles {
 // The Previous and Next bar and the page number between them (show_page binds them).
 inline lv_obj_t *nav_prev = nullptr, *nav_next = nullptr, *nav_number = nullptr, *nav_back_label = nullptr;
-inline unsigned page_count() {
-  std::array<Placement, TILES_MAX> placement;
-  return place(model, placement);
-}
 
 // The page an automation asked for (show_page), 1 up, and 0 for an id that is no page of this layout: by its id through
 // the pages the app sent (page_protocol::Pages::asked), by its number as it always was (open_page holds it to the
@@ -91,9 +87,15 @@ inline void place_keys() {
   }
 }
 
-// The two settings the page on the glass was placed with, so the settings being applied, as they are every minute,
-// place it again only after a real change (page_buttons_changed, loop_pages_changed).
-inline bool applied_buttons = true, applied_loop = true;
+// What stands at the foot of the glass for this layout and these settings. The page on the glass remembers what it was
+// placed with (applied_foot, applied_loop), so the settings being applied, as they are every minute, place it again
+// only after a real change (foot_changed, loop_pages_changed).
+inline Foot foot_wanted() {
+  if (!model.configured) return Foot::NONE;
+  return dock_stands() ? Foot::DOCK : model.page_data.footer(page_bar_wanted()) ? Foot::BAR : Foot::NONE;
+}
+
+inline bool applied_loop = true;
 // Whether each chevron leads somewhere from this page: past the ends too when the pages loop (docs/SETTINGS.md).
 inline void show_page_keys(int page, bool detail) {
   const bool loop = applied_loop = settings_screen::loop_pages != 0;
@@ -103,6 +105,41 @@ inline void show_page_keys(int page, bool detail) {
 }
 
 inline void page_dots_fit(lv_obj_t *number, int shown);
+inline void dock_stand(int page);
+// The page bar for `page`: the two chevrons and the dots, or Back alone on a detail page. A page at rest has none (its
+// room stays, so no tile moves when the screen wakes), nor has one the Dock lies over.
+inline bool page_bar_covered = false;
+inline void show_page_bar(int page) {
+  const int count = model.page_data.count();
+  const bool bar = applied_foot == Foot::BAR, detail = bar && model.page_data.detail(page);
+  const bool sequential = bar && !detail && count > 1, away = calm_look || page_bar_covered;
+  set_hidden(nav_prev, away || !(sequential || detail));
+  for (auto *control : {nav_next, nav_number}) set_hidden(control, away || !sequential);
+  if (nav_back_label) {
+    set_hidden(nav_back_label, away || !detail);
+    if (detail && !away) {
+      label(nav_back_label, tr(txt::navigation_back));
+      set_color(nav_back_label, LV_STYLE_TEXT_COLOR, theme::color(theme::INK));
+      if (header_text_font) set_font(nav_back_label, header_text_font);
+      if (auto *chevron = nav_glyph(nav_prev))
+        lv_obj_align_to(nav_back_label, chevron, LV_ALIGN_OUT_RIGHT_MID, ui::px(4), 0);
+    }
+  }
+  // Paint the document's destinations even while an error overlay blocks input.
+  // Settings can re-place this page under that overlay; using the action guard
+  // here would leave the arrows disabled when the same document recovers.
+  show_page_keys(page, detail);
+  // The dots between the two chevrons (firmware 0.2.69+): the page on screen in ink.
+  if (sequential && nav_number)
+    page_dots_fit(nav_number, page_bar::dots(nav_number, model.page_data.ordinal(page), count));
+}
+
+inline void cover_page_bar(bool covered) {
+  if (page_bar_covered == covered) return;
+  page_bar_covered = covered;
+  if (applied_page >= 0) show_page_bar(applied_page);
+}
+
 // Slot assignment plus card places, sizes and visibility for a page; contents are untouched. `kept`: the cards already
 // show this page (kept_pages.h), so a card that keeps its tile keeps what it knows about its own colours too.
 inline int place_page(int page, bool kept = false) {
@@ -110,18 +147,11 @@ inline int place_page(int page, bool kept = false) {
   std::array<Placement, TILES_MAX> placement;
   int pages = place(model, placement);
   page = std::clamp(page, 0, pages - 1);
-  const unsigned sequential_count = model.page_data.count();
-  const bool bar = model.configured && model.page_data.footer(page_buttons);
-  const bool detail = bar && model.page_data.detail(page);
-  const bool sequential = bar && !detail && sequential_count > 1 && page_buttons;
-  applied_bar = bar;
-  applied_buttons = page_buttons != 0;
+  applied_foot = foot_wanted();
   // Footer space belongs to the whole layout, not the current page. Switching
   // between a sequential page and a detail page never changes tile geometry.
-  if (tile_grid) {
-    auto *screen = lv_obj_get_parent(tile_grid);
-    const int height =
-        bar || !screen ? grid_base_height : lv_obj_get_height(screen) - lv_obj_get_y(tile_grid) - grid_margin;
+  if (auto *screen = tile_grid ? lv_obj_get_parent(tile_grid) : nullptr) {
+    const int height = lv_obj_get_height(screen) - lv_obj_get_y(tile_grid) - foot_height(applied_foot);
     if (lv_obj_get_style_height(tile_grid, LV_PART_MAIN) != height) lv_obj_set_height(tile_grid, height);
   }
   std::array<size_t, CELLS_MAX> shown;
@@ -168,29 +198,14 @@ inline int place_page(int page, bool kept = false) {
       hide_panel(w);
     }
   }
-  // A page at rest has no page bar: its room stays, so no tile moves when the screen wakes.
-  set_hidden(nav_prev, calm_look || !(sequential || detail));
-  for (auto *control : {nav_next, nav_number}) set_hidden(control, calm_look || !sequential);
-  if (nav_back_label) {
-    set_hidden(nav_back_label, calm_look || !detail);
-    if (detail && !calm_look) {
-      label(nav_back_label, tr(txt::navigation_back));
-      set_color(nav_back_label, LV_STYLE_TEXT_COLOR, theme::color(theme::INK));
-      if (header_text_font) set_font(nav_back_label, header_text_font);
-      if (auto *chevron = nav_glyph(nav_prev))
-        lv_obj_align_to(nav_back_label, chevron, LV_ALIGN_OUT_RIGHT_MID, ui::px(4), 0);
-    }
-  }
-  // Paint the document's destinations even while an error overlay blocks input.
-  // Settings can re-place this page under that overlay; using the action guard
-  // here would leave the arrows disabled when the same document recovers.
-  show_page_keys(page, detail);
-  // The dots between the two chevrons (firmware 0.2.69+): the page on screen in ink.
-  if (sequential && nav_number)
-    page_dots_fit(nav_number, page_bar::dots(nav_number, model.page_data.ordinal(page), sequential_count));
+  show_page_bar(page);
 #ifdef SD_MOD_SECTIONS
   ::sections::show(page);
 #endif
+#ifdef SD_MOD_TAKEOVER
+  ::takeover::show(page, true);
+#endif
+  dock_stand(page);
   // The cards are drawn from the sizes the grid gives them, so it lays out before anything reads one.
   if (tile_grid) lv_obj_update_layout(tile_grid);
   if (widgets[0].tile && widgets[0].index < model.count && model.tiles[widgets[0].index].is_bedside()) {

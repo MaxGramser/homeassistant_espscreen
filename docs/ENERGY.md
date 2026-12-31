@@ -15,10 +15,11 @@ The add-on asks Home Assistant for its Energy settings (`energy/get_prefs`) and 
   its power sensors in a list of its own (`power`), and the card adds those up as Home Assistant's frontend did then;
 - the battery's charge (`stat_soc`), combined as Home Assistant's energy distribution card combines it: weighted by each
   battery's usable capacity (`capacity`), a battery without one counting as the mean of the others;
-- the devices with a power sensor (`device_consumption`), split as Home Assistant's live view splits them
-  (`buildSankeyDeviceNodes` in common/sankey.ts): a device that is part of another one (`included_in_stat`) is already
-  in the value of the first device up its chain that the view draws; with none drawn above it, it stands under the
-  house itself. A sensor without a number counts as 0 W.
+- the devices with a power sensor (`device_consumption`), split as Home Assistant's list of devices splits them
+  (hui-energy-devices-graph-card.ts): a device is its own power less that of the devices right behind it
+  (`included_in_stat`, the upstream device in the Energy settings), never below 0, so a panel of 100 W with a device of
+  30 W behind it shows as 70 W beside that device. A device behind one without a power sensor counts with the first one
+  up its chain that has one, and with none it stands under the house itself. A sensor without a number counts as 0 W.
 
 `screen_manager/app/energy_flow.py` works out the moment step for step as Home Assistant's frontend does
 (`_computePowerData` in hui-power-sankey-card.ts):

@@ -232,6 +232,19 @@ describe("Firmware preview transport", () => {
     expect(made.emitted("synced")!.at(-1)![0]).toBeNull();
   });
 
+  it("turns to a page standing, also one that lives from there on, so its picture never has the Dock on its way", async () => {
+    let page = 0;
+    const said: string[] = [];
+    vi.mocked(createModule).mockResolvedValue({ ...firmware, _preview_page: () => page, _preview_show: (at: number) => { page = at; said.push(`page ${at}`); return 1; },
+      _preview_still: (on: number) => { said.push(on ? "stands" : "lives"); }, _preview_render: () => { said.push("drawn"); return 1; } } as any);
+    firmware.ccall.mockImplementation((name, result, types, args) => (name === "preview_cards" ? "[]" : response(name, result, types, args)));
+    const made = await preview(480, 480, { manual: true });
+    const capture = (at: number, alive: boolean) => { said.length = 0; (made.vm as any).capture(at, alive); return said; };
+    expect(capture(1, true)).toEqual(["stands", "page 1", "drawn", "lives", "drawn"]);
+    expect(capture(1, true)).toEqual(["lives", "drawn"]);
+    expect(capture(0, false)).toEqual(["stands", "page 0", "drawn", "stands", "drawn"]);
+  });
+
   it("hands the firmware the second it waits before it asks for a picture, and not one more while something is out", async () => {
     let page = 0, waits = true, asks: object[] = [], answer: (value: unknown) => void = () => {};
     vi.mocked(createModule).mockResolvedValue({ ...firmware, _preview_page: () => page, _preview_show: (at: number) => { page = at; return 1; } } as any);

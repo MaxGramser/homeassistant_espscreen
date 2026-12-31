@@ -23,6 +23,7 @@ import CoverSection from "./inspector/CoverSection.vue";
 import FavoriteSection from "./inspector/FavoriteSection.vue";
 import MapSection from "./inspector/MapSection.vue";
 import MeterSection from "./inspector/MeterSection.vue";
+import TilePresses from "./inspector/TilePresses.vue";
 import PresetsSection from "./inspector/PresetsSection.vue";
 import TodoSection from "./inspector/TodoSection.vue";
 import TextSection from "./inspector/TextSection.vue";
@@ -30,6 +31,7 @@ import VacuumMapSection from "./inspector/VacuumMapSection.vue";
 import NameField from "./inspector/NameField.vue";
 import PrecisionRow from "./inspector/PrecisionRow.vue";
 import TitleButton from "./inspector/TitleButton.vue";
+import BackgroundRow from "./inspector/BackgroundRow.vue";
 import PropRow from "./ui/PropRow.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
@@ -43,6 +45,9 @@ import rules from "../model/page-rules.json";
 import { lineParts as linePartsOf, climateParts, climatePartsChoice, isDegrees } from "../model/tile-text";
 import { precisionOffered } from "../model/display-precision";
 import { hasSeconds } from "../model/clock-faces";
+import { looksInPlace } from "../model/places";
+import { takesPage } from "../model/page-validation";
+import { coversPage } from "../model/sizes";
 import { controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, offeredChoices, presetsOffered, roomHere, sliderOffered, subChoices,
   tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
 import { useUiStore } from "../stores/ui";
@@ -51,7 +56,7 @@ import { useEntitiesStore } from "../stores/entities";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useInventoryStore } from "../stores/inventory";
-import { moveTileAndFollow, otherPages, removeTile, retargetPageTile, setTileOption, tilePanel, withOption } from "../editor/tiles";
+import { moveTileAndFollow, otherPages, removeTile, retargetPageTile, setTileOption, setTileOptions, tilePanel } from "../editor/tiles";
 import { useTilePreview } from "../composables/useTilePreview";
 import TileMenuItems from "./TileMenuItems.vue";
 import { useDocumentStore } from "../stores/document";
@@ -158,6 +163,13 @@ const refreshChoices = computed(() => offer("refresh", rules.refresh.filter((sec
 const history = computed(() => current("history_hours", 24) as number);
 const historyChoices = computed(() => offer("history_hours", [1, 6, 24].map((hours) => [hours, t("editor.tile.history.hours", hours)] as [number, string]), history.value));
 const size = computed(() => current("size", "single") as string);
+// A player that is all there is on its page takes the page over, unless switched off here (docs/MEDIA_SHOW.md). Off is kept
+// with the whole page, whatever cells it stood on: the one size that means it on every grid.
+const canTakeOver = computed(() => domain.value === "media_player" && takesPage(props.tile.entity, display.value)
+  && scr.currentScreen?.media_takeover !== false && coversPage(size.value, grid));
+const takeoverHint = computed(() => t(scr.currentScreen?.online && scr.currentScreen.media_takeover_drawn === false
+  ? "editor.plugin_tile.takeover_update" : "editor.tile.takeover_hint"));
+const setTakeover = (on: boolean) => setTileOptions(props.tile, on ? { takeover: true } : { size: "full", takeover: false });
 const controls = computed(() => tileControls(props.tile, panel.value, inlineControlKind(domain.value)));
 const primaryControl = computed(() => domain.value === 'cover' ? coverPrimary(controls.value) : controls.value);
 const tiltSelected = computed(() => domain.value === 'cover' && hasCoverTilt(controls.value));
@@ -226,10 +238,8 @@ function writeSubText(value: string) {
 const inline = computed(() => current("inline", "none") as string);
 const showSlider = computed(() => sliderOffered(props.tile, panel.value));
 const sliderWarn = computed(() => inline.value === "slider" && caps.value && !caps.value.inline);
-const backgrounds = computed(() => scr.backgrounds);
-const background = computed(() => { const own = props.tile.options?.background || "auto"; return backgrounds.value.some(([key]) => key === own) ? own : "auto"; });
 const fromHA = computed(() => Boolean(inv.entityOf(props.tile.entity)?.icon));
-const showIcon = computed(() => Boolean(inv.inventory.icons) && (domain.value !== "screen" || goesTo.value > 0 || buttonTile.value) && !["forecast", "hourly", "sunpath"].includes(display.value));
+const showIcon = computed(() => panel.value.place !== "widgets" && Boolean(inv.inventory.icons) && (domain.value !== "screen" || goesTo.value > 0 || buttonTile.value) && !["forecast", "hourly", "sunpath"].includes(display.value));
 // The way up in the head: the page the tile stands on opens that page's settings.
 const pageId = computed(() => doc.document?.pages.find((page) => allTiles(page).some((item) => item.id === (holder.value || props.tile).id))?.id);
 const crumbs = computed(() => [
@@ -237,25 +247,30 @@ const crumbs = computed(() => [
   ...(holder.value ? [{ text: holder.value.name || region.screenBuiltinName(holder.value.entity) || entities.entityName(holder.value.entity), open: () => insp.openTile(holder.value!) }] : []),
   { text: props.tile.entity, mono: true },
 ]);
-const lookShown = computed(() => !goesTo.value && !bedside.value && !key.value && (props.tile.entity !== "screen.settings" || display.value === "live" || domain.value === "sensor"));
+// What a place draws is its own (docs/PAGES.md): no card, so no background, and its words are neither chosen nor rolled.
+const inPlace = computed(() => Boolean(panel.value.place));
+// The words and the ground of a card are chosen here where the tile is a card: not in a place, as a key or on the bedside clock.
+const asCard = computed(() => !bedside.value && !key.value && !inPlace.value);
+// In a page's console a tile has one look, and in its widget column only a clock and the weather have a choice.
+const lookShown = computed(() => (!panel.value.place || looksInPlace(panel.value.place, props.tile.entity)) && !goesTo.value && !bedside.value && !key.value && (props.tile.entity !== "screen.settings" || display.value === "live" || domain.value === "sensor"));
 // A card of one cell offers controls only for a type the screen lays out by its room (a cover, firmware 0.57.0).
 const controlsHere = computed(() => Boolean(catalogue.value) && (size.value !== "single" || roomHere(props.tile, panel.value)));
 // A light's presets (module light_presets): their keys right under the control that draws them, on a board that has them.
 const presetsShown = computed(() => presetsOffered(props.tile, panel.value, controls.value));
-const controlsShown = computed(() => (domain.value !== "screen" && !goesTo.value) || (controlsHere.value && !goesTo.value) || (showSlider.value && !goesTo.value));
+// What a finger does to it can be anything on every tile but a Go to page tile, which is its page, a button, which has its
+// own section, the bedside clock and its keys (docs/BUTTON.md).
+const pressable = computed(() => !goesTo.value && !buttonTile.value && !bedside.value && !key.value);
+const controlsShown = computed(() => pressable.value || (domain.value !== "screen" && !goesTo.value) || (controlsHere.value && !goesTo.value) || (showSlider.value && !goesTo.value));
 // What the pointer rests on is drawn on the tile before it is picked (ChoiceField does the same for its lists).
 const subSample = (kind: string) => kind === "attr" ? `attr:${subAttribute.value || "state"}` : kind === "text" ? `text:${subText.value || t("editor.tile.sub.text_placeholder")}` : kind;
 const controlSample = (key: string) => domain.value === "cover" ? withCoverTilt(key, tiltSelected.value) : key;
 const look = useTilePreview(() => props.tile);
-const previewBackground = (key: string | null) => look.show(key && key !== (props.tile.options?.background || "auto") ? withOption(props.tile, "background", key) : null);
-look.offer(() => (key.value || buttonTile.value ? [] : backgrounds.value.map(([name]) => withOption(props.tile, "background", name))));
 // What takes the place under the tile instead of its settings: its icons, the actions to perform, or another entity.
 const place = computed(() => (insp.entityPickerOpen && domain.value !== "screen" ? "entity"
   : insp.actionPickerOpen && tap.value === "action" && domain.value !== "screen" && !goesTo.value ? "action"
   : insp.iconPickerOpen && showIcon.value ? "icon" : ""));
 const placeTitle = computed(() => ({ entity: t("editor.broken.fix.choose"), action: t("editor.action.label"), icon: t("editor.icon.label") } as Record<string, string>)[place.value] || "");
 function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; insp.entityPickerOpen = false; look.show(null); }
-const backgroundName = computed(() => inv.inventory.backgrounds?.[background.value]?.label || "");
 </script>
 
 <template>
@@ -306,21 +321,21 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
     <!-- What the card shows first, then where it stands, what a finger does to it, and last its icon and colour. -->
     <template v-if="!ui.phone || more">
     <Section v-if="callTile" :title="t('editor.tile.call.section')">
-      <PropRow :label="t('editor.tile.call.who')" icon="phone" :hint="current('call_to', '') === 'zoom' ? t('editor.tile.call.who_hint_zoom') : current('call_to', '') ? t('editor.tile.call.who_hint_one') : t('editor.tile.call.who_hint_all')">
+      <PropRow :label="t('editor.tile.call.who')" :hint="current('call_to', '') === 'zoom' ? t('editor.tile.call.who_hint_zoom') : current('call_to', '') ? t('editor.tile.call.who_hint_one') : t('editor.tile.call.who_hint_all')">
         <UiSelect :model-value="String(current('call_to', ''))" :options="callChoices" :aria-label="t('editor.tile.call.who')" @update:model-value="(v) => setTileOption(tile, 'call_to', v || undefined)" />
       </PropRow>
-      <PropRow :label="t('editor.tile.call.kind')" icon="video" :hint="t('editor.tile.call.kind_hint')">
+      <PropRow :label="t('editor.tile.call.kind')" :hint="t('editor.tile.call.kind_hint')">
         <UiSelect :model-value="String(current('call_kind', 'video'))" :options="callKinds" :aria-label="t('editor.tile.call.kind')" @update:model-value="(v) => setTileOption(tile, 'call_kind', v === 'video' ? undefined : v)" />
       </PropRow>
     </Section>
     <ButtonSection v-if="buttonTile" :tile="tile" />
-    <Section v-if="(lookShown || (!bedside && !key)) && !calendarCard && !textTile && !buttonTile" :title="t('editor.tile.sections.look')">
+    <Section v-if="(lookShown || asCard) && !calendarCard && !textTile && !buttonTile" :title="t('editor.tile.sections.look')">
       <p v-if="textEntity" class="hint">{{ t(scr.currentScreen?.text_edit === false ? "editor.tile.text_entity.view_only" : "editor.tile.text_entity.edit") }}</p>
       <p v-if="energyTile" class="hint">{{ t(scr.supports(0, 47, 0) ? "editor.tile.energy.hint" : "editor.tile.energy.needs_firmware") }}</p>
-      <PropRow v-if="energyTile" :label="t('editor.tile.energy.flow.label')" icon="flash" :hint="t('editor.tile.energy.flow.hint')">
+      <PropRow v-if="energyTile" :label="t('editor.tile.energy.flow.label')" :hint="t('editor.tile.energy.flow.hint')">
         <ChoiceField :choices="flowChoices" :value="current('flow', rules.energyFlow[0])" :tile="tile" preview-key="flow" :aria-label="t('editor.tile.energy.flow.label')" @pick="(v) => setTileOption(tile, 'flow', v)" />
       </PropRow>
-      <PropRow v-if="lookShown && tile.entity !== 'screen.settings' && !mapTile && !energyTile && !dayTile" :label="t('editor.tile.display.label')" icon="eye-outline" :hint="shownHint && !shownHint.warn ? shownHint.text : undefined">
+      <PropRow v-if="lookShown && displays.length && tile.entity !== 'screen.settings' && !mapTile && !energyTile && !dayTile" :label="t('editor.tile.display.label')" :hint="shownHint && !shownHint.warn ? shownHint.text : undefined">
         <ChoiceField :choices="displays" :value="display" :tile="tile" preview-key="display" :aria-label="t('editor.tile.display.label')" @pick="(v) => setTileOption(tile, 'display', v)" />
         <template v-if="shownHint?.warn" #note><small class="help warn">{{ shownHint.text }}</small></template>
       </PropRow>
@@ -328,7 +343,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
         :model-value="tile.options?.seconds === true" @update:model-value="(on: boolean) => setTileOption(tile, 'seconds', on || undefined)" />
       <!-- A bedside clock and its keys have no second line: the clock draws the time, a key its name alone. A meter
            writes its value and name itself. Used today and Solar today draw the day's number and its hours. -->
-      <PropRow v-if="!bedside && !key && !mapCard && !energyTile && !meterCard && !dayTile" :label="t('editor.tile.sub.label')" icon="text-short" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">
+      <PropRow v-if="asCard && !mapCard && !energyTile && !meterCard && !dayTile" :label="t('editor.tile.sub.label')" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">
         <ChoiceField :choices="subList" :value="subKind" :tile="tile" preview-key="sub" :sample="subSample" :aria-label="t('editor.tile.sub.label')" @pick="pickSubKind" />
         <template v-if="subKind === 'attr' || subKind === 'text' || lineParts" #note>
           <UiChips v-if="lineParts" class="sub-parts" :model-value="climateParts(sub, domain)" :chips="linePartChips" :label="t('editor.tile.sub.parts_aria')"
@@ -343,25 +358,29 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
       </PropRow>
       <!-- A name and a second line too wide for the tile roll by, round and round, and stand still when they fit
            (firmware dev, Tile::name_scroll and sub_scroll); off, they end in dots. On unless "off" is stored. -->
-      <SwitchRow v-if="!scr.paper && !bedside && !key && !mapCard && !energyTile && !meterCard" class="name-scroll-choice" :label="t('editor.tile.scroll.name')"
+      <SwitchRow v-if="!scr.paper && asCard && !mapCard && !energyTile && !meterCard" class="name-scroll-choice" :label="t('editor.tile.scroll.name')"
         :description="t('editor.tile.scroll.name_hint')" :model-value="tile.options?.name_scroll !== 'off'"
         @update:model-value="(on) => setTileOption(tile, 'name_scroll', on ? undefined : 'off')" />
-      <SwitchRow v-if="!scr.paper && !bedside && !key && !mapCard && !energyTile && !meterCard && !dayTile && subKind !== 'none'" class="sub-scroll-choice" :label="t('editor.tile.scroll.line')"
+      <SwitchRow v-if="!scr.paper && asCard && !mapCard && !energyTile && !meterCard && !dayTile && subKind !== 'none'" class="sub-scroll-choice" :label="t('editor.tile.scroll.line')"
         :description="t('editor.tile.scroll.line_hint')" :model-value="tile.options?.sub_scroll !== 'off'"
         @update:model-value="(on) => setTileOption(tile, 'sub_scroll', on ? undefined : 'off')" />
       <PrecisionRow v-if="lookShown && precisionShown" :entity="tile.entity" />
-      <PropRow v-if="lookShown && display === 'live'" :label="t('editor.tile.refresh.label')" icon="refresh">
+      <PropRow v-if="lookShown && display === 'live'" :label="t('editor.tile.refresh.label')">
         <ChoiceField :choices="refreshChoices" :value="refresh" :aria-label="t('editor.tile.refresh.label')" @pick="(v) => setTileOption(tile, 'refresh', Number(v))" />
       </PropRow>
       <p v-if="lookShown && display === 'live' && liveTiles !== null" class="hint">{{ liveTiles === 1 ? t("editor.tile.refresh.cap_one") : t("editor.tile.refresh.cap", { n: liveTiles }) }}</p>
       <p v-if="lookShown && display === 'live' && liveStreams" class="hint">{{ t("editor.tile.refresh.streams", { used: liveStreams.used, most: liveStreams.most }) }}</p>
-      <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.fit.label')" icon="resize">
+      <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.fit.label')">
         <ChoiceField :choices="pictureChoices('fit')" :value="current('fit', 'fill')" :tile="tile" preview-key="fit" :aria-label="t('editor.tile.picture.fit.label')" @pick="(v) => setTileOption(tile, 'fit', v)" />
       </PropRow>
-      <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.overlay.label')" icon="format-title">
+      <PropRow v-if="lookShown && pictureCard" :label="t('editor.tile.picture.overlay.label')">
         <ChoiceField :choices="pictureChoices('overlay')" :value="current('overlay', 'name')" :tile="tile" preview-key="overlay" :aria-label="t('editor.tile.picture.overlay.label')" @pick="(v) => setTileOption(tile, 'overlay', v)" />
       </PropRow>
-      <PropRow v-if="lookShown && domain === 'sensor'" :label="t('editor.tile.history.label')" icon="clock-outline">
+      <template v-if="lookShown && canTakeOver">
+        <SwitchRow class="takeover-choice" :label="t('editor.plugin_tile.takeover')" :model-value="tile.options?.takeover !== false" @update:model-value="setTakeover" />
+        <p class="hint">{{ takeoverHint }}</p>
+      </template>
+      <PropRow v-if="lookShown && domain === 'sensor'" :label="t('editor.tile.history.label')">
         <ChoiceField :choices="historyChoices" :value="history" :tile="tile" preview-key="history_hours" :aria-label="t('editor.tile.history.label')" @pick="(v) => setTileOption(tile, 'history_hours', Number(v))" />
       </PropRow>
     </Section>
@@ -394,25 +413,32 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
 
     <!-- A tile's size is set on the tile itself, with its handles (app 0.4.32): the settings keep what it does. -->
     <Section v-if="controlsShown || goesTo" :title="t('editor.tile.sections.controls')">
-      <PropRow v-if="goesTo" :label="t('editor.tile.goes_to.label')" icon="arrow-right" :hint="!goesHint.warn ? goesHint.text : undefined">
+      <PropRow v-if="goesTo" :label="t('editor.tile.goes_to.label')" :hint="!goesHint.warn ? goesHint.text : undefined">
         <ChoiceField :choices="pages" :value="goesTo" :aria-label="t('editor.tile.goes_to.label')" @pick="(v) => retargetPageTile(tile, Number(v))" />
         <template v-if="goesHint.warn" #note><small class="help warn">{{ goesHint.text }}</small></template>
       </PropRow>
-      <PropRow v-if="domain !== 'screen' && !goesTo" :label="t('editor.tile.tap.label')" icon="gesture-tap">
+      <TilePresses v-if="pressable" :tile="tile" :taps="domain !== 'screen' ? taps : undefined" :tap="domain !== 'screen' ? tap : undefined" @pick="pickTap">
+        <template v-if="tapNote && (tapNote.warn || !tile.options?.button?.hold)" #note>
+          <small v-if="tapNote.warn" class="help warn">{{ tapNote.text }}</small>
+          <span v-else class="gesture-note">{{ tapNote.text }}</span>
+        </template>
+        <ActionPicker v-if="domain !== 'screen' && tap === 'action'" :tile="tile" />
+      </TilePresses>
+      <PropRow v-else-if="domain !== 'screen' && !goesTo" :label="t('editor.tile.tap.label')">
         <ChoiceField :choices="taps" :value="tap" :aria-label="t('editor.tile.tap.label')" @pick="pickTap" />
         <template v-if="tapNote" #note>
           <small v-if="tapNote.warn" class="help warn">{{ tapNote.text }}</small>
           <span v-else class="gesture-note">{{ tapNote.text }}</span>
         </template>
       </PropRow>
-      <ActionPicker v-if="domain !== 'screen' && !goesTo && tap === 'action'" :tile="tile" />
-      <PropRow v-if="domain === 'lock'" :label="t('editor.tile.guard.label')" icon="check-circle" :hint="t(guard === 'lock_only' ? 'editor.tile.guard.lock_only_hint' : 'editor.tile.guard.confirm_hint')">
+      <ActionPicker v-if="!pressable && domain !== 'screen' && !goesTo && tap === 'action'" :tile="tile" />
+      <PropRow v-if="domain === 'lock'" :label="t('editor.tile.guard.label')" :hint="t(guard === 'lock_only' ? 'editor.tile.guard.lock_only_hint' : 'editor.tile.guard.confirm_hint')">
         <ChoiceField :choices="guards" :value="guard" :aria-label="t('editor.tile.guard.label')" @pick="(v) => setTileOption(tile, 'guard', v)" />
       </PropRow>
-      <PropRow v-if="hasSlats && !goesTo" :label="t('editor.tile.tilt_open.label')" icon="sort-variant" :hint="t(tiltOpen === '50' ? 'editor.tile.tilt_open.50_hint' : 'editor.tile.tilt_open.100_hint')">
+      <PropRow v-if="hasSlats && !goesTo" :label="t('editor.tile.tilt_open.label')" :hint="t(tiltOpen === '50' ? 'editor.tile.tilt_open.50_hint' : 'editor.tile.tilt_open.100_hint')">
         <ChoiceField :choices="tiltOpens" :value="tiltOpen" :aria-label="t('editor.tile.tilt_open.label')" @pick="(v) => setTileOption(tile, 'tilt_open', v)" />
       </PropRow>
-      <PropRow v-if="controlsHere && !goesTo" :label="t('editor.tile.controls.label')" icon="tune-variant" :hint="!controlNote.warn ? controlNote.text : undefined">
+      <PropRow v-if="controlsHere && !goesTo" :label="t('editor.tile.controls.label')" :hint="!controlNote.warn ? controlNote.text : undefined">
         <ChoiceField :choices="controlList" :value="primaryControl" :tile="tile" preview-key="controls" :sample="controlSample" :aria-label="t('editor.tile.controls.label')" @pick="pickControl" />
         <template v-if="controlNote.warn" #note><small class="help warn">{{ controlNote.text }}</small></template>
       </PropRow>
@@ -426,20 +452,12 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
     </Section>
     </template>
 
-    <Section :title="t('editor.tile.sections.style')" class="style-section">
+    <Section v-if="showIcon || !inPlace" :title="t('editor.tile.sections.style')" class="style-section">
       <IconPicker v-if="showIcon" aside :tile="tile" :selected="tile.options?.icon || 'auto'" :automatic="entities.automaticIcon(tile.entity)"
         :auto-label="t(fromHA ? 'editor.tile.icon.auto_ha' : 'editor.tile.icon.auto_default')"
         :note="scr.supports(0, 2, 18) ? '' : t('editor.tile.icon.needs_firmware')"
         @pick="(n) => setTileOption(tile, 'icon', n)" />
-      <PropRow v-if="!key && !buttonTile" :label="t('editor.tile.background.label')" icon="palette-outline" stack>
-        <template #aside>{{ backgroundName }}</template>
-        <div class="sw" @pointerleave="previewBackground(null)">
-          <button v-for="[option, choice] in backgrounds" :key="option" type="button" :aria-label="t('editor.tile.background.aria', { name: choice.label })" :title="choice.label"
-            :aria-pressed="background === option ? 'true' : 'false'" @pointerenter="previewBackground(option)" @click="previewBackground(null); setTileOption(tile, 'background', option)">
-            <i :class="choice.color ? '' : option === 'none' ? 'none' : 'auto'" :style="choice.color ? { background: choice.color } : undefined"></i>
-          </button>
-        </div>
-      </PropRow>
+      <BackgroundRow v-if="!key && !buttonTile && !inPlace" :tile="tile" />
     </Section>
     <template v-if="ui.phone">
       <button v-if="!more" type="button" class="phone-more" @click="more = true">

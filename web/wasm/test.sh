@@ -23,7 +23,9 @@ node web/wasm/test_face_parts.mjs
 node web/wasm/test_card_paint.mjs
 node web/wasm/test_card_labels.mjs
 node web/wasm/test_page_keys.mjs
+node web/wasm/test_covered_swipe.mjs
 node web/wasm/test_keys_held.mjs
+node web/wasm/test_tile_presses.mjs
 node web/wasm/test_quiet_resync.mjs
 node web/wasm/test_settings_hold.mjs
 node web/wasm/test_settings_redraw.mjs
@@ -42,6 +44,8 @@ node web/wasm/test_still_lines.mjs
 node web/wasm/test_app_draws.mjs
 node web/wasm/test_alarm_card.mjs
 node web/wasm/test_media_card.mjs
+node web/wasm/test_media_show.mjs
+node web/wasm/test_volume_stepper.mjs
 node web/wasm/test_automation_tile.mjs
 # A time of day the firmware writes is the browser's, not UTC's.
 node web/wasm/test_last_run.mjs
@@ -57,6 +61,13 @@ node web/wasm/test_ink_tiles.mjs
 node web/wasm/test_colour_card.mjs
 node web/wasm/test_light_group_key.mjs
 node web/wasm/test_kept_colour.mjs
+node web/wasm/test_dock_walk.mjs
+node web/wasm/test_dock_mark.mjs
+node web/wasm/test_dock_tap.mjs
+node web/wasm/test_console_open.mjs
+node web/wasm/test_console_edge.mjs
+node web/wasm/test_console_told.mjs
+node web/wasm/test_column_opens.mjs
 node web/wasm/test_cover_keys.mjs
 node web/wasm/test_cover_window.mjs
 node web/wasm/test_top_bar_cards.mjs
@@ -68,6 +79,7 @@ node web/wasm/test_climate_keys.mjs
 node web/wasm/test_grid.mjs
 # Every control the editor draws on a wide tile is on the glass: every board, both ways up, every grid.
 node web/wasm/test_controls_drawn.mjs
+node web/wasm/test_stepper_number.mjs
 node web/wasm/test_level_keys.mjs
 node web/wasm/test_slow_lamp.mjs
 node web/wasm/test_told.mjs

@@ -2,7 +2,8 @@
 // over the slot view and back into the document through arrangeTiles, as the editor does it.
 import { describe, expect, it } from "vitest";
 import type { Page, PageGrid, PageLayout, PageTile, Section } from "../src/types";
-import { adaptGrid, arrangeTiles, emptyLayout, looseTiles, projectLayout, removeSection, tilesIn, validatePages } from "../src/model/pages";
+import { arrangeTiles, emptyLayout, looseTiles, projectLayout, removeSection, tilesIn, validatePages } from "../src/model/pages";
+import { adaptGrid } from "../src/model/adapt-grid";
 import { createLayout, sectionTile } from "../src/model/layout";
 import { readKept } from "../src/model/kept-draft";
 import { emptySection, insertIntoSection, insideMargins, looseBeside, looseRowAbove, makeSection, movedSection, packTiles, resizeSection, roundDiv,

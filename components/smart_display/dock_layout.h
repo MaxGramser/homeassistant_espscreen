@@ -1,82 +1,135 @@
 #pragma once
-// The Dock's drawer in numbers (module dock, docs/MODULES.md): for a glass, a number of pages and the height of a
-// page's name, how many pictures stand side by side and in how many rows, how large each is and how high the drawer
-// comes out. Free of LVGL: the module dock draws what this says and knows no size of its own.
+// The Dock in numbers (module dock, docs/MODULES.md): for a glass, its tile grid and a number of pages, how wide the
+// floating shelf is, where it stands and how much room a page has on it. Free of LVGL: the module that draws the
+// Dock knows no size of its own.
 //
 // The rules:
-// - A small drawer, not a sheet: at most 12 cm wide, in the middle of the bottom edge. A 4-inch glass is narrower than
-//   that, so there it spans the glass.
-// - A picture has the glass's proportions. It is at least 13 mm wide (no more columns than that leaves) and at most
-//   32 mm (so a few pages stand side by side in one row instead of two rows of large ones).
-// - One row when every page fits in it, two otherwise, with so many columns that the drawer stays within half the
-//   glass where the 13 mm allow it.
-// - Two rows stand only where they leave a finger's room of the page above the drawer (ui::touch_min()): a tap there
-//   closes it, and the drawer's grab line has to be on the glass. A small glass stood up leaves none (a 3.5-inch board
-//   is 480 px high there and two rows of its pictures came to 516 px, a reTerminal Sticky's to 822 of its 800): there
-//   the drawer is one row.
-// - Pages that do not fit in the rows leaf sideways, one view of the drawer's width at a time, with a row of dots.
+// - The shelf is as wide as a whole number of tiles, two at least and one more until every page fits, and always in the
+//   middle of the glass, a little off its foot: it floats, over the page or under the tiles.
+// - A page has an icon with its name under it, and at least a finger's width with air around it: 14 mm on a shelf that
+//   stands, 12 mm on one that lies over the page for a moment.
+// - More pages than fit: a shelf that stands keeps a key's width free at both sides, for an arrow at each, and shows
+//   whole pages. One that lies over the page shows the last page half, as a phone does, so the eye sees that there is
+//   more, and a flick goes on. A glass where nothing moves (paper) has the arrows on the shelf itself.
 //
-// tests/test_dock_layout.cpp runs these on every glass that has a Dock; `tools/render/run.py waveshare35-portrait
-// --only dock` opens, closes and drags the drawer on the real firmware.
-#include "ui_scale.h"
+// What proves it: tests/test_dock_layout.cpp, on every glass that has a Dock.
 #include <algorithm>
+#include "ui_scale.h"
 
 namespace dock_layout {
-// The drawer's width on a glass that wide.
-inline int width(int glass) { return std::min(glass, ui::mm(120)); }
 
-struct Drawer {
-  int width = 0;                                          // of the drawer
-  int pad = 0, gap = 0, inset = 0, grab = 0, dots_h = 0;  // its own measures, in this glass's pixels
-  int cols = 1, rows = 1;                                 // pictures side by side, and rows of them, in one view
-  int views = 1;                                          // views the pages take: more than one leafs and shows dots
-  int item_w = 0, item_h = 0;                             // a page: its picture with its name under it
-  int pic_w = 0, pic_h = 0;                               // the picture alone
-  int band = 0;                                           // the rows, with the gap between them
-  int height = 0;                                         // of the drawer on the glass
-  int per_view() const { return rows * cols; }
+// The glass and the grid its tiles stand in; `icon`, `mini` and `line`: the heights of the two icon fonts and of a
+// name.
+struct Glass {
+  int w = 0, h = 0, margin = 0, gap = 0, columns = 1;
+  int icon = 0, mini = 0, line = 0;
 };
 
-// `glass` and `H`: the glass across and down. `pages`: at least one. `line`: the height of a page's name.
-inline Drawer drawer(int glass, int H, int pages, int line) {
-  Drawer d;
-  d.width = width(glass);
-  d.pad = ui::mm(4);
-  d.gap = ui::mm(3);
-  d.inset = ui::mm(1) + ui::mm(1) / 2;
-  d.grab = ui::mm(6);
-  d.dots_h = ui::mm(4);
-  const int room_w = d.width - 2 * d.pad;
-  auto item_w_of = [&](int cols) { return (room_w - (cols - 1) * d.gap) / cols; };
-  auto item_h_of = [&](int cols) {
-    return d.inset + (item_w_of(cols) - 2 * d.inset) * H / glass + ui::mm(1) + line + d.inset;
-  };
-  auto rows_of = [&](int cols, int most_rows) { return pages > cols ? most_rows : 1; };
-  auto height_of = [&](int cols, int most_rows) {
-    const int rows = rows_of(cols, most_rows);
-    return d.grab + rows * item_h_of(cols) + (rows - 1) * d.gap + (pages > rows * cols ? d.dots_h : 0) + d.pad;
-  };
-  const int most = std::max(1, (room_w + d.gap) / (ui::mm(13) + d.gap));
-  const int fewest = (room_w + d.gap + ui::mm(32) + d.gap - 1) / (ui::mm(32) + d.gap);
-  auto cols_of = [&](int most_rows) {
-    int cols = std::min(std::max({1, (pages + most_rows - 1) / most_rows, fewest}), most);
-    while (cols < most && height_of(cols, most_rows) > H / 2) ++cols;
-    return cols;
-  };
-  int most_rows = 2;
-  d.cols = cols_of(most_rows);
-  if (height_of(d.cols, most_rows) > H - ui::touch_min()) {
-    most_rows = 1;
-    d.cols = cols_of(most_rows);
+enum class Kind : uint8_t {
+  STANDS,  // under the tiles, which leave it room
+  OVER,    // over the page, brought up by a finger
+  PAPER,   // over the page on a glass where nothing moves
+};
+
+struct Shelf {
+  int x = 0, y = 0, w = 0, h = 0;  // on the glass
+  int pad = 0, corner = 0;         // the air between the shelf's edge and the patch, and the shelf's corner
+  int from = 0, window = 0;        // where the pages begin on the shelf, and the width they show in
+  int cell = 0, pages = 0;         // a page's width, and how many there are
+  int step = 1;                    // the pages a flick or an arrow goes on by
+  int key = 0;                     // the width of an arrow: beside a shelf that stands, on one of paper; 0: none
+  bool more = false;               // whether the pages take more than the window
+  bool large = false;              // the large icons, or the mini ones where the glass is low
+  int icon_y = 0, name_y = 0;      // on the shelf
+  int belt() const { return cell * pages; }
+  int most() const { return std::max(0, belt() - window); }  // how far the pages go
+  // The page a finger at `at` px from the shelf's left end means, with the pages `gone` px on; -1 beside the shelf.
+  int page_at(int at, int gone) const {
+    if (at < 0 || at >= w) return -1;
+    return std::clamp((std::clamp(at - from, 0, window - 1) + gone) / cell, 0, pages - 1);
   }
-  d.rows = rows_of(d.cols, most_rows);
-  d.views = (pages + d.per_view() - 1) / d.per_view();
-  d.item_w = item_w_of(d.cols);
-  d.item_h = item_h_of(d.cols);
-  d.pic_w = d.item_w - 2 * d.inset;
-  d.pic_h = d.pic_w * H / glass;
-  d.band = d.rows * d.item_h + (d.rows - 1) * d.gap;
-  d.height = height_of(d.cols, most_rows);
-  return d;
+};
+
+inline Shelf shelf(const Glass &g, int pages, Kind kind) {
+  Shelf s;
+  s.pages = std::max(1, pages);
+  const bool stands = kind == Kind::STANDS;
+  const int mm1 = ui::mm(1), columns = std::max(1, g.columns);
+  int least = ui::mm(stands ? 14 : 12);
+  s.pad = std::max(3, mm1 * 9 / 10);
+  // High enough for the icon, the name and air; the large icons only where the shelf stays a small part of the glass.
+  const int air = mm1 * 13 / 10, between = mm1 * 35 / 100;
+  const auto high = [&](int icon) { return icon + between + g.line + 2 * air; };
+  s.large = high(g.icon) * 1000 <= g.h * (stands ? 145 : 250);
+  const int icon = s.large ? g.icon : g.mini;
+  s.h = high(icon);
+  s.icon_y = air;
+  s.name_y = air + icon + between;
+  s.corner = s.h * 34 / 100;
+  s.y = g.h - s.h - (stands ? std::min(g.gap, ui::mm(2)) : g.margin);
+
+  const int inner = g.w - 2 * g.margin, tile = (inner - (columns - 1) * g.gap) / columns;
+  const auto wide = [&](int k) { return k >= columns ? inner : k * tile + (k - 1) * g.gap; };
+  const auto fits = [&](int k) { return (wide(k) - 2 * s.pad) / least; };
+  const int fewest = std::min(2, columns);
+  // On a grid of four columns and more the shelf never spans the glass: it would be a bar again.
+  const int widest = columns >= 4 ? columns - 1 : columns;
+  int k = fewest;
+  while (k < widest && fits(k) < s.pages) ++k;
+  s.more = fits(k) < s.pages;
+  if (s.more && stands) {
+    // Room for an arrow at each side, on the tiles' margin.
+    const int arrow = std::max(ui::touch_min(), ui::mm(7));
+    while (k > fewest && (g.w - wide(k)) / 2 < arrow + g.margin / 2) --k;
+    s.key = (g.w - wide(k)) / 2;
+    if (s.key < arrow) {
+      // A narrow glass has no room for two tiles with an arrow at each side: seen on a 4.3-inch stood up, where one
+      // tile was left, and so one page of five. There the pages stand a little closer, and where they still do not all
+      // fit the shelf itself gives way to the arrows.
+      least = ui::mm(12);
+      s.more = fits(k) < s.pages;
+      s.key = s.more ? arrow : 0;
+      s.w = s.more ? g.w - 2 * arrow : 0;
+    }
+  }
+  if (!s.w) s.w = wide(k);
+  s.x = (g.w - s.w) / 2;
+
+  if (!s.more) {
+    s.cell = (s.w - 2 * s.pad) / s.pages;
+    s.window = s.cell * s.pages;
+    s.step = s.pages;
+  } else {
+    // The pages' window, as high as the patch, starts where the round corner leaves that height free, with a pixel to
+    // spare all around: LVGL widens what it draws to even pixels.
+    int side = s.pad;
+    const int r = s.corner, rise = r - s.pad + 1;
+    while (side < r && (r - side) * (r - side) + rise * rise > r * r) ++side;
+    ++side;
+    if (kind == Kind::PAPER) side = s.key = ui::touch_min();
+    s.window = s.w - 2 * side;
+    const int whole = std::max(1, s.window / least);
+    if (kind == Kind::OVER) {
+      // Half a page less than fits, so the last one shows by half.
+      s.cell = whole > 1 ? s.window * 2 / (2 * whole - 1) : s.window * 2 / 3;
+      if (whole > 1) s.window = s.cell * (2 * whole - 1) / 2;
+      s.step = std::max(1, whole - 1);
+    } else {
+      s.cell = s.window / whole;
+      s.window = s.cell * whole;
+      s.step = whole;
+    }
+  }
+  s.from = (s.w - s.window) / 2;
+  return s;
 }
+
+// The height at the foot of the glass that a shelf that stands takes from the tiles, with more air above it than below.
+inline int band(const Glass &g) {
+  const Shelf s = shelf(g, 2, Kind::STANDS);
+  return g.h - s.y + std::min(ui::mm(7) / 2, g.h / 24);
+}
+
+// Whether a glass is large enough for a Dock that always stands: really larger than 4 inches.
+inline bool large_enough() { return ui::glass_tenths >= 42; }
 }  // namespace dock_layout

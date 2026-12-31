@@ -16,6 +16,7 @@
 // dots or titles; a tapped event opens a sheet with everything Home Assistant knows of it.
 // Every decision follows from the room and the board's faces and millimetres, never from a board's name.
 // Its test: tests/test_calendar_card.cpp.
+#include "in_order.h"
 #include "ui_scale.h"
 
 #include <algorithm>
@@ -712,7 +713,7 @@ inline std::vector<int> coming(const Data &d, Moment t, const Status &s, int fro
     if (day < from || day > to) continue;
     out.push_back((int) i);
   }
-  std::stable_sort(out.begin(), out.end(), [&](int a, int b) {
+  in_order(out, [&](int a, int b) {
     const auto &x = d.events[a], &y = d.events[b];
     const int dx = shown_day(x, t.day), dy = shown_day(y, t.day);
     if (dx != dy) return dx < dy;
@@ -1289,7 +1290,7 @@ inline int day_list(Pen &p, int x, int y, int w, int h, const Data &d, Moment t,
     }
     day.push_back((int) i);
   }
-  std::stable_sort(day.begin(), day.end(), [&](int a, int b) {
+  in_order(day, [&](int a, int b) {
     const auto &x1 = d.events[a], &y1 = d.events[b];
     if (all_day(x1) != all_day(y1)) return all_day(x1);
     return x1.start < y1.start;

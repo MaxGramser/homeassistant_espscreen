@@ -7,33 +7,28 @@
 // It never stands in the way of sizing: it comes when the hand rests, WAIT after the release (the tile already shows its
 // new controls meanwhile), and a press or a key before then means the user is on to the next thing, so it stays away.
 // Taking a handle again puts it aside at once (a press outside it), and the next size brings it back for that size.
-import { useElementBounding, useEventListener, useTimeoutFn } from "@vueuse/core";
-import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { computed, watch } from "vue";
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui";
 import { t } from "../i18n";
 import { dimensions } from "../model/layout";
 import { controlSets } from "../model/tile-options";
 import { growOrder, resolveControls } from "../model/catalogue";
+import { useTileTip } from "../composables/useTileTip";
 import { useTilePreview } from "../composables/useTilePreview";
 import { setTileOption, tilePanel, withOption } from "../editor/tiles";
 import { useDocumentStore } from "../stores/document";
 import { useInventoryStore } from "../stores/inventory";
-import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 import Icon from "./ui/Icon.vue";
 
 const ui = useUiStore();
 const doc = useDocumentStore();
 const inv = useInventoryStore();
-const scr = useScreenStore();
 
 const WAIT = 800;
-const tile = computed(() => ui.growTip ? doc.layout?.tiles.find((item) => item.id === ui.growTip!.tileId) : undefined);
 // Due once the hand has rested after a release; each new size starts the wait again.
-const due = ref(false);
-const rest = useTimeoutFn(() => { due.value = true; }, WAIT, { immediate: false });
-watch(() => ui.growTip, (tip) => { due.value = false; rest.stop(); if (tip && ui.growTips) rest.start(); });
-const open = computed(() => Boolean(due.value && ui.growTips && tile.value));
+const { tile, due, open, target, bounds, reference } = useTileTip({ about: () => ui.growTip, wanted: () => ui.growTips, wait: WAIT, close: () => close() });
 const domain = computed(() => tile.value?.entity.split(".")[0] ?? "");
 const labels = computed(() => Object.fromEntries((inv.inventory.controls?.[domain.value]?.choices ?? []).map((choice) => [choice.key, choice.label])));
 // What the tile draws now, and the sets its size offers, the one its growing chose first.
@@ -47,16 +42,6 @@ const sets = computed(() => {
 });
 const shape = computed(() => ui.growTip ? dimensions(ui.growTip.size as never, doc.editorLayout.grid) : { columns: 1, rows: 1 });
 
-// The tile on the page, followed as the page scrolls, the window resizes or the tile is drawn anew (an edit, a size).
-const element = () => tile.value?.id ? document.querySelector<HTMLElement>(`.pages [data-tile-id="${tile.value.id}"]`) : null;
-const target = shallowRef<HTMLElement | null>(null);
-watch([open, () => doc.layout], async () => { await nextTick(); target.value = open.value ? element() : null; }, { immediate: true });
-const bounds = useElementBounding(target);
-// A new anchor each time the tile moves, so the tip moves along with it.
-const reference = computed(() => {
-  const rect = new DOMRect(bounds.left.value, bounds.top.value, bounds.width.value, bounds.height.value);
-  return { getBoundingClientRect: () => rect, contextElement: target.value ?? undefined };
-});
 // Wide enough around the tile that its edge grips stand in the light, ready to take again.
 const PAD = 10;
 const spot = computed(() => target.value && bounds.width.value ? { left: `${bounds.left.value - PAD}px`, top: `${bounds.top.value - PAD}px`,
@@ -78,9 +63,6 @@ function never() {
   ui.growTips = false;
   close();
 }
-// Another screen, another page shown, the tile gone or grown again elsewhere: the tip goes.
-watch(() => scr.selected, close);
-watch(() => tile.value, (found) => { if (ui.growTip && !found) close(); });
 // Undone or sized again by another route: the tile no longer has the size the tip speaks of.
 watch(() => tile.value?.options?.size ?? "single", (size) => { if (ui.growTip && tile.value && size !== ui.growTip.size) close(); });
 // While it waits, a press or a key is the user moving on (a key that sizes again brings a new wait with its size).

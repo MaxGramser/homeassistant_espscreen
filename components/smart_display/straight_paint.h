@@ -8,10 +8,10 @@
 // What it knows: LVGL's layer. What it does not know: what is painted.
 #include <cmath>
 #include <cstring>
-#include <vector>
 #include "lvgl.h"
 #include "lvgl_private.h"  // lv_area_intersect and an area of the layer, which LVGL 9 keeps out of lvgl.h
 #include "rgb565.h"
+#include "roomy.h"
 
 namespace straight_paint {
 // The two bytes of every pixel the other way round.
@@ -65,8 +65,9 @@ inline bool into(lv_layer_t *layer, const lv_area_t &area, Paint &&paint) {
 // outside the curve and mixes the two along it.
 struct Corners {
   int r = 0;
-  std::vector<uint8_t> in;  // of 32, how much of a pixel lies inside: r x r, the corner at the top left
-  std::vector<uint16_t> under;
+  // PSRAM first: a card with large corners keeps up to a few kilobytes here, and they grow in the middle of a draw.
+  roomy::List<uint8_t> in;  // of 32, how much of a pixel lies inside: r x r, the corner at the top left
+  roomy::List<uint16_t> under;
   void of(int radius) {
     if (radius == r) return;
     r = radius;

@@ -61,16 +61,20 @@ export function connectTile(tileId: string, target: string | "home") {
 export function setPageExcluded(id: string, excluded: boolean) {
   return useDocumentStore().editDocument((draft) => { const page = draft.pages.find((item) => item.id === id); if (page) page.navigation.excludeFromPagination = excluded; });
 }
-// How a page stands in the Dock (DockField), in one edit: its picture, an icon of its own, or left out. Left out keeps
-// a chosen icon, so choosing the Dock again brings it back; its picture drops the icon.
-export function setPageDock(id: string, mode: "picture" | "icon" | "hidden", icon?: string) {
+// How a page stands in the Dock (PageDock.vue): an icon of its own, or none for the automatic one (model/page-icon.ts),
+// and whether it is there. Left out keeps its icon for when it comes back.
+export function setPageIcon(id: string, icon?: string) {
   return useDocumentStore().editDocument((draft) => {
     const page = draft.pages.find((item) => item.id === id);
-    if (!page) return;
-    if (mode === "hidden") { page.navigation.showInDock = false; return; }
-    delete page.navigation.showInDock;
-    if (mode === "icon" && icon) page.icon = icon;
-    else delete page.icon;
+    if (page && icon) page.icon = icon;
+    else delete page?.icon;
+  });
+}
+export function showPageInDock(id: string, shown: boolean) {
+  return useDocumentStore().editDocument((draft) => {
+    const page = draft.pages.find((item) => item.id === id);
+    if (page && !shown) page.navigation.showInDock = false;
+    else delete page?.navigation.showInDock;
   });
 }
 // A full copy of a page puts its tiles on the screen twice: a page tile when the firmware takes that (0.2.65), any other
@@ -144,3 +148,6 @@ export function pageReachWarning() {
   if (result.noWayHome.length) messages.push(t("editor.pages.no_way_home", { pages: named(result.noWayHome) }));
   return messages.join(" ");
 }
+
+/** What the way from page to page is called, wherever its settings are opened: after the Dock too, on a screen that has one. */
+export const pagerName = () => t(useScreenStore().currentScreen?.dock ? "editor.places.pager_settings" : "editor.inspector.kind.pager");

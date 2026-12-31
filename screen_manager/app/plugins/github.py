@@ -21,6 +21,10 @@ TEXT_BYTES = 64 * 1024
 LANGUAGES_MAX = 16
 
 
+class NotThere(ValueError):
+    """GitHub has nothing at that address: no such repository, release or file."""
+
+
 class GitHubLink:
     """`ask(url, text=False)`: a question to GitHub, its JSON or its text (Shelf._github). `path`: the plugin's folder in
     the repository, for a link without one."""
@@ -86,7 +90,10 @@ class GitHubLink:
                 self.branch = self.tree_ref or self.default_branch
                 if not self.branch or not BRANCH.fullmatch(self.branch):
                     raise
-        self.sha = await self.commit(self.branch)
+        try:
+            self.sha = await self.commit(self.branch)
+        except NotThere:
+            raise ValueError(t('addon.errors.plugins.link_no_branch', branch=self.branch)) from None
 
     async def commit(self, ref):
         return (await self.ask(f'{self.api}/commits/{ref}'))['sha']

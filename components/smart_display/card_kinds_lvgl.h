@@ -65,6 +65,7 @@ inline constexpr CardKind CARD_KINDS[] = {
      .forget =
          [] {
            vacuum_badge = nullptr;
+           vacuum_notices::forget();
            vacuum_card::card_cleared();
          },
      .closed = vacuum_card::closed},
@@ -73,7 +74,19 @@ inline constexpr CardKind CARD_KINDS[] = {
      .build = render_vacuum_detail,
      .own_state = true,
      .tick = vacuum_badge_tick,
-     .forget = [] { vacuum_badge = nullptr; }},
+     .back =
+         [] {
+           if (!vacuum_notices::open) return false;
+           vacuum_notices::open = false;
+           show_card_again();
+           return true;
+         },
+     .forget =
+         [] {
+           vacuum_badge = nullptr;
+           vacuum_notices::forget();
+         },
+     .closed = [] { vacuum_notices::open = false; }},
 #endif
     // A humidifier is the thermostat's card in percent: its power key, the humidity it is set to, its modes. A water
     // heater

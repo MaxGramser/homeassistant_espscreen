@@ -143,6 +143,21 @@ inline float nice_step(float span, int most) {
   return std::pow(10.0f, std::ceil(std::log10(std::max(span, 1.0f) / most)));
 }
 
+// The steps of a ruler as wide as `p.ruler` over `span`. The long marks divide the range into whole parts, each cut in
+// fives or halves while a mark keeps a finger's breadth of air (14 px of the look); the marks count from the range's
+// start, so both ends are marks.
+inline void ruler_steps(Plan &p, float span) {
+  p.major = ruler_step(span, 8);
+  if (!(p.major > 0)) p.major = nice_step(span, 5);
+  const float major_px = p.ruler.w * p.major / span;
+  p.minor = major_px / 5 >= ui::px(14) ? p.major / 5 : major_px / 2 >= ui::px(14) ? p.major / 2 : p.major;
+  // Too many long marks for a narrow ruler: only the ends are long, the parts short between them.
+  if (major_px < ui::px(14)) {
+    p.minor = p.major;
+    p.major = span;
+  }
+}
+
 // ---- The words, as every look writes them.
 // The name in the label face, a step down when it would not fit.
 inline Face name_face(const Measure &m, const std::string &name, int w) {
@@ -278,17 +293,7 @@ inline void plan_ruler(Plan &p, const Measure &m, const Data &d, Rect t, float s
   r.x += in_l;
   r.w = std::max(1, r.w - in_l - in_r);
   p.ruler = r;
-  // The long marks divide the range into whole parts, each cut in fives or halves while a mark keeps a finger's
-  // breadth of air (14 px of the look); the marks count from the range's start, so both ends are marks.
-  p.major = ruler_step(span, 8);
-  if (!(p.major > 0)) p.major = nice_step(span, 5);
-  const float major_px = r.w * p.major / span;
-  p.minor = major_px / 5 >= ui::px(14) ? p.major / 5 : major_px / 2 >= ui::px(14) ? p.major / 2 : p.major;
-  // Too many long marks for a narrow ruler: only the ends are long, the parts short between them.
-  if (major_px < ui::px(14)) {
-    p.minor = p.major;
-    p.major = span;
-  }
+  ruler_steps(p, span);
   if (ends) {
     const int y = r.bottom() + ui::px(2);
     for (int k = 0; k < 2; ++k) {

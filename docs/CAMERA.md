@@ -339,6 +339,14 @@ often a Raspberry Pi, so each kind of camera takes the cheapest road:
   (`camera/webrtc/get_client_config`); when that names a `dataChannel`, the offer has all three (`camera_rtc.offered`),
   and a track nobody asked for is read and dropped (`Session.drain`), since aiortc keeps every frame until it is taken.
   Any other camera's offer has only what the screen needs.
+- A camera with large key frames (much detail, a high bitrate, over 150 KB a key frame) gets more room for them as they
+  come (`picture_buffer.PictureBuffer`, GitHub #540). aiortc's own buffer of 128 packets threw the beginning of such a
+  picture away, so what changed was drawn over an old picture in wrong colours, for minutes; the app's log showed it as a
+  PLI with every key frame and no packet lost. The room doubles, to at most 2048 packets, when one picture alone fills it
+  (`Live camera.porch: large pictures, room for 256 packets of one now`), unless the host has less than 100 MB free, and
+  goes with the session. Nothing changes for a screen: it gets the same JPEGs, within its own room. It stays small for every other camera: after a
+  packet that never comes, the picture stands still until the buffer is full.
+- A camera that closes leaves nothing behind in the app (**Memory of the app**, below).
 - Any other camera (a snapshot camera, an ESPHome camera, a picture an integration draws) gives its snapshot, asked again
   as soon as the last one came, at most 15 a second. A JPEG the P4 decodes as it is (baseline, at most 1920 pixels a
   side) goes out untouched, which costs the app nothing; anything else is made into one.
@@ -676,6 +684,18 @@ sees a frame jump sideways on an S3 while a camera plays, please say so through 
   wait on its Wi-Fi less often while an image comes in: a loop held over 50 ms in one of eleven
   opens, against five of twelve with power save.
 
+## Memory of the app
+
+A live camera costs the app memory while it plays; once nobody watches, that goes back, in two steps (2026-12-26):
+
+- `camera_rtc.Session.let_go` empties what waits in a closed session, the reading of a track holds no picture while it
+  waits for the next, and a source that ended has no last picture. aiortc's connection points at itself, so Python only
+  frees it in its rare full clean-up; one picture of 1080p (3 MB) stayed with every session until then.
+- `app_memory.give_back_soon` asks glibc, 5 seconds after a camera ended, for what is free. A decoder has a thread of its
+  own, glibc keeps a pool of memory for each thread, and a camera's pictures are mostly smaller than the 1 MB from which
+  a block goes back by itself (`large_apart`). The log says it from 20 MB:
+  `Memory: 85 MB given back, 120 MB in use (9 ms)`.
+
 ## One route for every picture
 
 Every picture on a screen goes the same way (firmware 0.52.0, `components/smart_display/picture_loader.h`): the
@@ -906,7 +926,7 @@ back whole.
   rooms); `glass_dsi.cpp` a P4's MIPI-DSI panel (its underrun count and the PPA bursts of every client, with
   `glass_dsi_refresh.cpp` for the panel's DMA); `glass_rgb.cpp` an S3's RGB panel.
 - `screen_manager/app/camera_source.py`: a camera live on a P4, the source per camera (WebRTC or snapshots, its stills
-  first, its sound), `camera_rtc.py` one WebRTC session and `frame_watch.py` its frames looked at
+  first, its sound), `camera_rtc.py` one WebRTC session, `picture_buffer.py` the room its pictures come in through and `frame_watch.py` its frames looked at
   (`tests/test_camera_source.py`); `live_pictures.py`: the JPEG of a frame for a screen's room
   (`tests/test_live_pictures.py`); `live_stream.py`: the links, the stream and a tile's pace (`live_pace`)
   (`tests/test_live_stream.py`); `components/smart_display/live_view.h` and

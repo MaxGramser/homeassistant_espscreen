@@ -50,7 +50,7 @@ class TheApp(unittest.TestCase):
         self.assertEqual(lock['a']['changed_by'], 'Keypad')
         self.assertIs(lock['a']['assumed_state'], True)
         self.assertEqual(lock['a']['supported_features'], 1)
-        # assumed_state only travels for a lock, whose keys need it.
+        # assumed_state only travels for the types whose keys need it (a lock, a cover, a player).
         self.assertNotIn('assumed_state', core.state_message(0, {'entity': 'light.a', 'name': ''}, states)['a'])
         # Rule between the two sides: the firmware keeps a regular expression of up to 48 characters, which the app
         # sends whole.

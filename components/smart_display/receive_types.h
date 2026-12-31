@@ -227,6 +227,19 @@ inline void read_vacuum(Tile &tile, Extra &next, JsonVariant extra) {
   read_choice(next, extra["water"], 'w');
   read_choice(next, extra["fan"], 's');
   tile_controls::settle_suction(next);
+  next.notices = nullptr;
+  if (JsonVariant nt = extra["nt"]; nt.is<JsonObject>()) {
+    auto all = std::make_shared<Extra::Notices>();
+    all->title = string(nt["t"], 32);
+    all->now = string(nt["n"], 32);
+    all->care = string(nt["c"], 32);
+    for (JsonVariant n : items(nt["l"])) {
+      if (all->rows.size() == Extra::MOST_NOTICES) break;
+      all->rows.push_back({static_cast<uint8_t>(n[0] | 1), tile_icon::codepoint(string(n[1], 8)), string(n[2], 64),
+                           string(n[3], 96), string(n[4], 120), string(n[5], 32)});
+    }
+    if (!all->rows.empty()) next.notices = std::move(all);
+  }
 #ifdef SD_MOD_VACUUM_CARD
   if (extra["vc"].is<JsonObject>()) read_vacuum_card(tile, next, extra["vc"]);
 #endif
@@ -300,6 +313,7 @@ OWN_STACK void read_blinds(Extra &next, JsonVariant extra) {
     blind.state = string(c["s"], 16);
     blind.device_class = string(c["dc"], 16);
     blind.unavailable = is_one(c["u"]);
+    blind.assumed = is_one(c["as"]);
     blind.supported = c["f"] | 0u;
     blind.position = number(c["p"]);
     blind.tilt = number(c["t"]);
@@ -436,7 +450,7 @@ inline std::vector<bool> events_kept(JsonArray sent) {
     const int s = e[0] | 0, f = e[1] | 0;
     order.emplace_back(f > now_ ? std::abs((long) s - now_) : 1000000000L + now_ - f, i++);
   }
-  std::stable_sort(order.begin(), order.end());
+  in_order(order, std::less<>());
   for (size_t k = most; k < order.size(); ++k) keep[order[k].second] = false;
   return keep;
 }
@@ -476,8 +490,7 @@ OWN_STACK void read_calendar(Extra &next, JsonVariant c) {
     if (ev.end <= ev.start) ev.end = ev.start + 1;
     d->events.push_back(std::move(ev));
   }
-  std::stable_sort(d->events.begin(), d->events.end(),
-                   [](const calendar_card::Event &a, const calendar_card::Event &b) { return a.start < b.start; });
+  in_order(d->events, [](const calendar_card::Event &a, const calendar_card::Event &b) { return a.start < b.start; });
   d->left_out = std::max(0, c["m"] | 0) + (int) std::count(keep.begin(), keep.end(), false);
   d->asks = is_one(c["a"]);
   d->notes = string(c["n"], 200);
@@ -649,13 +662,12 @@ inline void read_alarm(Extra &next, JsonObject a, JsonVariant extra) {
   next.alarm_delay = whole(extra["ad"]);
 }
 
-// A lock (firmware 0.5.0+): its code_format (a regular expression), who changed it, whether Home Assistant keeps a
-// default code for it (never the code) and whether the integration only assumes its state.
+// A lock (firmware 0.5.0+): its code_format (a regular expression), who changed it and whether Home Assistant keeps a
+// default code for it (never the code).
 inline void read_lock(Extra &next, JsonObject a, JsonVariant extra) {
   next.code_format = string(a["code_format"], 48);
   next.changed_by = string(a["changed_by"], 48);
   next.code_saved = is_one(extra["dc"]);
-  next.assumed = yes(a["assumed_state"]);
 }
 
 // What this type of tile brings besides the attributes every type is asked for.

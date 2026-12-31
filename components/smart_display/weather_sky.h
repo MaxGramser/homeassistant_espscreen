@@ -508,7 +508,7 @@ struct Scene {
     struct Column {
       uint32_t rb, g, rb_step, g_step;
     };
-    std::vector<Column> columns(many);
+    roomy::List<Column> columns(many);
     int row_of = -1;
     for (int y = out.y0; y < out.y1; ++y) {
       const int at = y * STEP >> shift;
@@ -547,7 +547,7 @@ struct Scene {
   }
   // The half picture at its full size, where no engine does that (module_scene_tiles.cpp).
   void doubled(const Into &out) const {
-    std::vector<uint16_t> line(spec.w / 2 + 1);
+    roomy::List<uint16_t> line(spec.w / 2 + 1);
     const int wide = out.x1 - out.x0;
     for (int y = out.y0; y < out.y1;) {
       const int at = y >> 1;
@@ -571,7 +571,7 @@ struct Scene {
   };
   roomy::List<Cell> base, cells;  // colours of 5, 6 and 5 bits, each in `unit` parts
   roomy::List<Seen> sun;
-  std::vector<uint16_t> shade;
+  roomy::List<uint16_t> shade;
   int shift = 2, cw = 0, ch = 0, unit = 64;
   float size = 0, sx = 0, sy = 0;
   bool based = false;
@@ -584,7 +584,7 @@ struct Scene {
     uint8_t twig;
   };
   roomy::List<Piece> arc;
-  std::vector<int16_t> spine;  // of each row of cells, where the trunk crosses it
+  roomy::List<int16_t> spine;  // of each row of cells, where the trunk crosses it
   bool hidden = false, shown = false;
   static constexpr float LEADER = 0.07f;  // seconds in which it finds its way down
   int glow[256], reach[256], ray[256], lens = 0;

@@ -27,7 +27,7 @@ __all__ = ('map_entities', 'TileOptions')
 
 KNOWN = frozenset((
     'tap', 'action', 'display', 'inline', 'controls', 'size', 'icon', 'background', 'history_hours', 'sub', 'refresh',
-    'guard', 'tilt_open', 'send_after', 'flow', 'seconds', 'button', 'call_to', 'call_kind', *SCROLL_OPTIONS, *COVER_DRAWN,
+    'guard', 'tilt_open', 'send_after', 'flow', 'seconds', 'button', 'call_to', 'call_kind', 'takeover', *SCROLL_OPTIONS, *COVER_DRAWN,
     *PICTURE_OPTIONS, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS, camera_card.OPTION,
     light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION))
 
@@ -72,7 +72,7 @@ def map_entities(value, own):
     return list(value)
 
 
-def plugin_tile_options(options):
+def plugin_tile_options(options, pages=FIRMWARE_MAX_PAGES):
     """A plugin's tile (docs/PLUGINS.md): its plugin decides what it shows; here only the shape of what it keeps."""
     if not isinstance(options, dict) or set(options) - PLUGIN_TILE_OPTIONS:
         raise ValueError(t('addon.errors.layout.unknown_settings'))
@@ -86,7 +86,23 @@ def plugin_tile_options(options):
     if 'tap' in options and options['tap'] not in ('auto', 'none'):
         refuse('tap')
     check_look(options)
-    return deepcopy(options)
+    kept = deepcopy(options)
+    keep_takeover(kept, True)
+    # A tap and a hold of someone's choice (docs/BUTTON.md), as on any tile; the plugin has no say in them.
+    if 'button' in kept:
+        kept['button'] = button_tile.validate_tile(kept['button'], pages, False)
+        if 'tap' in kept['button']:
+            kept.pop('tap', None)
+    return kept
+
+
+def keep_takeover(options, able):
+    """Over the whole page a tile that can takes the page over (core.grid.takes_page), unless it says no: only that no is
+    kept, and a smaller tile or one that cannot (`able`) keeps no word of it."""
+    if 'takeover' in options and not isinstance(options['takeover'], bool):
+        refuse('takeover')
+    if options.get('takeover') is not False or not able or options.get('size') != 'full':
+        options.pop('takeover', None)
 
 
 class TileOptions:
@@ -151,10 +167,16 @@ class TileOptions:
 
     def button(self):
         """A button (docs/BUTTON.md) keeps what its tap and hold do, and shows an icon, a name or a second line: at least
-        one. Every other tile has no such option."""
+        one. Every other tile may have a tap and a hold of someone's choice in the same option, but for a Go to page tile,
+        which is its page, the bedside clock and its keys. A tap chosen there is the tile's tap: no other stays."""
         if self.entity != button_tile.ENTITY:
-            if 'button' in self.options:
+            if 'button' not in self.options:
+                return
+            if page_target(self.entity) or self.entity == NIGHTSTAND or is_key(self.tile):
                 raise ValueError(t('addon.errors.layout.unknown_settings'))
+            self.options['button'] = button_tile.validate_tile(self.options['button'], self.pages, self.domain != 'screen')
+            if 'tap' in self.options['button']:
+                self.leave_out('tap', 'action')
             return
         self.options['button'] = button_tile.validate(self.options.get('button'), self.pages)
         icon, line = self.options.get('icon'), str(self.options.get('sub') or '')
@@ -208,6 +230,10 @@ class TileOptions:
     def size(self):
         if 'size' in self.options and not is_size(self.options['size']):
             refuse('size')
+
+    def takeover(self):
+        """A media player over the whole page takes the page over (docs/MEDIA_SHOW.md); a favourite is a key, not a player."""
+        keep_takeover(self.options, self.domain == 'media_player' and self.options.get('display') != 'favorite')
 
     def lock_guard(self):
         """A lock's tile (firmware 0.5.0+) unlocks after a second tap or only locks; no other tile has the choice."""
@@ -382,5 +408,5 @@ class TileOptions:
                 raise ValueError(t('addon.errors.layout.no_direct_control'))
 
     RULES = (calendar, todo, meter, built_in, button, navigation, look, key, energy_flow, clock_seconds, template, size,
-             lock_guard, cover, camera, alarm, presets, choices, second_line, scrolling, wide_faces, tap, slider_and_history,
+             takeover, lock_guard, cover, camera, alarm, presets, choices, second_line, scrolling, wide_faces, tap, slider_and_history,
              picture, favorite, controls)

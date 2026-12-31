@@ -4,17 +4,27 @@
 // opens has three: what stays, the hours that scroll, and a sheet over them (the view key's choice, an event).
 #include "lvgl.h"
 
+#include <memory>
 #include <string>
 
 namespace runtime_tiles {
 struct Widgets;
 struct Tile;
 }  // namespace runtime_tiles
+namespace calendar_card {
+struct Words;
+struct Data;
+struct Moment;
+}  // namespace calendar_card
 
 namespace calendar_view {
 struct View;  // a card's plan and its data
 // Draws the card into the slot's extra layer, `width` x `height` (the card's content).
 void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
+// The calendar as the widget column writes it (spot_view.cpp): its words, its events, and now on their days.
+const calendar_card::Words &texts();
+std::shared_ptr<const calendar_card::Data> events_of(const runtime_tiles::Tile &t);
+calendar_card::Moment now_on(const calendar_card::Data &d);
 // The full screen of the card at `index`, built into `root` (the card layer show_detail cleaned).
 void open(lv_obj_t *root, const runtime_tiles::Tile &t, unsigned index);
 // A tap on the card: true when it was a room's booking key (the card then books), else the card's own tap goes on.

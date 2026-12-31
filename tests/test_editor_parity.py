@@ -565,6 +565,7 @@ int main() {
   for (const char *d : DOMAINS) {
     for (const char *tap : {"auto", "detail"}) for (int hold = 0; hold < 2; ++hold) {
       runtime_tiles::Tile t; t.entity = std::string(d) + ".x"; t.state = "off"; t.received = true; t.tap = tap;
+      if (t.domain() == runtime_tiles::Domain::VACUUM) t.supported = 0xffffffff;  // a robot that can do nothing opens its card
       const auto route = tile_controls::tap_route(t, hold);
       std::printf("%s %s %d %d %s\\n", d, tap, hold, static_cast<int>(route.route), route.service.empty() ? "-" : route.service.c_str());
     }

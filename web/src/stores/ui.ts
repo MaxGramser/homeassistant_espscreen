@@ -3,7 +3,8 @@
 // top bar's fonts. Nothing of it is a screen's: it is how this page is shown in this browser now.
 import { syncRef, useTimeoutFn } from "@vueuse/core";
 import { defineStore } from "pinia";
-import { computed, effectScope, onScopeDispose, ref, shallowRef } from "vue";
+import { computed, onScopeDispose, ref, shallowRef } from "vue";
+import { useStarted } from "../composables/useStarted";
 import type { RouteLocationRaw } from "vue-router";
 import { t } from "../i18n";
 import { LIBRARY_VIEWS, type LibraryView } from "../model/library";
@@ -137,6 +138,9 @@ export const useUiStore = defineStore("ui", () => {
     const name = current.value.name;
     return !name || name === "home" || name === "screen" ? "" : (`#${String(name)}` as Route);
   });
+  /** What the Plugins page shows: the plugins, or the boards beside them. */
+  const pluginsShelf = computed<"plugins" | "boards">(() => (current.value.name === "plugins" && current.value.params.shelf === "boards" ? "boards" : "plugins"));
+  const openShelf = (shelf: "plugins" | "boards") => router.push({ name: "plugins", params: { shelf: shelf === "boards" ? shelf : "" } });
   /** The screen the address names, also before the session has opened it. */
   const screenNamed = computed(() => (current.value.name === "screen" ? String(current.value.params.id || "") : ""));
   // The main view is the open screen when there is one, else the overview: the session says which (setMainView), so
@@ -226,6 +230,8 @@ export const useUiStore = defineStore("ui", () => {
   const filter = ref("");
   const search = ref("");
   const room = ref("");
+  // The library shows what a page's console or widget column takes, while that place is chosen (Library.vue).
+  const place = ref<"" | "console" | "widgets">("");
   const hidePlaced = ref(false);
   // How the library shows what can go on a page (model/library.ts LibraryView): on its shelf, every entity as one tile at
   // the size that suits it best or at one size for all, or as the list of entities it always was. Remembered in this
@@ -248,28 +254,20 @@ export const useUiStore = defineStore("ui", () => {
   const fontsVersion = ref(0);
 
   // ---- Started once the page is on the screen (stores/session.ts start); the returned function stops it ----
-  let running: (() => void) | null = null;
-  function start() {
-    if (running) return running;
-    const scope = effectScope(true);
-    scope.run(() => {
-      // The width of a phone, read when the page loads and followed from here on.
-      syncRef(useAtMost("phone"), narrowPhone, { direction: "ltr" });
-      let fonts = true;
-      whenBarFontsLoad(() => { if (fonts) fontsVersion.value++; });
-      onScopeDispose(() => { fonts = false; });
-    });
-    running = () => { running = null; scope.stop(); };
-    return running;
-  }
-  onScopeDispose(() => running?.());
+  const start = useStarted(() => {
+    // The width of a phone, read when the page loads and followed from here on.
+    syncRef(useAtMost("phone"), narrowPhone, { direction: "ltr" });
+    let fonts = true;
+    whenBarFontsLoad(() => { if (fonts) fontsVersion.value++; });
+    onScopeDispose(() => { fonts = false; });
+  });
 
   return {
     notice, toast, dismissToast, copyText, openIntegrations,
     tab, menuOpen, palette, addSheet, pagesSheet, pageWizardOpen, autoLayoutOpen, previewOpen, welcomeOpen, welcomeSeen, openWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
-    route, screenNamed, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
-    libraryOpen, libraryView, filter, search, room, hidePlaced, growTip, growTips, lookTip, lookTips,
+    route, pluginsShelf, openShelf, screenNamed, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
+    libraryOpen, libraryView, filter, search, room, place, hidePlaced, growTip, growTips, lookTip, lookTips,
     now, fontsVersion, start,
   };
 });

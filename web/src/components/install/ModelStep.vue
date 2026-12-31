@@ -35,13 +35,14 @@ const optionLabel = (key: string, option: string) =>
     </fieldset>
 
     <fieldset v-for="choice in install.choices" :key="choice.key" class="ob-rows" :id="`choice-${choice.key}`">
-      <legend class="ob-legend">{{ t(`editor.installer.choice.${choice.key}`) }}</legend>
+      <!-- A choice of a board someone added may be one Tessera has no words for: its own name then. -->
+      <legend class="ob-legend">{{ te(`editor.installer.choice.${choice.key}`) ? t(`editor.installer.choice.${choice.key}`) : choice.key }}</legend>
       <label v-for="(option, index) in choice.options" :key="option" class="ob-row" :class="{ chosen: install.form.choices[choice.key] === option }">
         <input type="radio" :name="`choice-${choice.key}`" :value="option" v-model="install.form.choices[choice.key]" />
         <span class="ob-row-words"><b>{{ optionLabel(choice.key, option) }}</b><small v-if="index === 0">{{ t("editor.installer.choice_usual") }}</small></span>
         <span class="ob-tick" aria-hidden="true"><Icon name="check" /></span>
       </label>
-      <small class="ob-hint">{{ t(`editor.installer.choice_hint.${choice.key}`) }}</small>
+      <small v-if="te(`editor.installer.choice_hint.${choice.key}`)" class="ob-hint">{{ t(`editor.installer.choice_hint.${choice.key}`) }}</small>
     </fieldset>
   </section>
 </template>

@@ -150,10 +150,10 @@ class ExampleApp(plugins.Plugins):
         return {}
 
 
-async def message(entry, spec, index, tile, span=None, now=None):
+async def message(entry, spec, index, tile, span=None, now=None, features=()):
     """The state message of a plugin tile as its plugin's example shows it, or None when the plugin has no example of
     that tile type. `tile`: the compiled tile of the layout (its entity, name and options); the example gives its
-    plugin options, its entity and its data."""
+    plugin options, its entity and its data. `features`: what the screen draws (tile_message)."""
     tile_id = tile['entity'].split('.', 1)[1]
     example = example_of(spec, tile_id, span)
     if example is None or entry.tile(tile_id) is None:
@@ -168,7 +168,7 @@ async def message(entry, spec, index, tile, span=None, now=None):
     app = ExampleApp(entry, states, answers if isinstance(answers, dict) else {}, ZoneInfo(zone))
     # A tile without a name of its own takes the example's ("Centraal Station"), as its maker shows it.
     name = tile.get('name') or (example['name'] if isinstance(example.get('name'), str) else '')
-    shown = await app.tile_message(index, {**tile, 'name': name, 'options': options})
+    shown = await app.tile_message(index, {**tile, 'name': name, 'options': options}, features=features)
     if 'data' in example:   # what the screen gets, as it is: a state the map cannot reach (a "wait")
         shown['x'] = moments(example['data'], zone, now)
     return shown

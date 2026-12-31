@@ -73,7 +73,7 @@ class Manager(Builds, Previews, Grids, Screens, Pairing, Registry, Settings, Lay
                 self.signal_loop(), self.tile_loop(), self.card_history_loop(), self.energy_loop(), self.robot_loop(),
                 self.camera_loop(), self.card_options_loop(), self.calendar_loop(), self.todo_loop(), self.saver_menu_loop(),
                 self.button_loop(), self.storage_loop(), self.media_loop(), self.pairing_loop(), self.photo_loop(),
-                self.video_loop(), self.debug_sensor_loop(),
+                self.video_loop(), self.debug_sensor_loop(), self.screen_link_loop(),
                 *([self.plugins.loop(), self.plugin_loop()] if core.plugins_enabled() else [])]
 
     async def close(self):

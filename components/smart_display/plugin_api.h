@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 35;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 40;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -51,18 +51,43 @@ constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 35;
 // Larger still (0.29), the digits of Tessera's own clocks, in every build already, so a plugin's clock pays nothing for
 // them: DIGITS_LARGE fills half the page's width with two digits (the flip clock's step: 73 px on a CYD, 150 on a
 // 4-inch, 270 on a 10-inch), DIGITS_PAGE is the largest the page takes for "00:00" (the bedside clock's step; on a
-// board where that is not a fifth larger, the CYD and the 4-inch boards among them, it is DIGITS_LARGE itself). Both
-// hold the digits and the colon alone: check a text with ui::covers(), and measure it with ui::text_width() before you
-// take one (a step down to DIGITS where it is too wide). Neither holds a space, a letter or a sign.
-enum class Font : uint8_t { VALUE, HEADLINE, TITLE, BODY_LARGE, BODY, ICON, ICON_SMALL, DIGITS, DIGITS_LARGE, DIGITS_PAGE };
+// board where that is not a fifth larger, the CYD and the 4-inch boards among them, it is DIGITS_LARGE itself). They
+// hold the digits and : - . , alone (. and , since 0.39): check a text with ui::covers(), and measure it with ui::text_width() before you
+// take one (a step down to DIGITS where it is too wide). None holds a space, a letter or a sign.
+// DIGITS_CARD (0.39) is the step between: the clock tile's, as high as a card of two cells takes (about 125 px on a 4-inch,
+// 145 on a 10-inch). On a board with 4 MB of flash it is DIGITS itself.
+// ICON_LARGE (0.39) is an icon that is the tile's own picture. A board with 4 MB of flash has only the weather and the
+// domains' own icons in it: check with ui::covers(ui::icon(code), Font::ICON_LARGE), else take ICON.
+enum class Font : uint8_t { VALUE, HEADLINE, TITLE, BODY_LARGE, BODY, ICON, ICON_SMALL, DIGITS, DIGITS_LARGE, DIGITS_PAGE, ICON_LARGE, DIGITS_CARD };
 // What came of a place's picture (0.17, on_picture): SHOWN, it is on its place; NONE, the app has no picture at that
 // address now (it asks again later, each time after a longer while); FAILED, it did not come (the download broke off).
 enum class PictureState : uint8_t { SHOWN, NONE, FAILED };
 
+// Where on a page a tile stands (0.36, the manifest's `places`): on the grid, as a card; on the console, the block at the
+// top of a page; or in the column of widgets at the left of a large glass, which has no cards: its tiles are words, lines
+// and pictures on the page itself, read as a newspaper's, each under a hairline the core draws.
+enum class Place : uint8_t { GRID, CONSOLE, COLUMN };
+
+// The backdrop of a tile that takes the page over (0.38, the manifest's `sizes: { takeover: true }`, unless a
+// person switched it off): a room as large as the glass, behind the tile, the top bar and the page buttons, in ui::set_card_color's colour.
+//
+//   parent    the safe area: everything that means something or takes a finger. Words, numbers, keys, markers.
+//   backdrop  scenery: what may be missed. Lines that run on, a sky, a photo, a colour. The bars lie over it.
+//
+// A finger never reaches the backdrop (the core sees to it) and the bench warns of words in it. Draw in `parent` as if
+// there were no backdrop, then let the drawing run on in it: parent's 0, 0 is the backdrop's x, y.
+struct Backdrop {
+  lv_obj_t *room = nullptr;   // nullptr: the tile does not take the page over, and `parent` is all there is
+  int width = 0, height = 0;  // the glass
+  int x = 0, y = 0;           // where `parent` lies in it
+  explicit operator bool() const { return room != nullptr; }
+};
+
 // What a tile gets when its card is made. It is valid during create() only: `name`, `entity` and `options` point into
 // the core's own storage and the JSON document of the call, so a tile copies what it needs into members of its own.
 struct TileContext {
-  lv_obj_t *parent;          // the card's drawing area: everything the tile makes goes in here, and dies with it
+  lv_obj_t *parent;          // the card's drawing area: everything the tile makes goes in here, and dies with it (what
+                             // may also run on behind the bars: `backdrop`)
   int width, height;         // that area in pixels (the card's own padding is already off)
   uint8_t columns, rows;     // the cells of the grid the tile covers
   const char *name;          // the name given to the tile in the editor, "" for none (copy it)
@@ -74,6 +99,8 @@ struct TileContext {
   // by searching (`search`) without `multiple` is one pick (or "" while none is chosen).
   JsonObjectConst options;
   bool full;                 // the tile is the whole page (0.25): `columns` and `rows` are then the screen's grid
+  Place place;               // where it stands (0.36). In the column `parent` is the room between the column's margins
+  Backdrop backdrop;         // the scenery behind it, for a tile that takes the page over (0.38); test it with `if`
 };
 
 // Memory for what a plugin keeps (0.10). The memory inside the chip is small and Wi-Fi needs it; a board with PSRAM has
@@ -87,14 +114,29 @@ struct TileContext {
 using Text = roomy::Text;
 template <class T> using List = roomy::List<T>;
 // The operator new of a plugin's objects: PSRAM first; aborts only when no memory has room, as `new` does.
-struct InPsram {
-  static void *operator new(size_t size) {
-    void *p = roomy::allocate(size);
-    if (!p) std::abort();
-    return p;
-  }
-  static void operator delete(void *p) { roomy::release(p); }
+using InPsram = roomy::InPsram;
+
+// A place on the glass, in the pixels of what it is measured from: the tile's room (tap_point), the dragged part (Drag).
+struct Point {
+  int x = -1, y = -1;
 };
+
+// A finger on a part made with ui::takes_drag (0.39): a dial that turns, a level that is pulled up, a hand of a clock. It
+// comes DOWN, each move is a MOVE, and it ends with UP, or with LOST when the movement was not this part's (across a part
+// that goes up and down: the page's own swipe) or the glass was taken away: then put back what it showed. `at` is the
+// finger in the part's own pixels (it may lie outside it), `from` where it came down, `moved` whether it left its place: UP
+// without it is a tap on the part, and no on_tap follows. Until UP the value is the finger's: draw it, let no on_state
+// overwrite it, send nothing. On UP send it once (tessera::wish), and paint from on_state again.
+struct Drag {
+  enum Phase : uint8_t { DOWN, MOVE, UP, LOST };
+  Phase phase;
+  lv_obj_t *part;
+  Point at, from;
+  bool moved;
+};
+// Which way a part is dragged. Over a tile the other way stays the page's: a part that goes UP_DOWN leaves the swipe to the
+// next page alone, so take that on a tile where you can, and ANY (a dial) only where there is room beside it to swipe.
+enum class Drags : uint8_t { ANY, ACROSS, UP_DOWN };
 
 // A tile type's card. One object per card on the glass; a page switch on a board without PSRAM makes a new one.
 class Tile : public InPsram {
@@ -119,6 +161,8 @@ class Tile : public InPsram {
   virtual bool tap_repeats() { return false; }
   // A tap on the tile that the touch filter let through (tap_point() says where).
   virtual void on_tap() {}
+  // A finger drags a part made with ui::takes_drag (0.39).
+  virtual void on_drag(const Drag &drag) {}
   // What came of the picture of one of its places (0.17): once when it is on its place, or when it did not come, and
   // again when that changes (a new address, a picture that comes after all). A place shows its block, or nothing (its
   // Placeholder), until then: show something of your own where it stays NONE or FAILED.
@@ -159,6 +203,10 @@ class Card : public InPsram {
   // so a tap on them comes here; an LVGL object of the plugin's own that is clickable takes the tap itself. Back is
   // on_back, never this. The card may close itself or open another from here.
   virtual void on_tap() {}
+  // A finger drags a part made with ui::takes_drag (0.39).
+  virtual void on_drag(const Drag &drag) {}
+  // A tap on a key the card put in its top bar (0.40, tessera::set_bar_key), by its place.
+  virtual void on_bar_key(int place) {}
   // What came of the picture of one of its places (0.17), as Tile::on_picture.
   virtual void on_picture(lv_obj_t *place, PictureState state) {}
 };
@@ -170,7 +218,8 @@ enum class Motion : uint8_t { PULSE, SPIN, RIPPLE };
 
 // How wide a popup is (0.18): ALERT, as an alert's card on this glass and at least two fifths of the glass's width (for
 // words, a question and its answer); WIDE, the glass less its edge on each side (a list, a row of keys).
-enum class PopupWidth : uint8_t { ALERT, WIDE };
+// PAGE (0.36): a page to read, nearly as high as the glass and as wide as reads well: an article, a recipe, a manual.
+enum class PopupWidth : uint8_t { ALERT, WIDE, PAGE };
 
 // What a popup gets when it shows (0.18): the room inside its card. The card is as high as what the popup puts in the
 // room, up to `height`: lay the parts out from the top, and the card follows when they grow or shrink (a part that is
@@ -207,6 +256,8 @@ class Popup : public InPsram {
   virtual bool tap_repeats() { return false; }
   // A tap on the card through the touch filter, as Card::on_tap: tap_point() says where, in the room's pixels.
   virtual void on_tap() {}
+  // A finger drags a part made with ui::takes_drag (0.39).
+  virtual void on_drag(const Drag &drag) {}
   // It goes by itself (its close key, a tap beside it, the screen going dark, an update, an alert, another plugin's
   // popup): the last call before it is deleted. Not when its own plugin closed it or showed another.
   virtual void on_dismiss() {}
@@ -298,7 +349,8 @@ enum class Fit : uint8_t { COVER, CONTAIN, AUTO };
 // pastel in the light look and a deep shade of the same hue in the dark one, chosen so the screen's ink reads on it.
 // NONE is the card as the person set it: plain, or the colour they chose.
 // INSTRUMENT (0.28): the ground of the instrument roles, dark in both looks, for a tile that is an instrument's face
-// edge to edge (a radar, a night sky, a clock face); draw on it with theme::INSTRUMENT_INK and its kin.
+// edge to edge (a radar, a night sky, a clock face). Since 0.39 the words, blocks and drawn parts on it (theme::INK,
+// MUTED, LINE, TRACK, a Tone, a Hue) take the instrument's inks by themselves; ui::color(role) gives the role as named.
 enum class CardColor : uint8_t { NONE, RED, ORANGE, YELLOW, GREEN, MINT, BLUE, PURPLE, PINK, GRAY, INSTRUMENT };
 // How a picture turns in its place (0.10), as the covers beside the middle one of a cover flow turn to face it: the app
 // draws the whole picture in perspective within the place, its near edge the place's height and its far edge 70 % of
@@ -311,6 +363,53 @@ enum class Placeholder : uint8_t { BLOCK, NONE };
 // A reflection under a picture (0.10, ui::set_picture's `mirror`): it takes this share of the picture's height under it,
 // within the place, so a place for a picture of height h with its reflection is h * (100 + MIRROR_PERCENT) / 100 high.
 constexpr int MIRROR_PERCENT = 30;
+// A hue of a drawing (0.39): the colour of a line, a bar, a ring, an icon or a word, right in both looks. One hue on a
+// tile, and it means something: what the tile is about, or how it stands. INK is the words' own black or white, GREY what
+// rests. A glass of ink prints them all as ink.
+enum class Hue : uint8_t { INK, GREY, RED, ORANGE, YELLOW, GREEN, TEAL, BLUE, INDIGO, PURPLE, PINK };
+// A row of values for a drawing (0.39): a tessera::List<float>, a std::vector or an array and its length. NAN is a value
+// that is not there: a graph runs past it, a bar leaves a dot. Read during the call only.
+struct Values {
+  const float *data = nullptr;
+  size_t count = 0;
+  Values(const float *values, size_t n) : data(values), count(n) {}
+  template <class Row> Values(const Row &row) : data(row.data()), count(row.size()) {}
+};
+// How ui::set_graph draws its values. What is not named is as most graphs want it.
+struct GraphLook {
+  float low = NAN, high = NAN;  // the scale's ends; NAN: the lowest and the highest value
+  float now = NAN;              // where this moment is, as an index (11.5): what comes after it is drawn faint
+  float line = NAN;             // a value to compare with, a dotted line (yesterday's close, a limit)
+  bool area = true;             // the breath of colour under the line
+  bool dot = true;              // the dot at this moment, or at the end
+};
+// How ui::set_bars draws its values.
+struct BarsLook {
+  float low = NAN, high = NAN;    // the scale's ends; NAN: from zero to the highest value (with `floors`, the lowest floor)
+  int now = -1;                   // the bar it is about, in full colour while the others rest; -1: all in full colour
+  const float *floors = nullptr;  // where each bar starts, as many as there are values: a day's coldest under its warmest
+  // Each bar's own hue, as many as there are values: only when it means something. With `now`, a bar in another hue than
+  // ui::bars was given stays in full colour too: the cheap hours green among resting grey ones.
+  const Hue *hues = nullptr;
+};
+struct RingLook {
+  bool whole = false;  // a whole circle from the top (a share of something); else open below, a gauge
+  int width = 0;       // how thick, in pixels; 0: what suits its size
+};
+// The colours of a scale that everybody reads the same way (LevelLook::scale).
+enum class Scale : uint8_t { NONE, GOOD_TO_BAD, COLD_TO_WARM, BAD_TO_GOOD };
+// How ui::set_level draws its share.
+struct LevelLook {
+  float from = 0;             // where the filled part starts, 0 to 1 (today's coldest to its warmest, in the week's)
+  bool mark = false;          // a marker at the share, on a thinner track
+  int steps = 0;              // in this many separate steps (3 of 5 done)
+  Scale scale = Scale::NONE;  // the whole track in the colours of a scale, with a marker at the share
+  bool range = false;         // with a scale: only from `from` to the share, each place in its own colour, no marker
+  float low = 0, high = 1;    // with a scale: where on the track its two ends are, also outside it (8 to 26 degrees of -10 to 35)
+};
+struct Span {
+  int x = 0, width = 0;
+};
 struct BarItem {
   bool shown = false;
   uint32_t icon = 0;         // a codepoint of Tessera's icon set (0xF00E7), 0 for none
@@ -527,6 +626,18 @@ bool open_card(const char *plugin_id, const char *card, const std::string &entit
                const std::string &title = "");
 // Close the card that is open, as Back does.
 void close_card();
+// A round key in the top bar of the plugin's card that is open (0.40), across from the back key, as Tessera's own cards
+// have their power key there: for what belongs to the whole card and not to a part of it (a lamp, a camera, a fault).
+// `place` counts from the edge, 0 to 2, without a gap; `icon` a codepoint of Tessera's set, 0 takes the key away. ACCENT is
+// a key that is lit (a lamp that is on), NORMAL the page's grey, the other tones colour its icon. Call it in open() and
+// again whenever it changed: the same again does nothing, and the title makes room. A tap comes to Card::on_bar_key.
+constexpr int BAR_KEYS = 3;
+void set_bar_key(int place, uint32_t icon, Tone tone = Tone::NORMAL);
+// Open Tessera's own full view of a camera (0.40), over the page and over the card that is open, which is there again
+// after it: live where the screen streams (the ESP32-P4 boards), else picture after picture. The entity is one somebody
+// chose for a tile of this plugin, in an option of kind entity with the domain camera; the app shows a screen no other.
+// `name`: its title. A board without pictures (ui::pictures()) does nothing and answers false: show no key for it there.
+bool open_camera(const std::string &entity, const std::string &name = "");
 // Show a popup of this plugin over the glass (0.18), made by `make` (the core deletes it), in place of the popup shown
 // now. A dark screen lights up first, as wake() does: a popup is something to see. Call it from the plugin's own calls
 // (the screen's loop). False when nothing could show (`make` returned none).
@@ -543,9 +654,6 @@ bool popup_shown(const Plugin *plugin);
 // its top left, width and height as create() got them), so a tile with a list or a row of posters knows which one was
 // tapped; or of a card's on_tap (0.12), in the pixels of its room (CardContext::parent). Valid during on_tap; -1,-1
 // when the screen could not say.
-struct Point {
-  int x = -1, y = -1;
-};
 Point tap_point();
 // Always {0, 0}: a screensaver stands still, edge to edge (0.14 moved it along a slow circle of a millimetre every
 // minute; the screen no longer does, so a saver drawn against this offset stands still too). Kept so a plugin that
@@ -571,6 +679,15 @@ void refresh();
 // a setting for it, off until someone turns it on (docs/PLUGINS.md, "Waking the screen"). After a standby someone asked
 // for by hand (firmware 0.64.0+) it lights the screen only after a minute without one: the person is walking away.
 void wake(const Plugin *plugin);
+// How much of its brightness the glass gives (0.37), for a plugin that measures the light in the room: `awake` for a lit
+// screen, `standby` for one in standby, each in percent of what the person set, 100 as set. The settings themselves stay
+// as they are and are the most the glass gives; the backlight moves there slowly. The core keeps the glass readable
+// (never under 5 %), leaves a standby set to 0 dark, leaves the night brightness as it is (it is chosen for the dark) and
+// never makes standby brighter than the lit screen. It lasts until the plugin says otherwise, not over a restart, so
+// say (100, 100) once the plugin stops measuring. One plugin does this on a screen: the last word counts. Call it from
+// the plugin's own calls, when the light really changed, not for every measurement: a glass that breathes is worse than
+// one that is a little off. A plugin that does this has a setting for it, off until someone turns it on.
+void backlight(const Plugin *plugin, int awake, int standby);
 // What a plugin captures on the screen itself (0.17): its own camera, watched (CAMERA: someone sees what it sees), or
 // for sensing alone (SENSING, 0.20: a light level, motion, and no picture leaves the screen or reaches a person), or
 // its microphone, heard (SOUND, 0.23: someone hears what it hears, as a viewer of its video with sound or a call).
@@ -762,9 +879,29 @@ std::string icon(uint32_t codepoint);
 // not, as with the keys of Tessera's own tiles. Its tap comes in on_tap with tap_point(), as every tap does. Call it in
 // create() or open(), on a ui::block at least ui::mm(7) across.
 void takes_taps(lv_obj_t *part);
+// A part of a tile, a card or a popup a finger drags (0.39): on_drag hears it from the moment it comes down, and while it is
+// on the part the page neither swipes nor draws the tile anew. Call it in create() or open(), on a part at least ui::mm(9)
+// across, also one you draw yourself. The part takes no taps besides (see Drag::moved). Not in a ui::scroller.
+void takes_drag(lv_obj_t *part, Drags way = Drags::ANY);
+// The value under the finger, in an on_drag (0.39): the screen clicks or buzzes as it passes a step (Plugin::on_step), as for
+// Tessera's own sliders. Every 5 % of `low` to `high`, or every value of 20 or fewer.
+void detent(const Drag &drag, int value, int low, int high);
 // A label of several lines (0.10): wraps at its width and is cut with dots at its height, both the plugin's to set
 // (lv_obj_set_size); for a description, a sentence, a title that may take two lines. ui::set_text and the rest apply.
 lv_obj_t *text(lv_obj_t *parent, Font font, theme::Role role = theme::INK);
+// A room a finger scrolls up and down (0.36), for what is longer than a card's or a popup's room: an article, a list. The
+// plugin sizes and places it as any object and makes its parts in it; a thin bar shows how far it is while it moves. A
+// tap in it does nothing, except on a part made a key with ui::takes_taps (a drag that starts on one is no tap). In open() of a card or a popup
+// only: a finger that moves over a tile belongs to the page. Keep pictures out of it: a place that moves is asked again.
+lv_obj_t *scroller(lv_obj_t *parent);
+// The pager of the screen's own pages (0.36), for a tile that holds more than its room shows: a chevron at each side and
+// a dot for every page between them ("3 / 12" past eight). The plugin sizes and places it (ui::mm(8) high takes a
+// finger) and says which page shows; with one page it shows nothing. It takes no taps itself: in on_tap, pager_step says
+// what the tap was, -1 or +1 on a half that leads somewhere, else 0. Let tap_repeats return whether pager_step is not 0,
+// so somebody can go through the pages quickly.
+lv_obj_t *pager(lv_obj_t *parent);
+void set_pages(lv_obj_t *pager, int page, int pages);
+int pager_step(lv_obj_t *pager);
 
 // ---- Pictures on a tile (0.10) and on a card (0.13) ----
 // A tile lays out places for pictures and names an address for each; the core does the rest, the way every picture
@@ -776,7 +913,9 @@ lv_obj_t *text(lv_obj_t *parent, Font font, theme::Role role = theme::INK);
 // /local/...), or (0.17) one of the core's own sources for a place of that entity: `cover:<entity>` what a media player
 // plays (through Home Assistant's own proxy for it, as the media card's cover), `camera:<entity>` a camera's or image
 // entity's still, `entity:<entity>` an entity's own picture (a person's); and `step:` the screensaver step's own picture
-// (docs/PICTURES.md "Sources"); and (0.33) `sd:/...` a JPEG of the SD card, which the screen reads itself (tessera::sd).
+// (docs/PICTURES.md "Sources"); and (0.40) `model:<entity>?above=<entity>&done=<0 to 1000>&layers=<n>&at=<state>`, a
+// print as it is being built, drawn from the slicer's picture of the plate (the place's entity) and its view from above
+// (of the same device; without it a level line rises over the picture); and (0.33) `sd:/...` a JPEG of the SD card, which the screen reads itself (tessera::sd).
 // The app fetches nothing else. The manifest's `pictures` of the tile says how many places
 // it has at most.
 // A card (0.13) does the same in its room (CardContext::parent): its places, made in open(), come as one picture while it
@@ -830,6 +969,70 @@ void rotate(lv_obj_t *part, float degrees);
 // picture, it shows its stills. Lay nothing over a live place (a label, another place): LVGL's drawing there stops the
 // stream. Only on a tile's places; a card's and a saver's places show stills. Call it in create() or on_state.
 void live(lv_obj_t *place, bool on = true);
+
+// ---- Drawing data (0.39) ----
+// The parts data is drawn with, so a plugin's numbers look as good as Tessera's own: smooth, in one hue, right in both
+// looks, on any card colour and at any size. Each is an object like every other: make it once in create(), give it a size
+// and a place (lv_obj_set_size, lv_obj_set_pos), and set what it shows in on_state or on_tick; the same again costs
+// nothing. None of them writes a word: the number, the name and the unit beside it are the plugin's. How to choose
+// between them and lay a tile out: the plugins repository's design guide (design/SKILL.md).
+//
+// The colour of a hue in this look, for a part of the plugin's own.
+lv_color_t hue(Hue hue);
+// The colour of a drawn thing itself (0.39), the same in both looks: a tomato, a leaf, a mug. Mix its shades from these.
+lv_color_t pigment(Hue hue);
+// A part, a label or a block in a hue. A label's hue is deepened until it reads on its card.
+void set_color(lv_obj_t *part, Hue hue);
+// A line through the values, smooth, with a breath of its colour under it and a dot at this moment: a course over time.
+lv_obj_t *graph(lv_obj_t *parent, Hue hue);
+void set_graph(lv_obj_t *graph, Values values, const GraphLook &look = {});
+// Where a value stands in the graph, in the graph's own pixels, for a word beside the highest or a mark over the line;
+// {-1, -1} for a value that is not there. After set_graph and the graph's size.
+Point graph_point(lv_obj_t *graph, int index);
+// Standing bars with round corners, the first at the left edge and the last at the right: amounts per hour, day or month.
+lv_obj_t *bars(lv_obj_t *parent, Hue hue);
+void set_bars(lv_obj_t *bars, Values values, const BarsLook &look = {});
+// Where a bar stands in the drawing, in its own pixels, for a word under it.
+Span bar_span(lv_obj_t *bars, int index);
+// A ring filled to a share, 0 to 1; NAN is a ring that knows nothing yet. Open below it is a gauge, whole it is a part of
+// something. It is as large as its object allows; put the number in its middle (lv_obj_center on a part made in it).
+lv_obj_t *ring(lv_obj_t *parent, Hue hue, const RingLook &look = {});
+void set_ring(lv_obj_t *ring, float share);
+// A lying line filled to a share, 0 to 1, as high as its object: how far along, how full, or where on a scale.
+lv_obj_t *level(lv_obj_t *parent, Hue hue);
+void set_level(lv_obj_t *level, float share, const LevelLook &look = {});
+// A ruler with a pointer at the value, Tessera's own meter card's: a reading on an instrument (a pressure, a frequency).
+lv_obj_t *tape(lv_obj_t *parent, Hue hue);
+void set_tape(lv_obj_t *tape, float value, float low, float high);
+// An icon on a soft disc of its hue, as large as a tile's own; `small` for a row of a list. Sizes itself; given a larger
+// size (lv_obj_set_size) its icon grows with it, where the screen has it large.
+lv_obj_t *badge(lv_obj_t *parent, uint32_t icon, Hue hue, bool small = false);
+void set_badge(lv_obj_t *badge, uint32_t icon, Hue hue);
+// A number with its unit, small and quiet beside it: "21.4" "°C", or a currency before it. Its object is exactly as wide
+// as the two and as high as the digits, without the air a font has around them, so it starts on the edge you put it on and
+// what stands under it stands at the distance you gave it. Take the font with ui::fit; ui::set_color colours the number.
+lv_obj_t *value(lv_obj_t *parent, Font font);
+void set_value(lv_obj_t *value, const std::string &number, const std::string &unit = "", bool before = false);
+void set_value_font(lv_obj_t *value, Font font);
+// The digits of a whole number stand nearer to each other than in a label ("11"), so measure it with this, not with text_width.
+int value_width(const std::string &number, const std::string &unit, Font font);
+// A part that is there or not: a sentence without words, a graph without data. What stands around it is placed again by
+// the caller, so no hole is left.
+void show(lv_obj_t *part, bool there);
+// The largest font for this number (and its unit) in this width and height, from the page's digits down to TITLE.
+Font fit(const std::string &number, int width, int height, const std::string &unit = "");
+// How high a font's digits and capitals are, and how far under the top of its line they start: to set words by what is
+// seen of them and not by their line's box.
+int cap_height(Font font);
+int cap_top(Font font);
+// Puts a part of the tile at x, y by what is seen of it, and says where it ends: a label with the top of its capitals at
+// y, ending at their foot (a label of several lines at the foot of its last), any other part at its own corners. `width`
+// is given to it when it is not 0. So a tile is laid out in one column of calls, each a distance under the last:
+//   int y = ui::put(name_, 0, 0, width);
+//   y = ui::put(number_, 0, y + ui::mm(2));
+//   ui::put(advice_, 0, ui::FOOT);  // the last line stands on the foot of the room it is in
+constexpr int FOOT = -32768;
+int put(lv_obj_t *part, int x, int y, int width = 0);
 }  // namespace ui
 
 }  // namespace tessera

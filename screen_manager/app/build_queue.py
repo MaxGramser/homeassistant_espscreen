@@ -97,6 +97,7 @@ class Build:
         self.ended_aside = False
         # A person cancelled it (BuildQueue.cancel): it ends `cancelled`, whatever its steps were doing.
         self.cancelled = False
+        self.prebuilt = False   # puts on the firmware GitHub made ahead: nothing is compiled
         self.log = None     # the key of its log kept on disk (build_logs.py), from its first ESPHome step
         # Where its compile ran (build_server/): 'server' or 'here' after a fallback (its reason in `fallback`), None for
         # a build that never asked the server.
@@ -183,10 +184,14 @@ class BuildQueue:
         # The revision the browser read from the chip on the cable goes with it (Firmware.start, docs/CHIP_REVISIONS.md).
         if data.get('chip_revision') is not None:
             request['chip_revision'] = data['chip_revision']
+        # Whether the firmware GitHub made ahead goes on, or one built here (docs/PREBUILT.md).
+        request['prebuilt'] = self.firmware.takes_prebuilt(data)
 
         async def run(build):
             return 'success' if await self.step(request) else 'failed'
-        return self.add(kind, data['file'], run, action=data['action'], target=data.get('target') or '', attended=True)
+        build = self.add(kind, data['file'], run, action=data['action'], target=data.get('target') or '', attended=True)
+        build.prebuilt = request['prebuilt']
+        return build
 
     # ---- what there is ----
     def on_the_way(self, file=None, screen=None, by=None):
@@ -251,6 +256,13 @@ class BuildQueue:
         # A build that began but whose task has not started yet sees the mark as its steps begin (_run).
         self._changed()
         return build
+
+    def forget(self, file):
+        """A profile was removed: its builds that ended are no builds of the next profile of that name."""
+        kept = [build for build in self.ended if build.file != file]
+        if len(kept) != len(self.ended):
+            self.ended = collections.deque(kept, maxlen=self.ENDED)
+            self.changed()
 
     def drop_screen(self, screen):
         for build in [b for b in self.line if b.screen == screen]:
@@ -557,7 +569,8 @@ class BuildQueue:
         """A build as the page follows it. While it runs, the ESPHome step it is at (`stage`) and the memory it has."""
         out = {'id': build.id, 'by': build.by, 'file': build.file, 'screen': build.screen, 'action': build.action,
                'target': build.target, 'state': build.state, 'asked': build.asked, 'started': build.started,
-               'finished': build.finished, 'phase': build.phase, 'plugins': list(build.plugins['add']), 'log': build.log}
+               'finished': build.finished, 'phase': build.phase, 'plugins': list(build.plugins['add']), 'log': build.log,
+               'prebuilt': build.prebuilt}
         if build.state == WAITING:
             out['place'] = self.place(build)
             # Who builds now: what the page says the build waits for.

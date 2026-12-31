@@ -4,6 +4,7 @@
 // a field where the name is edited in place, the `actions` slot a menu beside the close button (app 0.4.32). `back` is
 // the way back to what opened this one (a page that opened its top bar, app 0.4.89): a button with its name, before the rest.
 import { t } from "../../i18n";
+import { pagerName } from "../../editor/pages";
 import type { IconName } from "../../model/ui-icons";
 import { glyph as glyphOf } from "../../model/topbar";
 import Icon from "./Icon.vue";
@@ -11,10 +12,9 @@ import type { Crumb } from "./types";
 import { useInspectorStore } from "../../stores/inspector";
 
 const insp = useInspectorStore();
-// `kind` says which thing is open (app 0.4.32): a tile, a page, its top bar or the page bar under it, each with its own colour,
-// shown here as a word over the title and a line along the top, and on the canvas as the ring around what is chosen.
+// `kind` says which thing is open (app 0.4.32): a tile, a page, its top bar or the page bar under it:
+// a word over the title here, and on the canvas the ring around what is chosen.
 defineProps<{ title: string; icon?: IconName; code?: string; tone?: { color?: string; background?: string }; crumbs?: Crumb[]; kind?: "tile" | "page" | "bar" | "pager"; back?: { text: string; open: () => void } }>();
-const KIND_ICONS = { tile: "view-dashboard-outline", page: "view-column-outline", bar: "page-layout-header", pager: "gesture-swipe-horizontal" } as const;
 </script>
 
 <template>
@@ -26,7 +26,7 @@ const KIND_ICONS = { tile: "view-dashboard-outline", page: "view-column-outline"
       <Icon v-if="icon" :name="icon" /><span v-else-if="code" class="mdi" aria-hidden="true">{{ glyphOf(code) }}</span>
     </span>
     <span class="tx">
-      <span v-if="kind" class="dr-kind"><Icon :name="KIND_ICONS[kind]" />{{ t(`editor.inspector.kind.${kind}`) }}</span>
+      <span v-if="kind" class="dr-kind">{{ kind === "pager" ? pagerName() : t(`editor.inspector.kind.${kind}`) }}</span>
       <slot name="title"><b>{{ title }}</b></slot>
       <span v-if="crumbs?.length && !back" class="crumbs">
         <template v-for="(crumb, i) in crumbs" :key="i">

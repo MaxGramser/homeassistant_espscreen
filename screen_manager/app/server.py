@@ -15,6 +15,7 @@ from aiohttp import ClientSession, ClientTimeout, web
 import app_memory
 import core
 import loop_watch
+import mcp_server
 import picture_links
 import quiet_logs
 import storage
@@ -22,6 +23,7 @@ from home_assistant import HomeAssistant, Refused
 from i18n import REQUEST_LANGUAGE, TRANSLATIONS, t
 from layout_store import Conflict
 from manager import Manager
+from mcp_server import everything
 from routes import controllers
 from routes.editor import Editor
 from routes.page import keep_assets
@@ -165,9 +167,13 @@ async def main():
         await cameras.setup()
         # A port another program holds turns camera images off, and nothing else.
         await picture_links.open_port(cameras)
+        # What an AI connected to Home Assistant may read and change of the screens, on the Supervisor's own network
+        # (docs/MCP.md).
+        door = mcp_server.Door(ha, session, lambda: everything.tools(manager, manager.path.parent), everything.INTRODUCTION, manager.path.parent, version)
         try:
-            await asyncio.gather(ha.run(), loop_watch.LoopWatch().run(), *manager.loops())
+            await asyncio.gather(ha.run(), loop_watch.LoopWatch().run(), door.run(), *manager.loops())
         finally:
+            await door.close()
             await cameras.cleanup()
             await runner.cleanup()
 

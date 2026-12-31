@@ -9,6 +9,7 @@ import re
 import yaml
 
 import atomic
+from board_file import ENTRY
 from core import REPO
 
 
@@ -50,21 +51,22 @@ def profile_meta(text):
     ours = [entry for entry in mapping(data, 'packages').values() if isinstance(entry, dict) and REPO in str(entry.get('url', ''))]
     key = mapping(mapping(data, 'api'), 'encryption').get('key')
     return {'node': resolve(block.get('name')), 'friendly': resolve(block.get('friendly_name')),
-            'screen': bool(ours), 'api_key': key if isinstance(key, str) else None, 'package': board_package(ours),
+            'screen': bool(ours), 'api_key': key if isinstance(key, str) else None, 'package': board_package(ours, substitutions),
             # The angle it was built at (app 0.2.107), which says which way the screen hangs: only a screen standing up
             # carries the line, so nothing here means the board file's own default, lying down. A profile that writes it
             # as ${SOMETHING} is left to the board file as well, because only the build can resolve that.
             'rotation': whole(substitutions.get('LVGL_ROTATION')), 'built_grid': built_grid(substitutions)}
 
 
-def board_package(entries):
+def board_package(entries, substitutions):
     """The board package a profile builds from ("packages/guition.yaml"): what the screen looks like follows from it
-    (core.SHAPES), so the editor draws the right screen before it has ever been flashed."""
+    (core.SHAPES), so the editor draws the right screen before it has ever been flashed.
+    A board someone added (docs/OWN_BOARDS.md) builds from the entry all of those share: its key is the YAML's BOARD_ID."""
     for entry in entries:
         files = entry.get('files')
         first = files[0] if isinstance(files, list) and files else files
         if isinstance(first, str):
-            return first
+            return substitutions.get('BOARD_ID') if first == ENTRY else first
     return None
 
 

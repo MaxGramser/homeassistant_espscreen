@@ -78,7 +78,7 @@ export function applyPlan(document: PageLayout, plan: Plan, ctx: PlanContext): {
     // A section the plan names again keeps the tiles already in it (models restate a section's tiles); one standing
     // elsewhere on the page moves into it. A loose tile named again stays where it stands.
     const page = doc.pages[index];
-    const standing = new Map(sectionsOf(page).map((s) => [lower(s.title), new Set(tilesIn(page, s).map(entityOf))]));
+    const standing = new Map(sectionsOf(page).map((s) => [lower(s.title ?? ""), new Set(tilesIn(page, s).map(entityOf))]));
     const wanted = item.sections.map((s) => ({ ...s, entities: s.entities.filter((e) => !standing.get(lower(s.title))?.has(e)) }));
     const moving = new Set(wanted.flatMap((s) => s.entities));
     if (moving.size) edit((draft) => takeOff(draft.pages[index], moving, false));
@@ -92,7 +92,7 @@ export function applyPlan(document: PageLayout, plan: Plan, ctx: PlanContext): {
     };
     for (const section of wanted) {
       if (!ctx.input.screen.sections) { section.entities.filter((e) => !onPage().has(e)).forEach((e) => place(e)); continue; }
-      let id = sectionsOf(doc.pages[index]).find((s) => lower(s.title) === lower(section.title))?.id;
+      let id = sectionsOf(doc.pages[index]).find((s) => lower(s.title ?? "") === lower(section.title))?.id;
       if (!id && section.entities.length) {
         const made = newSection(doc, grid, index, section);
         if (!made) { note("page_full", { page: item.page, count: section.entities.length }); continue; }

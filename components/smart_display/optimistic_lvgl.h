@@ -529,6 +529,13 @@ inline const std::string &state_said(const Tile &t) {
   return t.state;
 }
 
+// Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).
+inline void media_mute(Tile &t, bool muted) {
+  if (muted == t.muted) return;
+  wish(t, optimistic::Field::MUTED, muted ? "1" : "0", "media_player.volume_mute", "is_volume_muted",
+       muted ? "true" : "false", media_entity(t));
+}
+
 // A -/+ key, on a tile and on a card (docs/OPTIMISTIC.md): the number moves at once, tap after tap, and the last one
 // goes out once the finger rested. Held, a key steps three times a second (step_held).
 inline uint32_t stepped_at = 0;
@@ -536,8 +543,17 @@ inline void step_wish(Tile &t, int direction) {
   const auto s = tile_controls::stepped(t, direction);
   if (!s.valid() || !valid_entity(t.entity)) return;
   stepped_at = esphome::millis();
+  std::string target;
+  if (t.domain() == Domain::MEDIA_PLAYER) {
+    // As on the player's card (media_volume_event): the first step of a muted player only takes the mute off. One that
+    // takes no level, or says none, steps by itself.
+    if (t.muted) return media_mute(t, false);
+    target = media_entity(t);
+    if (!(t.supported & tile_controls::feature::MEDIA_VOLUME_SET) || !std::isfinite(t.volume))
+      return step_action(direction > 0 ? "media_player.volume_up" : "media_player.volume_down", target);
+  }
   const auto &a = s.action;
-  wish_entity(t.entity, s.field, wish_read(t, s.field), s.value, a.service, a.key, a.value, "", "", false, a.key2,
+  wish_entity(t.entity, s.field, wish_read(t, s.field), s.value, a.service, a.key, a.value, target, "", false, a.key2,
               a.value2, plugin_wish::STEP_QUIET);
 }
 

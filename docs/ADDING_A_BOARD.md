@@ -2,6 +2,9 @@
 
 To request a board, search [New boards on the wishlist](https://tessera-maxgramser.on-forge.com/wishlist?category=board) and upvote an existing request or add one. This guide is for implementing board support. Link that wish in your pull request to `dev`.
 
+A board can be used and passed round before it is in this repository: [OWN_BOARDS.md](OWN_BOARDS.md). Its board file is
+written the same way, so what is made there fits here.
+
 The recipe, in the order the work actually goes: the hardware is looked up, the layout is computed, and only the
 grid is a choice. `docs/RESPONSIVE.md` says why the layout works the way it does.
 

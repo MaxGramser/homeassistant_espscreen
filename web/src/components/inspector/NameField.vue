@@ -49,9 +49,9 @@ function useFallback() {
 </template>
 
 <style scoped>
-.name-input { position: relative; }
-.name-input input { font-size: 13.5px; height: 34px; }
-.name-input:has(.name-reset) input { padding-right: 36px; }
-.name-reset { position: absolute; top: 3px; right: 3px; width: 28px; height: 28px; border-radius: 6px; color: var(--muted); }
+.name-input { position: relative; padding: 0; margin: 0 -14px; }
+.name-input input { height: 44px; padding: 0 14px; border: 0; background: transparent; font-size: 13.5px; }
+.name-input:has(.name-reset) input { padding-right: 44px; }
+.name-reset { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 6px; color: var(--muted); }
 .name-reset:hover { color: var(--ink); background: var(--surface-2); }
 </style>

@@ -189,7 +189,7 @@ def board_of(screen):
 # settings_screen::features() on the firmware side; the sensor, the reading of it and the fallback stay as they are.
 # Nothing asks about a word that is not in this table, so a screen may report one an older app has never heard of,
 # and a word may be retired here without the firmware having to stop sending it. Whether a board draws pictures is
-# the obvious next one: it is still read from boards.json alone (picture_question.BOXES), because the memory for a
+# the obvious next one: it is still read from boards.json alone (picture_question.board_boxes), because the memory for a
 # picture is the board's and not this screen's.
 FEATURES = {
     # The backlight takes levels, not just lit or dark (app 0.2.105). One board so far says no: the Waveshare's

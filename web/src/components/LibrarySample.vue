@@ -5,8 +5,9 @@
 // it has on the screen, whatever size the shelf shows it at (Library.vue). A click puts that very tile on the marked cell
 // or the first free one; a drag puts it where it lands. The shelf shows it bare (LibraryShelf.vue); the card with all
 // of an entity's sizes writes its cells and its controls under it (LibrarySizes.vue).
-import { computed } from "vue";
+import { computed, provide } from "vue";
 import { vDrag } from "../drag";
+import { PLAIN_GRID, SAMPLE_PLACE, SECTION_GRID, WHOLE_GRID } from "../composables/useSectionGrid";
 import { t } from "../i18n";
 import { cardContent, cardHeight, frameOf } from "../model/ui-scale";
 import { shelfCard, type Sample } from "../editor/library-tiles";
@@ -21,6 +22,8 @@ const emit = defineEmits<{ add: [tile: Tile] }>();
 const canvas = useCanvasStore();
 const doc = useDocumentStore();
 const inv = useInventoryStore();
+provide(SAMPLE_PLACE, computed(() => props.sample.block));
+provide(SECTION_GRID, computed(() => (props.sample.block ? WHOLE_GRID : PLAIN_GRID)));
 
 // The glass's own sizes at that scale, as the page mockup has them at its own (stores/canvas.ts styleFor).
 const style = computed(() => canvas.styleFor(props.glass));
@@ -28,7 +31,7 @@ const style = computed(() => canvas.styleFor(props.glass));
 const box = computed(() => {
   const shape = doc.screenShape as Parameters<typeof frameOf>[0], grid = doc.editorLayout.grid, frame = frameOf(shape);
   const width = cardContent(shape, grid.columns, props.sample.columns) + 2 * frame.tile_pad + 2;
-  const height = cardHeight(shape, grid.rows, props.sample.rows, 0, canvas.pageBarShown);
+  const height = cardHeight(shape, grid.rows, props.sample.rows, 0, canvas.foot);
   return { width: width * props.glass, height: height * props.glass };
 });
 // One scale for every tile, so they compare; a tile higher or wider than its room (the energy card's diagram, a

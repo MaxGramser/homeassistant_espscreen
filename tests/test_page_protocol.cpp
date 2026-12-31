@@ -53,6 +53,17 @@ int main() {
     assert(ask("1234567890123456").by_id);                            // sixteen digits are an id, never a number
     assert(Pages().asked(named) == 0 && Pages().asked(ask("1")) == 0);
   }
+  // The Dock: only with a page to go to, and every page in it for an app that sends no page settings.
+  {
+    Pages pages;
+    assert(!pages.has_dock(1) && pages.has_dock(2) && pages.in_dock(0));
+    pages.records.resize(3);
+    assert(pages.has_dock(3));
+    pages.records[1].dock = false;
+    assert(!pages.in_dock(1) && pages.has_dock(3));
+    pages.records[2].excluded = true;
+    assert(!pages.in_dock(2) && !pages.has_dock(3));
+  }
   assert(!key("123", id));
   assert(!key("000000000000000g", id));
   Pages pages;

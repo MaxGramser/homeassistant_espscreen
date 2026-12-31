@@ -500,7 +500,7 @@ describe("New screen from this browser", () => {
     const ui = useUiStore(), builds = useBuildsStore(), inv = useInventoryStore();
     ui.go("#new-screen");
     await flush();
-    const app = mount(App, { shallow: true, global: { stubs: { InstallerView: false, KeepAlive: false, transition: true, BoardStep: false, NameStep: false, CableStep: false, ConnectStep: false, Progress: false, ModelStep: false, HangStep: false } } });
+    const app = mount(App, { shallow: true, global: { stubs: { InstallerView: false, KeepAlive: false, transition: true, BoardStep: false, NameStep: false, CableStep: false, ConnectStep: false, Progress: false, ModelStep: false, HangStep: false, WayStep: false } } });
     await flush();
     await toInstall(app as any);
     await app.find("#install-form").trigger("submit");
@@ -562,6 +562,25 @@ describe("New screen from this browser", () => {
     expect(posted).toEqual([]);
     expect(calls.some((call) => call.url.endsWith("api/firmware/jobs"))).toBe(false);
     side.unmount();
+    view.unmount();
+  });
+
+  it("goes on from New screen's own card as from the sidebar, or asks where else the cable is", async () => {
+    fakeFlasher("ESP32", 301);
+    const { posted } = addonWithBuild(factoryImage(0, 0x1000));
+    const inv = useInventoryStore();
+    inv.inventory.pending = [{ file: "hall.yaml", friendly: "Hall", node: "hall", downloaded: true, reached: "downloaded" }];
+    inv.applyLive({ line: [build("success") as any] });
+    const view = installer();
+    await flush();
+    await view.find(".unfinished .go-on").trigger("click");
+    await flush();
+    expect(view.find("#progress-title").text()).toBe(t("editor.installer.flow.resume_title", { name: "Hall" }));
+    expect(view.find('#follow-steps [data-step="build"]').classes()).toContain("done");
+    await view.find("#install-elsewhere").trigger("click");
+    await flush();
+    expect(view.find("[data-step]").attributes("data-step")).toBe("cable");
+    expect(posted).toEqual([]);
     view.unmount();
   });
 

@@ -193,6 +193,8 @@ catalogue_current() {
 # What every board looks like, as the manager reads it (screen_manager/app/boards.json from the board files).
 shapes_current() { cd "$ROOT" && "$PYTHON" tools/generate_board_shapes.py --check; }
 entries_current() { cd "$ROOT" && "$PYTHON" tools/generate_entries.py --check; }
+# What the app reads a board of someone's own with (screen_manager/app/board_kit, docs/OWN_BOARDS.md), a copy of this tree.
+board_kit_current() { cd "$ROOT" && "$PYTHON" tools/generate_board_kit.py --check; }
 # The board dropdown in the bug report and question issue templates (.github/ISSUE_TEMPLATE), from boards.yaml.
 issue_templates_current() { cd "$ROOT" && "$PYTHON" tools/generate_issue_templates.py --check; }
 # A firmware change with no higher number for the boards it reaches (docs/BOARD_RELEASES.md): those screens would
@@ -542,6 +544,7 @@ if ((want_fast)); then
   run "C++ laid out" cpp_laid_out
   run "Board shapes for the manager" shapes_current
   run "Entry files of every board" entries_current
+  run "The app's kit for a board of one's own" board_kit_current
   run "Issue template boards" issue_templates_current
   run "Firmware numbers for what changed" firmware_numbers_raised
   run "Icons match tile_icons.py" icons_current
@@ -568,6 +571,7 @@ if ((want_app)); then
     run "Python tests" python_tests
     run "Board shapes for the manager" shapes_current
     run "Entry files of every board" entries_current
+    run "The app's kit for a board of one's own" board_kit_current
     run "Issue template boards" issue_templates_current
     run "Icons match tile_icons.py" icons_current
     run "Tile catalogue" catalogue_current

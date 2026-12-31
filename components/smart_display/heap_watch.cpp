@@ -38,6 +38,7 @@ bool had_previous = false;
 LowWater water;
 uint32_t logged_failures = 0, logged_fell_back = 0, checked_at = 0, counted_at = 0;
 uint32_t internal_total = 0;  // all the internal RAM there is, read once at boot
+bool has_psram = true;        // read once at boot too
 constexpr uint32_t COUNT_MS =
     5 * 60 * 1000;  // how often the tasks and the two heaps are logged: a leak shows as a trend
 
@@ -52,6 +53,9 @@ void copy(char *to, size_t room, const char *from) {
 
 // ESP-IDF calls this in the task whose allocation failed: no logging and no allocation here.
 void failed(size_t size, uint32_t caps, const char *function) {
+  // A board without PSRAM, such as the CYD, is asked for it first by whoever prefers it (roomy.h), then for its own
+  // RAM.
+  if (!has_psram && (caps & MALLOC_CAP_SPIRAM) != 0) return;
   if (falls_back(static_cast<uint32_t>(size), caps, internal_total)) {
     record.fell_back++;
     record.fell_back_size = static_cast<uint32_t>(size);
@@ -95,6 +99,7 @@ void setup() {
   record.lowest = internal_lowest();
   record.magic = MAGIC;
   internal_total = static_cast<uint32_t>(heap_caps_get_total_size(MALLOC_CAP_INTERNAL));
+  has_psram = heap_caps_get_total_size(MALLOC_CAP_SPIRAM) != 0;
   water.due(record.lowest, STEP);
   heap_caps_register_failed_alloc_callback(failed);
 }

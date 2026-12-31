@@ -73,6 +73,7 @@ inline std::string detail_state(const Tile &t) {
   if (t.state == "on") return tr(txt::ha_on);
   if (t.state == "off") return tr(txt::ha_off);
   if (const char *word = tile_controls::vacuum_text(t.state)) return word;
+  if (t.state == "error" && t.extra().notice()) return t.extra().notice()->title;
   if (t.state == "error") return tr(txt::vacuum_check_robot);
   if (!t.available()) return tr(txt::ha_unavailable);
   // A weather's condition is Home Assistant's key ("clear-night"), never a word: the screen says it in its own

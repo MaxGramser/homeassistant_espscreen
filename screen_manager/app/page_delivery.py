@@ -11,10 +11,11 @@ import logging
 import re
 import time
 
-from core import (BAR_CARDS_FEATURE, SECTIONS_FEATURE, ENTITY_REPEAT_MIN_FIRMWARE, FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FREE_PAGES_MIN_FIRMWARE,
+from core import (BAR_CARDS_FEATURE, sections_drawn, ENTITY_REPEAT_MIN_FIRMWARE, FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FREE_PAGES_MIN_FIRMWARE,
                   NIGHTSTAND_MIN_FIRMWARE, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES, STORE_MAX_TILES, is_key, repeated_entities, sizes_on)
-from page_layout import compile_tiles, fingerprint, grid_of_record, new_id, placed_tiles, sections_of
+from page_layout import compile_tiles, fingerprint, grid_of_record, new_id, drawn_sections, placed_tiles, sections_of
 from i18n import english
+import page_icon
 import tile_icons
 
 PROTOCOL = 2
@@ -40,8 +41,12 @@ class Superseded(DeliveryError):
     """A newer saved document replaced this delivery target."""
 
 
+def fits(message):
+    return len(json.dumps(message, ensure_ascii=False, separators=(",", ":")).encode()) <= MAX_MESSAGE
+
+
 def bounded(message):
-    if len(json.dumps(message, ensure_ascii=False, separators=(",", ":")).encode()) > MAX_MESSAGE:
+    if not fits(message):
         raise Refused(english('addon.errors.too_large'))
     return message
 
@@ -52,10 +57,12 @@ def configuration(record, region, bar=(), sections=False, alarms=None):
     choices from the Events page (`alarms`, alarm_screens: its code length and whether this screen wakes for it), which
     its tiles carry in their options: a change gives the screen its tiles again."""
     # A screen that starts to draw sections gets the layout again with them (`sections`, its hello); a layout without
-    # sections keeps the revision it always had.
-    drawn = sections and any(sections_of(page) for page in record["layout"]["pages"])
+    # sections keeps the revision it always had. So does one that starts to draw the console and the widget column.
+    pages = record["layout"]["pages"]
+    drawn = sections and any(sections_of(page) for page in pages)
+    places = sections > 1 and any("place" in section for page in pages for section in sections_of(page))
     return fingerprint({"layout": record["layout"], "grid": record["sourceGrid"], "region": region,
-                        **({"bar": [tile["entity"] for tile in bar]} if bar else {}), **({"sections": True} if drawn else {}),
+                        **({"bar": [tile["entity"] for tile in bar]} if bar else {}), **({"sections": 2 if places else True} if drawn else {}),
                         **({"alarms": alarms} if alarms else {})})
 
 
@@ -79,23 +86,36 @@ def appearance_configuration(record, region, initial_tiles):
                 child['appearance'].pop('label')
                 appearance['tiles'].append({'i': index, 'name': initial_tiles[index]['name'], 'background': 'auto'})
                 index += 1
-    return fingerprint({'layout': layout, 'grid': record['sourceGrid'], 'region': region}), appearance
+    # A title may give its page another automatic icon in the Dock. The paint has no place for it, so the pages go again.
+    icons = [dock_icon(page, page['id'] == layout['homePageId']) for page in record['layout']['pages']]
+    return fingerprint({'layout': layout, 'grid': record['sourceGrid'], 'region': region, 'dock': icons}), appearance
 
 
-def section_wire(page, sums=None):
+def section_wire(page, sums=None, sections=2):
     """A page's sections as its message carries them to a screen that draws them (docs/PAGES.md "Sections"): [column,
     row, columns, rows, icon codepoint, title, summary, options] each, the summary as the add-on formatted its entity's
-    state, the options as bits (1: the panel in contrast, 2: its tiles follow it, the whole section in the other look)."""
+    state, the options as bits (1: the panel in contrast, 2: its tiles follow it, the whole section in the other look,
+    4: the page's console, 16: on a light ground, 8: its widget column). `sections`: what the screen draws
+    (core.sections_drawn)."""
     sums = sums or []
     return [[s["placement"]["column"], s["placement"]["row"], s["placement"]["columns"], s["placement"]["rows"],
-             tile_icons.carried(s.get("icon")) or "", s["title"], sums[i] if i < len(sums) else "",
-             (1 if s.get("contrast") else 0) | (2 if s.get("contrast") and s.get("contrastTiles") else 0)]
-            for i, s in enumerate(sections_of(page))]
+             tile_icons.carried(s.get("icon")) or "", s.get("title", ""), sums[i] if i < len(sums) else "",
+             (1 if s.get("contrast") else 0) | (2 if s.get("contrast") and s.get("contrastTiles") else 0)
+             | {"console": 4, "widgets": 8}.get(s.get("place"), 0) | (16 if s.get("light") else 0)]
+            for i, s in enumerate(sections_of(page)) if s in drawn_sections(page, sections)]
 
 
-def page_message(page, index, items, *, initial, sections=False, sums=None):
+def dock_icon(page, home):
+    """The codepoint of the icon the Dock shows for a page this screen has no icon of its own for (page_icon.py), or None:
+    its own is there, or it is not in the Dock."""
+    if tile_icons.carried(page.get("icon")) or not page_icon.in_dock(page):
+        return None
+    return tile_icons.carried(page_icon.automatic(page, home))
+
+
+def page_message(page, index, items, *, initial, sections=False, sums=None, home=False):
     """`sections`: the screen draws sections (its hello names SECTIONS_FEATURE), so a page that has some says them; a
-    page without any, and every page to any other screen, says what it always did."""
+    page without any, and every page to any other screen, says what it always did. `home`: it is the Home page."""
     message = {"op": "page" if initial else "bar", "p": index, "items": items}
     if initial:
         title = page["topbar"]["title"]
@@ -105,19 +125,22 @@ def page_message(page, index, items, *, initial, sections=False, sums=None):
         # the Dock reads past the key.
         if page["navigation"].get("showInDock") is False:
             message["dock"] = False
-        # A page's own icon, which the Dock shows instead of its picture: its codepoint, as a tile's icon travels.
-        icon = tile_icons.carried(page.get("icon"))
+        # The page's icon in the Dock: its own, or the one that fits its name and its tiles (firmware 0.87.0+, which
+        # older firmware reads past). Its codepoint, as a tile's icon travels.
+        icon, automatic = tile_icons.carried(page.get("icon")), dock_icon(page, home)
         if icon:
             message["icon"] = icon
-        if sections and sections_of(page):
-            message["sections"] = section_wire(page, sums)
+        if automatic:
+            message["dock_icon"] = automatic
+        if drawn_sections(page, sections):
+            message["sections"] = section_wire(page, sums, sections)
     return message
 
 
-def sums_messages(pages, sums, previous):
+def sums_messages(pages, sums, previous, sections=2):
     """The pages whose section summaries changed since `previous`, one message each (op "sums")."""
-    return [{"op": "sums", "p": i, "t": texts} for i, texts in enumerate(sums)
-            if i < len(pages) and sections_of(pages[i]) and (i >= len(previous) or previous[i] != texts)]
+    return [{"op": "sums", "p": i, "t": [text for text, s in zip(texts, sections_of(pages[i])) if s in drawn_sections(pages[i], sections)]}
+            for i, texts in enumerate(sums) if i < len(pages) and drawn_sections(pages[i], sections) and (i >= len(previous) or previous[i] != texts)]
 
 
 def tile_message(message, tile, *, initial, holders=None):
@@ -204,8 +227,13 @@ def prepare(inbox, record, region, values, bars, bar=(), sections=False, sums=No
     holders = {tile["entity"]: i for i, tile in enumerate(tiles) if not is_key(tile) and not tile.get("bar")}
     initial_tiles = [tile_message(value, tile, initial=True, holders=holders) for value, tile in zip(values, tiles)]
     sums = sums or []
-    initial_bars = [page_message(page, i, bar, initial=True, sections=sections, sums=sums[i] if i < len(sums) else None)
+    initial_bars = [page_message(page, i, bar, initial=True, sections=sections, sums=sums[i] if i < len(sums) else None,
+                                 home=page["id"] == record["layout"]["homePageId"])
                     for i, (page, bar) in enumerate(zip(pages, bars))]
+    # An automatic icon is a nicety: a page so full that only its icon makes the message too long goes without.
+    for message in initial_bars:
+        if "dock_icon" in message and not fits({**message, "v": PROTOCOL, "session": "0" * 16, "seq": 0xFFFFFFFF, "rev": revision}):
+            del message["dock_icon"]
     live_values = [tile_message(value, tile, initial=False) for value, tile in zip(values, tiles)]
     begin = {"op": "begin", "inbox": inbox, "title": record["layout"]["title"], "pages": len(pages),
              "tiles": len(tiles), "home": next(i for i, p in enumerate(pages) if p["id"] == record["layout"]["homePageId"]), **region}
@@ -669,7 +697,7 @@ class Delivery:
         self.values, self.bars, self.bar, self.given_sums = values, bars, bar, sums or []
         self.alive, self.alarms, self.urgent = alive, alarms, urgent or {}
         self.pages = record["layout"]["pages"]
-        self.with_sections(SECTIONS_FEATURE in sender.features)
+        self.with_sections(sections_drawn(sender.features))
 
     def with_sections(self, sections):
         self.sections = sections
@@ -746,7 +774,7 @@ class Delivery:
     def follow_hello(self):
         """Sections (docs/PAGES.md "Sections") as this hello says: a screen first heard now, or flashed to firmware with or
         without them, gets its pages' messages with or without them in this same round."""
-        sections = SECTIONS_FEATURE in self.sender.features
+        sections = sections_drawn(self.sender.features)
         if sections != self.sections and any(sections_of(page) for page in self.pages):
             self.with_sections(sections)
             self.prepare()
@@ -847,6 +875,6 @@ class Delivery:
         bars = bar_value_messages(self.bars, sender.bars, self.most_bar_items) if sender.bar_values else [
             page_message(page, i, items, initial=False) for i, (page, items) in enumerate(zip(self.pages, self.bars))
             if i >= len(sender.bars) or items != sender.bars[i]]
-        for message in [*bars, *sums_messages(self.pages, self.sums, sender.sums)]:
+        for message in [*bars, *sums_messages(self.pages, self.sums, sender.sums, self.sections)]:
             await self.packet(message)
         sender.sums, sender.bars = deepcopy(self.sums), deepcopy(self.bars)

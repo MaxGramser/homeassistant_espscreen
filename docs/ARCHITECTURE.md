@@ -260,7 +260,9 @@ the plugins repository's docs/FIRMWARE_API.md.
 
 What the screen keeps about itself, so a crash or a stall is read instead of guessed: `loop_record.h` (the main loop's
 stack at a task watchdog, kept across the reset), `ppa_trace.h` (the last PPA calls), `heap_watch` (the lowest internal
-RAM with its time), `screen_diagnostics.h` (what the troubleshooting report and the API log carry: pictures a second,
+RAM with its time), `closed_connections` (drops a connection the screen closed when nobody answers it any more, so its
+last words do not hold internal RAM for minutes), `link_guard` (joins the network again when Wi-Fi is joined and carries
+nothing), `screen_diagnostics.h` (what the troubleshooting report and the API log carry: pictures a second,
 glass waits, misses, pressure), and Debug mode (quiet by default; a report switches it on). Detail: docs/REPORTS.md,
 docs/TROUBLESHOOTING.md.
 
@@ -313,7 +315,8 @@ only within 400 ms, so what listened for that was dead under a slow finger; a pa
 instead: `kit::taps`, `kit::repeats` (- and +: a tap, the start of a hold and every repeat) or `kit::taps_and_holds` (a
 tile: the hold opens its card). A part of the last kind on which this hold means nothing says so
 (`screen_input::slow_press.nothing_held()`), and the lift is its tap. A slow finger can change its mind: past 400 ms it is
-no tap once it slid off the part or moved more than 5 mm, so a slow swipe over a list opens nothing. That rule stands
+no tap once it slid off the part. Quick or slow, a finger that let go more than 5 mm from where it came down did not tap,
+so a swipe over a list opens nothing and a slide over a tile switches nothing. That rule stands
 once, on the pointer (`touch_input::listen`, `SlowPress` in `screen_input.h`), and goes for the page bar and the YAML's
 `on_click` as well. `web/wasm/test_keys_held.mjs`, and `tools/compare_glass.py --held` for every key of every card.
 
@@ -360,6 +363,11 @@ power saving of a dark screen): the file keeps the moments and asks for the soon
 Change a rule of the standby in that file, with its case in the test. The state is private to it: the YAML asks
 (`screen_standby::the().in_standby()`) and calls a function. The kinds of wake that are no finger are one named list
 there (`Wake`), with one line that says which of them waits for the quiet after a standby by hand.
+
+How bright the glass is in each state is `room_light.h`'s: the brightness, standby and night settings, or the part of them
+a plugin that measures the light in the room asks for (plugin API 0.37, `tessera::backlight`). The standby, an alert's
+blinks and an update coming in all ask it, never the brightness setting itself. The settings are the most the glass gives
+and are never written by it, night keeps its own level, and `tests/test_room_light.cpp` runs the rules.
 
 A glass that keeps its picture without a light (paper, `Glass::keeps`) has no dark: its standby is rest. With a
 screensaver set it shows that one. Without one the page stays in a calm look (`Glass::calm`): what tells something

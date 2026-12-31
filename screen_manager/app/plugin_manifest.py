@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 # The plugin API this core offers (components/smart_display/plugin_api.h, PLUGIN_API_MAJOR/MINOR; a test keeps them
 # equal). A plugin names the API it was written for; it builds on every core with the same major and at least its minor.
 # Something new raises the minor; a plugin builds on the same major from its own minor up. Only a break raises the major.
-PLUGIN_API = (0, 35)
+PLUGIN_API = (0, 40)
 # Major 0 is the time before that promise: a minor may still change a name or a signature, or take a form away (a plugin
 # that uses it then fails in the compiler, 0.24). A minor after which an older plugin would still build but work wrongly
 # is listed here (and in __init__.py's PLUGIN_API_BREAKS; a test keeps them equal), so such a plugin is told so in one
@@ -80,7 +80,15 @@ INPUT_KINDS = ('secret', 'text', 'gpio', 'entity')
 OPTION_KINDS = ('text', 'choice', 'number', 'toggle', 'entity')
 # `numbers` (0.5): every value the path reaches, as one list of numbers (a price per quarter of an hour, a forecast).
 # `url` (0.28): a web address, whole up to URL_BYTES (a picture's, for ui::set_picture), where a text stops at 48 bytes.
-FIELD_KINDS = ('text', 'number', 'epoch', 'numbers', 'url')
+FIELD_KINDS = ('text', 'number', 'epoch', 'numbers', 'url', 'pages')
+# 0.36: a tile's place on the page (docs/PAGES.md, "The console and the widgets"), a fetch of a news feed, a text longer
+# than a tile's name and an article in pages.
+PLACES_API = (0, 36)
+# `sizes: { full: true, takeover: true }`: the tile over the whole page may draw to the edges of the glass (0.38).
+TAKEOVER_API = (0, 38)
+PLACES = ('grid', 'console', 'column')
+FORMATS = ('json', 'feed')
+TEXT_LEAST, TEXT_MOST = 48, 400
 URL_API = (0, 28)
 SD_API = (0, 33)
 UNITS = {'s': 1, 'm': 60, 'h': 3600, 'd': 86400}
@@ -99,6 +107,7 @@ FORBIDDEN_COMMANDS = ('auth', 'config', 'subscribe_events', 'subscribe_trigger',
                       'fire_event', 'render_template', 'supervisor', 'hassio', 'get_config', 'lovelace', 'person', 'backup',
                       'cloud', 'application_credentials', 'repairs', 'blueprint', 'trace', 'validate_config')
 MAX_ATTRIBUTES = 16
+MAX_TEXTS = 6                # attributes of an entity option that are sentences
 MAX_HAS_ATTRIBUTES = 8      # attributes an entity must have to be offered for a tile
 MAX_ANSWERS = 8             # answers of Home Assistant commands a plugin maps
 MAX_TILES = 8
@@ -140,6 +149,7 @@ MAX_FILTER = 8              # device classes, or words, an entity option names
 WORD = re.compile(r'^[a-z0-9_]{1,64}$')
 DOMAIN = re.compile(r'^[a-z_]+$')
 ATTRIBUTE = re.compile(r'^[a-z_][a-z0-9_]{0,47}$')
+TEXT_NAME = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9 _-]{0,47}$')
 # What a fetch may send and do more (0.27): a placeholder of an attribute of the entity a person chose for an option
 # (`{place.latitude:2}`, ATTRIBUTE_PLACEHOLDER), a fetch the screen asks for with values of its own (`asked`, through
 # tessera::send as `fetch:<id>`), up to MAX_FIELDS fields of a mapped item instead of eight, an entity option with a
@@ -426,6 +436,11 @@ def _entity_option(option, where, keys, fetch_ids):
     out['attributes'] = _strings(option.get('attributes', []), f'{where}.attributes', MAX_ATTRIBUTES)
     if any(not ID.fullmatch(name) for name in out['attributes']):
         raise ManifestError(f'{where}.attributes', f'up to {MAX_ATTRIBUTES} attribute names')
+    # Attributes that are sentences (0.40): longer than any other text, and named as Home Assistant spells them ("1-Error").
+    if 'texts' in option:
+        out['texts'] = _strings(option['texts'], f'{where}.texts', MAX_TEXTS)
+        if not out['texts'] or any(not TEXT_NAME.match(name) for name in out['texts']):
+            raise ManifestError(f'{where}.texts', f'1 to {MAX_TEXTS} attribute names, as Home Assistant spells them')
     # Which entities it is for (0.26, entity_fits): Home Assistant's device classes, and words for sensors that have
     # none (an entity's translation key, or the end of its id). Only the editor's list: a tile keeps any entity of
     # its domains a person chose.
@@ -440,7 +455,7 @@ def _entity_option(option, where, keys, fetch_ids):
 
 # What an option of a kind has beside what every kind has, and the fields that belong to one kind only.
 OF_KIND = {'choice': _choice_option, 'number': _number_option, 'entity': _entity_option}
-KIND_FIELDS = ('choices', 'options_from', 'min', 'max', 'step', 'unit', 'search', 'domains', 'attributes', 'device_class',
+KIND_FIELDS = ('choices', 'options_from', 'min', 'max', 'step', 'unit', 'search', 'domains', 'attributes', 'texts', 'device_class',
                'matches', 'optional', 'placeholder_from')
 
 
@@ -692,19 +707,30 @@ def check_fields(fields, where, each=False, api=None):
                 raise ManifestError(f'{at}.each', 'value or label: what of the pick that brought the item')
             out[name] = {'each': field['each'], 'as': 'text', 'path': [], 'tz': None}
             continue
-        field = _object(field, at, {'path', 'as', 'tz'}, ('path',))
+        field = _object(field, at, {'path', 'as', 'tz', 'most', 'page'}, ('path',))
         kind = field.get('as', 'text')
+        newest = api or '.'.join(map(str, PLUGIN_API))
         if kind not in FIELD_KINDS:
             raise ManifestError(f'{at}.as', f'one of {", ".join(FIELD_KINDS)}')
         if kind == 'url':
-            needs_api('a field "as: url"', f'{at}.as', api or '.'.join(map(str, PLUGIN_API)), URL_API)
+            needs_api('a field "as: url"', f'{at}.as', newest, URL_API)
+        if 'most' in field:
+            needs_api('"most"', f'{at}.most', newest, PLACES_API)
+            if kind != 'text':
+                raise ManifestError(f'{at}.most', 'the most bytes of a text')
+            _number(field['most'], f'{at}.most', TEXT_LEAST, TEXT_MOST, whole=True)
+        if kind == 'pages':
+            needs_api('a field "as: pages"', f'{at}.as', newest, PLACES_API)
+        if (kind == 'pages') != (isinstance(field.get('page'), str) and bool(PLACEHOLDER.fullmatch(field['page']))):
+            raise ManifestError(f'{at}.page', 'which page of the text, "{<a name of asked>}", with "as: pages"')
         if 'tz' in field and (kind != 'epoch' or not isinstance(field['tz'], str)):
             raise ManifestError(f'{at}.tz', 'a time zone such as Europe/Amsterdam, only for "as: epoch"')
         try:
             path = parse_path(field['path'], root=False)
         except ValueError as error:
             raise ManifestError(f'{at}.path', str(error))
-        out[name] = {'path': path, 'as': kind, 'tz': field.get('tz')}
+        out[name] = {'path': path, 'as': kind, 'tz': field.get('tz'),
+                     **{key: field[key] for key in ('most', 'page') if key in field}}
     return out
 
 
@@ -761,7 +787,7 @@ def check_fetch(fetch, where, network, inputs, options, choice_lists, searched=(
     tile and screensaver whose `data` it is, each of which must have the entity option an attribute placeholder names
     (0.27); `used`: whether any tile or screensaver uses it at all, which a fetch the screen asks for (`asked`) may not.
     `api`: the manifest's."""
-    fetch = _object(fetch, where, {'id', 'url', 'headers', 'every', 'map', 'each', 'asked'}, ('id', 'url', 'every', 'map'))
+    fetch = _object(fetch, where, {'id', 'url', 'headers', 'every', 'map', 'each', 'asked', 'format'}, ('id', 'url', 'every', 'map'))
     _id(fetch['id'], f'{where}.id')
     return _Fetch(fetch, where, network, inputs, options, choice_lists, searched, holders or [], used,
                   api or '.'.join(map(str, PLUGIN_API))).checked()
@@ -799,6 +825,11 @@ class _Fetch:
         out = {'id': self.fetch['id'], 'url': self.url, 'headers': dict(self.headers), 'every': every,
                'map': check_map(self.fetch['map'], f'{self.where}.map', self.fills_choices, each is not None, self.api),
                'placeholders': sorted(names)}
+        if 'format' in self.fetch:
+            needs_api('"format"', f'{self.where}.format', self.api, PLACES_API)
+            if self.fetch['format'] not in FORMATS:
+                self.fail('format', f'one of {", ".join(FORMATS)}')
+        out['format'] = self.fetch.get('format', 'json')
         if each is not None:
             out['each'] = each
         if asked is not None:
@@ -875,9 +906,9 @@ class _Fetch:
                           f'so no tile\'s options')
         if unknown:
             self.fail('', f'{{{unknown[0]}}} is no option of a tile that uses this fetch and no input')
-        missing = [name for name in asked or () if name not in names]
+        missing = [name for name in asked or () if name not in names and name not in self.map_names()]
         if missing:
-            self.fail('asked', f'"{missing[0]}" stands nowhere in the URL or a header as {{{missing[0]}}}')
+            self.fail('asked', f'"{missing[0]}" stands nowhere in the URL, a header or the map as {{{missing[0]}}}')
         mixed = sorted(name for name in names if self.options.get(name, {}).get('mixed'))
         if mixed:
             self.fail('', f'{{{mixed[0]}}} is a list in one tile that uses this fetch and one value in another')
@@ -888,6 +919,15 @@ class _Fetch:
             if joiner and (name not in self.lists or name == each):
                 self.fail('', f'{{{name}|{joiner}}} joins a list option that is not this fetch\'s "each"')
         return names
+
+    def map_names(self):
+        """The placeholders of the map: which items a question is about (`where`, `skip`) and which page of a text (0.36)."""
+        spec = self.fetch['map'] if isinstance(self.fetch['map'], dict) else {}
+        rules = [value for key in ('where', 'skip') if isinstance(spec.get(key), dict) for values in spec[key].values()
+                 for value in (values if isinstance(values, list) else [values])]
+        fields = spec['fields'].values() if isinstance(spec.get('fields'), dict) else ()
+        return {name for text in [*rules, *(field.get('page') for field in fields if isinstance(field, dict))]
+                if isinstance(text, str) for name in PLACEHOLDER.findall(text)}
 
     def reads(self, texts, asked):
         """The attributes of an entity a person chose (0.27): `{place.latitude}`, `{place.latitude:2}`. The option is an
@@ -926,6 +966,9 @@ class _Fetch:
             for name in PLACEHOLDER.findall(value):
                 if name not in single:
                     self.fail('map', f'{{{name}}} is no option or input of one value')
+        for name, field in spec.get('fields', {}).items():
+            if 'page' in field and field['page'][1:-1] not in (self.fetch.get('asked') or ()):
+                self.fail(f'map.fields.{name}.page', f'{field["page"]} is no name of "asked"')
         for step in spec.get('items', []):
             if step[0] == 'var' and step[1] not in single:
                 self.fail('map.items', f'{{{step[1]}}} is no option or input of one value')
@@ -1151,12 +1194,12 @@ class _Manifest:
 
     def tile(self, item, where):
         item = _object(item, where, {'id', 'name', 'icon', 'sizes', 'memory', 'domains', 'data', 'options', 'example', 'preview',
-                                     'attributes', 'has_attributes', 'fields', 'pictures', 'from_device'},
+                                     'attributes', 'has_attributes', 'fields', 'pictures', 'from_device', 'places'},
                        ('id', 'name', 'sizes', 'memory'))
         tile = {'id': _id(item['id'], f'{where}.id'), 'name': self.text(item, 'name', where), 'icon': self.icon(item, where),
                 **self.sizes(item['sizes'], f'{where}.sizes'),
                 'memory': _number(item['memory'], f'{where}.memory', 64, MAX_TILE_BYTES, whole=True),
-                'pictures': self.pictures(item, where)}
+                'pictures': self.pictures(item, where), 'places': self.places(item, where)}
         tile.update(self.drawn_from(item, where, 'a tile'))
         tile['options'] = self.options(item, where, MAX_OPTIONS)
         if any(option['kind'] == 'entity' for option in tile['options']):
@@ -1170,20 +1213,35 @@ class _Manifest:
             tile['preview'] = self.preview(item['preview'], f'{where}.preview', tile)
         return tile
 
-    @staticmethod
-    def sizes(sizes, where):
+    def places(self, item, where):
+        """Where on a page the tile may stand (0.36): the grid, as every tile before it, the console at the top or the
+        column of widgets at the left. A tile that names only `column` is offered there alone."""
+        if 'places' not in item:
+            return ['grid']
+        needs_api('"places"', f'{where}.places', self.out['api'], PLACES_API)
+        places = _strings(item['places'], f'{where}.places', len(PLACES))
+        if not places or any(place not in PLACES for place in places):
+            raise ManifestError(f'{where}.places', f'one or more of {", ".join(PLACES)}')
+        return [place for place in PLACES if place in places]
+
+    def sizes(self, sizes, where):
         """A tile takes the rectangles from min to max, and the whole page with `full: true` (0.25). `full: true` without
-        min and max: only the whole page."""
-        sizes = _object(sizes, where, {'min', 'max', 'full'})
-        full = bool(sizes.get('full', False))
+        min and max: only the whole page. `takeover: true` (0.38): as the whole page it can take the page over, which
+        the person switches on per tile."""
+        sizes = _object(sizes, where, {'min', 'max', 'full', 'takeover'})
+        full, takeover = bool(sizes.get('full', False)), bool(sizes.get('takeover', False))
+        if takeover:
+            needs_api('"takeover"', f'{where}.takeover', self.out['api'], TAKEOVER_API)
+            if not full:
+                raise ManifestError(f'{where}.takeover', 'only with full: true, as a tile takes over the page it is the whole of')
         if full and 'min' not in sizes and 'max' not in sizes:
-            return {'min': None, 'max': None, 'full': True}
+            return {'min': None, 'max': None, 'full': True, 'takeover': takeover}
         low, high = span(sizes.get('min')), span(sizes.get('max'))
         if not low or not high:
             raise ManifestError(where, 'min and max as columns x rows, such as 1x1 and 2x2')
         if low[0] > high[0] or low[1] > high[1]:
             raise ManifestError(where, 'min must not be larger than max')
-        return {'min': sizes['min'], 'max': sizes['max'], 'full': full}
+        return {'min': sizes['min'], 'max': sizes['max'], 'full': full, 'takeover': takeover}
 
     def drawn_from(self, item, where, what):
         """What a tile or a screensaver's own step is drawn from: an entity of the `domains` it names (as a tap action and an

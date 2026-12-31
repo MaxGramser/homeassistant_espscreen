@@ -60,6 +60,35 @@ const has = (t, word, open) => t.texts(open).some((x) => x.includes(word));
   t.answer(call); t.run(61000);
   assert.ok(has(t, 'No response'), 'a minute of nothing');
 }
+// ---- A tap on the robot's tile: off to work, and home while it works ----
+{
+  const t = await oneTile({ entity: 'vacuum.robot', state: 'docked', a: { supported_features: 4 | 8 | 16 | 4096 | 8192 } });
+  t.actions();
+  const at = t.middle(t.card());
+  t.tap(at);
+  let [call] = t.actions(); assert.equal(call.service, 'vacuum.start');
+  assert.ok(has(t, 'Starting'));
+  t.answer(call); t.says('cleaning'); t.run(1000);
+  t.tap(at); [call] = t.actions(); assert.equal(call.service, 'vacuum.return_to_base');
+  assert.ok(has(t, 'Returning'));
+}
+// ---- A ring in a console: let go, it stays where the finger left it and never goes by the value before ----
+{
+  const a = { supported_features: 1, temperature: 28, current_temperature: 19, min_temp: 10, max_temp: 30, target_temp_step: 0.5, hvac_modes: ['off', 'heat'] };
+  const t = await oneTile({ entity: 'climate.room', state: 'heat', a }, { columns: 2, rows: 4, sections: [[0, 0, 2, 2, '', '', '', 4]] });
+  t.run(2000); t.actions();
+  const c = t.card(), mid = (c.x1 + c.x2) / 2, r = (c.y2 - c.y1) * 0.36;
+  // The upper right of the ring: lit at 28 degrees, dark at what the finger sets on its left side.
+  const beyond = { x1: Math.round(mid + r * 0.6), y1: c.y1, x2: c.x2, y2: Math.round(c.y1 + r) };
+  const lit = t.glass(beyond), y = Math.round(c.y1 + r * 1.2), x = Math.round(mid - r);
+  t.m._preview_touch(x, y, 1); t.run(60);
+  for (const up of [4, 8, 12]) { t.m._preview_touch(x, y - up, 1); t.run(60); }
+  const dark = t.glass(beyond);
+  assert.ok(dark !== lit, 'the ring follows the finger');
+  t.m._preview_touch(x, y - 12, 0);
+  for (let i = 0; i < 30; ++i) { t.run(20); assert.ok(t.glass(beyond) === dark, `it went by the old value, ${i * 20} ms after the finger`); }
+  assert.deepEqual(t.services(), ['climate.set_temperature']);
+}
 // ---- A timer runs and stands still at once ----
 {
   const t = await oneTile({ entity: 'timer.tea', state: 'idle', a: {}, x: { dur: '0:05:00' }, o: { size: 'wide', controls: 'buttons' } });

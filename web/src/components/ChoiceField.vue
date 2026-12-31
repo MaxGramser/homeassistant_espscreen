@@ -18,9 +18,9 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: "pick", value: any): void }>();
 const currentText = computed(() => props.choices.find(([key]) => String(key) === String(props.value))?.[1] ?? "");
 // Side by side while they fit the column: three short words, or two longer ones. A value that is none of them needs the
-// field, which has room to say so.
+// field, which has room to say so, and one choice alone is no choice between buttons.
 const inline = computed(() => {
-  if (props.placeholder && !currentText.value) return false;
+  if (props.choices.length < 2 || (props.placeholder && !currentText.value)) return false;
   const words = props.choices.reduce((sum, [, text]) => sum + text.length, 0);
   return props.choices.length <= 2 ? words <= 18 : props.choices.length <= 3 && words <= 12;
 });
@@ -44,7 +44,7 @@ const shapeStyle = (key: unknown) => {
 </script>
 
 <template>
-  <div v-if="inline" class="seg choice" role="group" :aria-label="ariaLabel" @pointerleave="hide">
+  <div v-if="inline" class="seg" role="group" :aria-label="ariaLabel" @pointerleave="hide">
     <button v-for="[key, text] in choices" :key="String(key)" type="button" :disabled="disabled"
       :aria-pressed="String(key) === String(value) ? 'true' : 'false'" @pointerenter="show(key)" @focus="show(key)" @blur="hide" @click="pick(key)">
       <i v-if="shapes?.[String(key)]" class="seg-shape" :class="{ whole: String(key) === 'full' }" aria-hidden="true" :style="shapeStyle(key)"></i>{{ text }}

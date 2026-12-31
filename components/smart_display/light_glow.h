@@ -90,7 +90,7 @@ constexpr uint8_t GRAIN[4][4] = {
     {0, 2, 1, 3}, {3, 1, 2, 0}, {1, 3, 0, 2}, {2, 0, 3, 1}};  // which pixel takes the step above
 constexpr int TONES = 13;                                     // on the way from one colour to the next
 
-struct Scene {
+struct Scene : roomy::InPsram {
   Spec spec;
   Moment now;
   int edge = 0;    // the column the light's edge is in

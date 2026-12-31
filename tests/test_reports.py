@@ -390,6 +390,7 @@ class TheRoute(unittest.IsolatedAsyncioTestCase):
                     raise ConnectionError('no')
                 ha.request = request
                 manager = Manager(ha, data / 'screens.json')
+                logging.getLogger('screen_manager').warning('a line of the app itself')  # what addon.log holds without a Supervisor
                 captured, gate = {}, asyncio.Event()
 
                 # Two plugins the app installed on the screen; the screen says hello only while its log is being read

@@ -49,7 +49,7 @@ export function useLibraryAhead(library: () => readonly Entry[], view: () => She
   function cardOf(id: string) {
     try {
       const sample = shelfSample(samplesOf(id), view(), id, startTile(id).options?.size as Size | undefined);
-      return sample ? askOf(shelfCard(sample), false) : null;
+      return sample ? askOf(shelfCard(sample), false, sample.block) : null;
     } catch { return null; }
   }
 

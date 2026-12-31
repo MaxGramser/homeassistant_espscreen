@@ -141,6 +141,20 @@ the way, says "Updating..." while it waits and "No Response" about ten seconds l
 up. Android's device controls keep the new value and let the status text pulse (to 45 %, 500 ms each way) after 900 ms.
 Home Assistant's frontend shows nothing while it waits and jumps with every report.
 
+## On the console
+
+An instrument of the console (`spot_view.cpp`, docs/PAGES.md) uses the same helpers as a tile and its card: `media_play`
+for the tap on a player, `toggle_wish`, `commit_slider`, `climate_mode_wish`, `command`. It never sends an action of its
+own for a value the screen can show. Most of a wish it shows by itself, since it is drawn from the tile. What a ring
+cannot show it says under it, before the name where the two do not fit side by side (`told`): "No response" and
+"Refused", a lock's second tap, a robot on its way to what it was told, and "Updating..." on a glass that keeps still.
+
+- A player is its play key, also one that reports no volume; its ring then has nothing to turn.
+- A light or a fan switched on, whose level only Home Assistant knows, lights its icon at once. The ring glides to the
+  level when it is reported.
+- A tap that is a wish takes every clean tap there too (`TileFace::tap_wishes`).
+- A player that is off is asked to play without a wish: what it does then only the player knows.
+
 ## Using it
 
 A control that changes a value calls one function (`optimistic_lvgl.h`):
@@ -220,7 +234,7 @@ within the device's limits, is `tile_controls::stepped`. A held key asks `step_h
 | `NUMBER` | the number | the state of a number or input_number (its slider, its -/+, a plugin's step) |
 | `TEMPERATURE` | degrees | a thermostat's, water heater's or humidifier's target (its slider, its -/+, a plugin's step) |
 | `RANGE` | `20\|24.5` | a thermostat's two ends, sent together (its -/+); one end that arrived before the other is on the way |
-| `VOLUME` | 0-100 | a player's volume (its slider, a plugin's step) |
+| `VOLUME` | 0-100 | a player's volume (its slider, its -/+, a plugin's step) |
 | `TEXT` | the text | the state: text, input_text (their field, docs/TEXT_ENTITY.md) |
 | `LOCK` | `locking`, `unlocking`, `opening` | the state ("A command to a device") |
 | `ROBOT` | `starting`, `paused`, `returning`, `idle` | the state; `starting` is the screen's own word (`vacuum_live::starting`) |
@@ -243,11 +257,11 @@ Through a wish today: the tap on a toggling tile, the toggle key of a wide tile,
 slider of anything but a cover (`commit_slider`: a brightness, a fan's speed, a volume, a number, a temperature; the fast
 taps on a level's keys all count, `web/wasm/test_level_keys.mjs`), the options of a select (card rows and a tile's arrows), a thermostat's and
 a humidifier's modes (card and the tile's mode bar), a water heater's modes and its away mode, a thermostat's fan and swing rows, a remote's activities, a
-player's play, pause, mute, shuffle and repeat (card, tile over the whole page, key row and favourite), a vacuum's chips,
+player's play, pause, mute, shuffle and repeat (card, tile over the whole page, key row, favourite and the tap on its ring in a console), a vacuum's chips,
 every lamp of a light group's lamp page (on and off, brightness, colour, white shade), a light's colour and white shade
 on its colour card (`HUE`, `KELVIN`) every row of a light's effects page
 (the effect, the device's selects and numbers), a text's value sent from its field (docs/TEXT_ENTITY.md), the -/+ of a
-thermostat, water heater, humidifier or number, and the commands to a lock, a robot vacuum, a timer and a player's track. The
+thermostat, water heater, humidifier, number or player's volume, and the commands to a lock, a robot vacuum, a timer and a player's track. The
 screensaver's player keeps the same rules in a pool of its own (`saver_wishes`): it is no tile of a page.
 
 Not a wish, and why:
@@ -330,6 +344,7 @@ cannot know (the way a cover stopped half way went last), and the card shows the
 - `web/wasm/test_slow_lamp.mjs` runs the same on the glass: a slider let go through a real lamp's reports, the breath, "No
   response", a refusal, a glass of ink and a lamp drawn as its own light.
 - `web/wasm/test_told.mjs` does it for a step, a lock, a robot, a timer, a player's track and a to-do list.
+- `web/wasm/test_console_told.mjs` does it for the console: a player with and without a volume, a lamp, a robot and a lock.
 - `tests/test_tile_controls.cpp` checks what each key wishes for and which action it sends.
 - On a screen, every wish logs under the tag `wish`: the value wished, what Home Assistant said, and every value put
   back. `runtime_action` logs each action sent.

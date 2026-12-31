@@ -1,0 +1,30 @@
+{
+  "names": [
+    ["Kitchen", "silverware-fork-knife"], ["Keuken", "silverware-fork-knife"], ["Küche", "silverware-fork-knife"], ["KUCHNIA", "silverware-fork-knife"], ["Кухня", "silverware-fork-knife"],
+    ["Living room", "sofa"], ["Woonkamer", "sofa"], ["Wohnzimmer", "sofa"], ["Salon", "sofa"], ["Nappali", "sofa"],
+    ["Bedroom", "bed"], ["Slaapkamer Lisa", "bed"], ["Chambre", "bed"], ["Camera da letto", "bed"], ["Sypialnia", "bed"], ["Hálószoba", "bed"], ["Спальня", "bed"],
+    ["Bathroom", "shower"], ["Badkamer boven", "shower"], ["Gästebad", "shower"], ["Salle de bain", "shower"], ["Łazienka", "shower"], ["Baño", "shower"],
+    ["Kids bedroom", "account-child"], ["Kinderzimmer", "account-child"], ["Home office", "desk"], ["Werkkamer", "desk"], ["Garden", "flower"], ["Tuin", "flower"],
+    ["Garage", "garage"], ["Гараж", "garage"], ["Hal", "door-closed"], ["Deurbel", "doorbell"], ["Laundry", "washing-machine"], ["Bijkeuken", "washing-machine"],
+    ["Music", "music-note"], ["Muziek", "music-note"], ["Musique", "music-note"], ["Energy", "flash"], ["Énergie", "flash"], ["Zonnepanelen", "solar-power"], ["Climate", "thermometer"],
+    ["Verwarming", "thermometer"], ["Security", "shield-home"], ["Camera's", "cctv"], ["Cámaras", "cctv"], ["Weather", "weather-partly-cloudy"], ["Weer", "weather-partly-cloudy"],
+    ["Hálózat", "router-wireless"], ["Lichten", "lightbulb-group"], ["Home", "home"], ["Thuis", "home"], ["Overzicht", "home"],
+    ["Attic", null], ["Goedemorgen", null], ["Page 2", null], ["Trends", null], ["", null], ["🎉", null]
+  ],
+  "pages": [
+    { "name": "the name goes before the tiles", "title": "Kitchen", "icon": "silverware-fork-knife",
+      "tiles": [["entity", "media_player.a", 0, 0, 2, 3]] },
+    { "name": "and before the Home page", "title": "Living room", "home": true, "icon": "sofa", "tiles": [] },
+    { "name": "the Home page is a house", "title": "", "home": true, "icon": "home", "tiles": [["entity", "light.a", 0, 0, 1, 1]] },
+    { "name": "the kind with the most cells", "title": "Attic", "icon": "music-note",
+      "tiles": [["entity", "light.a", 0, 0, 1, 1], ["entity", "light.b", 0, 1, 1, 1], ["entity", "media_player.a", 1, 0, 2, 2]] },
+    { "name": "the first of two alike, as it is read", "title": "", "icon": "thermometer",
+      "tiles": [["entity", "light.a", 1, 0, 1, 1], ["entity", "climate.a", 0, 1, 1, 1]] },
+    { "name": "kinds with one icon count together", "title": "", "icon": "gauge",
+      "tiles": [["entity", "light.a", 0, 0, 1, 1], ["entity", "sensor.a", 0, 1, 1, 1], ["entity", "binary_sensor.b", 1, 0, 1, 1]] },
+    { "name": "a card of the screen's own", "title": "", "icon": "clock-outline", "tiles": [["builtin", "clock", 0, 0, 2, 3]] },
+    { "name": "tiles that lead to pages and plugins say nothing", "title": "", "icon": "lightbulb-group",
+      "tiles": [["navigation", "", 0, 0, 2, 1], ["plugin", "radar", 1, 0, 2, 1], ["entity", "light.a", 2, 0, 1, 1]] },
+    { "name": "an empty page", "title": "", "icon": "toggle-switch", "tiles": [] }
+  ]
+}
