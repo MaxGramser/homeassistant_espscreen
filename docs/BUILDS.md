@@ -194,6 +194,10 @@ Plugins tab (`PluginFailures.vue`):
 | `build` | anything else | the log, and the issue at the maker |
 | `cancelled` | a person cancelled the build (Cancelling a build, above) | a key to build it again; no issue, no notification |
 
+The app holds a build's last 300 lines in memory. A compiler that stops leaves the others at work, and their warnings can
+push its error out of those, so the log keeps the lines that name a cause (`names_cause`, `build_logs.Tee`) and a job that
+fails writes them again as its last lines.
+
 A failure is said in Home Assistant too: one notification per screen (`tessera_plugins_<screen>`), taken away by the
 next build that goes well (`Plugins._tell_home_assistant`, through `ha_notice.py`, the one way this app leaves a
 notification in Home Assistant). The page's own message after a failed plugin build opens the

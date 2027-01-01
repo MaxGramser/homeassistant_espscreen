@@ -236,6 +236,8 @@ class Jobs:
             raise
         except Exception as error:
             self.job['state'] = 'failed'
+            for line in list(self.logs.causes):   # again, below the warnings of the compilers that were still at work
+                self.logs.append(line)
             self.logs.append(self.redact(str(error)))
         finally:
             await self.stop_process()

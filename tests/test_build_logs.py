@@ -69,6 +69,20 @@ class SlowDisk:
 class BusyCard(unittest.TestCase):
     """A line never waits for the card it goes to: it held the whole app at home, an alarm's keypad with it."""
 
+    def test_the_error_outlives_the_warnings_after_it(self):
+        error = "src/esphome/components/tap_sound/tap_sound.h:19:8: error: 'x' was not declared in this scope"
+        log = Tee(300)
+        log.append(error)
+        for n in range(1000):
+            log.append(f"src/esphome/components/smart_display/a.h:{n}:3: warning: 'int f()' is deprecated [-Wdeprecated-declarations]")
+        self.assertNotIn(error, log)
+        self.assertEqual(log.causes, [error])
+        for n in range(50):
+            log.append(f'b.cpp:{n}:1: error: and so on')
+        self.assertEqual((len(log.causes), log.causes[0]), (Tee.CAUSES, error))
+        log.clear()
+        self.assertEqual(log.causes, [])
+
     def test_lines_go_to_disk_beside_the_app_and_in_order(self):
         with tempfile.TemporaryDirectory() as tmp:
             logs = BuildLogs(tmp)

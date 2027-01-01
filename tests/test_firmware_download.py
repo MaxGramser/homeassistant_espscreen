@@ -22,7 +22,7 @@ PROFILE = {'board': 'cyd', 'name': 'kitchen', 'friendly_name': 'Kitchen', 'wifi_
 # Stands in for the ESPHome CLI: it logs, and `compile` writes the factory image where ESPHome 2026.6 puts it
 # (PlatformIO: <build>/<node>/.pioenvs/<node>/, native ESP-IDF: <build>/<node>/build/). Its switches are in the ESPHOME_
 # family, the one a build passes on (firmware.build_environment). ESPHOME_FAKE_LAYOUT=none writes
-# nothing, ESPHOME_FAKE_EXIT makes it fail, ESPHOME_FAKE_SLEEP keeps it busy.
+# nothing, ESPHOME_FAKE_EXIT makes it fail, ESPHOME_FAKE_ERROR says why with a thousand warnings after it, ESPHOME_FAKE_SLEEP keeps it busy.
 FAKE_CLI = '''#!{python}
 import os, sys, time
 from pathlib import Path
@@ -30,6 +30,10 @@ stage, profile = [arg for arg in sys.argv[1:] if arg != '--quiet'][:2]
 profile = Path(profile)
 print('INFO Reading configuration ' + profile.name, flush=True)
 time.sleep(float(os.environ.get('ESPHOME_FAKE_SLEEP', '0')))
+if os.environ.get('ESPHOME_FAKE_ERROR'):
+    print(os.environ['ESPHOME_FAKE_ERROR'])
+    for n in range(1000):
+        print(f"b.h:{{n}}:1: warning: 'f' is deprecated")
 if os.environ.get('ESPHOME_FAKE_EXIT'):
     print('ERROR Compiling ' + profile.stem + ' failed', flush=True)
     sys.exit(int(os.environ['ESPHOME_FAKE_EXIT']))
@@ -192,6 +196,16 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(f.status()['downloads'], [])
             with self.assertRaisesRegex(ValueError, 'Build the firmware first'):
                 f.image('kitchen.yaml')
+
+    async def test_a_failed_build_ends_with_its_error_below_the_warnings(self):
+        error = "components/tap_sound/tap_sound.h:19:8: error: 'x' was not declared in this scope"
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_EXIT': '1', 'ESPHOME_FAKE_ERROR': error}):
+            f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
+            f.install({**PROFILE, 'target': 'download'})
+            await f.task
+            self.assertEqual(f.job['state'], 'failed')
+            self.assertEqual(f.logs[-2], error)
+            self.assertIn('see the log', f.logs[-1])
 
     async def test_the_native_esp_idf_layout_is_found_too(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_LAYOUT': 'idf'}):

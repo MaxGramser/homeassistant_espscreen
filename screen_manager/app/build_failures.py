@@ -3,6 +3,7 @@ log for its cause, for every kind of build. A plugin build names the kind with i
 decides by it whether its screen goes once more (Updater.passing), and a plugin build tries a download once more
 (Plugins._build).
 
+- `names_cause`: whether a line names what stopped the build, for the log that keeps them (build_logs.Tee).
 - `build_reason`: the one line of the log a person reads first.
 - `failed_components`: the components a compiler error lies in, and the plugins the core refused by their API.
 - `failure_kind`: 'plugin', 'memory', 'offline', 'network' or 'build'.
@@ -10,16 +11,34 @@ decides by it whether its screen goes once more (Updater.passing), and a plugin 
 """
 import re
 
+# A line that says what stopped a build: the compiler's own error in a file, the linker's, CMake's, or the core refusing a
+# plugin. Only these: a build's log is thousands of lines, most of them warnings.
+CAUSE = re.compile(r':\d+(?::\d+)?:\s*(?:fatal\s+)?error:|undefined reference to|multiple definition of|'
+                   r"region `\w+' overflowed|CMake Error|Plugin [a-z0-9_]+ (?:wants|was written for) plugin API")
+
+
+def names_cause(line):
+    return CAUSE.search(str(line)) is not None
+
+
+# The last line of a job that says a build failed and not why: the app's own, or a build server's, which goes on with the
+# last line it saw, a warning as often as not.
+NO_REASON = re.compile(r'see the log|^The build failed on ')
+
 
 def build_reason(logs):
     """Why a build failed, in one line of its log. The app's own last line says it in words (memory that ran short, a
-    screen that did not answer); only when that line points to the log, the last error the compiler or ESPHome named.
+    screen that did not answer); only when that line says no more than that it failed, the first error the compiler named
+    (what comes after it often follows from it), else the last one of ESPHome.
     The whole log is kept on disk (build_logs.py) and offered with the failure."""
     lines = [str(line).strip() for line in list(logs or [])[-60:] if str(line).strip()]
     if not lines:
         return 'build'
-    if 'see the log' not in lines[-1]:
+    if not NO_REASON.search(lines[-1]):
         return lines[-1][:200]
+    cause = next((str(line).strip() for line in logs if names_cause(line)), None)
+    if cause:
+        return cause[:200]
     errors = [line for line in lines if re.search(r'\berror\b|ERROR', line) and 'see the log' not in line]
     return (errors or lines)[-1][:200]
 

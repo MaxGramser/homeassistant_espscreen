@@ -3003,6 +3003,10 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(build_reason(['ninja failed with exit code 1', 'The compiler ran out of memory: more is needed.']),
                          'The compiler ran out of memory: more is needed.')
         self.assertEqual(build_reason(None), 'build')
+        # Far up in the log, and the build server's own last line goes on with a warning: the first error all the same.
+        far = ['src/a.cpp:3:1: error: foo', 'src/a.cpp:9:1: error: bar'] + ["b.h:1:1: warning: 'f' is deprecated"] * 200
+        self.assertEqual(build_reason(far + ["The build failed on Mac mini: b.h:1:1: warning: 'f' is deprecated"]), 'src/a.cpp:3:1: error: foo')
+        self.assertEqual(build_reason(['x', 'The build failed on Mac mini: out of space']), 'The build failed on Mac mini: out of space')
 
     def test_a_screen_that_goes_forgets_its_own_secrets(self):
         from plugin_store import PluginSecrets
