@@ -15,11 +15,12 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+sys.path[:0] = [str(ROOT / 'screen_manager/app'), str(ROOT / 'tools')]
 import board_file  # noqa: E402
 import core  # noqa: E402
 import own_boards  # noqa: E402
 import prebuilt_variants  # noqa: E402
+import profiles  # noqa: E402
 from firmware import Firmware  # noqa: E402
 from firmware.boards import offered  # noqa: E402
 from plugins.github import NotThere  # noqa: E402
@@ -31,6 +32,11 @@ SCREEN = {'board': 'own-proto', 'name': 'kitchen', 'friendly_name': 'Kitchen', '
 def about(**changes):
     return yaml.safe_dump({'tessera_board': 1, 'id': 'proto', 'name': 'Proto', 'model': 'P-4', 'maker': 'Someone', 'version': '0.1',
                            'works': ['Picture'], 'does_not_work': [{'Sound': 'no speaker'}], 'not_tested': [], **changes})
+
+
+def sendable(path):
+    """A board file of Tessera's that someone could send as their own: not one with a line the app writes itself."""
+    return not path.name.startswith('lab-') and '\n  CHIP_REVISION:' not in path.read_text()
 
 
 def zipped(**files):
@@ -61,11 +67,9 @@ class TheTwoFiles(unittest.TestCase):
 
     def test_every_board_of_tessera_is_a_board_someone_could_send(self):
         for path in sorted((ROOT / 'packages/boards').glob('*.yaml')):
-            text = path.read_text()
-            if path.name.startswith('lab-') or '\n  CHIP_REVISION:' in text:   # a line the app writes itself
-                continue
-            with self.subTest(path.name):
-                board_file.check(text)
+            if sendable(path):
+                with self.subTest(path.name):
+                    board_file.check(path.read_text())
 
     def test_what_reaches_past_the_screen_is_refused(self):
         for more, word in (('external_components:\n  - source: github://x/y\n', 'external_components'),
@@ -121,6 +125,20 @@ class TheKit(unittest.TestCase):
             self.assertEqual(found.get(key), shipped.get(key), key)
         self.assertEqual((found['board'], found['catalog']['status'], found['catalog']['recommended'], found['own']['maker']),
                          ('own-proto', 'experimental', False, 'Someone'))
+
+    def test_every_board_of_tessera_works_out_from_the_kit_alone(self):
+        """A file the sizes are read from and the kit lacks shows on some boards only: the Dock measures the icons from 4.2
+        inches up, and without their font no board of that size could be added (issue 653)."""
+        async def all_of_them():
+            turn = asyncio.Semaphore(4)
+
+            async def one(key, file):
+                async with turn:
+                    return key, await own_boards.shape_of(about(), file.read_text())
+            return await asyncio.gather(*(one(*item) for item in profiles.BOARDS.items() if sendable(item[1])))
+        for key, found in asyncio.run(all_of_them()):
+            with self.subTest(key):
+                self.assertEqual(found['orientations'], core.SHAPES[key]['orientations'])
 
     def test_what_does_not_work_out_is_said(self):
         for board, word in ((BOARD.replace('DISPLAY_DPI: "170"', 'DISPLAY_DPI: "abc"'), 'sizes'),
