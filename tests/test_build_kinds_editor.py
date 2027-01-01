@@ -33,15 +33,15 @@ class BuildKinds(unittest.TestCase):
                          'LineState is not build_queue.WAITING, RUNNING and ENDS')
 
     def test_a_builds_kind_is_a_kind_of_the_line_without_the_check(self):
-        # A YAML check builds nothing and has no record in Manager.builds, so Build.by leaves it out on purpose; the line
+        # A YAML check and a drawing put nothing on a screen and have no record in Manager.builds, so Build.by leaves it out on purpose; the line
         # (LineBuild) has every kind.
         _, kinds = union(r'export type Build = \{[^}]*?\bby: ([^;]+);', 'Build.by')
         self.assertEqual(len(kinds), len(set(kinds)), 'Build.by names a kind twice')
-        self.assertEqual(set(kinds), set(build_queue.KINDS) - {'check'}, 'Build.by is not build_queue.KINDS without check')
+        self.assertEqual(set(kinds), set(build_queue.KINDS) - set(build_queue.FOR_NO_SCREEN), 'Build.by is not build_queue.KINDS without those for no screen')
         line, _ = union(r'export type LineBuild = \{[^}]*?\bby: ([^;]+);', 'LineBuild.by')
         self.assertIn('Build["by"]', line, 'LineBuild.by is no longer Build["by"] and the check')
-        self.assertEqual(re.findall(r'"([a-z_]+)"', line.replace('Build["by"]', '')), ['check'],
-                         'LineBuild.by is not Build["by"] and "check"')
+        self.assertEqual(re.findall(r'"([a-z_]+)"', line.replace('Build["by"]', '')), list(build_queue.FOR_NO_SCREEN),
+                         'LineBuild.by is not Build["by"] and build_queue.FOR_NO_SCREEN')
 
 
 if __name__ == '__main__':

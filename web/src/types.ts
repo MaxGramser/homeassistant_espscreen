@@ -563,12 +563,15 @@ export type BuildServerPreview = { host: string; port: number; pin: string; name
 // `cancelled`: a person stopped it (api/firmware/builds/{id}/cancel, GitHub #499), never a failure.
 export type LineState = "queued" | "running" | "success" | "failed" | "skipped" | "interrupted" | "retry" | "cancelled";
 export type LineBuild = {
-  id: number; by: Build["by"] | "check"; file: string | null; screen?: string | null; action: string; target?: string;
+  id: number; by: Build["by"] | "check" | "drawing"; file: string | null; screen?: string | null; action: string; target?: string;
   state: LineState; asked: number; started: number | null; finished: number | null; phase?: string | null; plugins?: string[];
   place?: number; after?: string | null; stage?: string | null; memory?: import("./model/install-progress").BuildMemory | null;
   reason?: string | null;
   // The firmware GitHub made ahead goes on (docs/PREBUILT.md): fetched and filled in, not compiled.
   prebuilt?: boolean;
+  // A drawing of a plugin for the editor (plugins/drawing.py): which plugin, its step in `phase`, how far it is; and the
+  // name of the one that is drawn first, for a build that waits for it.
+  draws?: { plugin: string; name: string; version: string; key: string } | null; percent?: number | null; after_draws?: string | null;
   // The key of its log kept on disk (build_logs.py), from its first ESPHome step: buildLogHref downloads it.
   log?: string | null;
   // An ended plugin build: whether the screen said after its restart that it runs what was built (null: it could not

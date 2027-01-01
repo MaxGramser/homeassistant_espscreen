@@ -28,6 +28,7 @@ from plugins.answers import Answers
 from plugins.building import Building
 from plugins.changes import Changes
 from plugins.data import Data
+from plugins.drawing import Drawing
 from plugins.files import Files
 from plugins.fitting import Fitting
 from plugins.known import record_origin
@@ -38,7 +39,7 @@ from plugins.shelf import Shelf
 from plugins.store_page import StorePage
 
 
-class Plugins(Shelf, Likes, StorePage, Previews, Fitting, Changes, Building, Files, Data, Settings, Answers):
+class Plugins(Shelf, Likes, StorePage, Previews, Drawing, Fitting, Changes, Building, Files, Data, Settings, Answers):
     def __init__(self, manager, data_dir, config_dir, session_factory=None):
         self.manager = manager
         # When this app started: a plugin build the app restarted during is started once more (settle) as soon as its
@@ -83,6 +84,9 @@ class Plugins(Shelf, Likes, StorePage, Previews, Fitting, Changes, Building, Fil
         self.published = {'abi': None, 'modules': {}, 'etag': None, 'checked': 0.0}
         self.module_checks = {}
         self.module_reads = {}
+        # Drawing a plugin on this machine (plugins/drawing.py): what each folder's files came to ((their times) -> a word),
+        # why a drawing did not come ((id, what it is made of, preview) -> what the editor says), and the kit's own number.
+        self.folder_keys, self.undrawn, self.kit_abi = {}, {}, None
         # A plugin's preview.yaml as read ((id, ref or the file's time) -> its mapping, or None for a plugin without one).
         self.example_specs = {}
         self.ready = False

@@ -602,6 +602,16 @@ a:hover { text-decoration: underline; }
 .face-unseen .where { white-space: normal; }
 /* In a small card its name and plugin, in a larger one also what it shows and where. */
 .tile[data-rows="1"] .face-unseen .example, .tile[data-rows="1"][data-columns="1"] .face-unseen .where { display: none; }
+/* A plugin drawn on the add-on's machine (PluginDrawing.vue): its key on the tile, its turn and its progress. */
+.drawing-go { justify-self: start; }
+.face-unseen .drawing-go { margin-top: 4px; pointer-events: auto; }
+.drawing-now { display: flex; align-items: center; gap: 6px; }
+.drawing-now .ring { flex: none; }
+.drawing { display: grid; gap: 8px; }
+.drawing p { margin: 0; }
+.drawing .btn { justify-self: start; }
+.drawing-keys { display: flex; align-items: center; gap: 8px; }
+.tile[data-rows="1"] .face-unseen .drawing-first { display: none; }
 @keyframes face-wait { from { opacity: 0.55; } to { opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) { .face-wait { animation: none; } }
 .tile .remove { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: #ffffffd9; color: #5a5f66; border: 1px solid #dcdcdc; font-size: 10px; line-height: 1; display: grid; place-items: center; opacity: 0; transition: opacity 0.12s; z-index: 1; }

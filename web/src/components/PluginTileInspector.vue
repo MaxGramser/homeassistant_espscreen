@@ -10,6 +10,7 @@ import { healthText } from "../model/broken-tiles";
 import { anySet, deviceFills, offeredEntities, optionGroups, optionsFit, pluginDefaults, text, withOption, type PluginTileOption } from "../model/plugins";
 import { glyph } from "../model/topbar";
 import type { PluginValue, Tile } from "../types";
+import PluginDrawing from "./PluginDrawing.vue";
 import PluginOptions from "./PluginOptions.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
@@ -142,6 +143,7 @@ const openPlugin = () => void (scr.selected && session.openTab(scr.selected, "pl
       </template>
       <p class="hint">{{ sizesHint }}</p>
       <p class="hint">{{ t(drawnHere ? "editor.plugin_tile.live" : "editor.plugin_tile.placeholder") }}</p>
+      <PluginDrawing v-if="!drawnHere" :plugin="kind.plugin.id" />
     </Section>
   </div>
   <div class="dr-foot">

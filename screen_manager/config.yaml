@@ -46,4 +46,5 @@ backup_exclude:
   - '*/platformio/'
   - '*/faces/'
   - '*/drawer/'
+  - '*/draw_tools/'
   - '*/ahead/'

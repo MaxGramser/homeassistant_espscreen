@@ -1143,7 +1143,24 @@
         "rate_failed": "Las estrellas no se enviaron. Inténtalo de nuevo en un momento.",
         "count_failed": "No se pudo desactivar el recuento: no se pudo contactar con Tessera. Inténtalo de nuevo en un momento.",
         "forget_running": "Una pantalla todavía usa este plugin. Quítalo primero de la pantalla.",
-        "no_before": "No hay una versión anterior de este plugin a la que volver."
+        "no_before": "No hay una versión anterior de este plugin a la que volver.",
+        "draw": {
+          "gone": "Este plugin ya no está aquí.",
+          "other_editor": "La aplicación se actualizó después de abrir esta página. Recarga la página e inténtalo de nuevo.",
+          "hardware": "Este plugin necesita el hardware de una pantalla, así que solo se ve en la propia pantalla.",
+          "machine": "En este tipo de equipo no se pueden dibujar plugins. El mosaico sí funciona en la pantalla.",
+          "memory": "Ahora hay poca memoria libre para dibujar: {free} MB, y hacen falta {need} MB. Inténtalo más tarde.",
+          "memory_out": "Se agotó la memoria al dibujar. Inténtalo de nuevo cuando haya menos en marcha.",
+          "disk": "El disco está demasiado lleno para dibujar. En Ajustes puedes limpiar los archivos de compilación.",
+          "tools": "No se pudieron descargar las herramientas de dibujo. Comprueba la conexión a internet e inténtalo de nuevo.",
+          "internet": "GitHub no respondió. Comprueba la conexión a internet e inténtalo de nuevo.",
+          "no_code": "No se encontró el código del plugin en su lugar de origen.",
+          "too_large": "Este plugin es demasiado grande para dibujarlo aquí.",
+          "code": "No se pudo compilar el código del plugin para el editor. El registro indica dónde se detuvo; a su autor le sirve.",
+          "unfit": "Este plugin usa algo que el editor no puede mostrar. El mosaico sí funciona en la pantalla.",
+          "refused": "El dibujo no pasó la comprobación de Tessera y no se muestra.",
+          "slow": "El dibujo tardó demasiado y se detuvo. Inténtalo de nuevo cuando haya menos en marcha."
+        }
       },
       "extras": {
         "request": "Este cambio de un extra no es posible en esta pantalla."
@@ -6533,6 +6550,23 @@
           "text": "El asistente también le dice a la IA cómo poner tu placa en esta lista. Después, cada versión que publiques aparece aquí sola. Dile a la IA:",
           "say": "Comparte mi placa con todos."
         }
+      }
+    },
+    "drawing": {
+      "go": "Dibujar este mosaico",
+      "again": "Reintentar",
+      "about": "Tessera puede dibujar aquí el mosaico de este plugin. Lo hace en el equipo donde funciona Home Assistant y tarda uno o dos minutos.",
+      "tools_once": "La primera vez descarga las herramientas de dibujo. Se guardan para el siguiente dibujo.",
+      "ready": "{name} ya está dibujado en el editor",
+      "failed": "Sin dibujar",
+      "first_drawing": "Primero se dibuja {name}",
+      "first_screen": "Primero se compila {name}",
+      "step": {
+        "start": "Empezando",
+        "tools": "Descargando las herramientas de dibujo",
+        "code": "Descargando el código del plugin",
+        "build": "Dibujando",
+        "check": "Casi listo"
       }
     }
   }

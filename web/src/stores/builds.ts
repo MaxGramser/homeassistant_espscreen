@@ -218,6 +218,8 @@ export const useBuildsStore = defineStore("builds", () => {
     (file && line.value.filter((build) => build.file === file && build.by !== "check").sort((a, b) => b.id - a.id)[0]) || null;
   /** A build that ended: it no longer waits or runs. */
   const lineEnded = (build: LineBuild | null | undefined) => Boolean(build && build.state !== "queued" && build.state !== "running");
+  /** The drawings of plugins for the editor on their way (plugins/drawing.py), the one that runs first: no screen's build. */
+  const drawings = computed(() => line.value.filter((build) => build.by === "drawing" && !lineEnded(build)));
   /** One ESPHome action the page asks for (New screen's retry, Firmware & USB, the YAML check). It waits its turn in the
    * line; the answer is the build, followed by its id, and the line comes with the next live answer. */
   // `chip_revision`: what the browser read from the chip on the cable, which the build is made for (docs/CHIP_REVISIONS.md).
@@ -317,7 +319,7 @@ export const useBuildsStore = defineStore("builds", () => {
 
   return {
     updating, ...lookups({ buildOf, building, isBuilding, buildText, buildProgress, whatsNew, lineBuild, lineForgot, lineOf, lineEnded, buildLogOf, canCancel }),
-    anyBuilding, buildingScreens, writtenHere, installing, resume, prune, forget, watched, line, devChannel,
+    anyBuilding, buildingScreens, drawings, writtenHere, installing, resume, prune, forget, watched, line, devChannel,
     startUpdate, runUpdateAll, setAutoUpdate, setUpdateHour, askBuild, cancelBuild, cancelling, cleaningFiles, cleanBuildFiles, declineBuildFiles, setAutoClean, loadBuildLog, keptLogs, loadKeptLogs, refreshKeptLogs, endedKey, answer, firmwareJob, fetchFirmware, loadFirmwareJob,
   };
 });

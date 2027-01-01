@@ -9,7 +9,7 @@ import community_boards
 import own_boards
 import plugins
 import update_notice
-from build_queue import BuildQueue
+from build_queue import FOR_NO_SCREEN, BuildQueue
 from firmware import Firmware
 from updates import Updater
 
@@ -54,7 +54,7 @@ class Builds:
         `plugins` names what it adds; an update brings them too when the two were asked together) or `install` (New screen,
         Firmware & USB). `state` is `queued` (with its turn, `place`) or `running`; `stage` is ESPHome's step of the build
         that runs now, the same the update's progress reads. `id` is the build's own, which the firmware answer
-        (api/firmware `builds`) names with its outcome once it ended. A YAML check builds nothing and has no record; a
+        (api/firmware `builds`) names with its outcome once it ended. A YAML check and a drawing put nothing on a screen and have no record; a
         screen with nothing on the way has none either."""
         if profiles is None:
             profiles = self.firmware.profile_names()
@@ -63,7 +63,7 @@ class Builds:
         for screen in screens:
             inbox = screen['id']
             profile, _ = self.updates.resolve(screen, profiles)
-            build = next((b for b in line.on_the_way() if b.by != 'check' and (b.screen == inbox or (profile and b.file == profile))), None)
+            build = next((b for b in line.on_the_way() if b.by not in FOR_NO_SCREEN and (b.screen == inbox or (profile and b.file == profile))), None)
             if build is None:
                 continue
             view = line.view(build)

@@ -10,6 +10,8 @@ Every build leaves files behind so the next one is quick (Firmware.build_env say
 - `idf` (the rest), `platformio`, and `esphome` but its `storage`: ESP-IDF with its compilers, and what ESPHome fetched
   from GitHub. Without them the next build downloads them again before it starts.
 
+- `draw_tools`: what a plugin is drawn with for the editor. Without it the next drawing fetches it again.
+
 The clean-up removes `folders` (the build folders, as ESPHome Device Builder's Clean Build Files does for one device)
 or `all` (also the cache and the tools, as its Clean All). Nothing else in /data is ever touched: the layouts, keys,
 profiles, icons and plugin data stay. It never runs while a build runs or waits, and the line waits for it
@@ -98,12 +100,13 @@ def cache_folder(data):
 
 
 def tool_paths(data):
-    """ESP-IDF and its compilers (without the compile cache), PlatformIO, and what ESPHome fetched; its `storage` (what
+    """ESP-IDF and its compilers (without the compile cache), PlatformIO, the tools a plugin is drawn with for the editor
+    (draw_tools.py), and what ESPHome fetched; its `storage` (what
     it knows of each build) stays, as ESPHome's own Clean All keeps it."""
     data = Path(data)
     idf = [item for item in _children(data / 'idf') if item.name != 'ccache']
     fetched = [item for item in _children(data / 'esphome') if item.name != 'storage']
-    return idf + [data / 'platformio'] + fetched
+    return idf + [data / 'platformio', data / 'draw_tools'] + fetched
 
 
 def measure(data):

@@ -1143,7 +1143,24 @@
         "rate_failed": "The stars did not go out. Try again in a moment.",
         "count_failed": "Counting could not be turned off: Tessera could not be reached. Try again in a moment.",
         "forget_running": "A screen still runs this plugin. Take it off the screen first.",
-        "no_before": "There is no earlier version of this plugin to go back to."
+        "no_before": "There is no earlier version of this plugin to go back to.",
+        "draw": {
+          "gone": "This plugin is no longer here.",
+          "other_editor": "The app was updated since this page was opened. Reload the page and try again.",
+          "hardware": "This plugin needs the hardware of a screen, so it only shows on the screen itself.",
+          "machine": "Plugins cannot be drawn on this kind of machine. The tile does work on the screen.",
+          "memory": "There is too little memory free to draw this now: {free} MB, and {need} MB is needed. Try again later.",
+          "memory_out": "The machine ran out of memory while drawing. Try again when less is running.",
+          "disk": "The disk is too full to draw this. Settings has a clean-up for build files.",
+          "tools": "The drawing tools could not be fetched. Check the internet connection and try again.",
+          "internet": "GitHub did not answer. Check the internet connection and try again.",
+          "no_code": "The plugin's code was not found where it came from.",
+          "too_large": "This plugin is too large to draw here.",
+          "code": "The plugin's code could not be built for the editor. The log says where it stopped; its maker can use that.",
+          "unfit": "This plugin uses something the editor cannot show. The tile does work on the screen.",
+          "refused": "The drawing did not pass Tessera's check and is not shown.",
+          "slow": "Drawing took too long and was stopped. Try again when less is running."
+        }
       },
       "extras": {
         "request": "This change of an extra is not possible on this screen."
@@ -6533,6 +6550,23 @@
           "text": "The helper also tells the AI how to put your board in this list. After that, every version you publish shows up here by itself. Say to the AI:",
           "say": "Share my board with everyone."
         }
+      }
+    },
+    "drawing": {
+      "go": "Draw this tile",
+      "again": "Try again",
+      "about": "Tessera can draw this plugin's tile here. It does that on the machine Home Assistant runs on, and it takes a minute or two.",
+      "tools_once": "The first time it fetches what it draws with. That is kept for the next drawing.",
+      "ready": "{name} is drawn in the editor now",
+      "failed": "Not drawn",
+      "first_drawing": "First: {name} is drawn",
+      "first_screen": "First: the build of {name}",
+      "step": {
+        "start": "Starting",
+        "tools": "Fetching the drawing tools",
+        "code": "Fetching the plugin's code",
+        "build": "Drawing",
+        "check": "Almost done"
       }
     }
   }

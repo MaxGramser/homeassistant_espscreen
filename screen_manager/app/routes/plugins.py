@@ -5,7 +5,7 @@ import contextlib
 from aiohttp import web
 
 import entity_settings
-from i18n import REQUEST_LANGUAGE, t
+from i18n import REQUEST_LANGUAGE, shown, t
 from routes.editor import Controller
 
 
@@ -27,6 +27,8 @@ class Plugins(Controller):
             web.get('/api/plugins/{plugin}/image', self.image),
             web.get('/api/plugins/modules', self.modules),
             web.get('/api/plugins/{plugin}/module', self.module),
+            web.get('/api/plugins/drawings', self.drawings),
+            web.post('/api/plugins/{plugin}/draw', self.draw),
             web.get('/api/plugins/{plugin}/readme/{path:.+}', self.readme_image),
             web.post('/api/plugins/link', self.link),
             web.delete('/api/plugins/{plugin}/link', self.forget),
@@ -154,6 +156,20 @@ class Plugins(Controller):
         if body is None:
             raise web.HTTPNotFound()
         return web.Response(body=body, content_type='application/wasm')
+
+    async def drawings(self, request):
+        # The plugins of a screen whose code the preview does not have, and what the editor can do about it (plugins/drawing.py).
+        found = await self.manager.plugins.drawings_on(request.query.get('screen'), request.query.get('abi'))
+        return web.json_response({plugin: {**about, 'reason': shown(about.get('reason'))} for plugin, about in found.items()})
+
+    async def draw(self, request):
+        """A person asks for a plugin's drawing: {"screen": inbox, "abi": the preview's number}. The build of the line that
+        makes it, or null when there is one already."""
+        data = await request.json()
+        if not isinstance(data, dict) or not isinstance(data.get('screen'), str) or not isinstance(data.get('abi'), str):
+            raise ValueError(t('addon.errors.plugins.request'))
+        build = await self.manager.plugins.draw(request.match_info['plugin'], data['screen'], data['abi'])
+        return web.json_response({'build': self.manager.build_queue.view(build) if build else None})
 
     async def readme_image(self, request):
         # A picture of a plugin's README (a relative path in it), served by the app for the same reason as store.png.

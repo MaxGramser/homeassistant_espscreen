@@ -23,6 +23,9 @@ The build keeps the slot until all of its steps are done, so nothing else starts
   (`handoff`: its screen restarts and is checked, or it waits for its turn to install in a round) and the next build
   compiles meanwhile; its next ESPHome step takes the slot back before anything that waits in the line (`step`,
   `reacquire`). A build that waits beside the line still counts as running for its screen (`aside`).
+- Drawing a plugin for the editor (`drawing`, plugins/drawing.py) is a build in this line too: it keeps the machine busy
+  as an ESPHome build does, so the two never run together here. With a build server the firmware is compiled on another
+  machine, and a drawing then runs beside the slot (`_beside`). Never two drawings at once.
 - A person can cancel a build (`cancel`, GitHub #499): one that waits leaves the line, one that runs is stopped (its
   ESPHome with it, and its job on a build server). It ends `cancelled`, never `failed`: its round goes on, and the next
   build starts.
@@ -40,7 +43,9 @@ LOG = logging.getLogger('screen_manager')
 
 # The kinds of build, as the page names them (Manager.builds `by`): an update joins anything of its screen that waits,
 # since it builds the same profile and does more.
-KINDS = ('update', 'plugins', 'icons', 'install', 'check')
+KINDS = ('update', 'plugins', 'icons', 'install', 'check', 'drawing')
+# The kinds that put nothing on a screen: no screen is "being built" for them (Manager.builds).
+FOR_NO_SCREEN = ('check', 'drawing')
 WAITING, RUNNING = 'queued', 'running'
 # 'retry': it ended without saying anything about its firmware and goes once more at the end of the line (Updater).
 # 'cancelled': a person stopped it (BuildQueue.cancel).
@@ -66,7 +71,7 @@ class Build:
     gets the build and returns how it ended: 'success', 'failed' or 'skipped')."""
 
     def __init__(self, number, by, file, run, screen=None, action='install', target='', attended=False, round=None,
-                 plugins=None):
+                 plugins=None, draws=None):
         if by not in KINDS:
             raise ValueError(by)
         self.id, self.by, self.file, self.run = number, by, file, run
@@ -80,6 +85,8 @@ class Build:
         self.fresh = bool((plugins or {}).get('fresh'))
         # Brings the icons the screen's plugins file was just written with (screen_icons.py).
         self.icons = by == 'icons'
+        # The plugin a drawing is of (plugins/drawing.py): {'plugin', 'name', 'version', 'key'}, and how far it is, in percent.
+        self.draws, self.percent = draws, None
         self.state, self.phase, self.reason = WAITING, None, None
         self.asked, self.started, self.finished = time.time(), None, None
         # Whether the profile itself went onto the screen (an install of `file` that succeeded, not its bridge's): what a
@@ -152,10 +159,10 @@ class BuildQueue:
 
     # ---- asking ----
     def add(self, by, file, run, *, screen=None, action='install', target='', attended=False, round=None, plugins=None,
-            join=True):
+            draws=None, join=True):
         """A build for `file`; the one that already waits for it when the two are one build (see the module). Returns the
         build that will do it."""
-        build = Build(next(self._numbers), by, file, run, screen, action, target, attended, round, plugins)
+        build = Build(next(self._numbers), by, file, run, screen, action, target, attended, round, plugins, draws)
         if round is not None:
             round.builds.append(build)
         waiting = self.waiting(file) if join and file and not attended else None
@@ -204,6 +211,10 @@ class BuildQueue:
         """The build that waits for this profile and takes what more is asked for it: never one a person follows."""
         return next((b for b in self.line if b.file == file and not b.attended), None)
 
+    def drawing(self, key):
+        """The drawing of this plugin's code that runs or waits: asked twice (a second click), it is made once."""
+        return next((b for b in self.on_the_way(by='drawing') if b.draws['key'] == key), None)
+
     def find(self, number):
         return next((b for b in [*self.on_the_way(), *self.ended] if b.id == number), None)
 
@@ -218,9 +229,20 @@ class BuildQueue:
         self.held = False
         self._wake()
 
+    def _before(self, build):
+        """What a waiting build waits for, in order: what runs, then what stands before it. While the firmware is compiled
+        on another machine the drawings wait for each other and the rest for the rest."""
+        apart, draws = self._elsewhere(), build.by == 'drawing'
+        running = [self.running] if self.running else []
+        running += [b for b in self.aside if b.by == 'drawing' and b is not self.running]
+        ahead = self.line[:self.line.index(build)] if build in self.line else []
+        return [b for b in (running + ahead) if (b.by == 'drawing') == draws or not apart]
+
     def place(self, build):
         """Which turn a waiting build has: 1 is the next to run."""
-        return self.line.index(build) + 1 if build in self.line else 0
+        if build not in self.line:
+            return 0
+        return sum(other in self.line for other in self._before(build)) + 1
 
     # ---- what changes ----
     def drop(self, build, state='skipped', reason=None):
@@ -303,6 +325,15 @@ class BuildQueue:
             build.installed = True
         return ok
 
+    def say(self, build, line):
+        """A line of a build that runs no ESPHome step (a drawing): kept with it, and in its log on disk."""
+        if build.log is None:
+            self._keep_log(build, tee=False)
+        build.logs = [*build.logs, line][-self.LOG_LINES:]
+        logs = getattr(self.manager, 'build_logs', None)
+        if build.log and logs is not None:
+            logs.line(build.log, line)
+
     def handoff(self, build=None):
         """The build gives the slot up while it only waits (its screen restarts and is checked, or it waits for its turn
         to install in a round): the next build compiles meanwhile. What it wrote is kept with it; its next step takes the
@@ -358,10 +389,11 @@ class BuildQueue:
         build.where, build.server, build.fallback = job.get('where'), job.get('server'), job.get('fallback')
         build.stage = job.get('stage')
 
-    def _keep_log(self, build):
-        """The build's log goes to disk from its first ESPHome step on (build_logs.py), every line as it comes."""
+    def _keep_log(self, build, tee=True):
+        """The build's log goes to disk from its first ESPHome step on (build_logs.py), every line as it comes. `tee`: what
+        ESPHome writes in the slot is this build's."""
         logs = getattr(self.manager, 'build_logs', None)
-        tee = getattr(self.firmware, 'logs', None)
+        tee = getattr(self.firmware, 'logs', None) if tee else None
         if logs is None:
             return
         if build.log is not None:
@@ -379,7 +411,29 @@ class BuildQueue:
             tee.sink = lambda line: logs.line(key, line)
 
     # ---- the worker ----
+    def _draws_now(self):
+        return any(build.by == 'drawing' for build in self.tasks)
+
+    def _elsewhere(self):
+        """Whether the firmware is compiled on another machine, so a drawing here is in nobody's way: the build server takes
+        the builds, and the one that runs did not come back to this machine (Firmware's `fallback`)."""
+        server = getattr(self.manager, 'build_server', None)
+        job = getattr(self.firmware, 'job', None) or {}
+        back = self.running is not None and job.get('state') == 'running' and job.get('where') == 'here'
+        return bool(server and server.wanted()) and not back
+
+    def _beside(self):
+        """Starts the first drawing that waits beside the slot, when the firmware is compiled elsewhere."""
+        build = next((b for b in self.line if b.by == 'drawing'), None)
+        if build is None or self.held or self._draws_now() or not self._elsewhere():
+            return
+        self.line.remove(build)
+        build.state, build.started = RUNNING, time.time()
+        self.aside.append(build)
+        self.tasks[build] = asyncio.get_running_loop().create_task(self._run(build))
+
     def _wake(self):
+        self._beside()
         if self.worker is None or self.worker.done():
             first = self._pick()
             if first is not None:
@@ -393,6 +447,7 @@ class BuildQueue:
         self._changed()
 
     def _poke(self):
+        self._beside()
         if self._wanted is not None:
             self._wanted.set()
         elif self.worker is None or self.worker.done():
@@ -411,8 +466,9 @@ class BuildQueue:
             # Never a second build of a profile whose build waits beside the line (its screen is being checked, or it
             # waits for its turn to install): it would install over it, or empty its build folder. It goes after.
             busy = {b.file for b in self.aside if b.file}
+            draws = self._draws_now()
             for i, build in enumerate(self.line):
-                if build.file not in busy:
+                if build.file not in busy and not (draws and build.by == 'drawing'):
                     return self.line.pop(i)
         return None
 
@@ -570,11 +626,13 @@ class BuildQueue:
         out = {'id': build.id, 'by': build.by, 'file': build.file, 'screen': build.screen, 'action': build.action,
                'target': build.target, 'state': build.state, 'asked': build.asked, 'started': build.started,
                'finished': build.finished, 'phase': build.phase, 'plugins': list(build.plugins['add']), 'log': build.log,
-               'prebuilt': build.prebuilt}
+               'prebuilt': build.prebuilt, 'draws': build.draws, 'percent': build.percent}
         if build.state == WAITING:
             out['place'] = self.place(build)
             # Who builds now: what the page says the build waits for.
-            out['after'] = self.running.file if self.running else None
+            before = next(iter(self._before(build)), None)
+            out['after'] = before.file if before else None
+            out['after_draws'] = before.draws['name'] if before and before.draws else None
         job = getattr(self.firmware, 'job', None) or {}
         if build.state == RUNNING and build.stepped and job.get('state') == 'running' and self.running is build:
             # On the build server: its name and the step it is at (`remote`: bundle, send, queued, build, fetch), or the

@@ -112,6 +112,12 @@ def compiler():
     return re.search(r'EMSDK_VERSION:\s*"([^"]+)"', (ROOT / '.github/workflows/preview.yml').read_text())[1]
 
 
+def package():
+    """What the app's own package of these tools is made of (tools/draw_tools.py), as one word: another compiler or
+    library is another package."""
+    return f'{compiler()}-{LVGL_VERSION}-{ARDUINO_JSON_VERSION}'
+
+
 def check_compiler():
     """Refuses to build with another Emscripten than the pinned one: its modules would carry a number they do not keep."""
     have = subprocess.check_output(['emcc', '--version']).splitlines()[0].decode()
@@ -130,13 +136,10 @@ def check_lvgl():
                          'against its options (web/wasm/README.md, "Building")')
 
 
-def plugin_abi():
-    """The number a plugin's module and a preview must share (16 hex): the compiler, LVGL and ArduinoJson, the defines,
-    LVGL's configuration, and every header of the core a plugin can reach through the plugin API, as they are written.
-    A module is loaded into the preview's memory and calls straight into it, so a struct that grew or a role that moved
-    in theme.h makes an older module wrong without any error; the number makes it unfit instead."""
+def reached(start):
+    """These files of the repository and every one of its files they include, one through the other."""
     folders = [ROOT / 'web/wasm/host_include', ROOT / 'components/smart_display', ROOT / 'web/wasm', ROOT / 'components']
-    seen, pending = set(), [ROOT / 'web/wasm/host_include' / name for name in PLUGIN_HEADERS]
+    seen, pending = set(), list(start)
     while pending:
         path = pending.pop().resolve()
         if path in seen or not path.is_file():
@@ -148,6 +151,15 @@ def plugin_abi():
                 if candidate.is_file() and candidate.is_relative_to(ROOT):
                     pending.append(candidate)
                     break
+    return seen
+
+
+def plugin_abi():
+    """The number a plugin's module and a preview must share (16 hex): the compiler, LVGL and ArduinoJson, the defines,
+    LVGL's configuration, and every header of the core a plugin can reach through the plugin API, as they are written.
+    A module is loaded into the preview's memory and calls straight into it, so a struct that grew or a role that moved
+    in theme.h makes an older module wrong without any error; the number makes it unfit instead."""
+    seen = reached(ROOT / 'web/wasm/host_include' / name for name in PLUGIN_HEADERS)
     digest = hashlib.sha256()
     for part in (compiler(), LVGL_VERSION, ARDUINO_JSON_VERSION, ' '.join(defines())):
         digest.update(part.encode() + b'\0')

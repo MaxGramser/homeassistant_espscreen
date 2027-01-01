@@ -1143,7 +1143,24 @@
         "rate_failed": "Gwiazdki nie zostały wysłane. Spróbuj za chwilę.",
         "count_failed": "Nie udało się wyłączyć liczenia: Tessera była nieosiągalna. Spróbuj za chwilę.",
         "forget_running": "Ekran nadal używa tej wtyczki. Najpierw zdejmij ją z ekranu.",
-        "no_before": "Nie ma wcześniejszej wersji tej wtyczki, do której można wrócić."
+        "no_before": "Nie ma wcześniejszej wersji tej wtyczki, do której można wrócić.",
+        "draw": {
+          "gone": "Tej wtyczki już tu nie ma.",
+          "other_editor": "Aplikacja została zaktualizowana po otwarciu tej strony. Odśwież stronę i spróbuj ponownie.",
+          "hardware": "Ta wtyczka potrzebuje podzespołów ekranu, więc widać ją tylko na samym ekranie.",
+          "machine": "Na tego typu urządzeniu nie można rysować wtyczek. Na ekranie kafelek działa.",
+          "memory": "Jest teraz za mało wolnej pamięci, aby rysować: {free} MB, a potrzeba {need} MB. Spróbuj później.",
+          "memory_out": "Podczas rysowania zabrakło pamięci. Spróbuj ponownie, gdy mniej rzeczy będzie działać.",
+          "disk": "Dysk jest zbyt pełny, aby rysować. W ustawieniach można wyczyścić pliki kompilacji.",
+          "tools": "Nie udało się pobrać narzędzi do rysowania. Sprawdź połączenie z internetem i spróbuj ponownie.",
+          "internet": "GitHub nie odpowiedział. Sprawdź połączenie z internetem i spróbuj ponownie.",
+          "no_code": "Nie znaleziono kodu wtyczki w miejscu, z którego pochodzi.",
+          "too_large": "Ta wtyczka jest za duża, aby narysować ją tutaj.",
+          "code": "Nie udało się zbudować kodu wtyczki dla edytora. Dziennik pokazuje, gdzie się zatrzymało; przyda się to autorowi.",
+          "unfit": "Ta wtyczka używa czegoś, czego edytor nie może pokazać. Na ekranie kafelek działa.",
+          "refused": "Rysunek nie przeszedł kontroli Tessery i nie jest pokazywany.",
+          "slow": "Rysowanie trwało zbyt długo i zostało zatrzymane. Spróbuj ponownie, gdy mniej rzeczy będzie działać."
+        }
       },
       "extras": {
         "request": "Tej zmiany dodatku nie można wprowadzić na tym ekranie."
@@ -6533,6 +6550,23 @@
           "text": "Pomocnik mówi też AI, jak umieścić płytkę na tej liście. Potem każda opublikowana wersja pojawia się tu sama. Powiedz AI:",
           "say": "Udostępnij moją płytkę wszystkim."
         }
+      }
+    },
+    "drawing": {
+      "go": "Narysuj ten kafelek",
+      "again": "Spróbuj ponownie",
+      "about": "Tessera może narysować tutaj kafelek tej wtyczki. Robi to na urządzeniu, na którym działa Home Assistant, i trwa to minutę lub dwie.",
+      "tools_once": "Za pierwszym razem pobiera narzędzia do rysowania. Zostają zachowane na następny raz.",
+      "ready": "{name} jest już narysowany w edytorze",
+      "failed": "Nie narysowano",
+      "first_drawing": "Najpierw rysowanie: {name}",
+      "first_screen": "Najpierw budowanie: {name}",
+      "step": {
+        "start": "Rozpoczynanie",
+        "tools": "Pobieranie narzędzi do rysowania",
+        "code": "Pobieranie kodu wtyczki",
+        "build": "Rysowanie",
+        "check": "Prawie gotowe"
       }
     }
   }

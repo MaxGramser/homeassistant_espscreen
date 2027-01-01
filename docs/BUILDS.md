@@ -18,6 +18,7 @@ A build is what was asked for one profile, with the steps of its kind:
 | `icons` | A screen's Icons page, Put on every screen | install the screen's firmware with its plugins file, then settle its icons (docs/ICONS.md) |
 | `install` | New screen, Firmware & USB | one ESPHome action: build, install or download |
 | `check` | Override YAML, Firmware & USB | `esphome config` |
+| `drawing` | Draw this tile, in the editor | a plugin's code for the preview (`plugins/drawing.py`); of no screen |
 
 A build keeps the slot until all of its steps are done. ESPHome is idle between two steps of an update (while the screen
 restarts, or between the bridge and the firmware), and no other build starts in that gap.

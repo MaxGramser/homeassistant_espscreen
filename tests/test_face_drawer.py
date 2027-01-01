@@ -27,6 +27,7 @@ APP = ROOT / 'screen_manager/app'
 sys.path.insert(0, str(APP))
 import face_drawer  # noqa: E402
 import node_runtime  # noqa: E402
+import pinned_tool  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
@@ -328,7 +329,7 @@ class Fetching(unittest.IsolatedAsyncioTestCase):
             node.want()
             await node.task
         self.assertEqual((node.want(), self.served), ('nodejs.org answered 503', 1), 'not asked again at once')
-        node.failed_at -= node_runtime.PAUSE + 1
+        node.failed_at -= pinned_tool.PAUSE + 1
         self.archive = self.packed(f'#!/bin/sh\necho v{node_runtime.VERSION}\n')
         self.assertEqual(node.want(), '')
         await node.task

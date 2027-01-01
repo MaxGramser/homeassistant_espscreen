@@ -1143,7 +1143,24 @@
         "rate_failed": "De sterren zijn niet verstuurd. Probeer het zo nog eens.",
         "count_failed": "Meetellen kon niet uit: Tessera was niet bereikbaar. Probeer het zo nog eens.",
         "forget_running": "Een scherm gebruikt deze plugin nog. Haal hem eerst van het scherm.",
-        "no_before": "Er is geen eerdere versie van deze plugin om naar terug te gaan."
+        "no_before": "Er is geen eerdere versie van deze plugin om naar terug te gaan.",
+        "draw": {
+          "gone": "Deze plugin is hier niet meer.",
+          "other_editor": "De app is bijgewerkt sinds deze pagina openging. Laad de pagina opnieuw en probeer het nog eens.",
+          "hardware": "Deze plugin heeft de onderdelen van een scherm nodig en is daarom alleen op het scherm zelf te zien.",
+          "machine": "Op dit soort apparaat kunnen geen plugins worden getekend. Op het scherm werkt de tegel wel.",
+          "memory": "Er is nu te weinig geheugen vrij om dit te tekenen: {free} MB, en er is {need} MB nodig. Probeer het later nog eens.",
+          "memory_out": "Het geheugen raakte vol tijdens het tekenen. Probeer het nog eens als er minder draait.",
+          "disk": "De schijf is te vol om dit te tekenen. Bij Instellingen kun je bouwbestanden opruimen.",
+          "tools": "Het tekengereedschap kon niet worden opgehaald. Controleer de internetverbinding en probeer het nog eens.",
+          "internet": "GitHub gaf geen antwoord. Controleer de internetverbinding en probeer het nog eens.",
+          "no_code": "De code van de plugin is niet gevonden op de plek waar hij vandaan kwam.",
+          "too_large": "Deze plugin is te groot om hier te tekenen.",
+          "code": "De code van de plugin kon niet voor de editor worden gebouwd. In het logboek staat waar het stopte; de maker kan daar iets mee.",
+          "unfit": "Deze plugin gebruikt iets dat de editor niet kan laten zien. Op het scherm werkt de tegel wel.",
+          "refused": "De tekening kwam niet door de controle van Tessera en wordt niet getoond.",
+          "slow": "Het tekenen duurde te lang en is gestopt. Probeer het nog eens als er minder draait."
+        }
       },
       "extras": {
         "request": "Deze extra kan op dit scherm niet zo worden gewijzigd."
@@ -6533,6 +6550,23 @@
           "text": "De hulp vertelt de AI ook hoe je bord in deze lijst komt. Daarna verschijnt elke versie die je publiceert hier vanzelf. Zeg tegen de AI:",
           "say": "Deel mijn bord met iedereen."
         }
+      }
+    },
+    "drawing": {
+      "go": "Teken deze tegel",
+      "again": "Opnieuw proberen",
+      "about": "Tessera kan de tegel van deze plugin hier tekenen. Dat gebeurt op het apparaat waar Home Assistant op draait en duurt een minuut of twee.",
+      "tools_once": "De eerste keer haalt Tessera het tekengereedschap op. Dat blijft bewaard voor de volgende tekening.",
+      "ready": "{name} is nu getekend in de editor",
+      "failed": "Niet getekend",
+      "first_drawing": "Eerst wordt {name} getekend",
+      "first_screen": "Eerst wordt {name} gebouwd",
+      "step": {
+        "start": "Begint",
+        "tools": "Haalt het tekengereedschap op",
+        "code": "Haalt de code van de plugin op",
+        "build": "Wordt getekend",
+        "check": "Bijna klaar"
       }
     }
   }

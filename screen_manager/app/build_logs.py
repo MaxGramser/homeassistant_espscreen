@@ -72,16 +72,18 @@ class BuildLogs:
         """A build runs its first ESPHome step: its log file and what it is. Returns the key."""
         self.folder.mkdir(parents=True, exist_ok=True)
         started = build.started or time.time()
-        stem = re.sub(r'[^a-z0-9_.-]+', '-', Path(build.file or 'build').stem.lower()).strip('-') or 'build'
+        draws = (getattr(build, 'draws', None) or {}).get('plugin')
+        of = build.file or draws or 'build'
+        stem = re.sub(r'[^a-z0-9_.-]+', '-', Path(of).stem.lower()).strip('-') or 'build'
         base = time.strftime('%Y%m%d-%H%M%S', time.localtime(started)) + '-' + stem[:70]
         key, n = base, 1
         while (self.folder / f'{key}.log').exists():
             n += 1
             key = f'{base}-{n}'
         self._write_meta(key, {'key': key, 'by': build.by, 'file': build.file, 'screen': build.screen,
-                               'plugins': list(build.plugins['add']), 'started': started, 'state': 'running'})
+                               'plugins': [draws] if draws else list(build.plugins['add']), 'started': started, 'state': 'running'})
         handle = (self.folder / f'{key}.log').open('a', encoding='utf-8')
-        handle.write(f'# {build.by} build of {build.file}, started {time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started))}\n')
+        handle.write(f'# {build.by} build of {of}, started {time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started))}\n')
         handle.flush()
         self._open[key] = handle
         self.prune()

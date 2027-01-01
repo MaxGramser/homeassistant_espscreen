@@ -1143,7 +1143,24 @@
         "rate_failed": "Les étoiles ne sont pas parties. Réessayez dans un instant.",
         "count_failed": "Le comptage n'a pas pu être désactivé : Tessera était injoignable. Réessayez dans un instant.",
         "forget_running": "Un écran utilise encore ce plugin. Retirez-le d'abord de l'écran.",
-        "no_before": "Il n'y a pas de version précédente de ce plugin à laquelle revenir."
+        "no_before": "Il n'y a pas de version précédente de ce plugin à laquelle revenir.",
+        "draw": {
+          "gone": "Ce plugin n'est plus ici.",
+          "other_editor": "L'application a été mise à jour depuis l'ouverture de cette page. Rechargez la page et réessayez.",
+          "hardware": "Ce plugin a besoin du matériel d'un écran et ne se voit donc que sur l'écran.",
+          "machine": "Ce type de machine ne peut pas dessiner de plugins. La tuile fonctionne bien sur l'écran.",
+          "memory": "Il n'y a pas assez de mémoire libre pour dessiner : {free} Mo, il en faut {need}. Réessayez plus tard.",
+          "memory_out": "La mémoire a manqué pendant le dessin. Réessayez quand la machine est moins occupée.",
+          "disk": "Le disque est trop plein pour dessiner. Les réglages permettent de nettoyer les fichiers de compilation.",
+          "tools": "Les outils de dessin n'ont pas pu être téléchargés. Vérifiez la connexion internet et réessayez.",
+          "internet": "GitHub n'a pas répondu. Vérifiez la connexion internet et réessayez.",
+          "no_code": "Le code du plugin est introuvable à son emplacement d'origine.",
+          "too_large": "Ce plugin est trop volumineux pour être dessiné ici.",
+          "code": "Le code du plugin n'a pas pu être compilé pour l'éditeur. Le journal indique où cela s'est arrêté ; son auteur peut s'en servir.",
+          "unfit": "Ce plugin utilise quelque chose que l'éditeur ne peut pas montrer. La tuile fonctionne bien sur l'écran.",
+          "refused": "Le dessin n'a pas passé le contrôle de Tessera et n'est pas affiché.",
+          "slow": "Le dessin a pris trop de temps et a été arrêté. Réessayez quand la machine est moins occupée."
+        }
       },
       "extras": {
         "request": "Ce changement d’un extra n’est pas possible sur cet écran."
@@ -6533,6 +6550,23 @@
           "text": "L'assistant explique aussi à l'IA comment mettre votre carte dans cette liste. Ensuite, chaque version que vous publiez apparaît ici toute seule. Dites à l'IA :",
           "say": "Partage ma carte avec tout le monde."
         }
+      }
+    },
+    "drawing": {
+      "go": "Dessiner cette tuile",
+      "again": "Réessayer",
+      "about": "Tessera peut dessiner ici la tuile de ce plugin. Cela se fait sur la machine où tourne Home Assistant et prend une à deux minutes.",
+      "tools_once": "La première fois, Tessera télécharge ses outils de dessin. Ils sont gardés pour la suite.",
+      "ready": "{name} est maintenant dessiné dans l'éditeur",
+      "failed": "Non dessiné",
+      "first_drawing": "D'abord le dessin de {name}",
+      "first_screen": "D'abord la compilation de {name}",
+      "step": {
+        "start": "Démarrage",
+        "tools": "Téléchargement des outils de dessin",
+        "code": "Téléchargement du code du plugin",
+        "build": "Dessin en cours",
+        "check": "Presque terminé"
       }
     }
   }

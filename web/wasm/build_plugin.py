@@ -22,6 +22,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -189,7 +190,9 @@ def build(folder, out=None):
         objects = []
         for index, path in enumerate([*sources, work / 'boot.cpp']):
             objects.append(work / f'{index}.o')
+            print(f'[{index + 1}/{len(sources) + 2}] {path.name}', flush=True)   # the app shows how far it is
             run(['em++', *flags, '-c', path, '-o', objects[-1]])
+        print(f'[{len(sources) + 2}/{len(sources) + 2}] {plugin}.wasm', flush=True)
         # A side module that keeps every symbol: what it shares with the preview through a header (an inline variable,
         # a static of an inline function) must be the preview's own, and only an exported symbol is.
         run(['em++', '-O2', '-sSIDE_MODULE=1', *objects, '-o', work / 'plugin.wasm'])
@@ -209,4 +212,7 @@ if __name__ == '__main__':
     except Unfit as reason:
         print(f'Not built: {reason}.', file=sys.stderr)
         raise SystemExit(2)
+    except subprocess.CalledProcessError as error:   # the compiler said why; a Python traceback after it says nothing more
+        print(f'Not built: {Path(error.cmd[0]).name} stopped ({"SIGKILL" if error.returncode == -9 else error.returncode}).', file=sys.stderr)
+        raise SystemExit(1)
     print(json.dumps({**about, 'file': str(path), 'bytes': path.stat().st_size}))

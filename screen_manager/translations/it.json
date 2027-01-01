@@ -1143,7 +1143,24 @@
         "rate_failed": "Le stelle non sono state inviate. Riprova tra un attimo.",
         "count_failed": "Non è stato possibile disattivare il conteggio: Tessera non era raggiungibile. Riprova tra un attimo.",
         "forget_running": "Uno schermo usa ancora questo plugin. Toglilo prima dallo schermo.",
-        "no_before": "Non c'è una versione precedente di questo plugin a cui tornare."
+        "no_before": "Non c'è una versione precedente di questo plugin a cui tornare.",
+        "draw": {
+          "gone": "Questo plugin non è più qui.",
+          "other_editor": "L'app è stata aggiornata dopo l'apertura di questa pagina. Ricarica la pagina e riprova.",
+          "hardware": "Questo plugin ha bisogno dell'hardware di uno schermo, quindi si vede solo sullo schermo.",
+          "machine": "Su questo tipo di dispositivo non si possono disegnare plugin. Sullo schermo il riquadro funziona.",
+          "memory": "Ora c'è poca memoria libera per disegnare: {free} MB, ne servono {need}. Riprova più tardi.",
+          "memory_out": "La memoria è finita durante il disegno. Riprova quando è in esecuzione meno roba.",
+          "disk": "Il disco è troppo pieno per disegnare. Nelle impostazioni puoi ripulire i file di compilazione.",
+          "tools": "Non è stato possibile scaricare gli strumenti di disegno. Controlla la connessione a internet e riprova.",
+          "internet": "GitHub non ha risposto. Controlla la connessione a internet e riprova.",
+          "no_code": "Il codice del plugin non è stato trovato nel posto da cui proviene.",
+          "too_large": "Questo plugin è troppo grande per essere disegnato qui.",
+          "code": "Non è stato possibile compilare il codice del plugin per l'editor. Il registro dice dove si è fermato; può servire al suo autore.",
+          "unfit": "Questo plugin usa qualcosa che l'editor non può mostrare. Sullo schermo il riquadro funziona.",
+          "refused": "Il disegno non ha superato il controllo di Tessera e non viene mostrato.",
+          "slow": "Il disegno ha richiesto troppo tempo ed è stato interrotto. Riprova quando è in esecuzione meno roba."
+        }
       },
       "extras": {
         "request": "Questa modifica di un extra non è possibile su questo schermo."
@@ -6533,6 +6550,23 @@
           "text": "L'assistente spiega all'IA anche come mettere la tua scheda in questo elenco. Poi ogni versione che pubblichi compare qui da sola. Di' all'IA:",
           "say": "Condividi la mia scheda con tutti."
         }
+      }
+    },
+    "drawing": {
+      "go": "Disegna questo riquadro",
+      "again": "Riprova",
+      "about": "Tessera può disegnare qui il riquadro di questo plugin. Lo fa sul dispositivo su cui gira Home Assistant e richiede uno o due minuti.",
+      "tools_once": "La prima volta scarica gli strumenti di disegno. Restano salvati per il disegno successivo.",
+      "ready": "{name} ora è disegnato nell'editor",
+      "failed": "Non disegnato",
+      "first_drawing": "Prima viene disegnato {name}",
+      "first_screen": "Prima viene compilato {name}",
+      "step": {
+        "start": "Avvio",
+        "tools": "Scarica gli strumenti di disegno",
+        "code": "Scarica il codice del plugin",
+        "build": "Disegno in corso",
+        "check": "Quasi pronto"
       }
     }
   }

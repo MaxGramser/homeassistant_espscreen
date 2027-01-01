@@ -121,6 +121,7 @@ class Changes:
                             for record in records if record['id'] == plugin):
             self.secrets.drop_plugin(plugin, None if origin == 'folder' else origin)
         self.secrets.drop_scope(plugin, inbox)
+        self.tidy_drawn()
 
     def _queue(self, inbox, profile, host, add, remove=(), fresh=False):
         """A plugin build of a screen in the build line, settled by `_built` once it ends (the one way every plugin build is

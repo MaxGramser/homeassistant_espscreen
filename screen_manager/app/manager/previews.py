@@ -3,6 +3,7 @@ has not saved (docs/EMULATOR_ARCHITECTURE.md)."""
 from collections import OrderedDict
 
 import button_images
+import draw_tools
 import face_drawer
 import face_store
 import faces_ahead
@@ -22,6 +23,8 @@ class Previews:
         self.faces = face_store.FaceStore(self.path.parent)
         # And the app drawing them itself, for a browser that cannot (face_drawer.py), with Node fetched when it is first needed.
         self.node = node_runtime.NodeRuntime(self.path.parent)
+        # The tools a plugin is drawn with here, fetched at the first drawing (plugins/drawing.py).
+        self.draw_tools = draw_tools.DrawTools(self.path.parent)
         self.drawer = face_drawer.FaceDrawer(self.node, STATIC)
         # What the editor shows, drawn while nobody is there (faces_ahead.py).
         self.ahead = faces_ahead.FacesAhead(self.path.parent, self.faces, self.node, STATIC,

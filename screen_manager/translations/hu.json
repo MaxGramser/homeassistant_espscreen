@@ -1143,7 +1143,24 @@
         "rate_failed": "A csillagok nem mentek el. Próbáld újra egy kicsit később.",
         "count_failed": "A számolást nem sikerült kikapcsolni: a Tessera nem volt elérhető. Próbáld újra egy kicsit később.",
         "forget_running": "Egy képernyő még használja ezt a bővítményt. Előbb vedd le a képernyőről.",
-        "no_before": "Ennek a bővítménynek nincs korábbi verziója, amelyre vissza lehetne állni."
+        "no_before": "Ennek a bővítménynek nincs korábbi verziója, amelyre vissza lehetne állni.",
+        "draw": {
+          "gone": "Ez a bővítmény már nincs itt.",
+          "other_editor": "Az alkalmazás frissült az oldal megnyitása óta. Töltsd újra az oldalt, és próbáld újra.",
+          "hardware": "Ennek a bővítménynek egy képernyő hardvere kell, ezért csak magán a képernyőn látszik.",
+          "machine": "Ilyen gépen nem lehet bővítményeket rajzolni. A képernyőn a csempe működik.",
+          "memory": "Most kevés a szabad memória a rajzoláshoz: {free} MB, és {need} MB kell. Próbáld később.",
+          "memory_out": "Rajzolás közben elfogyott a memória. Próbáld újra, amikor kevesebb dolog fut.",
+          "disk": "A lemez túl tele van a rajzoláshoz. A beállításokban törölheted a fordítási fájlokat.",
+          "tools": "Nem sikerült letölteni a rajzoló eszközöket. Ellenőrizd az internetkapcsolatot, és próbáld újra.",
+          "internet": "A GitHub nem válaszolt. Ellenőrizd az internetkapcsolatot, és próbáld újra.",
+          "no_code": "A bővítmény kódja nem található az eredeti helyén.",
+          "too_large": "Ez a bővítmény túl nagy ahhoz, hogy itt meg lehessen rajzolni.",
+          "code": "A bővítmény kódját nem sikerült lefordítani a szerkesztőhöz. A napló megmutatja, hol állt meg; ez a készítőnek segít.",
+          "unfit": "Ez a bővítmény olyasmit használ, amit a szerkesztő nem tud megmutatni. A képernyőn a csempe működik.",
+          "refused": "A rajz nem ment át a Tessera ellenőrzésén, ezért nem látszik.",
+          "slow": "A rajzolás túl sokáig tartott, ezért leállt. Próbáld újra, amikor kevesebb dolog fut."
+        }
       },
       "extras": {
         "request": "Ez a módosítás ezen a kijelzőn nem lehetséges."
@@ -6533,6 +6550,23 @@
           "text": "A segéd azt is elmondja az MI-nek, hogyan kerül a paneled erre a listára. Utána minden közzétett verziód magától megjelenik itt. Mondd az MI-nek:",
           "say": "Oszd meg a panelemet mindenkivel."
         }
+      }
+    },
+    "drawing": {
+      "go": "Csempe megrajzolása",
+      "again": "Újra",
+      "about": "A Tessera itt meg tudja rajzolni ennek a bővítménynek a csempéjét. Ezt azon a gépen végzi, amelyen a Home Assistant fut, és egy-két percig tart.",
+      "tools_once": "Első alkalommal letölti a rajzoló eszközöket. Ezek megmaradnak a következő rajzhoz.",
+      "ready": "{name} már látszik a szerkesztőben",
+      "failed": "Nincs megrajzolva",
+      "first_drawing": "Előbb ennek a rajza készül el: {name}",
+      "first_screen": "Előbb ennek a fordítása készül el: {name}",
+      "step": {
+        "start": "Indulás",
+        "tools": "Rajzoló eszközök letöltése",
+        "code": "A bővítmény kódjának letöltése",
+        "build": "Rajzolás",
+        "check": "Mindjárt kész"
       }
     }
   }

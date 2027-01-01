@@ -195,6 +195,8 @@ shapes_current() { cd "$ROOT" && "$PYTHON" tools/generate_board_shapes.py --chec
 entries_current() { cd "$ROOT" && "$PYTHON" tools/generate_entries.py --check; }
 # What the app reads a board of someone's own with (screen_manager/app/board_kit, docs/OWN_BOARDS.md), a copy of this tree.
 board_kit_current() { cd "$ROOT" && "$PYTHON" tools/generate_board_kit.py --check; }
+# What the app builds a plugin's module for the preview with (screen_manager/app/draw_kit, docs/EMULATOR_ARCHITECTURE.md).
+draw_kit_current() { cd "$ROOT" && "$PYTHON" tools/generate_draw_kit.py --check; }
 # The board dropdown in the bug report and question issue templates (.github/ISSUE_TEMPLATE), from boards.yaml.
 issue_templates_current() { cd "$ROOT" && "$PYTHON" tools/generate_issue_templates.py --check; }
 # A firmware change with no higher number for the boards it reaches (docs/BOARD_RELEASES.md): those screens would
@@ -545,6 +547,7 @@ if ((want_fast)); then
   run "Board shapes for the manager" shapes_current
   run "Entry files of every board" entries_current
   run "The app's kit for a board of one's own" board_kit_current
+  run "The app's kit for drawing a plugin" draw_kit_current
   run "Issue template boards" issue_templates_current
   run "Firmware numbers for what changed" firmware_numbers_raised
   run "Icons match tile_icons.py" icons_current

@@ -14,10 +14,12 @@ const said = new Set<string>();
 // dimmed) the card waits with its name, and while a card drawn for other cells is all there is, that picture stands
 // dimmed until the new one comes: stretched over its new place where the card was made larger, and cut to it from the top
 // left where it was made smaller, so its words are never pressed together. A plugin that runs on a screen only (it brings hardware or
-// entities of its own) has no code in the preview, so its tile says which tile of which plugin stands here, and no more.
+// entities of its own) has no code in the preview, so its tile says which tile of which plugin stands here; one that can be
+// drawn on the add-on's machine has the key for it (PluginDrawing.vue).
 import { useDocumentVisibility, useTimeoutFn } from "@vueuse/core";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import CanvasPicture from "./CanvasPicture.vue";
+import PluginDrawing from "./PluginDrawing.vue";
 import { useSight } from "../composables/useSight";
 import { SAMPLE_PLACE } from "../composables/useSectionGrid";
 import { useTileAsk } from "../composables/useTileAsk";
@@ -75,7 +77,7 @@ const unseen = computed(() => {
   if (face.value || !isPluginTile(props.tile.entity) || code.drawnBy(scr.currentScreen, props.tile.entity)) return null;
   const known = plugins.pluginTileOf(props.tile.entity);
   return { icon: glyph(known?.tile.icon || known?.plugin.icon || "F0431"), plugin: known ? pluginText(known.plugin.name) : pluginOfTile(props.tile.entity),
-    example: known?.tile.example ? pluginText(known.tile.example) : "" };
+    id: pluginOfTile(props.tile.entity), example: known?.tile.example ? pluginText(known.tile.example) : "" };
 });
 
 // What the editor knows of a tile by itself, for a browser in which nothing can be drawn (first.without): its icon in the
@@ -147,7 +149,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
   <span v-else-if="unseen" class="face-unseen" :title="t('editor.plugin_tile.on_screen')">
     <span class="mdi" aria-hidden="true">{{ unseen.icon }}</span>
     <span class="words"><b>{{ name }}</b><small v-if="unseen.plugin !== name">{{ unseen.plugin }}</small><small v-if="unseen.example" class="example">{{ unseen.example }}</small>
-      <small class="where">{{ t('editor.plugin_tile.on_screen') }}</small></span>
+      <PluginDrawing v-if="unseen.id" :plugin="unseen.id" small /></span>
   </span>
   <span v-else-if="faces.lacking.has(faceKey)" class="face-wait still" aria-hidden="true"><span class="words"><b class="nm">{{ name }}</b><small>{{ t('editor.preview.no_picture') }}</small></span></span>
   <span v-else-if="first.without || overdue" class="face-wait still named" aria-hidden="true">

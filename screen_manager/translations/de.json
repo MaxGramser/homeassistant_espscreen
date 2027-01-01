@@ -1143,7 +1143,24 @@
         "rate_failed": "Die Sterne wurden nicht gesendet. Versuch es gleich noch einmal.",
         "count_failed": "Das Mitzählen ließ sich nicht ausschalten: Tessera war nicht erreichbar. Versuch es gleich noch einmal.",
         "forget_running": "Ein Bildschirm nutzt dieses Plugin noch. Nimm es zuerst vom Bildschirm.",
-        "no_before": "Es gibt keine frühere Version dieses Plugins, zu der es zurück kann."
+        "no_before": "Es gibt keine frühere Version dieses Plugins, zu der es zurück kann.",
+        "draw": {
+          "gone": "Dieses Plugin ist nicht mehr da.",
+          "other_editor": "Die App wurde aktualisiert, seit diese Seite geöffnet wurde. Lade die Seite neu und versuche es noch einmal.",
+          "hardware": "Dieses Plugin braucht die Hardware eines Bildschirms und ist deshalb nur dort zu sehen.",
+          "machine": "Auf dieser Art von Gerät lassen sich keine Plugins zeichnen. Auf dem Bildschirm funktioniert die Kachel.",
+          "memory": "Zum Zeichnen ist gerade zu wenig Speicher frei: {free} MB, nötig sind {need} MB. Versuche es später noch einmal.",
+          "memory_out": "Beim Zeichnen ging der Speicher aus. Versuche es noch einmal, wenn weniger läuft.",
+          "disk": "Der Datenträger ist zu voll zum Zeichnen. In den Einstellungen kannst du Build-Dateien aufräumen.",
+          "tools": "Die Zeichenwerkzeuge konnten nicht geladen werden. Prüfe die Internetverbindung und versuche es noch einmal.",
+          "internet": "GitHub hat nicht geantwortet. Prüfe die Internetverbindung und versuche es noch einmal.",
+          "no_code": "Der Code des Plugins wurde an seinem Ursprungsort nicht gefunden.",
+          "too_large": "Dieses Plugin ist zu groß, um es hier zu zeichnen.",
+          "code": "Der Code des Plugins ließ sich nicht für den Editor bauen. Im Protokoll steht, wo es anhielt; das hilft dem Autor.",
+          "unfit": "Dieses Plugin nutzt etwas, das der Editor nicht zeigen kann. Auf dem Bildschirm funktioniert die Kachel.",
+          "refused": "Die Zeichnung hat die Prüfung von Tessera nicht bestanden und wird nicht gezeigt.",
+          "slow": "Das Zeichnen dauerte zu lange und wurde beendet. Versuche es noch einmal, wenn weniger läuft."
+        }
       },
       "extras": {
         "request": "Diese Änderung eines Extras ist auf diesem Bildschirm nicht möglich."
@@ -6533,6 +6550,23 @@
           "text": "Der Helfer sagt der KI auch, wie dein Board in diese Liste kommt. Danach erscheint jede Version, die du veröffentlichst, hier von selbst. Sag der KI:",
           "say": "Teile mein Board mit allen."
         }
+      }
+    },
+    "drawing": {
+      "go": "Diese Kachel zeichnen",
+      "again": "Erneut versuchen",
+      "about": "Tessera kann die Kachel dieses Plugins hier zeichnen. Das geschieht auf dem Gerät, auf dem Home Assistant läuft, und dauert ein bis zwei Minuten.",
+      "tools_once": "Beim ersten Mal werden die Zeichenwerkzeuge geladen. Sie bleiben für die nächste Zeichnung erhalten.",
+      "ready": "{name} ist jetzt im Editor gezeichnet",
+      "failed": "Nicht gezeichnet",
+      "first_drawing": "Zuerst wird {name} gezeichnet",
+      "first_screen": "Zuerst wird {name} gebaut",
+      "step": {
+        "start": "Beginnt",
+        "tools": "Lädt die Zeichenwerkzeuge",
+        "code": "Lädt den Code des Plugins",
+        "build": "Wird gezeichnet",
+        "check": "Fast fertig"
       }
     }
   }

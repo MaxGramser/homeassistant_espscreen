@@ -45,7 +45,9 @@ export const usePluginCodeStore = defineStore("plugin-code", () => {
       const url = item.url.replace(/^api\//, "");
       if (!bytes.has(url)) bytes.set(url, api(url).then(async (response) => new Uint8Array(await response.arrayBuffer())).catch(() => null));
       const body = await bytes.get(url)!;
-      return body ? { id: item.id, version: item.version, bytes: body } : null;
+      // Which drawing of that version it is, for a plugin that is being made or was drawn here: the address says so.
+      const mark = new URLSearchParams(url.split("?")[1]).get("v") || item.version;
+      return body ? { id: item.id, version: mark, bytes: body } : null;
     }));
     const have = found.filter((item) => item !== null);
     coded.set(screen.id, new Map(have.map((item) => [item.id, item.version])));
@@ -75,6 +77,12 @@ export const usePluginCodeStore = defineStore("plugin-code", () => {
     return kept.get(key)!;
   }
 
+  /** A plugin of this screen was drawn on the add-on's machine (stores/drawings.ts): its preview takes its code. */
+  function drawnNow(screen: Screen) {
+    for (const key of [...kept.keys()]) if (key.startsWith(`${screen.id}|`)) kept.delete(key);
+    late.set(screen.id, (late.get(screen.id) ?? 0) + 1);
+  }
+
   /** Whether the editor's firmware draws this tile's card, and with what: the one place that decides which tiles take
    * a firmware-drawn face (stores/faces.ts). Today a plugin's tile whose plugin has code in this screen's preview; the
    * answer names that code (the plugin, its version, the preview's own number), so a card drawn by another version is
@@ -84,5 +92,5 @@ export const usePluginCodeStore = defineStore("plugin-code", () => {
     return version ? `${plugin}@${version}#${PREVIEW_NUMBER}` : null;
   }
 
-  return { codeFor, drawnBy, runsOn };
+  return { codeFor, drawnBy, drawnNow, runsOn };
 });

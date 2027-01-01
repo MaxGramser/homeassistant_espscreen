@@ -13,6 +13,7 @@ import plugin_module
 import plugin_reads
 import tile_icons
 from i18n import screen_language
+from plugins.drawing import DRAWN
 from plugins.known import GITHUB_LINK, GITHUB_RAW, INDEX_TTL, read_whole
 
 LOG = logging.getLogger('plugins')
@@ -35,7 +36,7 @@ EXAMPLES = 'examples'
 # that number ({"format": 1, "modules": {"<id>": {"<version>": {"sha256": "...", "bytes": N}}}}), and
 # modules/<number>/<id>-<version>.wasm is the module. The app reads the list with the index (INDEX_TTL, its ETag),
 # fetches a module once, when an editor first asks for it, checks it against the list and by itself (plugin_module)
-# and keeps it; nothing is built or drawn where the app runs.
+# and keeps it. A plugin that is in no list is drawn on this machine when a person asks for it (plugins/drawing.py).
 MODULES_URL = 'https://raw.githubusercontent.com/MaxGramser/tessera-plugins/modules/modules/{abi}/{name}'
 MODULES_LIST_MAX = 512 * 1024
 
@@ -122,9 +123,9 @@ class Previews:
         return found
 
     def module_files(self, entry, abi):
-        """Where the module of a plugin for the preview of this number may be: its own folder first (the one being
-        made), then what the app keeps."""
-        files = []
+        """Where the module of a plugin for the preview of this number may be: the one drawn here of these very files
+        (plugins/drawing.py), its own folder (the one being made), then what the app keeps of the published ones."""
+        files = [path for path in [self.drawn_file(entry, abi)] if path]
         if entry.folder is not None:
             files.append(Path(entry.folder) / MODULE_FOLDER / f'{entry.id}.wasm')
         files.append(self.data / MODULES / f'{entry.id}-{entry.version}-{abi}.wasm')
@@ -253,7 +254,7 @@ class Previews:
             path, written = self.module_file(entry, abi)
             if path is None and not self.published_for(entry, record):
                 continue
-            mark = f'{entry.version}-{written}' if path is not None and entry.folder is not None else entry.version
+            mark = f'{entry.version}-{written}' if path is not None and (entry.folder is not None or path.parent.name == DRAWN) else entry.version
             found.append({'id': entry.id, 'version': entry.version,
                           'url': f'api/plugins/{entry.id}/module?abi={abi}&screen={quote(str(inbox), safe="")}'
                                  f'&v={quote(str(mark), safe="")}'})

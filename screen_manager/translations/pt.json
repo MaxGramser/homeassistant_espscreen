@@ -1143,7 +1143,24 @@
         "rate_failed": "As estrelas não foram enviadas. Tente de novo daqui a pouco.",
         "count_failed": "Não foi possível desligar a contagem: o Tessera não estava acessível. Tente de novo daqui a pouco.",
         "forget_running": "Um ecrã ainda usa este plugin. Retire-o primeiro do ecrã.",
-        "no_before": "Não há uma versão anterior deste plugin para onde voltar."
+        "no_before": "Não há uma versão anterior deste plugin para onde voltar.",
+        "draw": {
+          "gone": "Este plugin já não está aqui.",
+          "other_editor": "A aplicação foi atualizada depois de esta página ser aberta. Recarregue a página e tente novamente.",
+          "hardware": "Este plugin precisa do hardware de um ecrã, por isso só aparece no próprio ecrã.",
+          "machine": "Não é possível desenhar plugins neste tipo de equipamento. No ecrã, o mosaico funciona.",
+          "memory": "Há pouca memória livre para desenhar agora: {free} MB, e são precisos {need} MB. Tente mais tarde.",
+          "memory_out": "A memória esgotou-se durante o desenho. Tente novamente quando houver menos a funcionar.",
+          "disk": "O disco está demasiado cheio para desenhar. Nas definições pode limpar os ficheiros de compilação.",
+          "tools": "Não foi possível transferir as ferramentas de desenho. Verifique a ligação à internet e tente novamente.",
+          "internet": "O GitHub não respondeu. Verifique a ligação à internet e tente novamente.",
+          "no_code": "O código do plugin não foi encontrado no local de origem.",
+          "too_large": "Este plugin é demasiado grande para ser desenhado aqui.",
+          "code": "Não foi possível compilar o código do plugin para o editor. O registo diz onde parou; isso ajuda o autor.",
+          "unfit": "Este plugin usa algo que o editor não consegue mostrar. No ecrã, o mosaico funciona.",
+          "refused": "O desenho não passou na verificação do Tessera e não é mostrado.",
+          "slow": "O desenho demorou demasiado e foi interrompido. Tente novamente quando houver menos a funcionar."
+        }
       },
       "extras": {
         "request": "Esta alteração de um extra não é possível neste ecrã."
@@ -6533,6 +6550,23 @@
           "text": "O assistente também explica à IA como pôr a sua placa nesta lista. Depois, cada versão que publicar aparece aqui sozinha. Diga à IA:",
           "say": "Partilha a minha placa com todos."
         }
+      }
+    },
+    "drawing": {
+      "go": "Desenhar este mosaico",
+      "again": "Tentar novamente",
+      "about": "O Tessera pode desenhar aqui o mosaico deste plugin. Faz isso no equipamento onde o Home Assistant funciona e demora um ou dois minutos.",
+      "tools_once": "Da primeira vez, transfere as ferramentas de desenho. Ficam guardadas para o desenho seguinte.",
+      "ready": "{name} já está desenhado no editor",
+      "failed": "Não desenhado",
+      "first_drawing": "Primeiro é desenhado {name}",
+      "first_screen": "Primeiro é compilado {name}",
+      "step": {
+        "start": "A começar",
+        "tools": "A transferir as ferramentas de desenho",
+        "code": "A transferir o código do plugin",
+        "build": "A desenhar",
+        "check": "Quase pronto"
       }
     }
   }

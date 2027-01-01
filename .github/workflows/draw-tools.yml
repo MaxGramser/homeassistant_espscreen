@@ -1,0 +1,87 @@
+# The tools the app draws a plugin with on someone's own machine (tools/draw_tools.py, screen_manager/app/draw_tools.py):
+# packed from the pinned Emscripten for both kinds of machine the app runs on, proven to build the same module as the whole
+# of it, and put on the release `draw-tools`. A file there is never replaced: its name carries the start of its SHA-256, so
+# an app that pins it finds that very file for good. What this prints is what the app pins.
+name: Drawing tools
+
+on:
+  push:
+    branches: [dev, teken-knop]
+    paths:
+      - "tools/draw_tools.py"
+      - "web/wasm/toolchain.py"
+      - ".github/workflows/draw-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: draw-tools
+  cancel-in-progress: false
+
+env:
+  EMSDK_VERSION: "6.0.10"   # web/wasm/toolchain.py EMSCRIPTEN; check_compiler refuses another
+
+jobs:
+  pack:
+    name: pack (${{ matrix.machine }})
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        machine: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install "$EMSDK_VERSION"
+          ~/emsdk/emsdk activate "$EMSDK_VERSION"
+      - name: Build a module with the whole Emscripten, which fills its cache
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          python3 web/wasm/build_plugin.py tests/fixtures/plugins/preview_probe --out whole.wasm
+      - name: Pack what it takes
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          python3 tools/draw_tools.py pack ~/emsdk out
+      - name: Build it with the package alone
+        run: |
+          node="$(ls -d ~/emsdk/node/*/bin/node)"
+          mv ~/emsdk ~/emsdk-away && mv ~/.cache ~/.cache-away 2>/dev/null || true
+          python3 tools/draw_tools.py try out/*.tar.xz tests/fixtures/plugins/preview_probe small.wasm --node "${node/emsdk/emsdk-away}"
+          cmp whole.wasm small.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: draw-tools-${{ matrix.machine }}
+          path: out/*.tar.xz
+          retention-days: 2
+          compression-level: 0
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: draw-tools-*
+          path: out
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view draw-tools > /dev/null 2>&1 || gh release create draw-tools --prerelease --latest=false \
+            --title "Drawing tools" \
+            --notes "What Tessera draws the tile of a plugin with in its editor, on your own machine. Tessera fetches it by itself when you ask for a drawing."
+          gh release view draw-tools --json assets --jq '.assets[].name' > there.txt
+          for file in out/*.tar.xz; do
+            grep -qx "$(basename "$file")" there.txt || gh release upload draw-tools "$file"
+            echo "$(basename "$file") $(sha256sum < "$file" | cut -d' ' -f1) $(stat -c %s "$file")"
+          done

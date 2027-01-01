@@ -233,7 +233,7 @@ The add-on's normal state packets for the plugin tile (its options, its data) â”
   `modules/<number>/<id>-<version>.wasm`). The add-on reads the list with the index, fetches a module once, when an
   editor first asks for it, checks it and keeps it under `data/plugins/modules`. A plugin someone is making in a folder
   brings its own: `<folder>/.preview/<id>.wasm`, where `build_plugin.py` writes it. A plugin from a link or a branch has
-  none.
+  none until someone has it drawn ("Drawing a plugin on this machine", below).
 - **When a new number has its modules.** The plugins repository's workflow `modules` builds what is missing after each
   run of its index, which is every hour, and by hand; a full run for a new number took 2 minutes 50 seconds on
   2026-11-24. So on dev, a change to one of the headers the number is made of shows placeholders until the next run:
@@ -248,8 +248,9 @@ The add-on's normal state packets for the plugin tile (its options, its data) â”
   way out is the preview. A module's imports must come from the preview itself (`env`, `GOT.func`, `GOT.mem`); one that
   carries script for the page (Emscripten's `EM_ASM`, `EM_JS`), asks to run script, or asks for a file or a socket is
   refused. The editor's content security policy forbids evaluating script, so the browser refuses the same.
-- **Nothing is built or drawn where the add-on runs.** A module is built by the plugins repository's own build, drawn
-  in the browser of whoever has the editor open, and the add-on hands out files of some tens of kilobytes. A module
+- **Nothing is built where the add-on runs unless a person asks.** A published module is built by the plugins
+  repository's own build, drawn in the browser of whoever has the editor open, and the add-on hands out files of some tens
+  of kilobytes. A module
   file is read and checked once and remembered by its time and size; the list of published modules is read with the
   index, at most every ten minutes; and a module's address names its version and the preview's number, so a browser
   keeps it for a day.
@@ -264,6 +265,34 @@ The add-on's normal state packets for the plugin tile (its options, its data) â”
   With the plugin's module in the preview the plugin draws its item itself. The overview shows no example: its picture is the
   screen as it is. The bar at the head of the inspector shows the example always, and the item's settings say
   that it is one; an item whose plugin is not on the screen is hidden there, with that as the reason.
+
+### Drawing a plugin on this machine
+
+A plugin from a folder, a link or a branch has no published module. Its tile then has the key **Draw this tile**
+(`PluginDrawing.vue`, also in the tile's settings), and the add-on builds the module on the machine Home Assistant runs on
+(`plugins/drawing.py`). None of the plugin's code runs there: it is compiled, and runs in the browser as any module does.
+
+- **One line for everything heavy.** A drawing is a build of the build line (docs/BUILDS.md, kind `drawing`), so a small
+  machine never draws and compiles firmware at once. With a build server the firmware is compiled elsewhere, and a drawing
+  goes beside it; never two drawings. A person waits for it, so it goes before automatic updates, and nothing that runs is
+  interrupted. The tile, its settings and the list of builds say its place, what runs first, its step and its percent.
+- **The same build.** `screen_manager/app/draw_kit/` is `web/wasm/build_plugin.py` and the headers it takes, copied by
+  `tools/generate_draw_kit.py` with their paths, so the preview's number comes out the same. `tools/check.sh` compares it.
+- **The tools** are the pinned Emscripten without what a module never needs (`tools/draw_tools.py`): 64 MB to fetch and
+  about 330 MB on the disk, against 2 GB. `.github/workflows/draw-tools.yml` packs them for both kinds of machine, proves
+  that they build the same bytes as the whole Emscripten, and puts them on the release `draw-tools`, where no file is ever
+  replaced. `draw_tools.py` in the add-on pins them by SHA-256 and fetches them at the first drawing (`pinned_tool.py`, as
+  Node is). They stand in `data/draw_tools`: not in a backup, and the clean-up in Settings takes them away.
+- **Made once.** A drawing's name (`data/plugins/drawn`) says what it was made of: the commit, or the files of a folder. A
+  plugin that changed has none and is offered again; one that is no longer here loses its drawing.
+- **What it costs**, on a Home Assistant Yellow (4 cores, 8 GB, 2027-01-01): about a minute for a plugin of four files, at
+  the lowest priority, with one compiler of some 110 MB. Under 400 MB of free memory it does not start and says so.
+- **What goes wrong** is one sentence under the tile's settings, with the log beside it: no memory, no room on the disk, no
+  internet, code that does not compile, something only a screen has. It stays until the plugin changes or the person tries
+  again. A cancel stops the compiler at once and is no failure.
+
+When `VERSION` in `draw_tools.py` no longer matches `toolchain.package()` (a newer Emscripten, LVGL or ArduinoJson), run the
+workflow on dev and pin what it prints; `tests/test_drawing.py` fails until then.
 
 ### What a plugin is wired to
 
