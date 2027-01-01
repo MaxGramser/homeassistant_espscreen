@@ -311,20 +311,27 @@ inline bool big_key(const Tile &t) {
 }
 
 // An on/off or run card two rows tall is one big key (firmware 0.17.0+, big_key): a large circle, the name in the
-// page's headline size and the state under it, and no switch or run key: the whole card is what you tap.
-inline void big_key_stack(Widgets &w, const Tile &t, const TallPlan &plan) {
-  hide_panel(w);
-  hide_extra(w);
+// page's headline size and the state under it, and no switch or run key: the whole card is what you tap. A low card
+// takes the small icon, then the tile's own title size. False where even those have no room.
+inline bool big_key_stack(Widgets &w, const Tile &t, const TallPlan &plan) {
   // The page's headline size for the name when the whole name fits the card, else the tile's own title size.
   const lv_font_t *name = room_label ? lv_obj_get_style_text_font(room_label, LV_PART_MAIN) : w.title_font;
   if (text_width(lv_label_get_text(w.title), name) > plan.width) name = w.title_font;
   const int circle = std::min(plan.width, plan.height) * 44 / 100;
-  const auto a = tall_tile::action(plan.width, plan.height, circle, lv_font_get_line_height(w.icon_font),
-                                   lv_font_get_line_height(name), plan.l.state ? plan.m.state_h : 0, plan.gap);
-  if (!a.fits) return;
-  const lv_font_t *const large = a.icon.w >= ui::px(96) ? large_icon_face(icon_for(t)) : nullptr;
-  place_stack(w, a, large ? large : w.icon_font, name);
-  tile_picture_place(w, t, a.icon.w, a.icon.x, a.icon.y);
+  for (const auto *face : {name, w.title_font})
+    for (const auto *icon : {w.icon_font, mini_icon_font}) {
+      if (!icon) continue;
+      const auto a = tall_tile::action(plan.width, plan.height, circle, lv_font_get_line_height(icon),
+                                       lv_font_get_line_height(face), plan.l.state ? plan.m.state_h : 0, plan.gap);
+      if (!a.fits) continue;
+      hide_panel(w);
+      hide_extra(w);
+      const lv_font_t *const large = a.icon.w >= ui::px(96) ? large_icon_face(icon_for(t)) : nullptr;
+      place_stack(w, a, large ? large : icon, face);
+      tile_picture_place(w, t, a.icon.w, a.icon.x, a.icon.y);
+      return true;
+    }
+  return false;
 }
 
 // An on/off card has no value for its body: icon, name, state and the switch stand as one stack in the middle, the way
@@ -552,10 +559,7 @@ inline bool render_tall(Widgets &w, const Tile &t, bool selected, int width, int
     return true;
   }
   if ((t.is_settings() || t.is_page() || t.is_call()) && built_in_stack(w, plan)) return true;
-  if (t.row_span() >= 2 && !w.full && big_key(t)) {
-    big_key_stack(w, t, plan);
-    return true;
-  }
+  if (t.row_span() >= 2 && !w.full && big_key(t) && big_key_stack(w, t, plan)) return true;
   if (plan.cover.fits && plan.beside)
     place_head(w, t, plan, plan.width / 2, height, std::min(w.base_circle, plan.width / 6), true);
   else
