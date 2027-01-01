@@ -1,3 +1,7 @@
+## Unreleased
+- **Photos from the SD card are whole again.** A photo a little larger than the place it gets, such as one of 1280 x 800 on a 10-inch screen, could miss strips of the picture, with a black band at the bottom. Update your screens to get this.
+- **A build that fails says what went wrong.** The real error could disappear behind hundreds of harmless warnings, so you only saw that the build had stopped. It now stands at the end of the log, and a fault in a plugin is named as one. Updating the app is enough.
+
 ## 0.4.140 (firmware 0.88.0)
 - **The Dock always marks the page you are looking at.** With the Dock always under your tiles, it could mark another page, or two or three at once, after the page changed by itself, from an automation or with a swipe. It happened on screens with a page that is drawn to the edges of the glass, such as a media player over the whole page. Update your screens to get this.
 
