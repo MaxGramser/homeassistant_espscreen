@@ -170,8 +170,8 @@ class CardLook(unittest.TestCase):
 
     def test_the_card_carries_its_look_for_what_lvgl_draws(self):
         sections = (COMPONENT / 'module_sections.h').read_text()
-        self.assertIn('lv_obj_add_flag(card, theme::OTHER_LOOK_FLAG)', sections)
-        self.assertIn('lv_obj_remove_flag(card, theme::OTHER_LOOK_FLAG)', sections)
+        self.assertIn('lv_obj_set_user_flag(card, LVGL_USER_FLAG_OTHER_LOOK, true)', sections)
+        self.assertIn('lv_obj_set_user_flag(card, LVGL_USER_FLAG_OTHER_LOOK, false)', sections)
 
 
 if __name__ == '__main__':
