@@ -8,6 +8,7 @@
 #include <cmath>
 #include <vector>
 #include <ArduinoJson.h>
+#include "lvgl_user_flags.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
@@ -596,7 +597,7 @@ void dial_cb(lv_event_t *e) {
   const auto index = reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
   if (index < 0 || static_cast<size_t>(index) >= rows.size()) return;
   pending_to = rows[index].id;
-  pending_video = lv_obj_get_user_flag(lv_event_get_target_obj(e), 0);
+  pending_video = lv_obj_get_user_flag(lv_event_get_target_obj(e), LVGL_USER_FLAG_RINGED);
   // Not from inside the key's own event: closing the list deletes the key.
   lv_async_call(
       [](void *) {
@@ -652,7 +653,7 @@ void fill_list() {
                                 .tone = {ground, theme::key_pressed(ground), theme::icon(green())},
                                 .on_tap = dial_cb,
                                 .user = reinterpret_cast<void *>(static_cast<intptr_t>(index))});
-      if (video) lv_obj_set_user_flag(k, 0, true);
+      if (video) lv_obj_set_user_flag(k, LVGL_USER_FLAG_RINGED, true);
       right -= ui::px(10);
     };
     if (row.sound) key(false);

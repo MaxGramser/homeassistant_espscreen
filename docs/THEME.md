@@ -104,7 +104,7 @@ moment opens a `LookScope` or asks `hex_in(role, dark)`; `tests/test_card_look.p
   card of a board without sections, is painted exactly as before.
 - What LVGL draws later, in a draw callback (a meter, a calendar, a to-do list, a text card, the energy card, a vacuum's
   map, a blind's slats, a favourite's ring), runs outside any paint of ours. So `sections::place` also sets
-  `theme::OTHER_LOOK_FLAG` (`LV_OBJ_FLAG_USER_2`) on a card in the other look, and each draw callback opens
+  `LVGL_USER_FLAG_OTHER_LOOK` (`LV_OBJ_FLAG_USER_2`) on a card in the other look, and each draw callback opens
   `CardScope(obj)` on its own object, which walks up to the card that carries the flag (cards do not nest).
   `tests/test_card_look.py` holds every draw callback to it: the scope in its first lines, or a reason it needs none
   (the open card, a keyboard, a colour captured in `render_slot`).

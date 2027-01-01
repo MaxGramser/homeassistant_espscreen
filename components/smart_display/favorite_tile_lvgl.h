@@ -1,3 +1,4 @@
+#include "lvgl_user_flags.h"
 // A favourite: one playlist, album or artist on a tile of its own, which plays at a tap.
 //
 // A part of the tile renderer. It belongs to runtime_tiles.h's translation unit: it is included there in its place
@@ -136,9 +137,9 @@ inline bool render_favorite_card(Widgets &w, const Tile &t, int width, int heigh
 // card looked to grow. Every other card keeps its hairline under its parts.
 inline void ring_favorite(Widgets &w, const Tile &t) {
   const bool ringed = t.favorite() && t.extra().fav_playing;
-  if (lv_obj_get_user_flag(w.tile, 0) == ringed) return;
-  if (ringed) lv_obj_set_user_flag(w.tile, 0, true);
-  else lv_obj_set_user_flag(w.tile, 0, false);
+  if (lv_obj_get_user_flag(w.tile, LVGL_USER_FLAG_RINGED) == ringed) return;
+  if (ringed) lv_obj_set_user_flag(w.tile, LVGL_USER_FLAG_RINGED, true);
+  else lv_obj_set_user_flag(w.tile, LVGL_USER_FLAG_RINGED, false);
   lv_obj_invalidate(w.tile);
 }
 }  // namespace runtime_tiles

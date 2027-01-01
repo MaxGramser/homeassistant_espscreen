@@ -1,3 +1,4 @@
+#include "lvgl_user_flags.h"
 // A tile that takes the page over (module takeover, tier full), a plugin's (docs/PLUGINS.md "Takeover") or a player's
 // (docs/MEDIA_SHOW.md): a tile over the whole page whose drawing runs on behind the top bar, the page bar and the
 // margins, to every edge of the glass.
@@ -287,7 +288,7 @@ inline void show(int page, bool placed) {
   // Without a backdrop a Dock under the tiles is in the screen's own look, whichever bar the page before it turned.
   if (!room) dock::look_to(false);
 #endif
-  if (!room && !(nav_prev && lv_obj_get_user_flag(nav_prev, 1))) return;
+  if (!room && !(nav_prev && lv_obj_get_user_flag(nav_prev, LVGL_USER_FLAG_OTHER_LOOK))) return;
   bool other[2] = {false, false};
   if (room) {
     set_color(room, LV_STYLE_BG_COLOR, lv_color_hex(ground_of(w)));
@@ -306,7 +307,7 @@ inline void show(int page, bool placed) {
   // Without a backdrop the top bar is the page's own: sections::show placed it.
   if (room && header_other_look != other[TOP]) sections::look_to_bar(other[TOP], other[TOP]);
   if (!nav_prev || !nav_next) return;
-  const bool was = lv_obj_get_user_flag(nav_prev, 1);
+  const bool was = lv_obj_get_user_flag(nav_prev, LVGL_USER_FLAG_OTHER_LOOK);
   for (lv_obj_t *key : {nav_prev, nav_next}) sections::look_to(key, other[FOOT]);
   if (was != other[FOOT] || (placed && other[FOOT])) paint_page_bar(page, other[FOOT]);
 #endif

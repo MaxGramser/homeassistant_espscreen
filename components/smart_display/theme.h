@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <string>
 
+#include "lvgl_user_flags.h"
 #include "glass_kind.h"
 
 namespace theme {
@@ -758,7 +759,7 @@ namespace theme {
 // A card painted in the other look carries this flag on its root object (set and cleared where the sections module places a card), so what
 // LVGL draws later, in a draw callback, finds the card's look from its own object. Cards do not nest.
 inline bool other_look(lv_obj_t *obj) {
-  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_get_user_flag(obj, 1)) return true;
+  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_get_user_flag(obj, LVGL_USER_FLAG_OTHER_LOOK)) return true;
   return false;
 }
 // The look of the card an object stands in, for a part painted outside the card's own calls (a plugin's own moment,

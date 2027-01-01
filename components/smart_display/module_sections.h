@@ -1,3 +1,4 @@
+#include "lvgl_user_flags.h"
 // Sections on a page (module sections, tier full; docs/PAGES.md "Sections", docs/MODULES.md): a block of cells with a
 // title, an icon and a soft panel behind its tiles, and a short summary at the title's right end.
 //
@@ -123,9 +124,9 @@ inline const section_layout::Section *console_of(int page) {
 
 // A card, or a piece of the top bar, to the look it is painted in, its shared styles traded with it.
 inline void look_to(lv_obj_t *obj, bool other) {
-  if (lv_obj_get_user_flag(obj, 1) == other) return;
-  if (other) lv_obj_set_user_flag(obj, 1, true);
-  else lv_obj_set_user_flag(obj, 1, false);
+  if (lv_obj_get_user_flag(obj, LVGL_USER_FLAG_OTHER_LOOK) == other) return;
+  if (other) lv_obj_set_user_flag(obj, LVGL_USER_FLAG_OTHER_LOOK, true);
+  else lv_obj_set_user_flag(obj, LVGL_USER_FLAG_OTHER_LOOK, false);
   theme::restyle_card(obj, other);
 }
 
@@ -209,8 +210,8 @@ inline void place(Widgets &w, int page, int32_t column, int32_t span_x, int32_t 
   w.spot_light = in && in->light;
   w.look_other = in && !w.full && (w.spot == spot_view::CONSOLE ? console_other(in->light) : in->follow);
   // The same, on the card's own object, for what LVGL draws later (theme::other_look, CardScope(obj)).
-  if (w.look_other) lv_obj_set_user_flag(card, 1, true);
-  else lv_obj_set_user_flag(card, 1, false);
+  if (w.look_other) lv_obj_set_user_flag(card, LVGL_USER_FLAG_OTHER_LOOK, true);
+  else lv_obj_set_user_flag(card, LVGL_USER_FLAG_OTHER_LOOK, false);
   // A card that changes look trades its shared styles for the other look's (theme::restyle_card), once; what the card
   // paints itself follows from its paint signature, which holds the look (render_slot).
 #ifdef USE_HOST

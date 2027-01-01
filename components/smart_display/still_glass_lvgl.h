@@ -17,6 +17,7 @@
 //
 // watch() starts it, once, on a glass of ink (packages/core.yaml); on every other screen it is an empty call, and a
 // build without a paper glass does not carry the rest of this file.
+#include "lvgl_user_flags.h"
 #include "glass_kind.h"
 
 #ifdef GLASS_MAY_BE_INK
@@ -37,10 +38,10 @@ namespace still_glass {
 // closed, as Home Assistant's slider is (`inverted`). There a step more is a step more open everywhere (its arrow keys,
 // its number), so on a level plus opens and minus closes, each at the end its step goes to.
 inline void counts_down(lv_obj_t *s, bool on) {
-  if (!s || lv_obj_get_user_flag(s, 3) == on) return;
-  if (on) lv_obj_set_user_flag(s, 3, true);
-  else lv_obj_set_user_flag(s, 3, false);
-  if (lv_obj_get_user_flag(s, 2)) lv_obj_invalidate(s);  // dressed as a level: its keys change
+  if (!s || lv_obj_get_user_flag(s, LVGL_USER_FLAG_COUNTS_DOWN) == on) return;
+  if (on) lv_obj_set_user_flag(s, LVGL_USER_FLAG_COUNTS_DOWN, true);
+  else lv_obj_set_user_flag(s, LVGL_USER_FLAG_COUNTS_DOWN, false);
+  if (lv_obj_get_user_flag(s, LVGL_USER_FLAG_DRESSED)) lv_obj_invalidate(s);  // dressed as a level: its keys change
 }
 
 // ---- a level ----
@@ -207,7 +208,7 @@ inline void level_draw(lv_event_t *e) {
     lv_draw_rect(layer, &bar, &down);
   };
   // A level that counts down (counts_down) has its plus at the end that takes fill away.
-  const bool down = lv_obj_get_user_flag(s, 3);
+  const bool down = lv_obj_get_user_flag(s, LVGL_USER_FLAG_COUNTS_DOWN);
   key(l.minus, down);
   key(l.plus, !down);
 }
@@ -262,8 +263,8 @@ inline void dress(lv_obj_t *o) {
   if (lv_obj_is_scroll_elastic(o))
     lv_obj_set_scroll_elastic(o, false);
   if (lv_obj_check_type(o, &lv_slider_class)) {
-    if (!lv_obj_get_user_flag(o, 2)) {
-      lv_obj_set_user_flag(o, 2, true);
+    if (!lv_obj_get_user_flag(o, LVGL_USER_FLAG_DRESSED)) {
+      lv_obj_set_user_flag(o, LVGL_USER_FLAG_DRESSED, true);
       dress_level(o);
     }
   }

@@ -1,3 +1,4 @@
+#include "lvgl_user_flags.h"
 // The tile's widgets: the guarded style setters, a tile's sizes, its press feedback, how a card and its extra layer are
 // made.
 //
@@ -216,7 +217,7 @@ inline void climate_circle_event(lv_event_t *e) {
 // card's own edge and corners, over everything the card holds, inside the card's box. Nothing of the card moves.
 inline void ring_draw(lv_event_t *e) {
   auto *tile = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
-  if (!lv_obj_get_user_flag(tile, 0)) return;
+  if (!lv_obj_get_user_flag(tile, LVGL_USER_FLAG_RINGED)) return;
   CardScope look(tile);  // LVGL draws it later, outside render_slot: in the card's look
   lv_draw_rect_dsc_t ring;
   lv_draw_rect_dsc_init(&ring);
