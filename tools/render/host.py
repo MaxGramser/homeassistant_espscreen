@@ -239,16 +239,16 @@ def host_core(tree):
         shape_error('the homeassistant time of packages/core.yaml')
     text = host_common(text)
     if '-DLV_USE_SNAPSHOT=1' not in text:
-        text, n = re.subn(r'(?m)^(  platformio_options:\n    build_flags:\n)', r'\1      - -DLV_USE_SNAPSHOT=1\n', text, count=1)
+        text, n = re.subn(r'(?m)^(  build_flags:\n)', r'\1    - -DLV_USE_SNAPSHOT=1\n', text, count=1)
         if n != 1:
-            shape_error('esphome.platformio_options.build_flags of packages/core.yaml')
+            shape_error('esphome.build_flags of packages/core.yaml')
     # KEPT_PAGES_HOST=1: the host program keeps and prepares its pages as a board with PSRAM does (docs/KEPT_PAGES.md).
     # Its renders must match a run without it pixel for pixel: tools/compare_renders.py over the two outputs.
     if os.environ.get('KEPT_PAGES_HOST') == '1':
-        text = re.sub(r'(?m)^(  platformio_options:\n    build_flags:\n)', r'\1      - -DKEPT_PAGES_HOST=1\n', text, count=1)
+        text = re.sub(r'(?m)^(  build_flags:\n)', r'\1    - -DKEPT_PAGES_HOST=1\n', text, count=1)
         # PICTURES_HOST_BYTES: the picture store of a board with more PSRAM (6291456 on a P4 board's 32 MB).
         if os.environ.get('PICTURES_HOST_BYTES'):
-            text = re.sub(r'(?m)^(  platformio_options:\n    build_flags:\n)', rf'\1      - -DPICTURES_HOST_BYTES={int(os.environ["PICTURES_HOST_BYTES"])}\n', text, count=1)
+            text = re.sub(r'(?m)^(  build_flags:\n)', rf'\1    - -DPICTURES_HOST_BYTES={int(os.environ["PICTURES_HOST_BYTES"])}\n', text, count=1)
     return text
 
 
@@ -1136,9 +1136,9 @@ class Build:
                 shape_error('smart_display in packages/core.yaml')
             core = core.replace('smart_display:\n  language: ${LANGUAGE}\n', 'smart_display:\n  language: ${LANGUAGE}\n  flash_mb: 4\n')
         for define in self.defines:
-            core, n = re.subn(r'(?m)^(  platformio_options:\n    build_flags:\n)', rf'\1      - -D{define}\n', core, count=1)
+            core, n = re.subn(r'(?m)^(  build_flags:\n)', rf'\1    - -D{define}\n', core, count=1)
             if n != 1:
-                shape_error('esphome.platformio_options.build_flags of packages/core.yaml')
+                shape_error('esphome.build_flags of packages/core.yaml')
         (mirror / 'core.yaml').write_text(core)
         (mirror_root / 'host-hw.yaml').write_text(host_hw(board.read_text(), chain))
         (mirror_root / 'chain.txt').write_text('\n'.join([str(f) for f in chain.files] + [''] + chain.notes) + '\n')

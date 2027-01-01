@@ -584,7 +584,7 @@ class BundleTest(unittest.TestCase):
         self.assertEqual(flagged('esphome: # mine\n\n  # the name\n    name: k\n'),
                          f'esphome: # mine\n\n  # the name\n    {flag}\n    name: k\n')
         # Build flags further on, of something else, are not the screen's own.
-        self.assertIn(flag, flagged('esphome:\n  name: k\n  platformio_options:\n    build_flags: [-DA]\n'))
+        self.assertIn(flag, flagged('esphome:\n  name: k\n  build_flags: [-DA]\n'))
         # What it does not know it leaves alone, and the build goes as it is.
         for other in ('esphome:\n  name: k\n  build_flags:\n    - -DA\n', 'esphome: !include e.yaml\n', 'packages:\n  a: b\n',
                       'esphome:\napi:\n  port: 1\n'):
