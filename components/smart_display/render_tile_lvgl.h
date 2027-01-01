@@ -51,8 +51,10 @@ inline void render_slot(size_t slot) {
   lv_obj_set_clickable(w.circle, circle_taps);
   lap(swipe_profile::TEXT);
 
-  // The room, which the look's compact class makes a little larger for a card that is all picture or number.
-  if (!ui::large()) pad_vertical(w.tile, w.face || form.watch || form.graph ? 2 : 4);
+  // A bedside clock's key has no margin of its own on the large class (key_shape).
+  if (!ui::large() || !w.key)
+    pad_vertical(w.tile, ui::card_air(tile_height(w), lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN),
+                                      w.face || form.watch || form.graph));
   // A big value that stepped up to the setpoint's digits (layout_value) keeps them until that form decides again, so a
   // card is not restyled twice a render. Only a card of that form: a full card never decides again, and kept the digits
   // of what its cell showed before, 30 px too tall, its value under the card (the layout audit on the 3.5-inch,

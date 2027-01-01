@@ -249,11 +249,6 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   }
   const int width = like ? like->base_width : lv_obj_get_width(tile),
             height = like ? like->base_height : lv_obj_get_height(tile);
-  // Compact cards need room for two text lines and a separate dimmer track.
-  if (height <= 80) {
-    lv_obj_set_style_pad_top(tile, 4, 0);
-    lv_obj_set_style_pad_bottom(tile, 4, 0);
-  }
   lv_obj_set_style_border_width(tile, 1, 0);
   press_feedback(tile);
   if (!like) lv_obj_update_layout(tile);

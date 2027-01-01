@@ -37,6 +37,14 @@ inline int px(int n) {
 }
 // The large class of cards and pages belongs to the standard look; the compact look draws the small one.
 inline bool large() { return look == Look::standard; }
+// The air over and under a card's content. A card of the large class keeps its margin `pad` on every side, as its corner
+// asks; only a low one gives of it, as two lines of words and a dimmer's track have to stand in it. By the height of
+// the card itself: a card of two low rows has the room (the weather on a 5-inch of eight rows, its circle 5 px under the
+// edge and 13 from the side). The small class always gives, and a card that is all picture or number a little more.
+inline int card_air(int height, int pad, bool all_drawing) {
+  if (!large()) return all_drawing ? 2 : 4;
+  return height <= 80 ? std::min(pad, 4) : pad;
+}
 // The widest a card with controls may get: beyond this the keys of a thermostat stand a hand apart. A picture
 // (the media card's cover, a camera) is not capped, it may fill the glass. 110 mm of the reference look.
 inline int control_max_width() { return px(look == Look::compact ? 620 : 740); }

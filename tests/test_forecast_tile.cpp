@@ -135,6 +135,17 @@ int main() {
   // No forecast days: the head alone, no pill.
   const Layout none = layout(metrics(true), 424, 84, 0, -1, false);
   assert(none.days == 0 && none.pill.empty());
+  // A card's margin follows its own height. A 5-inch standing up with a grid of eight rows has cells of 79 px, where a
+  // card of one row gives of its margin; the weather on two of them keeps it, so its circle stands as far from the top
+  // as from the side.
+  ui::configure(187, "standard");
+  assert(ui::card_air(79, 13, false) == 4 && ui::card_air(81, 13, false) == 13);
+  const int air = ui::card_air(170, 13, true);
+  assert(air == 13);
+  const Layout two = check(metrics(true), 448 - 2 * 14, 170 - 2 * (air + 1), true, 0, "5-inch of eight rows, 2x2");
+  assert(two.form == Form::stacked && two.circle.y == 0 && two.days == 5);
+  ui::configure(143, "compact");
+  assert(ui::card_air(48, 7, false) == 4 && ui::card_air(100, 7, true) == 2);
   std::printf("forecast tile: all shapes sound\n");
   return 0;
 }
