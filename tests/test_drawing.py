@@ -196,6 +196,19 @@ class Drawn(unittest.IsolatedAsyncioTestCase):
         await self.drawn()
         self.assertEqual(self.manager.draw_tools.fetched, 1)
 
+    async def test_it_counts_from_nothing_to_the_end_with_and_without_tools_to_fetch(self):
+        for there in (False, True):
+            with self.subTest(there):
+                self.manager.draw_tools, seen = Tools(there=there), []
+                self.code(f'fine {there}')
+                line = self.manager.build_queue
+                with mock.patch.object(line, 'changed', lambda *_: seen.append(line.running.percent if line.running else None)):
+                    await self.drawn()
+                seen = [percent for percent in seen if percent is not None]
+                self.assertEqual(seen, sorted(seen))
+                self.assertLess(seen[0], 30)
+                self.assertGreater(seen[-1], 90)
+
     async def test_tools_that_did_not_come_say_whether_it_was_the_disk(self):
         for error, key in ((pinned_tool.NoRoom('full'), 'disk'), (OSError('away'), 'tools')):
             with self.subTest(key):

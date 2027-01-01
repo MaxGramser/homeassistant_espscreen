@@ -24,12 +24,12 @@ const draw = () => { if (scr.currentScreen) void drawings.draw(scr.currentScreen
 
 <template>
   <template v-if="small">
-    <small v-if="build" class="drawing-now" role="status"><ProgressRing :percent="percent" :label="words" />{{ words }}<template v-if="percent"> · {{ percent }} %</template></small>
+    <small v-if="build" class="drawing-now" role="status"><ProgressRing :percent="percent" :label="words" /><template v-if="percent">{{ percent }} % · </template>{{ words }}</small>
     <small v-if="build && first" class="drawing-first">{{ first }}</small>
     <template v-else-if="!build">
       <small v-if="undrawn?.state === 'failed'" class="where">{{ t("editor.drawing.failed") }}</small>
       <!-- The tile under it is dragged and opened: the key answers by itself. -->
-      <button v-else-if="undrawn?.state === 'can'" type="button" class="btn mini drawing-go" :disabled="busy" @pointerdown.stop @click.stop="draw">{{ t("editor.drawing.go") }}</button>
+      <button v-else-if="undrawn?.state === 'can'" type="button" class="btn tonal mini drawing-go" :disabled="busy" @pointerdown.stop @click.stop="draw">{{ t("editor.drawing.go") }}</button>
       <small v-else class="where">{{ t("editor.plugin_tile.on_screen") }}</small>
     </template>
   </template>
@@ -38,12 +38,12 @@ const draw = () => { if (scr.currentScreen) void drawings.draw(scr.currentScreen
       <p class="drawing-now" role="status"><ProgressRing :percent="percent" :label="words" :size="16" /><strong>{{ words }}</strong><span v-if="percent">{{ percent }} %</span></p>
       <p v-if="first" class="hint">{{ first }}</p>
       <p v-if="build.phase === 'tools'" class="hint">{{ t("editor.drawing.tools_once") }}</p>
-      <button v-if="builds.canCancel(build)" type="button" class="btn mini" data-action="cancel" @click="builds.cancelBuild(build, build.draws?.name || '')">{{ t("editor.build.cancel.button") }}</button>
+      <button v-if="builds.canCancel(build)" type="button" class="btn quiet mini" data-action="cancel" @click="builds.cancelBuild(build, build.draws?.name || '')">{{ t("editor.build.cancel.button") }}</button>
     </template>
     <template v-else>
       <p class="hint" :class="{ warn: undrawn.state === 'failed' }">{{ undrawn.reason || t("editor.drawing.about") }}</p>
       <div v-if="undrawn.state !== 'never'" class="drawing-keys">
-        <button type="button" class="btn mini drawing-go" :disabled="busy" @click="draw">{{ t(undrawn.state === "failed" ? "editor.drawing.again" : "editor.drawing.go") }}</button>
+        <button type="button" class="btn tonal mini drawing-go" :disabled="busy" @click="draw">{{ t(undrawn.state === "failed" ? "editor.drawing.again" : "editor.drawing.go") }}</button>
         <a v-if="undrawn.log" class="btn link mini" :href="buildLogHref(undrawn.log)" download>{{ t("editor.build.show_log") }}</a>
       </div>
     </template>

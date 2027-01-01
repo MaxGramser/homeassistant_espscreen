@@ -28,7 +28,7 @@ import tempfile
 import atomic
 import build_memory
 import plugin_module
-from i18n import t
+from i18n import REQUEST_LANGUAGE, t
 from pinned_tool import NoRoom
 from plugins.known import GITHUB_LINK, read_folder, read_whole
 
@@ -160,7 +160,7 @@ class Drawing:
         line = self.manager.build_queue
         return line.drawing(key) or line.add(
             'drawing', None, lambda build: self._draw(build, entry, abi), action='draw', attended=True,
-            draws={'plugin': entry.id, 'name': entry.text('name'), 'version': entry.version, 'key': key})
+            draws={'plugin': entry.id, 'name': entry.text('name', REQUEST_LANGUAGE.get()), 'version': entry.version, 'key': key})
 
     async def kit_number(self):
         """The number of the preview the kit builds for: this app's own editor's (toolchain.plugin_abi)."""
@@ -186,7 +186,8 @@ class Drawing:
     def _at(self, build, step, share=0.0):
         """Where a drawing is: its step, and how far it is through the whole."""
         after = [*AT.values(), 100][list(AT).index(step) + 1]
-        percent = round(AT[step] + (after - AT[step]) * share)
+        start = AT['tools'] if build.fetches else AT['code']   # nothing to fetch: the whole is the rest
+        percent = round(100 * (AT[step] + (after - AT[step]) * share - start) / (100 - start))
         if (build.phase, build.percent) != (step, percent):
             build.phase, build.percent = step, percent
             self.manager.build_queue.changed()
@@ -230,6 +231,7 @@ class Drawing:
         line = self.manager.build_queue
         wanted = [tool for tool, there in ((self.manager.draw_tools, self.manager.draw_tools.there()),
                                            (self.manager.node, self.manager.node.path())) if not there]
+        build.fetches = bool(wanted)
         for nth, tool in enumerate(wanted):
             line.say(build, f'Fetching {tool.NAME}, once.')
             tool.failed_at = None   # a person asks: not put off for an earlier try

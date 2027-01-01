@@ -87,6 +87,7 @@ class Build:
         self.icons = by == 'icons'
         # The plugin a drawing is of (plugins/drawing.py): {'plugin', 'name', 'version', 'key'}, and how far it is, in percent.
         self.draws, self.percent = draws, None
+        self.fetches = False                   # a drawing that has its tools fetched first
         self.state, self.phase, self.reason = WAITING, None, None
         self.asked, self.started, self.finished = time.time(), None, None
         # Whether the profile itself went onto the screen (an install of `file` that succeeded, not its bridge's): what a
