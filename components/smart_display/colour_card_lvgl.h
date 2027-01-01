@@ -97,7 +97,7 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
   lv_obj_add_style(colour_root, theme::style(theme::Paint::page_soft), 0);  // it follows the look while it is open
   lv_obj_set_style_bg_opa(colour_root, LV_OPA_COVER, 0);
   auto *card = light_controls::card = kit::room(colour_root);
-  lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(card, true);
   lv_obj_set_height(card, lv_pct(100));
   overlay_card::frame(card, overlay_card::controls);
   int rows_width = overlay_card::content_width();
@@ -120,12 +120,12 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
   colour_bar = detail_bar::make(card, title, {detail_bar::BACK, colour_back}, {"\U000F0674", colour_effects},
                                 {tile_controls::glyph::LAMPS, colour_lamps});
   auto shown = [](lv_obj_t *k, bool on) {
-    if (on) lv_obj_remove_flag(k, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(k, LV_OBJ_FLAG_HIDDEN);
+    if (on) lv_obj_set_hidden(k, false);
+    else lv_obj_set_hidden(k, true);
   };
   shown(colour_bar.right[0], effects_page::offered(colour_entity));
   shown(colour_bar.right[1], group_page::offered(colour_entity));
-  if (light_controls::demo) lv_obj_add_flag(colour_bar.back, LV_OBJ_FLAG_HIDDEN);
+  if (light_controls::demo) lv_obj_set_hidden(colour_bar.back, true);
   detail_bar::place(card, colour_bar);
   light_controls::setup(card, small_font, rows_width, overlay_card::screen_height(), mini_icon_font);
   colour_commits();
@@ -137,7 +137,7 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
     int top = below;
     // Read from the styles place() set: the coordinates follow only at LVGL's next layout pass.
     for (auto &row : light_controls::rows)
-      if (row.box && !lv_obj_has_flag(row.box, LV_OBJ_FLAG_HIDDEN))
+      if (row.box && !lv_obj_is_hidden(row.box))
         top = std::min(top, (int) lv_obj_get_style_y(row.box, LV_PART_MAIN));
     colour_presets_draw(card, beside, top, below - light_controls::row_gap, below);
     const int i = colour_index();

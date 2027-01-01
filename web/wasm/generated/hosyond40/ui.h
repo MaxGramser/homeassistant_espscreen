@@ -287,6 +287,6 @@ settings_screen::tap_limit = 57;
 settings_screen::attach_hold(lv_screen_active(), 0, 0,
             overlay_card::screen_width() - 0 * 2, 38);
 runtime_tiles::grid_bind(tile_scroll, 9, 37);
-lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_CLICKABLE);
-lv_obj_remove_flag(tile_scroll, LV_OBJ_FLAG_CLICKABLE);
+lv_obj_set_clickable(lv_screen_active(), false);
+lv_obj_set_clickable(tile_scroll, false);
 }

@@ -63,15 +63,15 @@ class Sheet {
     if (!obj_) make(parent);
     plan_now();
     place_obj();
-    lv_obj_remove_flag(obj_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(obj_, false);
     lv_obj_move_foreground(obj_);
     lv_obj_invalidate(obj_);
     return place_;
   }
   void hide() {
-    if (obj_) lv_obj_add_flag(obj_, LV_OBJ_FLAG_HIDDEN);
+    if (obj_) lv_obj_set_hidden(obj_, true);
   }
-  bool shown() const { return obj_ && !lv_obj_has_flag(obj_, LV_OBJ_FLAG_HIDDEN); }
+  bool shown() const { return obj_ && !lv_obj_is_hidden(obj_); }
   // The parent goes (a page that closes): nothing of the sheet is left to paint or to hear.
   void forget() {
     obj_ = nullptr;
@@ -97,8 +97,8 @@ class Sheet {
     obj_ = lv_obj_create(parent);
     pressed_ = {0, 0, -1, -1};
     lv_obj_remove_style_all(obj_);
-    lv_obj_remove_flag(obj_, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(obj_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(obj_, false);
+    lv_obj_set_clickable(obj_, true);
     lv_obj_add_event_cb(obj_, draw, LV_EVENT_DRAW_MAIN, this);
     kit::taps_and_holds(obj_, touched, this);
     lv_obj_add_event_cb(obj_, held, LV_EVENT_LONG_PRESSED_REPEAT, this);

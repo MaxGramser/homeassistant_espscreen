@@ -364,7 +364,7 @@ inline void show_roller() {
   if (!picker || !roller_note || options.names.empty()) return;
   auto *holder = lv_obj_get_parent(roller_note);
   const Metrics m = screen_metrics();
-  lv_obj_add_flag(roller_note, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(roller_note, true);
   const lv_font_t *font = roller_font ? roller_font : row_font;
   roller = lv_roller_create(holder);
   lv_obj_remove_style_all(roller);
@@ -518,7 +518,7 @@ inline std::vector<RowSpec> row_specs(const Tile *t) {
 // Its icon, its name, what is chosen and a chevron; a tap opens the choices.
 inline void draw_row(lv_obj_t *holder, const Metrics &m, const RowSpec &spec, size_t i, int w, int h) {
   auto *row = kit::room(holder, {0, static_cast<int>(i) * h, w, h});
-  lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(row, true);
   lv_obj_set_style_bg_opa(row, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_bg_color(row, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   lv_obj_set_style_radius(row, m.radius, 0);
@@ -555,7 +555,7 @@ inline void draw_rows(const Metrics &m, const Placed &at, const std::vector<RowS
   auto *holder = kit::card(root, {at.rows_x, at.rows_y, at.rows_w, at.rows_h}, m.radius);
   // More rows than the glass holds: the card keeps LVGL's scrolling instead of drawing past the bottom edge.
   if (at.scrolls) {
-    lv_obj_add_flag(holder, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(holder, true);
     lv_obj_set_scroll_dir(holder, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(holder, LV_SCROLLBAR_MODE_AUTO);
   }

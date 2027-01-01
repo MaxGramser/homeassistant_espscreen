@@ -37,7 +37,7 @@ static void preset_mark(lv_obj_t *k, bool lit, bool busy) {
     lv_obj_set_style_arc_opa(spin, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_arc_color(spin, theme::color(theme::INK), LV_PART_INDICATOR);
     lv_obj_set_style_arc_opa(spin, light_presets::RING_OPA, LV_PART_INDICATOR);
-    lv_obj_add_flag(spin, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_set_ignore_layout(spin, true);
     lv_obj_set_user_data(k, spin);
   }
   // Where the key stands now (the panel places its keys before it marks them).
@@ -118,7 +118,7 @@ int preset_panel(Widgets &w, const Tile &t, const PanelMetrics &m, bool taller, 
     preset_mark(w.dots[n], busy < 0 && n == lit, n == busy);
   }
   if (pair_light && w.control_slider) {
-    lv_obj_remove_flag(w.control_slider, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(w.control_slider, false);
     lv_obj_set_pos(w.control_slider, (panel_w - slider_w) / 2, 0);
     travel_look(w.control_slider, t, false, true);
     slider_follow(w.control_slider, t);
@@ -215,7 +215,7 @@ void colour_presets_draw(lv_obj_t *card, bool beside, int top, int bottom, int y
   }
   (void) column;
   // The ring round a key stands a little outside it.
-  lv_obj_add_flag(box, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(box, true);
 }
 
 // ---- The card of a light that only dims ----

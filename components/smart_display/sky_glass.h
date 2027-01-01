@@ -137,7 +137,7 @@ struct Painter {
       auto *o = lv_obj_get_child(root, i);
       lv_area_t a;
       lv_obj_get_coords(o, &a);
-      if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) || a.x2 < a.x1 || a.y2 < a.y1) continue;
+      if (lv_obj_is_hidden(o) || a.x2 < a.x1 || a.y2 < a.y1) continue;
       auto *ink = lv_snapshot_take(o, LV_COLOR_FORMAT_ARGB8888);
       if (!ink) {
         whole = false;

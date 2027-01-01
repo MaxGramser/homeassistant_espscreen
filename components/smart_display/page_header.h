@@ -170,14 +170,14 @@ class Renderer {
   // mdi:home, in every board's icon font already (the tile icons): the key without a mark.
   static constexpr uint32_t HOME_GLYPH = 0xF02DC;
   void set_visible(lv_obj_t *obj, bool visible) {
-    if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) != visible) return;
-    if (visible) lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+    if (lv_obj_is_hidden(obj) != visible) return;
+    if (visible) lv_obj_set_hidden(obj, false);
+    else lv_obj_set_hidden(obj, true);
   }
   lv_obj_t *header_part(lv_obj_t *parent) {
     auto *part = lv_label_create(parent);
-    lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(part, false);
+    lv_obj_set_hidden(part, true);
     lv_obj_add_style(part, theme::style(theme::Paint::slate), 0);
     return part;
   }
@@ -231,16 +231,16 @@ class Renderer {
       if (home_mark) {
         header_home_mark = lv_image_create(header_root);
         lv_image_set_src(header_home_mark, home_mark);
-        lv_obj_remove_flag(header_home_mark, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_flag(header_home_mark, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_clickable(header_home_mark, false);
+        lv_obj_set_hidden(header_home_mark, true);
       }
 #endif
       // The finger's area, over the glyph and bigger than it: an empty object that only takes taps. It sits on the
       // page itself, one place above the strip that opens the settings page on a long press, so a tap on the house
       // is the house's; the cards and the alert stay above it and keep every tap of their own.
       header_home_tap = kit::room(page);
-      lv_obj_add_flag(header_home_tap, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_add_flag(header_home_tap, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_clickable(header_home_tap, true);
+      lv_obj_set_hidden(header_home_tap, true);
       lv_obj_move_to_index(header_home_tap, surface.hold_area && lv_obj_get_parent(surface.hold_area) == page
                                                 ? lv_obj_get_index(surface.hold_area) + 1
                                                 : lv_obj_get_index(header_root) + 1);
@@ -266,8 +266,8 @@ class Renderer {
           LV_EVENT_ALL, this);
       // The same kind of finger's area over the screen's own items, in the same place in the drawing order.
       status_tap = kit::room(page);
-      lv_obj_add_flag(status_tap, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_add_flag(status_tap, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_clickable(status_tap, true);
+      lv_obj_set_hidden(status_tap, true);
       lv_obj_move_to_index(status_tap, lv_obj_get_index(header_home_tap) + 1);
       lv_obj_add_event_cb(
           status_tap,
@@ -280,8 +280,8 @@ class Renderer {
       // data.
       for (auto *&tap : item_taps) {
         tap = kit::room(page);
-        lv_obj_add_flag(tap, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_flag(tap, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_clickable(tap, true);
+        lv_obj_set_hidden(tap, true);
         lv_obj_move_to_index(tap, lv_obj_get_index(status_tap) + 1);
         lv_obj_add_event_cb(
             tap,
@@ -296,13 +296,13 @@ class Renderer {
       header_ring = kit::box(header_root, {.radius = kit::ROUND});
       lv_obj_add_style(header_ring, theme::style(theme::Paint::slate), 0);
       lv_obj_set_style_border_opa(header_ring, LV_OPA_COVER, 0);
-      lv_obj_add_flag(header_ring, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(header_ring, true);
       for (auto *&hand : header_hands) {
         hand = lv_line_create(header_root);
-        lv_obj_remove_flag(hand, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(hand, false);
         lv_obj_set_style_line_rounded(hand, true, 0);
         lv_obj_add_style(hand, theme::style(theme::Paint::slate), 0);
-        lv_obj_add_flag(hand, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(hand, true);
       }
       // A long name ends in dots instead of running under the items.
       lv_label_set_long_mode(room_label, LV_LABEL_LONG_DOT);

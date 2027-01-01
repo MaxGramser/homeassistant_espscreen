@@ -245,12 +245,12 @@ static void advance(Widgets &w, uint32_t now) {
 static void tick(lv_timer_t *) {
   if (!rt::awake()) return;
   // A card open over the page hides the dots: nothing under it is drawn again.
-  if (rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN)) return;
+  if (rt::detail_root && !lv_obj_is_hidden(rt::detail_root)) return;
   const uint32_t now = esphome::millis();
   for (auto &w : rt::widgets) {
     const View *view = rt::state_of<View>(w, rt::Drawn::ENERGY);
-    if (!view || !w.extra || lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN) || !w.parts[0]) continue;
-    if (w.tile && lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (!view || !w.extra || lv_obj_is_hidden(w.extra) || !w.parts[0]) continue;
+    if (w.tile && lv_obj_is_hidden(w.tile)) continue;
     if (view->scene.flows.empty()) continue;
     advance(w, now);
   }

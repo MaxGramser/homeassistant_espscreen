@@ -315,7 +315,7 @@ inline void saver_keys_draw() {
   auto key = [&](int n, const media_card::Rect &r, const char *glyph, const lv_font_t *font, bool primary) {
     if (r.w <= 0) return;
     auto *o = kit::box(camera_root, {.at = r, .radius = kit::ROUND});
-    lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(o, true);
     lv_obj_set_ext_click_area(o, ui::px(6));
     kit::gives(o);
     // The play key whole in the picture's ink, a volume key a haze of it (theme::haze).
@@ -361,7 +361,7 @@ inline void saver_cover(bool on) {
     for (auto *part : saver_covered)
       for (uint32_t i = 0; i < n; ++i)
         if (lv_obj_get_child(screen, i) == part) {
-          lv_obj_remove_flag(part, LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(part, false);
           break;
         }
     saver_covered.clear();
@@ -371,8 +371,8 @@ inline void saver_cover(bool on) {
   const uint32_t n = lv_obj_get_child_count(screen);
   for (uint32_t i = 0; i < n; ++i) {
     auto *part = lv_obj_get_child(screen, i);
-    if (part == saver_wake_sheet || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) continue;
-    lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    if (part == saver_wake_sheet || lv_obj_is_hidden(part)) continue;
+    lv_obj_set_hidden(part, true);
     saver_covered.push_back(part);
   }
 }
@@ -397,7 +397,7 @@ inline void saver_hide() {
 // under an alert, with nothing that takes a tap (a plugin's parts that do take theirs, ui::takes_taps).
 inline lv_obj_t *saver_glass() {
   auto *root = kit::page(lv_layer_top(), theme::CAMERA_PAGE);
-  lv_obj_remove_flag(root, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(root, false);
   lv_obj_move_to_index(root, 0);
   return root;
 }
@@ -423,7 +423,7 @@ inline void saver_show() {
       saver_bare = saver_camera = true;
       camera_open(saver_now.entity, saver_now.name, -1, "");
       if (camera_root) {
-        lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(camera_root, false);
         lv_obj_move_to_index(camera_root, 0);
         if (saver_now.kind != "camera") camera.once = true;
         else camera.every = SAVER_CAMERA_MS;
@@ -451,7 +451,7 @@ inline void saver_show() {
       saver_camera = false;
       return;
     }
-    lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(camera_root, false);
     lv_obj_move_to_index(camera_root, 0);
     // A camera refreshes at its pace; a cover and a photo load once, and the next is a new picture (saver_sync).
     if (saver_now.kind != "camera") camera.once = true;

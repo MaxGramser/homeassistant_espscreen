@@ -224,7 +224,8 @@ inline void make_item(Shelf &s, int index, const lv_font_t *icons) {
   const auto &l = s.l;
   const int page = s.pages[index];
   auto *item = kit::room(s.belt, {index * l.cell, 0, l.cell, l.h - 2 * l.pad});
-  lv_obj_add_flag(item, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_EVENT_BUBBLE));
+  lv_obj_set_clickable(item, true);
+  lv_obj_set_event_bubble(item, true);
   lv_obj_set_style_opa(item, LV_OPA_60, LV_STATE_PRESSED);
   lv_obj_add_event_cb(item, pick, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(page)));
   auto *icon = kit::icon(item, icon_of(page, icons), {.font = icons, .ink = theme::MUTED});
@@ -288,7 +289,7 @@ inline void hand_over(lv_event_t *e) {
 }
 
 inline void hand_over_from(lv_obj_t *part, Shelf &s) {
-  lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(part, true);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_CLICKED})
     lv_obj_add_event_cb(part, hand_over, code, &s);
 }
@@ -312,9 +313,9 @@ inline void make(Shelf &s, lv_obj_t *parent, const dock_layout::Shelf &l, std::v
   // pages drew the dimmed page under them as well.
   const int high = l.h - 2 * l.pad;
   auto *window = kit::room(s.panel, {l.from - edge, l.pad - edge, l.window, high});
-  lv_obj_add_flag(window, LV_OBJ_FLAG_EVENT_BUBBLE);
+  lv_obj_set_event_bubble(window, true);
   s.belt = kit::room(window, {0, 0, l.belt(), high});
-  lv_obj_add_flag(s.belt, LV_OBJ_FLAG_EVENT_BUBBLE);
+  lv_obj_set_event_bubble(s.belt, true);
   s.patch = kit::box(
       s.belt,
       {.at = {0, 0, l.cell, high}, .ground = tone.patch, .radius = std::max(2, l.corner - l.pad), .stands = true});
@@ -410,7 +411,7 @@ inline void gone(lv_anim_t *a) {
   cover_page_bar(false);
   // Its layer lies over the whole glass and shows nothing any more, so it goes without a drawing: deleting it in sight
   // drew the whole page again, 120 to 170 ms on a D1001.
-  screen_motion::quietly(o, [&] { lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); });
+  screen_motion::quietly(o, [&] { lv_obj_set_hidden(o, true); });
   lv_obj_delete_async(o);
 }
 
@@ -441,9 +442,9 @@ inline void close_at(int speed, bool after_page = false) {
   drop_leaving();
   dim(false);
   leaving = std::exchange(root, nullptr);
-  lv_obj_remove_flag(leaving, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(leaving, false);
   lv_anim_delete(over.panel, set_rise);
-  lv_obj_remove_flag(over.panel, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(over.panel, false);
   if (after_page && !screen_motion::still()) {
     leave_waits = true;
     watch_glass();
@@ -668,7 +669,7 @@ inline void stand(int page) {
     const auto l = dock_layout::shelf(glass, static_cast<int>(pages.size()), Kind::STANDS);
     auto *parent = lv_obj_get_parent(tile_grid);
     stand_room = kit::room(parent, {0, l.y, glass.w, glass.h - l.y});
-    lv_obj_add_flag(stand_room, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_set_ignore_layout(stand_room, true);
     lv_obj_move_to_index(stand_room, lv_obj_get_index(nav_number) + 1);
     make(standing, stand_room, l, std::move(pages), page, l.x, 0);
     if (l.key) {
@@ -743,7 +744,7 @@ inline void dots_fit(lv_obj_t *number, int shown) {
 
 inline void dots_open(lv_obj_t *number) {
   if (!number) return;
-  lv_obj_add_flag(number, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(number, true);
   lv_obj_move_foreground(number);
   lv_obj_add_style(number, theme::style(theme::Paint::page_pressed), LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(number, LV_OPA_COVER, LV_STATE_PRESSED);

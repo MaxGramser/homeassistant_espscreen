@@ -84,9 +84,9 @@ inline void draw_cb(lv_event_t *e){
   auto *o=static_cast<lv_obj_t*>(lv_event_get_current_target(e));auto *d=static_cast<Drawn*>(lv_obj_get_user_data(o));if(!d)return;
   lv_area_t a;lv_obj_get_coords(o,&a);calendar_paint::paint(lv_event_get_layer(e),*d->sc,a.x1+d->ox,a.y1+d->oy,d->faces,*d->colors);
 }
-inline lv_obj_t *box(lv_obj_t *p,int x,int y,int w,int h,uint32_t c,int r=0){auto *o=lv_obj_create(p);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+inline lv_obj_t *box(lv_obj_t *p,int x,int y,int w,int h,uint32_t c,int r=0){auto *o=lv_obj_create(p);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
   lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);lv_obj_set_style_bg_color(o,lv_color_hex(c),0);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);lv_obj_set_style_radius(o,r,0);return o;}
-inline lv_obj_t *canvas(lv_obj_t *p,int x,int y,int w,int h,Drawn *d){auto *o=lv_obj_create(p);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+inline lv_obj_t *canvas(lv_obj_t *p,int x,int y,int w,int h,Drawn *d){auto *o=lv_obj_create(p);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
   lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);lv_obj_set_user_data(o,d);lv_obj_add_event_cb(o,draw_cb,LV_EVENT_DRAW_MAIN,nullptr);return o;}
 inline void save(lv_obj_t *root,const std::string &path){
   lv_obj_update_layout(root);auto *buf=lv_snapshot_take(root,LV_COLOR_FORMAT_RGB888);assert(buf);

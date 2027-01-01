@@ -147,10 +147,10 @@ inline void alert_pile_place() {
   lv_obj_align(alert_pile_root, LV_ALIGN_CENTER, 0, edges * step / 2);
   for (int i = 0; i < 2; ++i) {
     if (i >= edges) {
-      lv_obj_add_flag(alert_edges[i], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(alert_edges[i], true);
       continue;
     }
-    lv_obj_remove_flag(alert_edges[i], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(alert_edges[i], false);
     const int inset = (i + 1) * ui::px(ui::large() ? 18 : 10);
     lv_obj_set_size(alert_edges[i], w - 2 * inset, h / 2);
     lv_obj_align(alert_edges[i], LV_ALIGN_TOP_MID, 0, h + (i + 1) * step - h / 2);
@@ -216,9 +216,9 @@ inline screen_alert::Layout alert_place(bool image, int aw = screen_alert::PICTU
   if (p.button2) {
     if (two) {
       place(p.button2, p.label2, b.x2, b.w2);
-      lv_obj_remove_flag(p.button2, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(p.button2, false);
     } else {
-      lv_obj_add_flag(p.button2, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(p.button2, true);
     }
   }
   if (!alert_frame) return l;
@@ -226,7 +226,7 @@ inline screen_alert::Layout alert_place(bool image, int aw = screen_alert::PICTU
     kit::place(alert_frame, {l.image_x, l.image_y, l.image_w, l.image_h});
   } else {
     // No picture, or no room for one on this glass: the frame stays hidden and the image is never fetched for it.
-    lv_obj_add_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(alert_frame, true);
   }
   return l;
 }

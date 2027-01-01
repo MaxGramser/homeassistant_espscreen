@@ -247,9 +247,9 @@ inline void history_scrub(lv_event_t *e) {
 // The transparent area a finger scrubs, over the graph and a little around it; it keeps the finger while it drags.
 inline void history_touch(int x, int y, int w, int h) {
   auto *area = kit::room(detail_root, {x, y, w, h});
-  lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_flag(area, LV_OBJ_FLAG_PRESS_LOCK);
-  lv_obj_remove_flag(area, LV_OBJ_FLAG_GESTURE_BUBBLE);
+  lv_obj_set_clickable(area, true);
+  lv_obj_set_press_lock(area, true);
+  lv_obj_set_gesture_bubble(area, false);
   lv_obj_add_event_cb(area, history_scrub, LV_EVENT_ALL, nullptr);
 }
 
@@ -361,7 +361,7 @@ inline void history_stroke(bool large) {
   lv_obj_add_event_cb(c.area, history_fill, LV_EVENT_DRAW_MAIN, nullptr);
   if (c.count < 2) return;
   auto *stroke = lv_line_create(detail_root);
-  lv_obj_remove_flag(stroke, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(stroke, false);
   lv_obj_set_style_line_rounded(stroke, true, 0);
   lv_obj_set_style_line_width(stroke, ui::px(large ? 3 : 2), 0);
   lv_obj_set_style_line_color(stroke, lv_color_hex(c.accent), 0);

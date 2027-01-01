@@ -58,7 +58,7 @@ class ProbeTile : public tessera::Tile {
     // The part the plugin paints from its own moments (on_interval): hidden, so no picture of the probe changes.
     if (tile_ == 0) {
       mark_ = ui::label(c.parent, Font::TITLE, theme::INK);
-      lv_obj_add_flag(mark_, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(mark_, true);
       plugin_->tile0_mark_ = mark_;
       plugin_->tile0_ink_ = 0;
     }
@@ -79,7 +79,7 @@ class ProbeTile : public tessera::Tile {
     roll_ = ui::label(c.parent, Font::BODY, theme::INK);
     lv_obj_set_width(roll_, std::max(1, c.width / 2));
     ui::set_text(roll_, "A line much too long for the half of a card it was given here");
-    lv_obj_add_flag(roll_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(roll_, true);
     ui::marquee(roll_);
     const bool rolls = lv_label_get_long_mode(roll_) == LV_LABEL_LONG_SCROLL_CIRCULAR;
     ui::marquee(roll_);
@@ -327,7 +327,7 @@ class ProbeCloser : public tessera::Card {
       lv_obj_update_layout(root);
       lv_area_t a;
       uint32_t at = 0;
-      while (at + 1 < lv_obj_get_child_count(root) && !lv_obj_has_flag(lv_obj_get_child(root, at), LV_OBJ_FLAG_CLICKABLE)) ++at;
+      while (at + 1 < lv_obj_get_child_count(root) && !lv_obj_is_clickable(lv_obj_get_child(root, at))) ++at;
       lv_obj_get_coords(lv_obj_get_child(root, at), &a);
       ESP_LOGI(TAG, "closer back_key x=%d y=%d", (int) ((a.x1 + a.x2) / 2), (int) ((a.y1 + a.y2) / 2));
     }

@@ -8,7 +8,7 @@
 namespace runtime_tiles {
 // ---- What is asked of two boxes
 namespace geometry {
-inline bool shown(const lv_obj_t *o) { return o && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN); }
+inline bool shown(const lv_obj_t *o) { return o && !lv_obj_is_hidden(o); }
 inline lv_area_t area(const lv_obj_t *o) {
   lv_area_t a;
   lv_obj_get_coords(o, &a);

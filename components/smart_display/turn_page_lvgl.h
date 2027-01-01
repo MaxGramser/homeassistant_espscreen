@@ -31,7 +31,7 @@ inline void show_page(int &page, lv_obj_t *previous, lv_obj_t *next, lv_obj_t *n
   shown_page = &page;
   if (!nav_back_label && previous) {
     nav_back_label = lv_label_create(previous);
-    lv_obj_remove_flag(nav_back_label, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(nav_back_label, false);
     set_color(nav_back_label, LV_STYLE_TEXT_COLOR, theme::color(theme::INK));
   }
   int requested = page;

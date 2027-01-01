@@ -503,7 +503,7 @@ inline uint32_t hex_in(Role role, bool in_dark) {
 }
 inline uint32_t hex(Role role) { return hex_in(role, dark); }
 // The look of a card for as long as it lasts (runtime_tiles' CardScope, docs/THEME.md "A card's look"): the screen's,
-// or the other one; then what was there before. A card's flag for draw callbacks (OTHER_LOOK_FLAG) is in the LVGL half.
+// or the other one; then what was there before. A card's flag for draw callbacks (LV_OBJ_FLAG_USER_2) is in the LVGL half.
 // How many looks of a card are open now: set_dark() inside one would be undone when it closes (the host build says so).
 #ifdef USE_HOST
 inline int looks_open = 0;
@@ -757,9 +757,8 @@ namespace theme {
 
 // A card painted in the other look carries this flag on its root object (set and cleared where the sections module places a card), so what
 // LVGL draws later, in a draw callback, finds the card's look from its own object. Cards do not nest.
-constexpr lv_obj_flag_t OTHER_LOOK_FLAG = LV_OBJ_FLAG_USER_2;
 inline bool other_look(lv_obj_t *obj) {
-  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_has_flag(obj, OTHER_LOOK_FLAG)) return true;
+  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_get_user_flag(obj, 1)) return true;
   return false;
 }
 // The look of the card an object stands in, for a part painted outside the card's own calls (a plugin's own moment,

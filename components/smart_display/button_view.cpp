@@ -261,13 +261,13 @@ void Face::place() const {
 }
 
 void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h) {
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, true);
   hide_panel(w);
   hide_extra(w);
   set_hidden(w.unit, true);
   // A photo of its own lies on the key's face (tile_picture_place, which knows a button's place); any other has none.
   if (t.photo_button()) tile_picture_place(w, t, 0, 0, 0);
-  else if (w.picture) lv_obj_add_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+  else if (w.picture) lv_obj_set_hidden(w.picture, true);
   const auto &b = *t.button;
   const bool icon = !t.icon.empty(), name = !t.name.empty(), line = !value.empty();
   Face face{.w = w,
@@ -301,7 +301,7 @@ void paint(Widgets &w, const Tile &t, bool strong) {
   theme::Cap c = theme::cap(t.button ? t.button->paint() : theme::NEUTRAL, false, strong);
   // On its photo, darkened by the app until white words read on it (button_images.py), its words and icon are the
   // words on a picture.
-  if (t.photo_button() && w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN))
+  if (t.photo_button() && w.picture && !lv_obj_is_hidden(w.picture))
     c.ink = c.soft = c.icon = theme::hex(theme::CAMERA_INK);
   set_number(w.tile, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
   set_number(w.tile, LV_STYLE_BG_OPA, LV_OPA_TRANSP, LV_STATE_PRESSED);
@@ -323,7 +323,7 @@ bool asking(size_t index) { return armed_index == int(index) && button_press::ar
 static lv_obj_t *sign = nullptr;
 void ask_sign(Widgets &w, const Tile &t) {
   const bool asks = asking(w.index) && !t.is_button() &&
-                    (w.face || lv_obj_has_flag(w.value, LV_OBJ_FLAG_HIDDEN) || t.live() || t.is_map());
+                    (w.face || lv_obj_is_hidden(w.value) || t.live() || t.is_map());
   if (sign && lv_obj_get_parent(sign) == w.tile) lv_obj_delete(sign);  // forgets itself (below)
   if (!asks) return;
   if (sign) lv_obj_delete(sign);
@@ -332,7 +332,7 @@ void ask_sign(Widgets &w, const Tile &t) {
   lv_obj_get_coords(w.tile, &card);
   lv_obj_get_content_coords(w.tile, &room);
   sign = kit::room(w.tile);
-  lv_obj_add_flag(sign, LV_OBJ_FLAG_FLOATING);
+  lv_obj_set_floating(sign, true);
   lv_obj_add_event_cb(sign, [](lv_event_t *) { sign = nullptr; }, LV_EVENT_DELETE, nullptr);
   kit::place(sign, {card.x1 - room.x1, card.y1 - room.y1, lv_area_get_width(&card), lv_area_get_height(&card)});
   lv_obj_set_style_radius(sign, lv_obj_get_style_radius(w.tile, LV_PART_MAIN), 0);

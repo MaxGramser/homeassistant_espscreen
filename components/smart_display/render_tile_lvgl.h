@@ -16,7 +16,7 @@ inline void settle_card(Widgets &w, const Tile &t) {
     for (auto *o : {w.circle, w.title, w.value}) lv_obj_set_style_translate_y(o, 0, 0);
   }
   // Only a card that waits for its picture keeps a spinner.
-  if (w.loading && !(t.live() || t.is_map() || t.favorite())) lv_obj_add_flag(w.loading, LV_OBJ_FLAG_HIDDEN);
+  if (w.loading && !(t.live() || t.is_map() || t.favorite())) lv_obj_set_hidden(w.loading, true);
 }
 
 // A label whose words roll by when they are wider than their room and stand still when they fit; without the roll they
@@ -52,8 +52,8 @@ inline void render_slot(size_t slot) {
   // do something (climate_power); every other card's circle is part of the card and the card's own tap.
   const bool circle_taps = form.panel && tile_controls::thermostat(t) &&
                            tile_controls::climate_power(t) != tile_controls::ClimatePower::NONE;
-  if (circle_taps) lv_obj_add_flag(w.circle, LV_OBJ_FLAG_CLICKABLE);
-  else lv_obj_remove_flag(w.circle, LV_OBJ_FLAG_CLICKABLE);
+  if (circle_taps) lv_obj_set_clickable(w.circle, true);
+  else lv_obj_set_clickable(w.circle, false);
   lap(swipe_profile::TEXT);
 
   // The room, which the look's compact class makes a little larger for a card that is all picture or number.
@@ -74,9 +74,9 @@ inline void render_slot(size_t slot) {
   for (auto *o : {w.title, w.value, w.circle, w.unit}) set_hidden(o, w.face != nullptr);
   if (!w.key) set_hidden(w.icon, false);  // a key that showed a value hid its icon
   if (w.face) {
-    lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(w.slider, true);
     hide_panel(w);
-    if (w.picture) lv_obj_add_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+    if (w.picture) lv_obj_set_hidden(w.picture, true);
     // The hidden name back to the card's own font and alignment, so nothing of the card the slot showed before (a
     // centred tall card) stays on it for the next tile to inherit (firmware 0.3.2).
     set_font(w.title, w.title_font);

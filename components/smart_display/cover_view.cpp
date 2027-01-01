@@ -696,10 +696,10 @@ static void delete_event(lv_event_t *e) {
 // A window of w by h, drawn and held by itself.
 View *make(lv_obj_t *parent, int x, int y, int w, int h, bool turns) {
   auto *o = kit::room(parent, {x, y, w, h});
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_GESTURE_BUBBLE);
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLL_CHAIN);
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(o, true);
+  lv_obj_set_gesture_bubble(o, false);
+  lv_obj_set_scroll_chain(o, false);
+  lv_obj_set_clickable(o, true);
   lv_obj_set_style_radius(o, std::max(6, std::min(w, h) / 12), 0);
   lv_obj_set_style_bg_color(o, lv_color_hex(cover_paint::track()), LV_PART_MAIN);
   lv_obj_set_style_bg_color(o, lv_color_hex(cover_paint::ACCENT), LV_PART_INDICATOR);

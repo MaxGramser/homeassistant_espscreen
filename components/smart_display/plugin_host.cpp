@@ -799,7 +799,7 @@ static bool rendering = false;
 // A room a plugin draws in: words stand in it whole, and a letter's tail (a comma, a g) may hang into the card's margin
 // under it. LVGL draws a child over its parent's edge only as far as the parent's own drawing reaches out.
 static lv_obj_t *plugin_room(lv_obj_t *room) {
-  lv_obj_add_flag(room, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(room, true);
   lv_obj_add_event_cb(
       room, [](lv_event_t *e) { lv_event_set_ext_draw_size(e, ::ui::px(::ui::large() ? 12 : 8)); },
       LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
@@ -973,7 +973,7 @@ void tick_cards(uint32_t epoch) {
   popup_tick(epoch);
   for (auto &w : rt::widgets) {
     if (!card_on(w) || !w.tile || !w.extra || w.index >= rt::model.count) continue;
-    if (lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (lv_obj_is_hidden(w.tile) || lv_obj_is_hidden(w.extra)) continue;
     rt::CardScope look(w);  // once a second, outside render_slot: the card's look
     Making call(card_on(w), &w);
     card_on(w)->tile->on_tick(epoch);
@@ -1000,7 +1000,7 @@ static int measure(lv_obj_t *frame, std::vector<Place> &places, std::vector<tile
   const int cw = lv_area_get_width(&card), ch = lv_area_get_height(&card);
   int right = 0, bottom = 0;
   for (auto &p : places) {
-    if (p.url.empty() || p.on_sd() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (p.url.empty() || p.on_sd() || !p.place || lv_obj_is_hidden(p.place)) continue;
     lv_area_t at;
     lv_obj_get_coords(p.place, &at);
     tile_picture::Part part;
@@ -1042,7 +1042,7 @@ static int measure(const rt::Widgets &w, std::vector<tile_picture::Part> &parts,
 void live_places(const rt::Widgets &w, const std::function<void(lv_obj_t *, const std::string &, bool)> &each) {
   if (!card_on(w)) return;
   for (const auto &p : card_on(w)->places)
-    if (p.live && p.place && !lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN) && p.url.rfind("camera:", 0) == 0)
+    if (p.live && p.place && !lv_obj_is_hidden(p.place) && p.url.rfind("camera:", 0) == 0)
       each(p.place, p.url.substr(7), p.contain);
 }
 
@@ -1074,7 +1074,7 @@ static void place_clear(Place &p) {
 #if LV_USE_IMAGE
   if (p.image) {
     lv_image_set_src(p.image, nullptr);
-    lv_obj_add_flag(p.image, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.image, true);
   }
 #endif
   p.laid = false;
@@ -1142,7 +1142,7 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
     }
     if (!p.image) {
       p.image = lv_image_create(p.place);
-      lv_obj_remove_flag(p.image, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_clickable(p.image, false);
       // The offset counts from the atlas's top left, as the library's covers do: LVGL's default aligns a picture larger
       // than its object in the middle, and the piece would lie outside the place.
       lv_image_set_inner_align(p.image, LV_IMAGE_ALIGN_TOP_LEFT);
@@ -1152,7 +1152,7 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
     lv_image_set_offset_x(p.image, -f.x);
     lv_image_set_offset_y(p.image, -f.y);
     kit::place(p.image, {(lv_obj_get_width(p.place) - f.w) / 2, (lv_obj_get_height(p.place) - f.h) / 2, f.w, f.h});
-    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.image, false);
     // The block goes under its picture: the piece carries the card's colour behind its corners already.
     rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
     p.laid = true;
@@ -1171,7 +1171,7 @@ static void lay(lv_obj_t *frame, std::vector<Place> &places, void *picture) {
 static const void *drawn(const std::vector<Place> &places) {
 #if LV_USE_IMAGE
   for (const auto &p : places)
-    if (p.image && p.file_key.empty() && !lv_obj_has_flag(p.image, LV_OBJ_FLAG_HIDDEN))
+    if (p.image && p.file_key.empty() && !lv_obj_is_hidden(p.image))
       if (const void *src = lv_image_get_src(p.image)) return src;
 #else
   (void) places;
@@ -1481,7 +1481,7 @@ static void bar_key_tap(lv_event_t *event) {
 static void bar_key_make(int place) {
   auto &is = shown->bar_keys[place];
   if (is.key) {
-    lv_obj_add_flag(is.key, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(is.key, true);
     lv_obj_delete_async(is.key);  // it may be the key whose own tap asks for this
     is.key = nullptr;
   }
@@ -1519,8 +1519,8 @@ void close_card() {
   card_pictures_end(*open);
   shown = nullptr;  // first: a card that closes or opens a card from its destructor finds nothing open
   if (!calling) return destroy(open);
-  if (open->backdrop) lv_obj_add_flag(open->backdrop, LV_OBJ_FLAG_HIDDEN);
-  if (open->root) lv_obj_add_flag(open->root, LV_OBJ_FLAG_HIDDEN);
+  if (open->backdrop) lv_obj_set_hidden(open->backdrop, true);
+  if (open->root) lv_obj_set_hidden(open->root, true);
   retired.push_back(open);
 }
 
@@ -1554,7 +1554,7 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   // The page's ground over everything, taking every press so nothing reaches the page under it.
   open->backdrop = kit::page(lv_screen_active(), theme::PAGE);
   open->root = kit::room(lv_screen_active());
-  lv_obj_add_flag(open->root, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(open->root, true);
   // The whole glass high, as every card's root (detail_root): overlay_card::frame gives the width only, and a root of
   // LVGL's default height cut off what the card draws under its top bar (GitHub #226).
   lv_obj_set_height(open->root, lv_pct(100));
@@ -1579,9 +1579,9 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
   const int pad = overlay_card::pad(), top = detail_bar::bottom() + pad;
   auto *area =
       plugin_room(kit::room(open->root, {pad, top, std::max(1, width - 2 * pad), std::max(1, height - top - pad)}));
-  lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(area, true);
   // A tap on the room goes to the card (0.12), through the guard every tile's tap passes.
-  lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(area, true);
   kit::taps(area, card_tap);
   open->room = area;
   shown = open;
@@ -1783,7 +1783,7 @@ struct PopupShape {
 // screen_motion::show lays it.
 static lv_obj_t *popup_scrim() {
   auto *scrim = kit::page(lv_layer_top(), kit::NONE);
-  lv_obj_add_flag(scrim, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(scrim, true);
   rt::set_number(scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
   kit::taps(scrim, popup_beside);
   return scrim;
@@ -1796,7 +1796,7 @@ static lv_obj_t *popup_card(lv_obj_t *scrim, const PopupShape &shape) {
   lv_obj_set_width(card, shape.card_w);
   lv_obj_set_height(card, LV_SIZE_CONTENT);
   lv_obj_center(card);
-  lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(card, true);
   rt::set_number(card, LV_STYLE_BG_OPA, LV_OPA_COVER);
   rt::set_number(card, LV_STYLE_BORDER_WIDTH, 1);
   rt::set_number(card, LV_STYLE_BORDER_OPA, LV_OPA_COVER);
@@ -1813,7 +1813,7 @@ static lv_obj_t *popup_card(lv_obj_t *scrim, const PopupShape &shape) {
 // key's size in the room's top left corner (a disc, an icon) stands on the same line; it floats over the room.
 static lv_obj_t *popup_close_make(lv_obj_t *card, int size) {
   auto *key = kit::key(card, {.at = {0, 0, size, size}, .icon = CLOSE_GLYPH, .on_tap = popup_close_key});
-  lv_obj_add_flag(key, LV_OBJ_FLAG_FLOATING);
+  lv_obj_set_floating(key, true);
   lv_obj_align(key, LV_ALIGN_TOP_RIGHT, 0, 0);
   return key;
 }
@@ -1829,7 +1829,7 @@ static lv_obj_t *popup_room(lv_obj_t *card, const PopupShape &shape) {
   auto *room = kit::room(card);
   lv_obj_set_width(room, shape.width);
   lv_obj_set_height(room, LV_SIZE_CONTENT);
-  lv_obj_add_flag(room, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(room, true);
   lv_obj_add_event_cb(room, popup_reach, LV_EVENT_REFR_EXT_DRAW_SIZE,
                       reinterpret_cast<void *>(static_cast<intptr_t>(shape.pad)));
   lv_obj_refresh_ext_draw_size(room);
@@ -1893,7 +1893,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
 void popup_turn(bool on) {
   if (!popup_open) return;
   if (on) screen_motion::show(popup_open->scrim, popup_open->card);
-  else lv_obj_add_flag(popup_open->scrim, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_set_hidden(popup_open->scrim, true);
 }
 
 void popup_close(const tessera::Plugin *plugin) {
@@ -2442,7 +2442,7 @@ static void photo_lay(Place &p, lv_image_dsc_t *src, const std::string &key) {
 #if LV_USE_IMAGE
   if (!p.image) {
     p.image = lv_image_create(p.place);
-    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(p.image, false);
     lv_image_set_inner_align(p.image, LV_IMAGE_ALIGN_TOP_LEFT);
   }
   lv_anim_delete(p.place, nullptr);
@@ -2454,7 +2454,7 @@ static void photo_lay(Place &p, lv_image_dsc_t *src, const std::string &key) {
     lv_image_set_offset_x(p.image, 0);
     lv_image_set_offset_y(p.image, 0);
     kit::place(p.image, {(lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2, w, h});
-    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.image, false);
     rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
     lv_obj_invalidate(p.image);
   };
@@ -2479,7 +2479,7 @@ template <typename Tell>
 static void photos_want(std::vector<Place> &places, uint32_t ground, Tell &&tell) {
   for (size_t i = 0; i < places.size(); ++i) {  // by index: a place made in on_picture is added to the end
     Place &p = places[i];
-    if (!p.on_sd() || !p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (!p.on_sd() || !p.place || lv_obj_is_hidden(p.place)) continue;
     lv_obj_update_layout(p.place);
     sd_files::Box box;
     const int width = lv_obj_get_width(p.place), height = lv_obj_get_height(p.place);
@@ -2543,7 +2543,7 @@ void photo_picture_want() {
     if (OpenCard *open = shown; open && photos_on(open->places))
       photos_want(open->places, theme::hex(theme::PAGE), [open](auto &&on) { return call(open, on); });
     for (auto &w : rt::widgets) {
-      if (!card_on(w) || !w.tile || w.index >= rt::model.count || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) ||
+      if (!card_on(w) || !w.tile || w.index >= rt::model.count || lv_obj_is_hidden(w.tile) ||
           !photos_on(card_on(w)->places))
         continue;
       Card *card = card_on(w);
@@ -3002,7 +3002,7 @@ static void key_touch(lv_event_t *event) {
   lv_point_t at;
   if (rt::finger_at(at) && !lv_obj_hit_test(part, &at)) return;  // the finger slid off it
   for (lv_obj_t *on = lv_obj_get_parent(part); on; on = lv_obj_get_parent(on))
-    if (lv_obj_has_flag(on, LV_OBJ_FLAG_CLICKABLE)) {
+    if (lv_obj_is_clickable(on)) {
       kit::tap(on);
       return;
     }
@@ -3105,10 +3105,10 @@ void takes_drag(lv_obj_t *part, Drags way) {
     ESP_LOGW("plugins", "ui::takes_drag outside a call of a plugin's tile, card or popup: the part takes no drag");
     return;
   }
-  lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_flag(part, LV_OBJ_FLAG_PRESS_LOCK);  // a finger that slides off it still holds it
-  lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
-  lv_obj_remove_flag(part, LV_OBJ_FLAG_SCROLL_CHAIN);
+  lv_obj_set_clickable(part, true);
+  lv_obj_set_press_lock(part, true);  // a finger that slides off it still holds it
+  lv_obj_set_click_focusable(part, false);
+  lv_obj_set_scroll_chain(part, false);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_DELETE})
     lv_obj_add_event_cb(part, drag_touch, code, reinterpret_cast<void *>(static_cast<uintptr_t>(way)));
 }
@@ -3124,7 +3124,7 @@ lv_obj_t *pager(lv_obj_t *parent) {
   page_bar::chevron_on(kit::room(o, {0, 0, lv_pct(50), lv_pct(100)}), true, 0);
   kit::room(o, {0, 0, lv_pct(100), lv_pct(100)});
   page_bar::chevron_on(kit::room(o, {lv_pct(50), 0, lv_pct(50), lv_pct(100)}), false, 0);
-  lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(o, true);
   return o;
 }
 
@@ -3136,13 +3136,13 @@ void set_pages(lv_obj_t *pager, int page, int pages) {
     card->pages = pages;
   }
   theme::LookOf look(pager);
-  if (pages > 1) lv_obj_remove_flag(pager, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(pager, LV_OBJ_FLAG_HIDDEN);
+  if (pages > 1) lv_obj_set_hidden(pager, false);
+  else lv_obj_set_hidden(pager, true);
   page_bar::show({lv_obj_get_child(pager, 0), lv_obj_get_child(pager, 1), lv_obj_get_child(pager, 2)}, page, pages);
 }
 
 int pager_step(lv_obj_t *pager) {
-  if (!pager || lv_obj_has_flag(pager, LV_OBJ_FLAG_HIDDEN) || lv_obj_get_child_count(pager) != 3) return 0;
+  if (!pager || lv_obj_is_hidden(pager) || lv_obj_get_child_count(pager) != 3) return 0;
   // A finger beside or under it, in the tile's own margin, means it as well.
   lv_area_t room, own;
   lv_obj_get_coords(lv_obj_get_parent(pager), &room);
@@ -3162,8 +3162,8 @@ void takes_taps(lv_obj_t *part) {
                "ui::takes_taps outside a call of a plugin's tile, card, popup or screensaver: the part takes no tap");
       return;
     }
-    lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_set_clickable(part, true);
+    lv_obj_set_click_focusable(part, false);
     kit::gives(part);
     lv_obj_add_event_cb(part, key_touch, LV_EVENT_PRESSED, nullptr);
     kit::taps(part, key_touch);
@@ -3179,7 +3179,7 @@ void takes_taps(lv_obj_t *part) {
   }
   static uintptr_t spots = 0;
   const uintptr_t spot = ++spots % 64;
-  lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(part, true);
   lv_obj_set_ext_click_area(part, ::ui::px(6));
   lv_obj_add_event_cb(part, plugin_host::saver_touch, LV_EVENT_PRESSED, reinterpret_cast<void *>(spot));
   lv_obj_add_event_cb(part, plugin_host::saver_touch, LV_EVENT_PRESSING, reinterpret_cast<void *>(spot));
@@ -3188,7 +3188,7 @@ void takes_taps(lv_obj_t *part) {
 
 lv_obj_t *picture(lv_obj_t *parent, Placeholder placeholder) {
   lv_obj_t *place = block(parent, theme::TRACK);
-  lv_obj_remove_flag(place, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scrollable(place, false);
   plugin_host::Place p;
   p.place = place;
   p.block = placeholder == Placeholder::BLOCK;
@@ -3207,7 +3207,7 @@ void slide_pictures(int dx, uint32_t ms) {
     return;
   }
   for (auto &p : *places) {
-    if (!p.place || lv_obj_has_flag(p.place, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (!p.place || lv_obj_is_hidden(p.place)) continue;
     lv_anim_delete(p.place, nullptr);
     lv_anim_t a;
     lv_anim_init(&a);

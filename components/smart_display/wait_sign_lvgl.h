@@ -64,7 +64,7 @@ inline bool says_wait(const Tile &t) { return screen_motion::still() && tile_wai
 inline lv_obj_t *wait_part(const Widgets &w) {
   if (w.face) return w.face->waits ? w.face->waits(w) : w.extra;
   if (w.key) return w.icon;
-  return w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN) ? w.picture : w.circle;
+  return w.picture && !lv_obj_is_hidden(w.picture) ? w.picture : w.circle;
 }
 
 inline void show_wait(Widgets &w) {

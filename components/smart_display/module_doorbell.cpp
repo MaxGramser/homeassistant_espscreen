@@ -260,7 +260,7 @@ Rows two_rows(int key_h) {
 lv_obj_t *pill(lv_obj_t *root, const live_view::Rect &at, lv_obj_t *&icon, lv_obj_t *&text, lv_obj_t **line = nullptr) {
   auto *key = kit::box(root, {.at = at, .radius = kit::ROUND});
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(key, true);
   kit::gives(key);
   // The glyph a padding in from the left, the word a quarter of the key's height after it, both on its middle line
   // (this LVGL has no flex layout).
@@ -306,8 +306,8 @@ void paint_door(uint32_t now) {
   lv_label_set_text(door_line, line.c_str());
   // Without a line (an action's key at rest) the word stands on the key's middle.
   lv_obj_align(door_text, LV_ALIGN_TOP_LEFT, door_word_x, line.empty() ? door_word_alone : door_word_top);
-  if (line.empty()) lv_obj_add_flag(door_line, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_remove_flag(door_line, LV_OBJ_FLAG_HIDDEN);
+  if (line.empty()) lv_obj_set_hidden(door_line, true);
+  else lv_obj_set_hidden(door_line, false);
 }
 
 // The Talk key's words and colour for how far the talk is: off is grey with "Tap to talk", a talk on its way or live
@@ -333,8 +333,8 @@ void paint_talk(talk_uplink::State state) {
                                   : show == State::FAILED     ? txt::doorbell_talk_failed
                                                               : txt::doorbell_tap_talk));
   for (auto *bar : talk_bars) {
-    if (show == State::LIVE && talk_bars_fit) lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
+    if (show == State::LIVE && talk_bars_fit) lv_obj_set_hidden(bar, false);
+    else lv_obj_set_hidden(bar, true);
   }
 }
 
@@ -449,7 +449,7 @@ int build_talk_bars(int key_h) {
     auto *bar = talk_bars[i] =
         kit::box(talk_key, {.at = {0, 0, thin, talk_bar_h / 2}, .ground = theme::ON_ACCENT, .radius = kit::ROUND});
     lv_obj_align(bar, LV_ALIGN_RIGHT_MID, -(right + (TALK_BARS - 1 - i) * step), 0);
-    lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(bar, true);
   }
   return right + (TALK_BARS - 1) * step + thin;
 }
@@ -609,9 +609,9 @@ void tick(uint32_t now) {
   }
   if (halo) {
     const bool ringing = now - ring_ms < RINGING_MS;
-    if (ringing == lv_obj_has_flag(halo, LV_OBJ_FLAG_HIDDEN)) {
-      if (ringing) lv_obj_remove_flag(halo, LV_OBJ_FLAG_HIDDEN);
-      else lv_obj_add_flag(halo, LV_OBJ_FLAG_HIDDEN);
+    if (ringing == lv_obj_is_hidden(halo)) {
+      if (ringing) lv_obj_set_hidden(halo, false);
+      else lv_obj_set_hidden(halo, true);
     }
   }
   if (!touched && now - ring_ms > untouched_ms) {

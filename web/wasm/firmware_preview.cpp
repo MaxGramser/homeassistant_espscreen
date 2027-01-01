@@ -120,7 +120,7 @@ void flush(lv_display_t *d, const lv_area_t *area, uint8_t *pixels) {
 // After a frame was drawn: which cards look different now.
 void note_cards() {
   for (auto &w : runtime_tiles::widgets) {
-    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+    if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
     lv_area_t box; lv_obj_get_coords(w.tile, &box);
     const int x1 = std::max<int>(box.x1, 0), y1 = std::max<int>(box.y1, 0);
     const int x2 = std::min<int>(box.x2, width - 1), y2 = std::min<int>(box.y2, height - 1);
@@ -431,7 +431,7 @@ const uint32_t *preview_frame() { return framebuffer.data(); }
 // shows them. A key of a bedside clock is a card of its own: `parent` names its clock's index in the layout and `key`
 // its place under the time, so the editor knows where each key of a clock stands without laying the clock out itself.
 void part_box(JsonObject card, const char *name, lv_obj_t *part) {
-  if (!part || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN) || !lv_obj_is_visible(part)) return;
+  if (!part || lv_obj_is_hidden(part) || !lv_obj_is_visible(part)) return;
   lv_area_t box; lv_obj_get_coords(part, &box);
   if (box.x2 < box.x1 || box.y2 < box.y1) return;
   auto out = card[name].to<JsonArray>();
@@ -445,7 +445,7 @@ void part_box(JsonObject card, const char *name, lv_obj_t *part) {
 // page is its own too. The first two are asked of
 // what LVGL and the picture loader know, never of the kind of tile: a new card and a plugin's answer by themselves.
 bool shows_picture(lv_obj_t *picture) {
-  return picture && !lv_obj_has_flag(picture, LV_OBJ_FLAG_HIDDEN) && lv_image_get_src(picture);
+  return picture && !lv_obj_is_hidden(picture) && lv_image_get_src(picture);
 }
 bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) {
   using namespace runtime_tiles;
@@ -460,7 +460,7 @@ bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) 
 // A spinner that shows in the card: the card waits for something, whatever it is (a map that has none yet, a lock that
 // turns), and says so by turning. A picture of it would be a spinner that stands still.
 bool spins(lv_obj_t *part) {
-  if (lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return false;
+  if (lv_obj_is_hidden(part)) return false;
 #if LV_USE_SPINNER
   if (lv_obj_check_type(part, &lv_spinner_class)) return true;
 #endif
@@ -469,7 +469,7 @@ bool spins(lv_obj_t *part) {
   return false;
 }
 bool in_motion(lv_obj_t *part) {
-  if (lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return false;
+  if (lv_obj_is_hidden(part)) return false;
   if (lv_anim_get(part, nullptr)) return true;
   for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i)
     if (in_motion(lv_obj_get_child(part, i))) return true;
@@ -479,7 +479,7 @@ const char *preview_cards() {
   JsonDocument doc;
   auto cards = doc.to<JsonArray>();
   for (auto &w : runtime_tiles::widgets) {
-    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+    if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
     const auto &t = runtime_tiles::model.tiles[w.index];
     lv_area_t box; lv_obj_get_coords(w.tile, &box);
     auto card = cards.add<JsonObject>();
@@ -506,7 +506,7 @@ const char *preview_cards() {
 unsigned preview_glass() {
   std::vector<lv_area_t> cards;
   for (auto &w : runtime_tiles::widgets) {
-    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+    if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
     lv_area_t box; lv_obj_get_coords(w.tile, &box);
     cards.push_back(box);
   }
@@ -539,7 +539,7 @@ const char *preview_layout() {
   auto objects = doc["objects"].to<JsonArray>();
   int next = 0;
   std::function<void(lv_obj_t *, int, int)> walk = [&](lv_obj_t *object, int parent, int card) {
-    if (!lv_obj_is_visible(object) || lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) return;
+    if (!lv_obj_is_visible(object) || lv_obj_is_hidden(object)) return;
     const int id = next++;
     for (size_t i = 0; i < runtime_tiles::widgets.size(); ++i) {
       const auto &w = runtime_tiles::widgets[i];
@@ -555,8 +555,8 @@ const char *preview_layout() {
     auto o = objects.add<JsonObject>();
     o["id"] = id; o["parent"] = parent; o["card"] = card;
     o["x1"] = box.x1; o["y1"] = box.y1; o["x2"] = box.x2; o["y2"] = box.y2;
-    o["clickable"] = lv_obj_has_flag(object, LV_OBJ_FLAG_CLICKABLE);
-    o["clips"] = !lv_obj_has_flag(object, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    o["clickable"] = lv_obj_is_clickable(object);
+    o["clips"] = !lv_obj_is_overflow_visible(object);
     o["radius"] = lv_obj_get_style_radius(object, LV_PART_MAIN);
     o["opa"] = lv_obj_get_style_opa(object, LV_PART_MAIN);
     // Its ground where it has one (0xRRGGBB), as the firmware set it: a card's, a circle's, a key's.
@@ -612,7 +612,7 @@ const char *preview_diagnostics() {
   doc["source"] = ESP_SCREEN_FIRMWARE_RENDERER_SOURCE_SHA256;
   auto tiles = doc["tiles"].to<JsonArray>();
   for (auto &w : runtime_tiles::widgets) {
-    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (!w.tile || lv_obj_is_hidden(w.tile)) continue;
     auto tile = tiles.add<JsonObject>();
     lv_area_t bounds; lv_obj_get_coords(w.tile, &bounds);
     tile["x"] = bounds.x1; tile["y"] = bounds.y1;

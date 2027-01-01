@@ -28,7 +28,7 @@ inline void alert_picture_clear() {
     lv_obj_delete(alert_picture);
     alert_picture = nullptr;
   }
-  if (alert_frame_icon) lv_obj_remove_flag(alert_frame_icon, LV_OBJ_FLAG_HIDDEN);
+  if (alert_frame_icon) lv_obj_set_hidden(alert_frame_icon, false);
   // Its picture goes with it, a download on its way breaks off, and the frame's buffer is freed.
   loader.release(owners::ALERT);
   slot_key[static_cast<int>(picture_loader::Slot::THUMB)].clear();
@@ -52,8 +52,8 @@ inline void alert_prepare(const screen_alert::Alert &card) {
   alert_number = card.number;
   alert_url = card.url;
   if (alert_frame) {
-    if (with_image) lv_obj_remove_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
+    if (with_image) lv_obj_set_hidden(alert_frame, false);
+    else lv_obj_set_hidden(alert_frame, true);
   }
   alert_place(with_image);
   // One that waited behind another: its picture is in the store still, and is on the card at once.
@@ -70,7 +70,7 @@ inline void alert_clear() {
   alert_picture_clear();
   alert_camera.clear();
   alert_url.clear();
-  if (alert_frame) lv_obj_add_flag(alert_frame, LV_OBJ_FLAG_HIDDEN);
+  if (alert_frame) lv_obj_set_hidden(alert_frame, true);
 }
 
 // The link of an alert's picture, handed to its life (packages/core.yaml binds it), and from there to the card when its
@@ -145,7 +145,7 @@ inline void camera_show(lv_obj_t *parent, lv_obj_t *&picture, lv_image_dsc_t *so
   if (!source || !source->data) return;
   if (!picture) {
     picture = lv_image_create(parent);
-    lv_obj_remove_flag(picture, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(picture, false);
     if (radius > 0) lv_obj_set_style_radius(picture, radius, LV_PART_MAIN);
     lv_image_set_src(picture, source);
     lv_obj_center(picture);

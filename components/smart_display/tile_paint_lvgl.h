@@ -36,7 +36,7 @@ inline TileTone tile_tone(const Tile &t) {
 inline PaintedFrom painted_from(const Widgets &w, const Tile &t, const TileTone &tone, theme::Face face, bool bare,
                                 bool bold_key, bool tight) {
   const bool lock = t.domain() == Domain::LOCK;
-  const bool picture = card_art(t) && w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+  const bool picture = card_art(t) && w.picture && !lv_obj_is_hidden(w.picture);
   const auto *notice = vacuum_notices::shown(t);  // a robot's badge, and its line in the badge's colour
   const int state = (notice ? (notice->level + 1) << 5 | (t.extra().notice_said(t.state) ? 128 : 0) : 0) |
                     (tone.available ? 2 : 0) | (tone.on ? 1 : 0) | (tone.slider_on ? 4 : 0) | (picture ? 8 : 0) |

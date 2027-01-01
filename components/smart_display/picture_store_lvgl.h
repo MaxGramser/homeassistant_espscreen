@@ -129,7 +129,7 @@ inline void picture_let_go(const lv_image_dsc_t *image) {
              {w.picture, w.drawn == Drawn::MEDIA ? w.parts[media_part::PICTURE] : nullptr, face_picture(w)})
           if (draws(picture, image)) {
             lv_image_set_src(picture, nullptr);
-            lv_obj_add_flag(picture, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(picture, true);
             took = true;
           }
         if (plugin_host::picture_let_go(w, image)) took = true;
@@ -258,9 +258,9 @@ inline lv_obj_t *map_waiting = nullptr;  // a small spinner at the top right whi
 // The spinner turns only while the picture on the glass is not yet the view the keys asked for.
 inline void map_waiting_show() {
   if (!map_waiting) return;
-  if (map_move == map_move_shown) lv_obj_add_flag(map_waiting, LV_OBJ_FLAG_HIDDEN);
+  if (map_move == map_move_shown) lv_obj_set_hidden(map_waiting, true);
   else {
-    lv_obj_remove_flag(map_waiting, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(map_waiting, false);
     lv_obj_move_foreground(map_waiting);
   }
 }
@@ -335,7 +335,7 @@ inline bool shows(picture_loader::Outcome o) {
 // A card on the glass now (not one of a kept page).
 inline bool on_glass(const Widgets &w) {
   return &w >= widgets.data() && &w < widgets.data() + widgets.size() && w.tile &&
-         !lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN);
+         !lv_obj_is_hidden(w.tile);
 }
 
 // A media tile's cover is here: the tile on the glass draws itself again, a kept page's card takes it at once.
@@ -362,7 +362,7 @@ inline void cover_forget_pictures() {
 #if LV_USE_IMAGE
   if (media_widgets.picture) {
     lv_image_set_src(media_widgets.picture, nullptr);
-    lv_obj_add_flag(media_widgets.picture, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(media_widgets.picture, true);
   }
 #endif
   media_face.key.clear();

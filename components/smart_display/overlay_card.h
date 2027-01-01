@@ -100,9 +100,9 @@ inline void centre(lv_obj_t *root, uint32_t pinned = 0) {
   int bar = 0, foot = screen_height(), top = INT32_MAX, bottom = 0;
   for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i) {
     lv_obj_t *child = lv_obj_get_child(root, i);
-    if (!child || lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (!child || lv_obj_is_hidden(child)) continue;
     const int y = lv_obj_get_y(child), end = y + lv_obj_get_height(child);
-    if (lv_obj_has_flag(child, LV_OBJ_FLAG_FLOATING)) {
+    if (lv_obj_is_floating(child)) {
       foot = std::min(foot, y);
       continue;
     }
@@ -120,7 +120,7 @@ inline void centre(lv_obj_t *root, uint32_t pinned = 0) {
   if (shift == 0) return;
   for (uint32_t i = pinned; i < lv_obj_get_child_count(root); ++i) {
     lv_obj_t *child = lv_obj_get_child(root, i);
-    if (child && !lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN) && !lv_obj_has_flag(child, LV_OBJ_FLAG_FLOATING))
+    if (child && !lv_obj_is_hidden(child) && !lv_obj_is_floating(child))
       lv_obj_set_y(child, lv_obj_get_y(child) + shift);
   }
 }

@@ -318,7 +318,7 @@ static bool straight(View &v) {
   auto over = [&](lv_obj_t *layer, uint32_t from) {
     for (uint32_t i = from; i < lv_obj_get_child_count(layer); ++i) {
       auto *o = lv_obj_get_child(layer, i);
-      if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) continue;
+      if (lv_obj_is_hidden(o)) continue;
       lv_area_t a;
       lv_obj_get_coords(o, &a);
       const int x0 = std::max<int>(0, a.x1) / 32 * 32, y0 = std::max<int>(0, a.y1) / 32 * 32;
@@ -398,7 +398,7 @@ static void tick(lv_timer_t *timer) {
           stage(*v);
           lv_obj_invalidate(v->obj);
         }
-      } else if (!lv_obj_has_flag(lv_obj_get_parent(v->obj), LV_OBJ_FLAG_HIDDEN) && v->air) want(LOOK);
+      } else if (!lv_obj_is_hidden(lv_obj_get_parent(v->obj)) && v->air) want(LOOK);
       v->stepped = 0;
       continue;
     }
@@ -703,7 +703,7 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   View *v = nullptr;
   if (!obj) {
     obj = kit::room(w.extra);
-    lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(obj, true);
     v = new View();
     v->obj = obj;
     v->sign = w.parts[SIGN] = kit::room(obj);
@@ -741,7 +741,7 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   const int pad = std::max<int>(left, ui::px(ui::large() ? 14 : 8));
   const bool moves = !other && !screen_motion::rests() && seen(*v);
   if (sky) {
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE);  // a finger finds the card under it
+    lv_obj_set_clickable(obj, false);  // a finger finds the card under it
     lay_sky(*v, w, t, value, pad);
     if (!available) v->air.reset();
     else {
@@ -750,7 +750,7 @@ void render(Widgets &w, const Tile &t, const std::string &value, int content_w, 
       if (v->air) tell(*v->air, t.state, x.air, minutes_of(x.sunrise), minutes_of(x.sunset), moves);
     }
   } else {
-    lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(obj, true);
     v->dims = available && tile_controls::light_dims(t);
     v->ground = card_surface(w);
     v->dark = theme::dark;

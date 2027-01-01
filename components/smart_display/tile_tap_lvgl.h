@@ -63,7 +63,7 @@ inline void press_shown(lv_event_t *event) {
   area.x2 = std::min(area.x2, card.x2);
   area.y2 = std::min(area.y2, card.y2);
   part_shade = kit::room(w.tile);
-  lv_obj_add_flag(part_shade, LV_OBJ_FLAG_FLOATING);
+  lv_obj_set_floating(part_shade, true);
   lv_obj_add_event_cb(part_shade, [](lv_event_t *) { part_shade = nullptr; }, LV_EVENT_DELETE, nullptr);
   lv_area_t room;
   lv_obj_get_content_coords(w.tile, &room);
@@ -305,7 +305,7 @@ inline bool wake_tap() {
   if (std::exchange(saver_woke, false)) return false;
   auto &w = widgets[0];
   if (!enabled || !fresh() || !w.tile || !w.full || w.index >= model.count ||
-      lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN))
+      lv_obj_is_hidden(w.tile))
     return false;
   const auto &t = model.tiles[w.index];
   const auto route = tile_controls::tap_route(t, false);

@@ -109,8 +109,8 @@ inline void camera_note_text(const char *text) {
     camera_spinner = nullptr;
   }
   lv_label_set_text(camera_note, text);
-  if (text[0]) lv_obj_remove_flag(camera_note, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(camera_note, LV_OBJ_FLAG_HIDDEN);
+  if (text[0]) lv_obj_set_hidden(camera_note, false);
+  else lv_obj_set_hidden(camera_note, true);
 }
 
 inline void camera_release() {
@@ -139,10 +139,10 @@ inline bool full_view_taken() { return camera_root && !saver_camera && full_view
 inline void full_view_turn(bool on) {
   if (!camera_root) return;
   if (!on) {
-    lv_obj_add_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(camera_root, true);
     return;
   }
-  lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(camera_root, false);
 #ifdef SD_MOD_CALL
   if (full_view == glass_owner::View::CALL && !call::link().empty()) camera_link_now(call::link());
 #endif
@@ -259,7 +259,7 @@ inline void map_sheet_draw() {
       std::max(1, std::min<int>(map_sheet.rows.size(), (overlay_card::screen_height() / 2 - m.pad) / m.row_h));
   const int h = rows * m.row_h;
   map_card_obj = kit::card(camera_root, {side + m.pad, overlay_card::screen_height() - m.pad - h, w, h}, m.radius);
-  lv_obj_add_flag(map_card_obj, LV_OBJ_FLAG_CLICKABLE);  // a finger on the card is no finger on the map
+  lv_obj_set_clickable(map_card_obj, true);  // a finger on the card is no finger on the map
   const int text_h = lv_font_get_line_height(effects_page::row_font);
   const int icon_h = effects_page::icon_font ? lv_font_get_line_height(effects_page::icon_font) : 0;
   for (int n = 0; n < rows; ++n) {
@@ -378,7 +378,7 @@ inline void map_keys_create() {
   map_waiting = spinner_create(camera_root, spin, ui::px(ui::large() ? 4 : 3));
   if (map_waiting) {
     lv_obj_set_pos(map_waiting, overlay_card::screen_width() - b.x - (b.key + spin) / 2, b.y + (b.key - spin) / 2);
-    lv_obj_add_flag(map_waiting, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(map_waiting, true);
   }
   map_keys_place();
 }
@@ -399,10 +399,10 @@ inline void map_keys_place() {
   auto place = [&](lv_obj_t *box, int x) {
     const int h = lv_obj_get_height(box);
     if (bottom - h < top) {
-      lv_obj_add_flag(box, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(box, true);
       return;
     }
-    lv_obj_remove_flag(box, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(box, false);
     lv_obj_set_pos(box, x, bottom - h);
     lv_obj_move_foreground(box);
   };
@@ -424,7 +424,7 @@ inline void camera_page_make() {
     auto &glass = glass_owner::the();
     if (!glass.claim(full_view,
                      full_view == glass_owner::View::CAMERA ? glass.beside() : glass_owner::rank_of(full_view)))
-      lv_obj_add_flag(camera_root, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(camera_root, true);
   }
   camera_note = kit::words(
       camera_root, "", {.lines = 0, .font = detail_font, .ink = camera_on_page() ? theme::MUTED : theme::CAMERA_NOTE});

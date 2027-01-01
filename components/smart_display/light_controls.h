@@ -310,7 +310,7 @@ inline void row_keys(Row &row, const RowPlan &r) {
   for (int n = 0; n < row.count; ++n) {
     auto *key = row.keys[n] = kit::room(
         row.box, {r.inset + n % columns * (w + r.key_gap), r.head + n / columns * (r.key_h + r.key_gap), w, r.key_h});
-    lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(key, true);
     lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
     lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_user_data(key, reinterpret_cast<void *>(static_cast<intptr_t>(n)));
@@ -397,10 +397,10 @@ inline int place(const Values &v) {
     auto &row = rows[i];
     const bool visible = i == 0 ? v.color : i == 1 ? v.temperature : true;
     if (!visible) {
-      lv_obj_add_flag(row.box, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(row.box, true);
       continue;
     }
-    lv_obj_remove_flag(row.box, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(row.box, false);
     lv_obj_set_y(row.box, y);
     y += row.h + row_gap;
   }

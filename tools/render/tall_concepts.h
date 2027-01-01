@@ -18,7 +18,7 @@ struct Board {const char *name,*look; int width,height,dpi,cols,rows,top,footer,
 struct Rect {int x,y,w,h;};
 inline lv_obj_t *box(lv_obj_t *parent,Rect r,theme::Role color,int radius=0) {
   assert(r.w>0 && r.h>0);
-  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
   lv_obj_set_pos(o,r.x,r.y);lv_obj_set_size(o,r.w,r.h);
   lv_obj_set_style_bg_color(o,theme::color(color),0);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);
   lv_obj_set_style_radius(o,radius,0);return o;

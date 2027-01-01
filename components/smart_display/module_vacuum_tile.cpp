@@ -485,7 +485,7 @@ static void finger(lv_event_t *e) {
 static lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, bool takes_finger) {
   auto *o = kit::canvas(parent, draw);
   if (!takes_finger) return o;
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(o, true);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST, LV_EVENT_SHORT_CLICKED,
                     LV_EVENT_LONG_PRESSED})
     lv_obj_add_event_cb(o, finger, code, nullptr);
@@ -531,14 +531,14 @@ static void stand_scene(Widgets &w, const Tile &t) {
                                   v.data && v.data->own_map()};
   bool shown = false;
   if (!b.empty()) {
-    lv_obj_remove_flag(scene, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(scene, false);
     kit::place(scene, {b.x, b.y, b.w, b.h});
     if (floor) {
       vacuum_floor::floor(v.scene, scene, robot, v.input.face == "floor_wood", v.input.radius);
       shown = true;
     } else shown = vacuum_floor::map(v.scene, scene, robot);
   }
-  if (!shown) lv_obj_add_flag(scene, LV_OBJ_FLAG_HIDDEN);
+  if (!shown) lv_obj_set_hidden(scene, true);
 }
 
 // A robot's place came: its maps on this page follow.
@@ -567,8 +567,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
 #if LV_USE_IMAGE
   if (!map) {
     map = lv_image_create(w.extra);
-    lv_obj_remove_flag(map, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(map, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(map, false);
+    lv_obj_set_hidden(map, true);
   }
 #endif
   auto *&scene = w.parts[SCENE];
@@ -580,7 +580,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   for (auto *o : {under, over}) {
     kit::place(o, {-pad, -top, width + 2 * pad, height + 2 * top});
   }
-  lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(w.extra, true);
   lv_obj_refresh_ext_draw_size(w.extra);
   stand_scene(w, t);
   picture_place(w, t);
@@ -615,13 +615,13 @@ void picture_place(Widgets &w, const Tile &t) {
   }
   if (!src) {
     lv_image_set_src(image, nullptr);
-    lv_obj_add_flag(image, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(image, true);
     return;
   }
   if (lv_image_get_src(image) != src) lv_image_set_src(image, src);
   const int pw = src->header.w, ph = src->header.h;
   kit::place(image, {m.x + (m.w - pw) / 2, m.y + (m.h - ph) / 2, pw, ph});
-  lv_obj_remove_flag(image, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(image, false);
   lv_obj_invalidate(image);
 #else
   (void) w;

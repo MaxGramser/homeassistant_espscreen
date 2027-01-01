@@ -164,7 +164,7 @@ static void make_pill(Panel &p, int width, int height, unsigned first) {
   }
   const int line = lv_font_get_line_height(p.text_font);
   w.pill_value = lv_label_create(w.pill);
-  lv_obj_remove_flag(w.pill_value, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(w.pill_value, false);
   lv_obj_set_style_text_font(w.pill_value, p.text_font, 0);
   lv_obj_set_style_text_align(w.pill_value, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_long_mode(w.pill_value, LV_LABEL_LONG_CLIP);
@@ -191,9 +191,9 @@ static void make_range_key(Panel &p) {
   panel_key(w, 2, w.panel, p.m, p.m.pill_key, p.m.key_h, true);
   panel_icon(w, 2, p.icon_font);
   auto *value = lv_label_create(w.keys[2]);
-  lv_obj_remove_flag(value, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(value, false);
   set_color(w.keys[2], LV_STYLE_BG_COLOR, theme::color(theme::STEPPER_KEY), LV_STATE_PRESSED);
-  lv_obj_add_flag(w.keys[2], LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.keys[2], true);
 }
 
 static void make_stepper(Panel &p) {
@@ -299,11 +299,11 @@ static void show_key_row(Panel &p) {
   const int key_x = over ? (p.pair_w - row_w) / 2 : 0, key_y = over ? p.m.slider_h + p.m.gap : 0;
   for (unsigned n = 0; n < 3; ++n) {
     if (n >= count) {
-      lv_obj_add_flag(w.keys[n], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(w.keys[n], true);
       w.key_commands[n] = tile_controls::NONE;
       continue;
     }
-    lv_obj_remove_flag(w.keys[n], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(w.keys[n], false);
     lv_obj_set_pos(w.keys[n], key_x + n * (p.key_w + p.m.gap), key_y);
     label(w.key_icons[n], keys[n].icon);
     if (w.full) center_icon(w.key_icons[n]);
@@ -434,8 +434,8 @@ int layout_panel(Widgets &w, const Tile &t, int content_w, int content_h, int st
     return 0;
   }
   // A panel shown again kept the colours of the card it last served.
-  if (lv_obj_has_flag(w.panel, LV_OBJ_FLAG_HIDDEN)) {
-    lv_obj_remove_flag(w.panel, LV_OBJ_FLAG_HIDDEN);
+  if (lv_obj_is_hidden(w.panel)) {
+    lv_obj_set_hidden(w.panel, false);
     w.panel_dirty = true;
   }
   // Under the name in the middle of the card, or beside it at the card's right.

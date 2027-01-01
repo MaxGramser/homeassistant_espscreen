@@ -137,13 +137,13 @@ bool open(size_t index, const ui::Rect &foot) {
                           foot.y, foot.bottom()});
   for (size_t i = 0; i < modes.size(); ++i) keys.push_back({modes[i], menu.key(int(i), int(modes.size()))});
   over = kit::box(parent, {{0, 0, W, H}, theme::SCRIM});
-  lv_obj_add_flag(over, LV_OBJ_FLAG_FLOATING);
-  lv_obj_add_flag(over, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_floating(over, true);
+  lv_obj_set_hidden(over, true);
   lv_obj_set_style_bg_opa(over, LV_OPA_40, 0);
   card = kit::card(over, menu.card, ui::px(28));
   lv_obj_add_event_cb(card, draw, LV_EVENT_DRAW_MAIN_END, nullptr);
-  lv_obj_remove_flag(card, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_flag(over, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(card, false);
+  lv_obj_set_clickable(over, true);
   kit::taps(over, tapped);
   lv_obj_move_foreground(over);
   screen_motion::show(over, card);

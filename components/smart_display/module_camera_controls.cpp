@@ -132,7 +132,7 @@ void stop_moving() {
     view.repeat = nullptr;
   }
   if (view.held >= 0 && view.data && view.data->held()) press(view.data->stop);
-  if (view.held >= 0 && view.petals[view.held]) lv_obj_add_flag(view.petals[view.held], LV_OBJ_FLAG_HIDDEN);
+  if (view.held >= 0 && view.petals[view.held]) lv_obj_set_hidden(view.petals[view.held], true);
   if (view.held >= 0 && view.arrows[view.held])
     lv_obj_set_style_text_color(view.arrows[view.held], theme::color(theme::CAMERA_INK), 0);
   view.held = -1;
@@ -141,7 +141,7 @@ void stop_moving() {
 void start_moving(int direction) {
   if (!view.data || view.data->move[direction].empty() || privacy_on()) return;
   view.held = direction;
-  if (view.petals[direction]) lv_obj_remove_flag(view.petals[direction], LV_OBJ_FLAG_HIDDEN);
+  if (view.petals[direction]) lv_obj_set_hidden(view.petals[direction], false);
   if (view.arrows[direction]) lv_obj_set_style_text_color(view.arrows[direction], theme::color(theme::ON_ACCENT), 0);
   press(view.data->move[direction]);
   ESP_LOGI(TAG, "%s %s", view.data->held() ? "turning" : "a step", view.data->move[direction].c_str());
@@ -188,7 +188,7 @@ void build_pad(const camera_controls::Rect &r) {
   const auto &d = *view.data;
   const int side = r.w;
   view.pad = kit::room(view.root, {r.x, r.y, side, side});
-  lv_obj_add_flag(view.pad, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(view.pad, true);
   lv_obj_set_style_radius(view.pad, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_bg_opa(view.pad, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(view.pad, theme::color(theme::CAMERA_TRACK), 0);
@@ -202,7 +202,7 @@ void build_pad(const camera_controls::Rect &r) {
     // The quarter a finger holds: a disc of the accent behind its arrow.
     view.petals[i] =
         kit::box(view.pad, {{cx - petal / 2, cy - petal / 2, petal, petal}, theme::ACCENT, LV_RADIUS_CIRCLE});
-    lv_obj_add_flag(view.petals[i], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(view.petals[i], true);
     if (d.move[i].empty()) continue;
     view.arrows[i] =
         kit::words(view.pad, GLYPH[i], {.font = icon_font(), .ink = theme::CAMERA_INK, .align = LV_TEXT_ALIGN_CENTER});
@@ -221,9 +221,9 @@ int row_h() { return std::max(ui::touch_min(), ui::mm(9)); }
 int row_gap() { return ui::px(ui::large() ? 10 : 6); }
 lv_obj_t *row(int w) {
   auto *o = kit::room(view.list, {0, view.next_y, w, row_h()});
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(o, true);
   view.next_y += row_h() + row_gap();  // one under the other, paged where they are more (build_list)
-  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scrollable(o, false);
   return o;
 }
 
@@ -233,7 +233,7 @@ lv_obj_t *button_row(int w, const char *glyph, const std::string &name, const ch
                      bool switchable = false) {
   auto *o = row(w);
   const int h = row_h(), in = ui::px(ui::large() ? 8 : 6), disc = h - 2 * in;
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(o, true);
   lv_obj_set_style_radius(o, h / 2, 0);
   lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(o, theme::color(theme::CAMERA_TRACK), 0);
@@ -438,7 +438,7 @@ void privacy_room(bool on) {
   if (view.privacy) return;
   const auto &r = view.plan.picture;
   view.privacy = kit::room(view.root, {r.x, r.y, r.w, r.h});
-  lv_obj_add_flag(view.privacy, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(view.privacy, true);
   lv_obj_set_style_radius(view.privacy, ui::px(ui::large() ? 16 : 10), 0);
   lv_obj_set_style_bg_opa(view.privacy, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(view.privacy, theme::color(theme::CAMERA_PAGE), 0);
@@ -629,7 +629,7 @@ lv_obj_t *page_row(int x, int y, int w, int h, const char *glyph, const std::str
                    lv_obj_t **disc_out, lv_obj_t **state_out) {
   const auto em = effects_page::screen_metrics();
   auto *c = kit::card(pg.root, {x, y, w, h}, em.radius);
-  lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(c, true);
   lv_obj_set_style_bg_color(c, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
   const int d = std::min(h - 2 * em.gap, ui::px(ui::large() ? 52 : 34));
   auto *disc = kit::disc(c, {.at = {em.inset, (h - d) / 2, d, d},
@@ -943,11 +943,11 @@ void build(lv_obj_t *root, const std::string &entity) {
   const auto &p = view.plan;
   view.panel = kit::box(root, {.at = {p.panel.x, p.panel.y, p.panel.w, p.panel.h}, .radius = ui::px(large ? 16 : 10)});
   detail_bar::hazy(view.panel, theme::hex(theme::CAMERA_INK));
-  lv_obj_add_flag(view.panel, LV_OBJ_FLAG_CLICKABLE);  // a finger beside a key is no tap on the page
+  lv_obj_set_clickable(view.panel, true);  // a finger beside a key is no tap on the page
   if (!p.pad.empty()) build_pad(p.pad);
   if (!p.zoom.empty()) zoom_column(p.zoom);
   view.list = kit::room(root, p.list);
-  lv_obj_add_flag(view.list, LV_OBJ_FLAG_CLICKABLE);  // paged, never scrolled
+  lv_obj_set_clickable(view.list, true);  // paged, never scrolled
   view.own.assign(view.data->switches.size(), -1);
   rest_key(root, false);
   // The fullscreen key beside the others: the picture over the whole glass for a good look.

@@ -43,7 +43,7 @@ inline PanelMetrics panel_metrics_full(bool big) {
 
 inline lv_obj_t *panel_obj(lv_obj_t *parent, bool clickable) {
   auto *o = kit::room(parent);
-  if (clickable) lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  if (clickable) lv_obj_set_clickable(o, true);
   return o;
 }
 
@@ -51,7 +51,7 @@ inline lv_obj_t *panel_obj(lv_obj_t *parent, bool clickable) {
 // the same control set shows it again.
 inline void hide_panel(Widgets &w) {
   if (!w.panel) return;
-  if (!lv_obj_has_flag(w.panel, LV_OBJ_FLAG_HIDDEN)) lv_obj_add_flag(w.panel, LV_OBJ_FLAG_HIDDEN);
+  if (!lv_obj_is_hidden(w.panel)) lv_obj_set_hidden(w.panel, true);
   w.panel_w = 0;
   if (captured_slider && captured_slider == w.control_slider) captured_slider = nullptr;
 }
@@ -100,7 +100,7 @@ inline lv_obj_t *panel_key(Widgets &w, unsigned n, lv_obj_t *parent, const Panel
 
 inline lv_obj_t *panel_icon(Widgets &w, unsigned n, const lv_font_t *font) {
   auto *icon = lv_label_create(w.keys[n]);
-  lv_obj_remove_flag(icon, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(icon, false);
   lv_obj_set_style_text_font(icon, font, 0);
   center_icon(icon);
   w.key_icons[n] = icon;
@@ -149,7 +149,7 @@ inline int range_chip(Widgets &w, const Tile &t, int x, int y, int cw, int ch, i
   kit::place(chip, {x, y, std::max(1, cw), std::max(1, ch)});
   // The number may stand taller than the chip, as the single number stands in its pill: it is not cut at the chip's
   // edge.
-  lv_obj_add_flag(chip, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(chip, true);
   // No room for the icon beside the widest number: the number alone, in the colour of its end, on every tap alike.
   const int tw = text_width(text, face);
   const bool with_icon = icon_w + pad / 2 + text_width(widest, face) + pad <= cw;
@@ -367,7 +367,7 @@ inline lv_obj_t *spinner_create(lv_obj_t *parent, int size, int arc) {
   auto *spinner = lv_spinner_create(parent);
   lv_spinner_set_anim_params(spinner, 900, 200);
   lv_obj_set_size(spinner, size, size);
-  lv_obj_remove_flag(spinner, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(spinner, false);
   lv_obj_set_style_arc_width(spinner, arc, LV_PART_MAIN);
   lv_obj_set_style_arc_width(spinner, arc, LV_PART_INDICATOR);
   lv_obj_add_style(spinner, theme::style(theme::Paint::spinner), LV_PART_MAIN);
@@ -387,7 +387,7 @@ inline lv_obj_t *spinner_create(lv_obj_t *parent, int size, int arc) {
 // loads (firmware 0.3.3): a page turn to a camera shows it coming, never an empty card.
 inline void set_loading(Widgets &w, bool on, int width, int height) {
   if (!on) {
-    if (w.loading) lv_obj_add_flag(w.loading, LV_OBJ_FLAG_HIDDEN);
+    if (w.loading) lv_obj_set_hidden(w.loading, true);
     return;
   }
   const bool large = ui::large();
@@ -395,7 +395,7 @@ inline void set_loading(Widgets &w, bool on, int width, int height) {
   if (!w.loading) w.loading = spinner_create(w.tile, size, ui::px(large ? 4 : 3));
   if (!w.loading) return;
   lv_obj_set_pos(w.loading, (width - size) / 2, (height - size) / 2);
-  lv_obj_remove_flag(w.loading, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.loading, false);
 }
 
 // The card that takes a whole page (firmware 0.2.62+). Without a control it is one big button: the icon in a
@@ -458,7 +458,7 @@ inline void full_player_square(const FullPlayer &p) {
   auto *&icon = w.parts[media_part::GLYPH];
   if (!icon) {
     icon = lv_label_create(square);
-    lv_obj_remove_flag(icon, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(icon, false);
   }
   const std::string glyph = icon_for(p.t);
   // The big icon where the square holds it (a cover that shrank for the volume row may not), else the tile's icon.
@@ -512,7 +512,7 @@ inline lv_obj_t *full_player_words(const FullPlayer &p, unsigned part, const lv_
   auto *label = part_label(p.w, part, font, r.x, r.y + p.top, r.w, align, words);
   lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
   set_color(label, LV_STYLE_TEXT_COLOR, theme::color(ink));
-  lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(label, false);
   return label;
 }
 
@@ -653,7 +653,7 @@ inline void climate_mode_key_event(lv_event_t *e) {
   if (!segments) return;
   unsigned room = 0;
   for (int i = 0; i < CLIMATE_MODE_PARTS; ++i)
-    if (segments[i] && !lv_obj_has_flag(segments[i], LV_OBJ_FLAG_HIDDEN)) ++room;
+    if (segments[i] && !lv_obj_is_hidden(segments[i])) ++room;
   auto &t = model.tiles[w.index];
   const uint32_t now = esphome::millis();
   if (n >= room || !enabled || !fresh() || !t.available() || t.waiting(now) || !tile_controls::thermostat(t)) return;
@@ -678,15 +678,15 @@ inline void mode_segment(lv_obj_t *&p, lv_obj_t *parent, unsigned code, climate_
     lv_obj_set_style_bg_opa(p, LV_OPA_COVER, LV_STATE_PRESSED);
     lv_obj_set_style_opa(p, LV_OPA_40, LV_STATE_DISABLED);
     kit::gives(p);
-    lv_obj_add_flag(p, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(p, true);
     for (int c = 0; c < 2; ++c) {
       auto *label = lv_label_create(p);
-      lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_clickable(label, false);
     }
     kit::taps(p, climate_mode_key_event, (void *) (uintptr_t) code);
   }
   kit::place(p, r);
-  lv_obj_remove_flag(p, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(p, false);
   const bool mode = k.command == tile_controls::HVAC_MODE;
 #ifdef SD_MOD_LIVING_ICONS
   const bool own = !living_icons::slides();  // else the bar's pill is under it
@@ -733,7 +733,7 @@ inline void draw_mode_bar(Widgets &w, const Tile &t, lv_obj_t *parent, lv_obj_t 
     lv_obj_set_style_bg_opa(track, LV_OPA_COVER, 0);
   }
   kit::place(track, bar);
-  lv_obj_remove_flag(track, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(track, false);
   // The rail the modes stand on: on a glass of ink it is paper in a rim, so a mode that is not chosen has a ground to
   // be tapped on (without it the modes were loose glyphs beside the chosen one's pill).
   set_color(track, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
@@ -758,7 +758,7 @@ inline void draw_mode_bar(Widgets &w, const Tile &t, lv_obj_t *parent, lv_obj_t 
   for (unsigned n = 0; n < (unsigned) CLIMATE_MODE_PARTS; ++n) {
     if (n < count)
       mode_segment(segments[n], parent, slot * 16 + n, seg[n], modes[n], words, glyphs, w.value_font, ready, t);
-    else if (segments[n]) lv_obj_add_flag(segments[n], LV_OBJ_FLAG_HIDDEN);
+    else if (segments[n]) lv_obj_set_hidden(segments[n], true);
   }
 #ifdef SD_MOD_LIVING_ICONS
   int chosen = -1;

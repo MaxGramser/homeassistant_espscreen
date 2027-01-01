@@ -19,7 +19,7 @@ inline void camera_note_text(const char *text);
 // An object without a look of its own (a plain, clear container) is not in the way by itself; what it holds may be.
 inline const char *drawn_over_by = nullptr;  // what lay over a live picture last, for the log
 inline bool drawn_over_covers(lv_obj_t *o, int x, int y, int w, int h, int depth = 0) {
-  if (!o || lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) || lv_obj_get_style_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP)
+  if (!o || lv_obj_is_hidden(o) || lv_obj_get_style_opa(o, LV_PART_MAIN) == LV_OPA_TRANSP)
     return false;
   lv_area_t a;
   lv_obj_get_coords(o, &a);
@@ -42,7 +42,7 @@ inline bool drawn_over(lv_obj_t *owner, int x, int y, int w, int h) {
   lv_obj_t *at = owner;
   while (lv_obj_t *parent = lv_obj_get_parent(at)) {
     // A view that made way for a higher one (glass_owner.h) is not on the glass at all.
-    if (lv_obj_has_flag(at, LV_OBJ_FLAG_HIDDEN)) {
+    if (lv_obj_is_hidden(at)) {
       drawn_over_by = "a view that came before it";
       return true;
     }
@@ -185,12 +185,12 @@ inline void camera_sound_show() {
 inline lv_obj_t *camera_warm_spinner = nullptr;
 inline bool camera_sound_waiting = false;  // the sound came while the spinner turned: its key follows at LIVE
 inline bool camera_warming() {
-  return camera_warm_spinner && !lv_obj_has_flag(camera_warm_spinner, LV_OBJ_FLAG_HIDDEN);
+  return camera_warm_spinner && !lv_obj_is_hidden(camera_warm_spinner);
 }
 
 inline void camera_warm(bool on) {
   if (!on || !camera_root || !camera_title || camera_sound_key) {
-    if (camera_warm_spinner) lv_obj_add_flag(camera_warm_spinner, LV_OBJ_FLAG_HIDDEN);
+    if (camera_warm_spinner) lv_obj_set_hidden(camera_warm_spinner, true);
     return;
   }
   const bool large = ui::large();
@@ -204,7 +204,7 @@ inline void camera_warm(bool on) {
   // A ring's view has its close key at the edge: the spinner turns beside it.
   if (doorbell::shown()) {
     doorbell::spinner_place(camera_warm_spinner, size);
-    lv_obj_remove_flag(camera_warm_spinner, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(camera_warm_spinner, false);
     return;
   }
 #endif
@@ -217,7 +217,7 @@ inline void camera_warm(bool on) {
   const auto slot = detail_bar::right_slot(camera_root);
 #endif
   lv_obj_set_pos(camera_warm_spinner, slot.x + (slot.w - size) / 2, slot.y + (slot.h - size) / 2);
-  lv_obj_remove_flag(camera_warm_spinner, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(camera_warm_spinner, false);
 }
 
 inline void live_tiles_halt();

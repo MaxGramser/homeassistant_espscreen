@@ -124,7 +124,7 @@ inline bool tile_picture_waiting(const Widgets &w, const Tile &t) {
   if (!tile_pictures_supported() || !fresh() || !t.pictured() || keeps_icon(t) ||
       !camera_view::pictures_on_glass(tiles_seen(), card_open(), camera_root != nullptr))
     return false;
-  if (w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN)) return false;
+  if (w.picture && !lv_obj_is_hidden(w.picture)) return false;
   const auto owner = owners::tile(w.index);
   return !loader.has(owner) || !loader.settled_for(owner);
 }
@@ -183,7 +183,7 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
   if (src) {
     if (!w.picture) {
       w.picture = lv_image_create(w.tile);
-      lv_obj_remove_flag(w.picture, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_clickable(w.picture, false);
     }
     lv_image_set_src(w.picture, src);
     const int left = lv_obj_get_style_space_left(w.tile, LV_PART_MAIN),
@@ -205,13 +205,13 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
       set_number(w.tile, LV_STYLE_BG_OPA, t.transparent && !dark ? LV_OPA_TRANSP : LV_OPA_COVER);
     }
     if (key) lv_obj_move_to_index(w.picture, 0);  // under the key the canvas draws on it
-    lv_obj_remove_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(w.picture, false);
     lv_obj_invalidate(w.picture);
   } else if (w.picture) {
     // Hidden, it lets go of its picture too: a picture object still pointing at a copy counts as drawing it, and the
     // store never frees what a card draws.
     lv_image_set_src(w.picture, nullptr);
-    lv_obj_add_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(w.picture, true);
   }
   // The icon's circle gives way to a picture in its place. Over a whole card the card's own drawing decides (a camera
   // card hides it under its picture): a picture put on its card the moment it came (tile_picture_done) never shows the
@@ -234,7 +234,7 @@ inline bool tile_picture_marquee_ready(const Widgets &w, const Tile &t) {
   if (!card_art(t) || !tile_pictures_supported()) return true;
   // A picture already on the glass keeps its title scrolling through a refresh: pausing it for every camera round
   // started a long title from its first letter again, so it was never read to the end (firmware 0.3.1).
-  if (w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN)) return true;
+  if (w.picture && !lv_obj_is_hidden(w.picture)) return true;
   return !tile_picture_waiting(w, t);
 }
 
@@ -304,7 +304,7 @@ inline void tile_pictures_letgo() {
     for (lv_obj_t *picture : {w.picture, face_picture(w)})
       if (draws(picture, download)) {
         lv_image_set_src(picture, nullptr);
-        lv_obj_add_flag(picture, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(picture, true);
         took = true;
       }
     if (!took || w.index >= model.count) return;

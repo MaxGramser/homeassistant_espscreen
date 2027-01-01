@@ -238,7 +238,7 @@ lv_obj_t *new_card() {
   free_card();
   card = kit::page(lv_layer_top(), theme::CAMERA_PAGE);
   // Under a ring or the alarm's keypad the card waits hidden; its sound and its end go on (glass_owner.h).
-  if (!glass_owner::the().claim(glass_owner::View::CALL)) lv_obj_add_flag(card, LV_OBJ_FLAG_HIDDEN);
+  if (!glass_owner::the().claim(glass_owner::View::CALL)) lv_obj_set_hidden(card, true);
   return card;
 }
 
@@ -355,8 +355,8 @@ void paint_keys() {
     const int waits = zoom_room::waiting(), n = waits ? waits : zoom_room::people();
     lv_label_set_text(kit::face(people_badge), std::to_string(n).c_str());
     lv_obj_set_style_bg_color(people_badge, theme::color(waits ? theme::ACCENT : theme::CAMERA_PAGE), 0);
-    if (n) lv_obj_remove_flag(people_badge, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(people_badge, LV_OBJ_FLAG_HIDDEN);
+    if (n) lv_obj_set_hidden(people_badge, false);
+    else lv_obj_set_hidden(people_badge, true);
   }
 }
 
@@ -596,7 +596,7 @@ void dial_cb(lv_event_t *e) {
   const auto index = reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
   if (index < 0 || static_cast<size_t>(index) >= rows.size()) return;
   pending_to = rows[index].id;
-  pending_video = lv_obj_has_flag(lv_event_get_target_obj(e), LV_OBJ_FLAG_USER_1);
+  pending_video = lv_obj_get_user_flag(lv_event_get_target_obj(e), 0);
   // Not from inside the key's own event: closing the list deletes the key.
   lv_async_call(
       [](void *) {
@@ -652,7 +652,7 @@ void fill_list() {
                                 .tone = {ground, theme::key_pressed(ground), theme::icon(green())},
                                 .on_tap = dial_cb,
                                 .user = reinterpret_cast<void *>(static_cast<intptr_t>(index))});
-      if (video) lv_obj_add_flag(k, LV_OBJ_FLAG_USER_1);
+      if (video) lv_obj_set_user_flag(k, 0, true);
       right -= ui::px(10);
     };
     if (row.sound) key(false);
@@ -690,7 +690,7 @@ void open_list() {
   close_list();
   const int w = overlay_card::screen_width(), h = overlay_card::screen_height();
   list = kit::page(lv_layer_top(), theme::CAMERA_PAGE, LV_OPA_50);
-  if (!glass_owner::the().claim(glass_owner::View::LIST)) lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
+  if (!glass_owner::the().claim(glass_owner::View::LIST)) lv_obj_set_hidden(list, true);
   const int panel_w = std::min(w - ui::px(40), ui::px(ui::large() ? 640 : 460)),
             panel_h = std::min(h - ui::px(40), h * 86 / 100);
   auto *panel = kit::box(
@@ -704,7 +704,7 @@ void open_list() {
                    }});
   auto *body = kit::room(panel, {pad, pad + d + pad / 2, panel_w - 2 * pad, panel_h - pad - d - pad});
   // Thirty screens do not fit a card: the rows scroll under the title, whose close key stays.
-  lv_obj_add_flag(body, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scrollable(body, true);
   lv_obj_set_scroll_dir(body, LV_DIR_VER);
   lv_obj_set_scrollbar_mode(body, LV_SCROLLBAR_MODE_ACTIVE);
   rows.clear();  // what the list held the last time is not drawn: the answer comes within a moment
@@ -887,14 +887,14 @@ void turn(bool on) {
     full_view_turn(on);
     return;
   }
-  if (on) lv_obj_remove_flag(card, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(card, LV_OBJ_FLAG_HIDDEN);
+  if (on) lv_obj_set_hidden(card, false);
+  else lv_obj_set_hidden(card, true);
 }
 
 void turn_list(bool on) {
   if (!list) return;
-  if (on) lv_obj_remove_flag(list, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
+  if (on) lv_obj_set_hidden(list, false);
+  else lv_obj_set_hidden(list, true);
 }
 
 bool holds() { return stage != Stage::NONE; }
@@ -989,7 +989,7 @@ void build_picture_call(lv_obj_t *root, const CallShape &s) {
     zoom_room::build(root, at, s.tucked);
   }
   auto *touch = kit::room(root, room);
-  lv_obj_add_flag(touch, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(touch, true);
   kit::taps(touch, picture_cb);
   timer_label = kit::words(root, "0:00", {.font = detail_font, .ink = theme::CAMERA_NOTE});
   const int step = s.d + s.gap;
@@ -1040,7 +1040,7 @@ void build(lv_obj_t *root, const std::string &name) {
   else build_sound_call(root, s, name);
   build_choices(root, s);
   paint_keys();
-  if (camera_spinner) lv_obj_add_flag(camera_spinner, LV_OBJ_FLAG_HIDDEN);
+  if (camera_spinner) lv_obj_set_hidden(camera_spinner, true);
   if (people_key) {
     lv_obj_update_layout(root);
     lv_area_t k;

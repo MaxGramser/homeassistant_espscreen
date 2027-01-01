@@ -55,7 +55,7 @@ inline void media_large_key_event(lv_event_t *e) {
 
 // The colours: light words and a white play key over the cover; the card's own while no cover is there.
 inline void media_large_style(Widgets &w, const Tile &t) {
-  const bool photo = card_art(t) && w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+  const bool photo = card_art(t) && w.picture && !lv_obj_is_hidden(w.picture);
   const auto ink = theme::color(photo ? theme::CAMERA_INK : theme::INK),
              muted = theme::color(photo ? theme::CAMERA_INK : theme::MUTED);
   set_color(w.title, LV_STYLE_TEXT_COLOR, ink);
@@ -178,7 +178,7 @@ inline void media_large_track(Widgets &w, const Tile &t, const MediaLargeWords &
   auto *title =
       part_label(w, media_part::TITLE, face, l.title.x, l.title.y, l.title.w, LV_TEXT_ALIGN_LEFT, words.title);
   // The dots are worked out for the label's size at the moment the mode is set, so the height comes first.
-  lv_obj_remove_flag(title, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(title, false);
   lv_obj_set_height(title, l.title.h);
   lv_obj_update_layout(title);
   lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
@@ -224,7 +224,7 @@ inline void media_large_controls(Widgets &w, const Tile &t, const std::array<til
                      .enabled = usable && !keys[n].disabled,
                      .on_tap = media_large_key_event,
                      .user = (void *) (uintptr_t) (slot * 16 + n)});
-    lv_obj_remove_flag(key, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(key, false);
   }
   if (!m.volume) return;
   using namespace tile_controls;
@@ -232,8 +232,8 @@ inline void media_large_controls(Widgets &w, const Tile &t, const std::array<til
                                (t.supported & (feature::MEDIA_VOLUME_SET | feature::MEDIA_VOLUME_STEP)));
   auto *&down = w.parts[media_part::DOWN], *&up = w.parts[media_part::UP];
   media_volume_keys(w.extra, down, up, l.minus, l.plus, t, step, false, w.icon_font);
-  lv_obj_remove_flag(down, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_remove_flag(up, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(down, false);
+  lv_obj_set_hidden(up, false);
 }
 
 // Its parts are named in media_part, the places the media card over a page has them, so media_volume_event finds its
@@ -242,8 +242,8 @@ inline void render_media_large(Widgets &w, const Tile &t, int width, int height)
   hide_panel(w);
   begin_extra(w, Drawn::MEDIA_LARGE, width, height);
   for (auto *part : w.parts)
-    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
-  for (auto *o : {w.slider, w.unit}) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    if (part) lv_obj_set_hidden(part, true);
+  for (auto *o : {w.slider, w.unit}) lv_obj_set_hidden(o, true);
   const bool usable = fresh() && t.available(), track = usable && media_card::has_track(t.state);
   const auto words = media_large_words(w, t, track);
   const MediaLargeFaces faces(w);

@@ -33,7 +33,7 @@ inline lv_obj_t *make() {
   lv_obj_t *page = lv_obj_get_parent(tile_grid);
   const int w = lv_obj_get_width(page), h = lv_obj_get_height(page);
   lv_obj_t *glass = kit::room(page, {0, 0, w, h});
-  lv_obj_add_flag(glass, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(glass, true);
   lv_obj_move_to_index(glass, 0);
   lv_obj_t *room = kit::room(glass, {0, 0, w, h});
   lv_obj_set_style_bg_opa(room, LV_OPA_COVER, 0);
@@ -44,7 +44,7 @@ inline lv_obj_t *make() {
       lv_obj_set_style_bg_opa(band, LV_OPA_COVER, 0);
       lv_obj_set_style_bg_grad_dir(band, LV_GRAD_DIR_VER, 0);
     }
-    lv_obj_add_flag(dusk, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(dusk, true);
   }
   return room;
 }
@@ -56,7 +56,7 @@ inline void drop(lv_obj_t *room) {
 
 // Scenery takes no finger, whatever a plugin made of it (ui::takes_taps): a key there could lie under the top bar.
 inline void hands_off(lv_obj_t *part) {
-  lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(part, false);
   for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i) hands_off(lv_obj_get_child(part, i));
 }
 
@@ -211,7 +211,7 @@ inline void read_bars(lv_obj_t *room) {
 inline void paint_page_bar(int page, bool other) {
   theme::LookScope look(other);
   if (nav_back_label) set_color(nav_back_label, LV_STYLE_TEXT_COLOR, theme::color(theme::INK));
-  if (nav_number && !lv_obj_has_flag(nav_number, LV_OBJ_FLAG_HIDDEN))
+  if (nav_number && !lv_obj_is_hidden(nav_number))
     page_bar::dots(nav_number, model.page_data.ordinal(page), model.page_data.count());
 }
 
@@ -276,8 +276,8 @@ inline void show(int page, bool placed) {
   const bool wanted = w.tile && w.index < model.count && model.tiles[w.index].takeover;
   lv_obj_t *room = wanted ? backdrop_of(w) : nullptr;
   if (shown != room) {
-    if (shown) lv_obj_add_flag(glass_of(shown), LV_OBJ_FLAG_HIDDEN);
-    if (room) lv_obj_remove_flag(glass_of(room), LV_OBJ_FLAG_HIDDEN);
+    if (shown) lv_obj_set_hidden(glass_of(shown), true);
+    if (room) lv_obj_set_hidden(glass_of(room), false);
     shown = room;
     bars = {};
   }
@@ -287,7 +287,7 @@ inline void show(int page, bool placed) {
   // Without a backdrop a Dock under the tiles is in the screen's own look, whichever bar the page before it turned.
   if (!room) dock::look_to(false);
 #endif
-  if (!room && !(nav_prev && lv_obj_has_flag(nav_prev, theme::OTHER_LOOK_FLAG))) return;
+  if (!room && !(nav_prev && lv_obj_get_user_flag(nav_prev, 1))) return;
   bool other[2] = {false, false};
   if (room) {
     set_color(room, LV_STYLE_BG_COLOR, lv_color_hex(ground_of(w)));
@@ -306,7 +306,7 @@ inline void show(int page, bool placed) {
   // Without a backdrop the top bar is the page's own: sections::show placed it.
   if (room && header_other_look != other[TOP]) sections::look_to_bar(other[TOP], other[TOP]);
   if (!nav_prev || !nav_next) return;
-  const bool was = lv_obj_has_flag(nav_prev, theme::OTHER_LOOK_FLAG);
+  const bool was = lv_obj_get_user_flag(nav_prev, 1);
   for (lv_obj_t *key : {nav_prev, nav_next}) sections::look_to(key, other[FOOT]);
   if (was != other[FOOT] || (placed && other[FOOT])) paint_page_bar(page, other[FOOT]);
 #endif

@@ -33,7 +33,7 @@ namespace graph_study {
 struct Board {const char *name,*look; int width,height,dpi;};
 
 inline lv_obj_t *plain(lv_obj_t *parent,int x,int y,int w,int h) {
-  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
   lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);return o;
 }
 inline void band(lv_layer_t *layer,lv_area_t a,lv_color_t c,lv_grad_dir_t dir,bool solid_first) {
