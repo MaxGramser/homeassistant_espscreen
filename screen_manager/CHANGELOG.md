@@ -1,3 +1,6 @@
+## Unreleased
+- **A build that takes too long says so.** A build that was stopped after two hours ended with an empty line in its log. The log now says that it took longer than two hours, and that a build server on a faster computer can do it instead. Updating the app is enough.
+
 ## 0.4.140 (firmware 0.88.0)
 - **The Dock always marks the page you are looking at.** With the Dock always under your tiles, it could mark another page, or two or three at once, after the page changed by itself, from an automation or with a swipe. It happened on screens with a page that is drawn to the edges of the glass, such as a media player over the whole page. Update your screens to get this.
 
