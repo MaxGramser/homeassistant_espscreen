@@ -12,6 +12,7 @@ import core  # noqa: E402
 import screen_icons  # noqa: E402
 import tile_icons  # noqa: E402
 from build_queue import Build  # noqa: E402
+from manager.delivery import Delivery  # noqa: E402
 
 BIG = next(board for board, shape in core.SHAPES.items() if shape.get('own_icons'))
 SMALL = next(board for board, shape in core.SHAPES.items() if not shape.get('own_icons'))
@@ -222,6 +223,20 @@ class WhatAScreenIsSentTest(unittest.TestCase):
         self.assertIsNone(tile_icons.ha_icon(attributes))
         with tile_icons.carrying({name: 'F0001'}):
             self.assertEqual(tile_icons.ha_icon(attributes), 'F0001')
+
+    def test_a_screen_that_says_all_icons_is_sent_any(self):
+        self.assertEqual(core.ALL_ICONS_FEATURE, 'all_icons')
+        self.assertTrue(core.draws_all_icons({'features': 'dimmable standby own_pictures all_icons'}))
+        self.assertTrue(core.draws_all_icons({}, ('bar_cards', 'all_icons')))
+        for screen in (None, {}, {'features': 'dimmable standby text_icons'}):
+            self.assertFalse(core.draws_all_icons(screen))
+        name = EXTRA[0]
+        code = tile_icons.mdi()[name][0]
+        manager = SimpleNamespace(page_senders={}, screen=lambda inbox: None, icons=SimpleNamespace(on_screen=lambda inbox: {}))
+        for features, sent in (('dimmable standby', None), ('dimmable standby all_icons', code)):
+            with Delivery.drawing(manager, INBOX, {'features': features}):
+                self.assertEqual(tile_icons.ha_icon({'icon': f'mdi:{name}'}), sent)
+        self.assertIsNone(tile_icons.carried(name))
 
     def test_any_icon_is_a_valid_choice(self):
         self.assertTrue(tile_icons.known(EXTRA[0]))
