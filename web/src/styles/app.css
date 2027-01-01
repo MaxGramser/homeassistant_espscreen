@@ -165,12 +165,23 @@ a:hover { text-decoration: underline; }
    chosen screen or under the pointer and folds out its details: the facts and what can be done with it. */
 #screens { display: grid; gap: 1px; }
 .screen-item { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 8px; position: relative; }
-.screen-item .nav-item { height: 34px; padding-right: 34px; }
-.screen-item.update .nav-item { padding-right: 58px; }
+.screen-item .nav-item { height: 46px; padding-right: calc(34px + var(--mark, 0px)); }
+.screen-item.linked { --mark: 22px; }
+.screen-item.update .nav-item { padding-right: calc(58px + var(--mark, 0px)); }
 /* A row with plugin updates keeps the room of its pill (the puzzle and its number side by side), so a word like Offline
    never lies under it. */
-.screen-item.plugin-news-row .nav-item { padding-right: 74px; }
-.screen-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-item.plugin-news-row .nav-item { padding-right: calc(74px + var(--mark, 0px)); }
+.screen-item .name { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.screen-item .name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-item .name small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.screen-item .name small.link-trouble { color: var(--warn); }
+/* The room, then the board: what does not fit beside it goes whole, instead of being cut in the middle. */
+.screen-item .name small.place { display: flex; flex-wrap: wrap; height: 1.3em; white-space: pre; }
+.screen-item .name small.place > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* A screen's Wi-Fi: quiet beside its name, in colour only when it is weak for most of a day. */
+.link-mark { flex: none; font-size: 17px; line-height: 1; color: var(--muted); }
+.link-mark.warn { color: var(--warn); }
+.row-end .link-mark { cursor: pointer; }
 /* Its picture (app 0.4.110, ScreenMini.vue): the screen's own glass with the tiles of its home page, in the screens' light
    look whatever the editor's; a screen that is away is a dark glass. */
 .screen-item .screen-pic { flex: none; width: 30px; height: 22px; display: grid; place-items: center; }
@@ -183,7 +194,7 @@ a:hover { text-decoration: underline; }
 .screen-item .sub { flex: none; font-size: 11.5px; color: var(--muted); font-weight: 400; }
 .screen-item .sub-icon { flex: none; font-size: 15px; }
 .screen-item .sub-icon.failed { color: var(--danger); }
-.row-end { position: absolute; top: 0; right: 4px; height: 34px; display: flex; align-items: center; gap: 2px; }
+.row-end { position: absolute; top: 0; right: 4px; height: 46px; display: flex; align-items: center; gap: 2px; }
 /* Seven screens with an update are seven small icons in the accent, not seven buttons that push the names aside. */
 .update-pill { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; font-size: 16px; color: var(--accent); }
 .update-pill:hover { background: var(--accent-soft); }
@@ -232,6 +243,8 @@ a:hover { text-decoration: underline; }
 .rename-screen input { width: 100%; padding: 5px 8px; font-size: 12px; }
 .pending { margin: 4px 0; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; display: grid; gap: 6px; }
 .pending strong { font-size: 12.5px; }
+.pending small { display: flex; align-items: center; gap: 6px; }
+.pending > .btn.link { justify-self: start; }
 .pending-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Buttons and chips */
@@ -352,7 +365,7 @@ a:hover { text-decoration: underline; }
 .switch[aria-checked="true"]::after { left: 17px; }
 .switch.unknown::after { left: 9.5px; opacity: 0.6; }
 /* The switch of the editor's own settings (Reka UI's Switch): the same look as the screen settings' .switch. */
-.ui-switch { width: 36px; height: 21px; border-radius: 11px; background: var(--line-strong); position: relative; flex: none; padding: 0; transition: background 0.15s; }
+.ui-switch { display: inline-flex; align-items: center; width: 36px; height: 21px; border-radius: 11px; background: var(--line-strong); position: relative; flex: none; padding: 0; transition: background 0.15s; }
 .ui-switch[data-state="checked"] { background: var(--accent); }
 .ui-switch-thumb { display: block; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22); transform: translateX(2px); transition: transform 0.15s; }
 .ui-switch[data-state="checked"] .ui-switch-thumb { transform: translateX(17px); }
@@ -548,6 +561,10 @@ a:hover { text-decoration: underline; }
 .face-glass.kept { opacity: 0.82; }
 /* A card made smaller, until it is drawn for its new cells: the part of its picture that fits, never pressed into it. */
 .face-glass.cut { object-fit: cover; object-position: left top; }
+/* An instrument of a console, until it is drawn for the width it has now: whole and round. Off its page it stands on a
+   card of its own. */
+.face-glass.instrument { object-fit: contain; }
+.face-glass.loose { border-radius: var(--card-corner, 12px); }
 /* Off its page, a card shows no ground of the page at its corners. */
 .drag-ghost .face-glass, .tile-resize-preview .face-glass { border-radius: var(--card-corner, 12px); }
 .face-here { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
@@ -712,48 +729,63 @@ a:hover { text-decoration: underline; }
 /* The way up: the screen, the page, the top bar. A step that opens is a link. */
 .crumbs { display: flex; align-items: center; gap: 2px; min-width: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .crumb { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 190px; font-size: 11.5px; }
-button.crumb { color: var(--accent); font-weight: 500; border-radius: 4px; }
+button.crumb { flex: none; color: var(--accent); font-weight: 500; border-radius: 4px; }
 button.crumb:hover { text-decoration: underline; }
 .crumb.mono { font-family: var(--mono); font-size: 11px; }
 .crumb-sep { font-size: 13px; opacity: 0.6; }
-.dr-head .tx b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr-head .tx b { font-weight: 650; font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-head .tx small { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-head .tx small.mono { font-family: var(--mono); }
-.dr-body { overflow: auto; padding: 0 0 12px; display: grid; gap: 0; align-content: start; flex: 1; background: var(--surface); }
+.dr-body { overflow: auto; padding: 0 0 20px; display: grid; gap: 0; align-content: start; flex: 1; background: var(--ground); }
 .dr-body > .hint { margin: 10px 16px 0; }
 .f { display: grid; gap: 6px; min-width: 0; }
 .f > .f-label, .f-label { font-size: 12.5px; font-weight: 500; color: var(--ink-2); display: flex; align-items: baseline; gap: 6px; }
 .f-value { color: var(--muted); font-weight: 400; }
-/* A group of settings in the inspector: a quiet title over its rows, room between groups instead of a line (app 0.4.89). */
-.insp-sec { min-width: 0; }
-.insp-sec-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 14px 16px 4px; text-align: left; border-radius: 0; }
-.insp-sec.folded .insp-sec-head { padding-bottom: 14px; }
-button.insp-sec-head:hover h3 { color: var(--ink); }
-.insp-sec-icon { display: none; }
-.insp-sec h3 { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Its value beside its name while both fit, under it where they do not. */
+.f.beside { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+/* A group of settings in the inspector: a title on the ground, its rows on one card under it, a hairline between two
+   rows. A row is as high as a finger and says the same way everywhere what it is on the left and how it stands on the
+   right; only the value is grey, so the names read down the card as a list. */
+.insp-sec { min-width: 0; padding: 0 14px; }
+.insp-sec-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 24px; margin: 18px 0 7px; padding: 0 4px; text-align: left; border-radius: 6px; }
+.insp-sec h3 { font-size: 13.5px; font-weight: 650; color: var(--ink); letter-spacing: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .insp-sec-head small { color: var(--muted); font-size: 11.5px; }
 .insp-sec-chevron { color: var(--muted); font-size: 16px; transition: transform 0.15s; }
 .insp-sec.folded .insp-sec-chevron { transform: rotate(-90deg); }
-.insp-sec-body { padding: 4px 16px 12px; display: grid; gap: 4px; min-width: 0; }
-.insp-sec-body > .f { padding: 6px 0; }
-.insp-sec-body > .switch-row { min-height: 36px; }
-/* One setting: its kind and name on the left, the value on the right (app 0.4.32). */
-.prop { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; column-gap: 10px; min-height: 36px; padding: 2px 0; min-width: 0; }
-.prop.stack { grid-template-columns: 1fr; row-gap: 8px; padding: 6px 0; }
-.prop-label { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
-.prop-label > .ui-icon { font-size: 15px; color: var(--muted); flex: none; }
+.insp-sec-body, .insp-actions { display: grid; min-width: 0; padding: 0 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.insp-sec-body > *, .insp-sec-body > .insp-rows > * { min-width: 0; padding-top: 10px; padding-bottom: 10px; }
+.insp-sec-body > * + *, .insp-sec-body > .insp-rows > * + * { border-top: 1px solid var(--line); }
+.insp-sec-body > .srow:first-child { border-top: 0; }
+/* Rows a component brings as one: with air between them elsewhere, as the card's own here. */
+.insp-rows { display: grid; gap: 10px; }
+.insp-sec-body > .insp-rows { gap: 0; padding-top: 0; padding-bottom: 0; }
+/* A picture fills its card from side to side. */
+.insp-sec-body > .mini-dock { margin: 0 -14px; border-radius: 0; }
+.insp-sec-body > .mini-dock + * { border-top: 0; }
+.insp-sec-body :is(.switch-row, .srow:not(.page-foot), .nav-row, .f.beside) { min-height: 44px; padding-top: 5px; padding-bottom: 5px; }
+.insp-sec-body :is(.f-label, .prop-label, .srow > .s-label) { font-size: 13px; font-weight: 500; color: var(--ink); }
+.insp-sec-body .s-control { display: flex; align-items: center; }
+/* What is said of a whole group, under its card. */
+.insp-sec-foot { display: grid; gap: 4px; margin: 7px 4px 0; }
+/* A card without a title, where the head already says what it is about. */
+.insp-sec-body:first-child { margin-top: 14px; }
+/* One setting: its name on the left, the value on the right (app 0.4.32). */
+.prop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 44px; min-width: 0; }
+.insp-sec-body .prop:not(.stack) { padding-top: 0; padding-bottom: 0; }
+.prop.stack { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+.prop:not(.stack) > .prop-label { flex: 0 1 auto; padding: 8px 0; }
+.prop:not(.stack) > .prop-value { flex: 1 1 auto; max-width: 100%; }
+.prop-label { display: flex; align-items: center; gap: 7px; min-width: 0; }
 /* A long name wraps to a second line rather than losing its end. */
 .prop-label > label, .prop-label > span:not(.help-tip):not(.prop-aside) { line-height: 1.25; cursor: default; }
-.prop-label .help-tip { display: inline; margin: 0; min-width: 0; }
-.prop-label .help-trigger.help-label { width: auto; height: auto; font-size: inherit; font-weight: inherit; line-height: 1.25; }
 .prop-aside { margin-left: auto; color: var(--muted); font-weight: 400; }
-.prop-value { min-width: 0; display: flex; }
+.prop-value { min-width: 0; display: flex; justify-content: flex-end; }
 .prop-value > * { flex: 1; min-width: 0; }
-.prop-value > .seg { flex: 1; }
+.prop:not(.stack) > .prop-value > .seg { flex: 0 0 auto; margin: 6px 0; }
 .prop-value > .seg button { flex: 1; justify-content: center; }
 .prop-value input { height: 32px; padding: 5px 9px; font-size: 13px; border-radius: 7px; }
-.prop-note { grid-column: 1 / -1; padding: 2px 0 6px; display: grid; gap: 6px; }
-.prop.stack .prop-note { padding-top: 0; }
+.prop-note { flex: 1 0 100%; min-width: 0; padding: 0 0 11px; display: grid; gap: 6px; }
+.prop.stack .prop-note { padding-bottom: 0; }
 .prop-note .sub-value, .prop-note .sub-text { margin: 0; }
 /* Who rides along on a map (app 0.4.33): one chip per person, the list to add one after them. */
 .map-with { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
@@ -793,13 +825,19 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .tag-chip[aria-pressed="true"] { color: var(--ink); background: var(--accent-soft); border: 1px solid transparent; }
 .tag-chip[aria-pressed="true"] .ui-icon { color: var(--accent); }
 .tag-field .tag-input { flex: 1 1 120px; min-width: 0; height: 28px; padding: 3px 9px; font-size: 12.5px; border-radius: 999px; }
-.gesture-note { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; color: var(--muted); line-height: 1.4; padding-left: 138px; }
+.gesture-note { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .gesture-note .ui-icon { font-size: 14px; margin-top: 1px; flex: none; }
 /* A longer list of choices: the current one in a field, the list under it. */
 .choice-field { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; width: 100%; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface); font-size: 13px; font-weight: 500; color: var(--ink); text-align: left; transition: border-color 0.12s, background 0.12s; }
 .choice-field:hover:not(:disabled) { background: var(--surface-2); }
 .choice-field[data-state="open"] { border-color: var(--accent); box-shadow: var(--focus); }
 .choice-field > .ui-icon { margin-left: auto; color: var(--muted); font-size: 16px; }
+/* On a card a choice is its value at the right end of the row, without a box of its own; the whole height opens it. */
+.insp-sec-body .prop:not(.stack) .choice-field { height: 36px; padding: 0; justify-content: flex-end; border-color: transparent; background: transparent; box-shadow: none; font-weight: 400; color: var(--muted); }
+.insp-sec-body .prop:not(.stack) .choice-field:hover:not(:disabled), .insp-sec-body .prop:not(.stack) .choice-field[data-state="open"] { color: var(--ink); }
+.insp-sec-body .prop:not(.stack) .choice-field:focus-visible { box-shadow: var(--focus); }
+.insp-sec-body .prop:not(.stack) .choice-field > .choice-text { flex: 0 1 auto; }
+.insp-sec-body .prop:not(.stack) .choice-field > .ui-icon { margin: 0 -4px 0 0; }
 .choice-glyph { font-family: "Tile Icons"; font-size: 17px; color: var(--ink-2); flex: none; }
 .choice-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .choice-list { min-width: var(--reka-popover-trigger-width); max-height: min(340px, var(--reka-popover-content-available-height)); overflow: auto; display: grid; gap: 1px; }
@@ -807,7 +845,11 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .choice-list .ui-menu-item:hover, .choice-list .ui-menu-item:focus-visible { background: var(--seg); outline: none; }
 .choice-list .ui-menu-item.chosen { font-weight: 550; }
 .choice-list .seg-shape, .choice-field .seg-shape { opacity: 0.7; }
-.insp-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 6px; border-top: 1px solid var(--line); }
+/* What can be done with the thing that is open: a card of its own, a row for each. */
+.insp-actions { margin: 20px 14px 0; }
+.insp-actions > .btn { justify-content: flex-start; height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--accent); }
+.insp-actions > .btn + .btn { border-top: 1px solid var(--line); }
+.insp-actions > .btn:hover:not(:disabled) { background: transparent; color: var(--ink); }
 /* A setting that is on or off: what it is, one line on what it does, the switch on the right. */
 .switch-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .sr-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -823,6 +865,13 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .nav-row .tx b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-row .tx small { font-size: 11.5px; }
 .nav-row-chevron { color: var(--muted); font-size: 18px; }
+.insp-sec-body > .nav-row .nav-row-chevron { margin-right: -4px; }
+.insp-sec-body > .nav-row { padding-left: 0; padding-right: 0; border-width: 0; border-radius: 0; background: transparent; }
+.insp-sec-body > * + .nav-row { border-top: 1px solid var(--line); }
+.insp-sec-body > .nav-row .tx { display: flex; align-items: baseline; gap: 10px; }
+.insp-sec-body > .nav-row .tx b { flex: 1; font-size: 13px; }
+.insp-sec-body > .nav-row .tx small { font-size: 13px; color: var(--muted); }
+.insp-sec-body > .nav-row:hover:not(:disabled) .nav-row-chevron, .insp-sec-body > .nav-row:hover:not(:disabled) .tx small { color: var(--ink); }
 .disclosure { display: inline-flex; align-items: center; gap: 2px; justify-self: start; color: var(--accent); font-weight: 500; font-size: 12px; padding: 2px 4px 2px 0; }
 .disclosure .ui-icon { font-size: 16px; }
 .search-field { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--surface); padding: 0 10px; transition: border-color 0.12s, box-shadow 0.12s; }
@@ -953,20 +1002,13 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bar-cap-tx b { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-cap-tx small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar-cap-tx small.warn { color: var(--warn); }
-.bar-part { padding: 4px 16px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; align-content: start; }
+.bar-part { padding: 0 14px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; align-content: start; }
 .bar-part > .picker { padding: 0; border: 0; background: transparent; }
 .bar-part > .picker .icon-list { max-height: none; overflow: visible; }
 .bar-part > .topbar-add { display: grid; gap: 14px; }
-.bar-part > .insp-sec > .insp-sec-head, .bar-part > .insp-sec > .insp-sec-body { padding-left: 0; padding-right: 0; }
-/* The Dock in small in a page's settings (PageInspector.vue): every page it shows, as its icon or its picture, and this
-   page ringed in the accent. */
-.mini-dock { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 6px; background: var(--glass-page); color: var(--glass-ink); border-radius: 11px; }
-.dock-chip { width: 30px; height: 24px; border-radius: 6px; background: #ffffff; display: grid; place-items: center; }
-.dock-chip .mdi { font-size: 15px; line-height: 1; }
-.dock-chip.me { box-shadow: 0 0 0 2px var(--accent); }
-.dock-pic { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px; width: 16px; height: 12px; }
-.dock-pic i { background: #5a5f66; border-radius: 1.5px; opacity: 0.5; }
-.dock-empty { font-size: 11px; color: #5a5f66; padding: 4px; }
+.bar-part > .insp-sec { padding: 0; }
+.bar-part > .insp-actions { margin: 14px 0 0; }
+.bar-part > .help { margin: 12px 4px 0; }
 /* On a low window (a phone's sheet) the small bar or page scrolls with the rest, so the settings under it keep room. */
 @media (max-height: 720px) { .bar-anchor { position: static; } }
 /* The way back to what opened this inspector (app 0.4.89): its name, before the rest of the head. */
@@ -1080,6 +1122,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bs-problem .bs-said { display: block; margin-top: 5px; color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 13.5em; overflow-y: auto; }
 .bs-switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .bs-switch .sr-text { flex: 1; display: grid; gap: 2px; }
+.bs-kept { display: grid; gap: 6px; }
 .bs-switch b { font-weight: 550; font-size: 13px; color: var(--ink); }
 .bs-building { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 /* The build files (BuildFilesCard): what each kind takes, and the clean-up. */
@@ -1202,10 +1245,10 @@ td code { white-space: nowrap; }
 .subhead { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 
 /* Empty states */
-.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
+section.empty { margin: auto; max-width: 420px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 60px 20px; }
 .empty-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--seg); color: var(--muted); display: grid; place-items: center; font-size: 26px; }
-.empty h2 { font-size: 18px; }
-.empty p { color: var(--muted); }
+section.empty h2 { font-size: 18px; }
+section.empty p { color: var(--muted); }
 
 /* Toast */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--ink); color: var(--surface); border-radius: 10px; box-shadow: var(--shadow); font-size: 13px; z-index: 85; max-width: min(92vw, 560px); }
@@ -1353,12 +1396,10 @@ td code { white-space: nowrap; }
 .help-tip-row b { color: var(--ink); font-weight: 600; }
 .help-tip-icon { width: 26px; height: 26px; border-radius: 8px; background: var(--seg); color: var(--ink-2); display: grid; place-items: center; font-size: 15px; flex: none; }
 /* A tooltip beside a label: small, and only where the words alone don't say it. */
-.f-label .help-tip, .sr-label .help-tip, .insp-sec-head .help-tip { margin: -4px 0 -4px -2px; }
-.f-label .help-trigger, .sr-label .help-trigger, .insp-sec-head .help-trigger { width: 22px; height: 22px; font-size: 15px; }
+.f-label .help-tip, .prop-label .help-tip, .sr-label .help-tip, .insp-sec-head .help-tip { margin: -4px 0 -4px -2px; }
+.f-label .help-trigger, .prop-label .help-trigger, .sr-label .help-trigger, .insp-sec-head .help-trigger { width: 22px; height: 22px; font-size: 15px; }
 .sr-label { display: flex; align-items: center; gap: 4px; min-width: 0; }
 /* A tooltip beside a label: small, and only where the words alone don't say it. */
-.f-label .help-tip, .sr-label .help-tip, .insp-sec-head .help-tip { margin: -4px 0 -4px -2px; }
-.f-label .help-trigger, .sr-label .help-trigger, .insp-sec-head .help-trigger { width: 22px; height: 22px; font-size: 15px; }
 .sr-label { display: flex; align-items: center; gap: 4px; min-width: 0; }
 
 /* What's new, folded like the rows of actions under it. */
@@ -1405,21 +1446,10 @@ td code { white-space: nowrap; }
 }
 .setup .f-label { text-transform: none; letter-spacing: 0; }
 
-/* Which of the three is open (app 0.4.32): the whole head in its colour, a tile in black, a page in the accent, the
-   top bar in white. The ring around it in the pages is the accent's for a tile and a page. */
-.dr-head[class*="kind-"] { --head-ink: #fff; --head-soft: rgba(255, 255, 255, 0.72); background: var(--kind); color: var(--head-ink); border-bottom-color: transparent; }
-.dr-head.kind-tile { --kind: var(--kind-tile); }
-.dr-head.kind-page { --kind: var(--kind-page); }
-.dr-head.kind-bar, .dr-head.kind-pager { --kind: var(--surface); --head-ink: var(--ink); --head-soft: var(--muted); border-bottom-color: var(--line); }
-.dr-head[class*="kind-"] .tx b { color: var(--head-ink); }
-.dr-head[class*="kind-"] .crumbs, .dr-head[class*="kind-"] .crumb, .dr-head[class*="kind-"] button.crumb { color: var(--head-soft); }
-.dr-head[class*="kind-"] button.crumb:hover { color: var(--head-ink); }
-.dr-head[class*="kind-"] .icon-btn { color: var(--head-soft); }
-.dr-head[class*="kind-"] .icon-btn:hover { color: var(--head-ink); background: color-mix(in srgb, var(--head-ink) 14%, transparent); }
-.dr-kind { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--head-soft); line-height: 1.3; }
-.dr-kind .ui-icon { display: none; }
-.dr-head.kind-page .av { background: rgba(255, 255, 255, 0.18); color: #fff; }
-.dr-head.kind-bar .av, .dr-head.kind-pager .av { background: var(--seg); color: var(--ink-2); }
+/* Which kind of thing is open is a word over its name; its colour is that of its icon alone, so the eye goes to what can
+   be set. The ring around it in the pages is the accent's for a tile and a page. */
+.dr-kind { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--muted); line-height: 1.3; }
+.dr-head.kind-page .av { background: var(--accent-soft); color: var(--accent); }
 .page.chosen > .device { outline: 2px solid var(--kind-page); outline-offset: 3px; }
 .arrive-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
 .arrive-form input { background: var(--surface); height: 36px; }
@@ -1494,11 +1524,11 @@ td code { white-space: nowrap; }
    hits. Each of these keys is the box its room is placed in (LayoutBotKey.vue tells what happens when a key is not: its
    ring lay over the whole dock), and the room stays inside the gap to the key's neighbours. */
 @media (pointer: coarse) {
-  .tile .remove::after, .ui-switch::after, .switch::before, .help-trigger:not(.help-label)::after { content: ""; position: absolute; }
+  .tile .remove::after, .ui-switch::after, .switch::before, .help-trigger::after { content: ""; position: absolute; }
   .tile .remove::after { inset: -9px; }
   .ui-switch::after, .switch::before { inset: -10px -6px; }
-  .help-trigger:not(.help-label) { position: relative; }
-  .help-trigger:not(.help-label)::after { inset: -8px; }
+  .help-trigger { position: relative; }
+  .help-trigger::after { inset: -8px; }
   /* A menu's rows are a finger tall, and the menu takes the room the window has before it scrolls. */
   .ui-menu-item { min-height: 40px; }
   .ui-menu { max-height: var(--reka-dropdown-menu-content-available-height, 80vh); }

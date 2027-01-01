@@ -9,6 +9,8 @@ import { PLUGIN_TOPICS, PLUGIN_TYPES, text, type Plugin } from "../model/plugins
 import { matchesWords, queryWords } from "../model/search";
 // The folder as Home Assistant shows it (config/...), not as the app's container mounts it (/homeassistant/...).
 const folderShown = (path: string) => path.replace(/^\/(homeassistant|config)\//, "config/");
+import BoardDetail from "./BoardDetail.vue";
+import BoardsPage from "./BoardsPage.vue";
 import BuildLog from "./BuildLog.vue";
 import PluginCard from "./PluginCard.vue";
 import PluginDetail from "./PluginDetail.vue";
@@ -21,15 +23,18 @@ import UiMenuCheck from "./ui/UiMenuCheck.vue";
 import UiMenuItem from "./ui/UiMenuItem.vue";
 import UiMenuLabel from "./ui/UiMenuLabel.vue";
 import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
+import UiSegmented from "./ui/UiSegmented.vue";
 import UiSwitch from "./ui/UiSwitch.vue";
 import { DropdownMenuItemIndicator, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "reka-ui";
 import { useUiStore } from "../stores/ui";
 import { useBuildsStore } from "../stores/builds";
+import { useCommunityStore } from "../stores/community";
 import { usePluginsStore } from "../stores/plugins";
 
 const ui = useUiStore();
 const builds = useBuildsStore();
 const plugins = usePluginsStore();
+const community = useCommunityStore();
 
 plugins.loadPlugins();
 // All of them first, so the store opens on everything it has; then a tab for each kind of plugin by what it adds (read
@@ -119,23 +124,34 @@ const onlyScreen = (plugin: Plugin) => {
   const fits = plugins.realScreens().filter((screen) => !plugins.installedOn(screen, plugin.id) && plugins.fits(plugin, screen).ok);
   return fits.length === 1 && plugins.realScreens().length === 1 ? fits[0] : null;
 };
+// The boards other people keep up stand beside the plugins (BoardsPage.vue); one opened there has the same place beside
+// the list as a plugin's details.
+const shelves = computed(() => [{ value: "plugins", label: t("editor.plugins.title"), icon: "puzzle-outline" as const }, { value: "boards", label: t("editor.boards.shelf"), icon: "tablet-dashboard" as const }]);
+const onBoards = computed(() => ui.pluginsShelf === "boards");
+const boardId = ref<string | null>(null);
+const board = computed(() => (onBoards.value ? community.boards.find((one) => one.id === boardId.value) || null : null));
+watch(onBoards, () => { boardId.value = null; close(); });
 const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => builds.buildOf(screen)?.by === "plugins"));
 </script>
 
 <template>
-  <div class="setup plugins" id="plugins" :class="{ 'with-detail': panel }">
+  <div class="setup plugins" id="plugins" :class="{ 'with-detail': panel || board }">
     <header class="setup-head">
       <span class="setup-brand">{{ t("editor.plugins.title") }}</span>
       <span class="setup-steps-spacer"></span>
       <div class="plugins-head-actions">
-        <button type="button" class="btn quiet" id="plugin-add-link" :aria-pressed="panel === 'link'" @click="panel = 'link'; openId = null"><Icon name="link-variant" />{{ t("editor.plugins.add_link") }}</button>
+        <button v-if="onBoards" type="button" class="btn quiet" id="boards-add" @click="community.addOne()"><Icon name="link-variant" />{{ t("editor.installer.own.title") }}</button>
+        <button v-else type="button" class="btn quiet" id="plugin-add-link" :aria-pressed="panel === 'link'" @click="panel = 'link'; openId = null"><Icon name="link-variant" />{{ t("editor.plugins.add_link") }}</button>
         <button type="button" class="icon-btn" id="close-plugins" :aria-label="t('editor.common.close')" :title="t('editor.common.close')" @click="ui.go('')"><Icon name="close" /></button>
       </div>
     </header>
 
     <div class="plugins-frame">
       <section class="plugins-list">
-        <h1>{{ t("editor.plugins.title") }}</h1>
+        <h1>{{ t(onBoards ? "editor.boards.shelf" : "editor.plugins.title") }}</h1>
+        <UiSegmented class="plugins-shelf" id="plugins-shelf" :label="t('editor.plugins.title')" :segments="shelves" :model-value="ui.pluginsShelf" @update:model-value="(shelf: string) => ui.openShelf(shelf as 'plugins' | 'boards')" />
+        <BoardsPage v-if="onBoards" :chosen="boardId" @open="(id: string) => (boardId = id)" />
+        <template v-else>
         <p class="setup-lead">{{ t("editor.plugins.intro") }}</p>
         <!-- Said before anything is picked: plugins share a screen's memory, and many at once can make it unstable. -->
         <div class="notice warn plugin-risk" id="plugin-risk" role="note">
@@ -223,10 +239,14 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
         <PluginMaker :folder="plugins.folders.path ? folderShown(plugins.folders.path) : ''" @link="panel = 'link'; openId = null" />
         <p v-for="(why, folder) in plugins.folders.errors" :key="folder" class="pd-misfit plugins-folder-error"><Icon name="information-outline" />{{ t("editor.plugins.folder_error", { folder, why }) }}</p>
         <PluginTray @open="show" />
+        </template>
       </section>
 
       <Transition name="drawer">
-        <aside v-if="panel" class="plugin-detail" id="plugin-detail" @click.stop>
+        <aside v-if="board" class="plugin-detail" id="board-detail" @click.stop>
+          <div class="plugin-detail-inner"><BoardDetail :key="board.id" :board="board" @close="boardId = null" /></div>
+        </aside>
+        <aside v-else-if="panel" class="plugin-detail" id="plugin-detail" @click.stop>
           <div class="plugin-detail-inner">
             <PluginDetail v-if="panel === 'plugin' && open" :key="open.id" :plugin="open" @close="close" />
             <PluginLink v-else-if="panel === 'link'" @close="close" @found="show" />
@@ -236,3 +256,8 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
     </div>
   </div>
 </template>
+
+<style scoped>
+.plugins-shelf { justify-self: start; }
+.plugins-shelf :deep(button) { padding-inline: 16px; }
+</style>

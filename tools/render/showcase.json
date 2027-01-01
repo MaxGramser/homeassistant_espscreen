@@ -1,0 +1,16 @@
+{
+  "_about": "The pictures inside the README's and the website's renders (showcase.py). `photos` are free to use under the Unsplash License, by the photographer named. `covers` are THNDR's own releases, shown with THNDR's permission as part of a render; they are not under this project's licence; `inside` is the picture within a cover's own frame, which on a wide tile would read as bars. Every camera picture is taken from where that camera hangs: a doorbell hangs high and sees the visitor and the street, never a door. `made` are pictures of nobody real, generated for this (the doorbell's view, which no stock photo has).",
+  "photos": [
+    {"name": "caller", "image": "photo-1758598305797-405b69bd80f2", "by": "silverkblack", "id": "6FKJpFpLGs0", "size": [1280, 720], "crop": "faces"},
+    {"name": "garden", "image": "photo-1797675162888-5fa71643154a", "by": "frontrowsociety_net", "id": "kPb3Q0BZUtQ", "size": [1280, 720], "crop": "entropy"},
+    {"name": "lake", "image": "photo-1662047920109-dbb718472918", "by": "bobvanaubel", "id": "3ERr2ip5T9k", "size": [1280, 800], "crop": "entropy"}
+  ],
+  "made": [
+    {"name": "door", "file": "showcase-door.jpg", "with": "ElevenLabs"}
+  ],
+  "covers": [
+    {"name": "himmelvibe", "album": "Himmelvibe", "image": "ab67616d0000b27343458949ecb26e3eb2fdaa7a"},
+    {"name": "breathe", "album": "Breathe", "image": "ab67616d0000b273d05711f716ebd78246eed2de", "inside": [44, 54, 596, 546]},
+    {"name": "takemeaway", "album": "Take Me Away", "image": "ab67616d0000b2730128ef735ef017520f70a8a6", "inside": [44, 54, 596, 546]}
+  ]
+}

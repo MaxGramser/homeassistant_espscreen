@@ -19,8 +19,8 @@ static Tile make(const char *entity, const std::string &state) {
 }
 
 static void tile() {
-  assert(tile_controls::text_entity("text") && tile_controls::text_entity("input_text"));
-  assert(!tile_controls::text_entity("input_select") && !tile_controls::text_entity("sensor"));
+  assert(tile_controls::text_entity(runtime_tiles::Domain::TEXT) && tile_controls::text_entity(runtime_tiles::Domain::INPUT_TEXT));
+  assert(!tile_controls::text_entity(runtime_tiles::Domain::INPUT_SELECT) && !tile_controls::text_entity(runtime_tiles::Domain::SENSOR));
   // The value as it is: "on" is a text here, an empty value stays empty.
   Tile t = make("input_text.note", "on");
   assert(tile_controls::text_value(t) && tile_controls::text_shown(t) == "on");

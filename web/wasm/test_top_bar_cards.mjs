@@ -93,7 +93,7 @@ for (const shape of SHAPES) {
   tapItem(SPEAKER);
   assert.ok(texts().includes('Speaker') && key(STANDBY), `${shape.key}: the player's card (${texts().join(' | ')})`);
   assert.deepEqual(actions(), [], `${shape.key}: the player is not paused`);
-  // Its power key turns it off (GitHub #239): the card's command 30 reaches media_action, as the tile's keys do.
+  // Its power key turns it off (GitHub #239): media_turn_off, which the tile's keys call as well.
   const power = key(STANDBY);
   assert.ok(power?.clickable, `${shape.key}: the power key on the player's card`);
   touch(...centre(power));

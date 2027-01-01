@@ -245,6 +245,25 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sorted(path for path in self.screen.card.files if path.startswith('/Tessera')),
                          ['/Tessera/photos/A (2).jpg', '/Tessera/photos/a.jpg'])
 
+    async def test_the_same_name_at_the_same_time_is_two_files(self):
+        # Both ask the card for its names before either has one: whichever goes first, the other sees it.
+        album, asked = self.storage._album, []
+
+        async def slow(inbox, *more):
+            asked.append(inbox)
+            for _ in range(200):
+                if len(asked) > 1:
+                    break
+                await asyncio.sleep(0.01)
+            return await album(inbox, *more)
+
+        self.storage._album = slow
+        first, second = self.put('a.jpg', photo()), self.put('A.JPG', photo(colour=(1, 2, 3)))
+        await self.until(first, 'done')
+        await self.until(second, 'done')
+        names = sorted(path.lower() for path in self.screen.card.files if path.startswith('/Tessera'))
+        self.assertEqual(names, ['/tessera/photos/a (2).jpg', '/tessera/photos/a.jpg'])
+
     async def test_files_are_a_tree_with_the_folders_first(self):
         root = (await self.storage.files('s'))['entries']
         self.assertEqual([(one['name'], one['folder']) for one in root], [('DCIM', True), ('recipes.pdf', False)])

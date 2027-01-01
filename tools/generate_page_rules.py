@@ -15,11 +15,17 @@ import calendar_feed
 import todo_feed
 import meter
 import button
+import page_icon
+import page_layout
 import plugin_manifest
 
 
 def rules():
     return {'domains': sorted(DOMAINS - {'screen'}),
+            # The names a page document has for a tile's options (page_layout.py), each with the option it is: what a tile
+            # keeps of its look and of what a finger does, and what a key under a bedside clock keeps of either.
+            'fields': {'appearance': page_layout.APPEARANCE, 'interaction': page_layout.INTERACTION,
+                       'keyAppearance': page_layout.KEY_APPEARANCE, 'keyInteraction': page_layout.KEY_INTERACTION},
             'headerDomains': sorted((DOMAINS - {'screen'} - CAMERA_DOMAINS) | HEADER_ONLY_DOMAINS),
             'headerBuiltin': list(HEADER_BUILTIN), 'headerContents': list(HEADER_CONTENTS),
             'headerShows': list(HEADER_SHOWS),
@@ -38,6 +44,8 @@ def rules():
             # A button's colours (button.py, docs/BUTTON.md): Home Assistant's theme colours by name.
             'buttonColors': list(button.COLORS),
             'buttonPure': list(button.PURE),
+            # The icon the Dock shows for a page without one of its own (page_icon.py): by its name, else by its tiles.
+            'pageIcon': page_icon.RULES,
             'keyHolders': KEY_HOLDERS, 'keyDomains': sorted(KEY_DOMAINS),
             # A favourite's own shuffle and repeat (app 0.4.84).
             'favoriteShuffles': list(FAVORITE_SHUFFLES), 'favoriteRepeats': list(FAVORITE_REPEATS),

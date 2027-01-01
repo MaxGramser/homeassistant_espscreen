@@ -184,7 +184,7 @@
       "ends": "Ends",
       "night_brightness": "Night brightness",
       "night_lit": "Screen on at night",
-      "back_to_page_1": "Back to Home",
+      "back_to_page_1": "Back to Home automatically",
       "after": "After",
       "also_on_standby": "Also on standby",
       "swipe_between_pages": "Swipe between pages",
@@ -214,7 +214,8 @@
       "do_not_disturb": "Do not disturb",
       "call_voice_switching": "Call voice switching",
       "echo_cancellation": "Echo cancellation",
-      "loop_pages": "Loop pages"
+      "loop_pages": "Loop pages",
+      "dock_standing": "Dock always visible"
     },
     "doorbell": {
       "sound_on": "Sound on",
@@ -237,8 +238,7 @@
       "refused": "Refused",
       "command_sent": "Command sent...",
       "updating": "Updating...",
-      "confirmed": "Confirmed by Home Assistant",
-      "no_answer": "No answer"
+      "no_response": "No response"
     },
     "alert": {
       "notification": "Notification",
@@ -1011,7 +1011,13 @@
         "build_ended": "This build has already ended.",
         "log_gone": "This build log is no longer kept.",
         "friendly_name_quote": "A screen's name cannot hold \" or \\. Write 4 inch as 4in, for example.",
-        "chip_revision": "The chip revision must be a whole number, such as 302 for v3.2."
+        "chip_revision": "The chip revision must be a whole number, such as 302 for v3.2.",
+        "prebuilt": {
+          "building": "GitHub is still making the quick start of this version. Try again later, or build it yourself.",
+          "missing": "The quick start is not available right now. Build it yourself instead.",
+          "language": "The quick start does not have the letters of your language. Build it yourself instead.",
+          "revision": "The quick start does not fit the chip on this board. Build it yourself instead."
+        }
       },
       "updates": {
         "automatic": "Choose on or off for automatic updates.",
@@ -1114,6 +1120,7 @@
         "other_include": "This screen's YAML already has a different tessera_plugins include.",
         "link_invalid": "That is not a link to a GitHub repository (https://github.com/owner/repository).",
         "link_not_found": "No plugin was found there: no release, or no tessera-plugin.yaml in that folder.",
+        "link_no_branch": "This repository has no branch named {branch}.",
         "link_rate": "GitHub is not answering right now (too many questions in an hour). Try again later.",
         "folder": "The folder {folder} in tessera-plugins is not a plugin yet: {why}",
         "manifest": "The plugin's description is not valid: {why}",
@@ -1225,6 +1232,22 @@
         "enough": "Two files are already on their way. Try again in a moment.",
         "lost": "This file was let go because the app restarted. Add it again.",
         "unknown": "This screen's firmware can't do that yet."
+      },
+      "boards": {
+        "is_plugin": "This is a plugin, not a board. Add it on the Plugins page.",
+        "not_found": "No board was found there: no tessera-board.yaml in that place.",
+        "invalid": "This board can't be used yet. For its maker: {why}",
+        "taken": "You already have another board with this id: {name}. Forget that one first.",
+        "other_id": "The maker gave this board another id. Add it again as a new board.",
+        "no_folder": "There is no board in {folder}.",
+        "zip": "This is not a zip with one board in it.",
+        "slow": "Reading the board took too long. Try again.",
+        "not_listed": "This board is no longer in the list of community boards.",
+        "blocked": "This board was stopped: {why}",
+        "waits": "The new Tessera doesn't build for this board yet. {maker}, who looks after it, has been told. Your screen keeps working, and its update shows up here when the board is ready.",
+        "together": "This Tessera goes with version {version} of your board. Update the board, and both arrive together.",
+        "in_use": "These screens still use this board: {screens}.",
+        "unknown": "Tessera does not have this board (any more)."
       }
     },
     "status": {
@@ -1328,7 +1351,9 @@
         "media_player": {
           "volume": "Volume and mute",
           "playback": "Previous, play/pause, next",
-          "volume_playback": "Volume and previous, play/pause, next"
+          "volume_playback": "Volume and previous, play/pause, next",
+          "volume_stepper": "Volume − / +",
+          "volume_stepper_playback": "Volume − / + and previous, play/pause, next"
         },
         "number": {
           "stepper": "Value − / +",
@@ -1440,7 +1465,7 @@
         },
         "tap_sound": {
           "label": "Tap sound",
-          "hint": "A short tick the moment the screen hears a tap or a key, before its e-paper has printed the answer."
+          "hint": "A short tick the moment the screen hears a tap or a key."
         },
         "greys": {
           "label": "Greys",
@@ -1798,6 +1823,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Notices",
+        "now": "Needs you now",
+        "care": "Maintenance",
+        "find": "Find",
+        "go_on": "Resume",
+        "empty": "Empty",
+        "solved": "Solved",
+        "done": "Done",
+        "over": "{n} hour of use over | {n} hours of use over",
+        "due": "Due now",
+        "water": "Water tank empty",
+        "water_do": "Fill the robot's water tank",
+        "clean": "Out of water",
+        "clean_do": "Fill the clean water tank",
+        "dirty": "Dirty water full",
+        "dirty_do": "Empty the dirty water tank",
+        "fluid": "Out of detergent",
+        "fluid_do": "Refill it in the dock",
+        "bin": "Dustbin full",
+        "bin_do": "Empty the dustbin",
+        "bag": "Dust bag full",
+        "bag_do": "Replace the bag in the dock",
+        "no_bin": "No dustbin",
+        "no_bin_do": "Put the dustbin back",
+        "duct": "Suction blocked",
+        "duct_do": "Check the dust bag and filter",
+        "stuck": "Stuck",
+        "stuck_do": "Set the robot free",
+        "lifted": "Off the floor",
+        "lifted_do": "Put it flat on the floor",
+        "lost": "Can't find its dock",
+        "lost_do": "Put it back in the dock",
+        "filter": "Filter blocked",
+        "filter_do": "Clean the filter",
+        "side": "Side brush stuck",
+        "side_do": "Remove what is caught in it",
+        "brush": "Brush stuck",
+        "brush_do": "Remove what is caught in it",
+        "stopped": "Stopped",
+        "stopped_do": "Check the robot",
+        "main_brush": "Main brush",
+        "side_brush": "Side brush",
+        "air_filter": "Filter",
+        "sensors": "Sensors",
+        "dock_strainer": "Dock strainer",
+        "dock_brush": "Dock brush"
+      },
       "map": {
         "since_time": "since {time}",
         "battery": "Battery"
@@ -2054,7 +2127,10 @@
         "downloaded": "Firmware downloaded. Put it on the screen with ESPHome Web.",
         "not_flashed": "Not installed yet: Firmware & USB → {file}.",
         "adding": "On your Wi-Fi. Getting it ready...",
-        "failed": "Tessera can't add it to Home Assistant by itself. Add it under Settings → Devices & services, with the API key below."
+        "failed": "Tessera can't add it to Home Assistant by itself. Add it under Settings → Devices & services, with the API key below.",
+        "broken_off": "Not on the screen yet.",
+        "stopped": "Installing stopped.",
+        "resume": "Go on installing"
       },
       "copy_api_key": "Copy API key",
       "files": "Download screen files",
@@ -2158,6 +2234,25 @@
       "open": "Open {name}",
       "no_layout": "No layout yet",
       "in_tessera": "Update in Tessera first"
+    },
+    "link": {
+      "label": "Wi-Fi",
+      "quality": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "fair": "Fair",
+        "weak": "Weak"
+      },
+      "falls": "Dropped out today",
+      "times": "once | {n} times",
+      "trouble": {
+        "weak": "Wi-Fi often weak",
+        "falls": "Often disconnects"
+      },
+      "why": {
+        "weak": "The Wi-Fi has been weak here for most of the day. Move the screen closer to your router, or add an access point.",
+        "falls": "The connection dropped out {n} times in a day, without the screen restarting. If other screens have this too, look at your router first; otherwise move the screen closer to it."
+      }
     },
     "broken": {
       "screens": "1 screen | {n} screens",
@@ -2270,7 +2365,6 @@
       "updating_hint": "These tiles are from your last visit. They are being updated.",
       "remove": "Remove page",
       "edit_bar": "Edit top bar",
-      "edit_pager": "Page bar and Dock settings",
       "move_title": "Drag this page to another place in the row, or use ← and →",
       "move_aria": "Move page {page}",
       "cell": {
@@ -2502,6 +2596,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Seconds",
+      "takeover_hint": "The cover fills the whole screen, behind the top bar and the page buttons. Those keep working.",
       "refresh": {
         "label": "Refresh",
         "seconds": "Every {n} s",
@@ -2644,6 +2739,13 @@
         "hold_timer": "Hold the tile to cancel the timer.",
         "detail_no_toggle": "A tap opens the card and no longer switches on or off. With {auto}, a tap switches and holding the tile opens the card."
       },
+      "press": {
+        "custom": "Something else",
+        "hold": "On hold",
+        "this_tile": "This tile",
+        "parts": "The keys and sliders on the tile keep working. This is for the rest of it.",
+        "needs_firmware": "This screen's firmware can't do this yet: press Update on the screen. Until then a tap opens the tile's card and holding it does what it always did."
+      },
       "guard": {
         "label": "Unlocking here",
         "confirm": "After a confirm",
@@ -2681,7 +2783,7 @@
         "prompt_copy": "Copy this request"
       },
       "camera_controls": {
-        "title": "Controls",
+        "title": "Full view",
         "panel": "Panel in the full view",
         "panel_hint": "Beside or under the picture when the camera is opened: the directions, the zoom and the privacy mode. The other switches are on a page of their own.",
         "found": "Found on {device}: everything is set by itself. Turn off what you do not want, or choose another entity.",
@@ -3117,6 +3219,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Large",
         "kinds": {
+          "card": "Open its card",
           "none": "Nothing",
           "page": "Go to a page",
           "back": "Go back",
@@ -3331,14 +3434,15 @@
         "night_end": "Ends",
         "night_brightness": "Night brightness",
         "night_lit": "Screen on at night",
-        "auto_home": "Back to Home",
+        "auto_home": "Back to Home automatically",
         "auto_home_seconds": "After",
         "home_on_standby": "Also on standby",
         "swipe_pages": "Swipe between pages",
         "page_buttons": "Page buttons",
         "home_button": "Show home button",
         "rotation": "Rotation",
-        "loop_pages": "Loop pages"
+        "loop_pages": "Loop pages",
+        "dock_standing": "Dock always visible"
       },
       "actions": {
         "calibrate": {
@@ -3546,7 +3650,8 @@
         "display": "Brightness and rotation",
         "standby": "Standby",
         "night": "Night",
-        "navigation": "Navigation"
+        "pages": "From page to page",
+        "home": "Back to Home"
       }
     },
     "update": {
@@ -3700,6 +3805,10 @@
         "mismatch_text": "{name} answered with another fingerprint than the one you checked. If you reinstalled it, pair it again.",
         "send": "Build screens on this server",
         "send_hint": "Off, or when the server can't be reached: builds run here.",
+        "symbols": "Keep debug information",
+        "symbols_hint": "For finding the cause of a crash. Turn it on and update the screen: the file needed to read the next crash is then kept here. Downloads take longer.",
+        "symbols_kept": "Kept from the last build. These files contain your Wi-Fi password and the screen's keys: share them only with someone you trust.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Builds with ESPHome {version}, the same as Tessera.",
         "version_other": "Builds with ESPHome {ours}, which Tessera uses. The server installs it once, beside its own {theirs}.",
         "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so every screen is built here instead, which takes much longer. Update ESPHome on the build server to {ours} or newer, then build again. What the server said is below: if it cannot install this ESPHome at all, use another computer as the build server.",
@@ -3863,10 +3972,10 @@
         "PANEL": "Display panel"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
+        "DISPLAY_MODEL": "Start with the first. Take another when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
         "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
-        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX only when the screen does not answer your touch with GX."
+        "PANEL": "GX is almost always right: Seeed has built with it since July 2025. Take DX only when the screen does not answer your touch with GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -3929,6 +4038,19 @@
       },
       "retry": "Retry",
       "start_over": "Start over",
+      "unfinished": {
+        "title": "You were still working on {name}",
+        "made": "The installation was not finished.",
+        "maybe": "Not in Home Assistant yet. Its software may be on the screen already.",
+        "installed": "Its software is on the screen, but Home Assistant does not have it yet.",
+        "adding": "It is on your Wi-Fi. Tessera is adding it to Home Assistant.",
+        "asks": "Tessera can't add it to Home Assistant by itself. In the list of screens it says what to do.",
+        "building": "Its software is being made now.",
+        "follow": "Go to the installation",
+        "other_cable": "The cable is somewhere else",
+        "cost_keys": "If you start over, Tessera throws away the keys of its software: Home Assistant can only add the screen after you install it again over USB.",
+        "cost_override": "The lines you wrote in its Override YAML go too."
+      },
       "done": "Done",
       "key_more": "Show the API key",
       "pick_title": "Which screen do you have?",
@@ -4056,23 +4178,32 @@
         },
         "lead": {
           "build": "This usually takes 5 to 20 minutes, the first time the longest. You can close this window: it keeps going.",
-          "build_browser": "This usually takes 5 to 20 minutes, the first time the longest. Keep this page open: it puts the software on the screen as soon as it is ready.",
+          "build_browser": "This usually takes 5 to 20 minutes, the first time the longest. Keep Tessera open: it puts the software on the screen as soon as it is ready.",
           "write": "Leave the cable in until this is done.",
           "write_self": "Download the file and put it on the screen with ESPHome Web. This page sees the screen as soon as it is on your Wi-Fi.",
           "wifi": "It starts up and joins your Wi-Fi. That usually takes less than a minute.",
           "wifi_calibrate": "It starts up and joins your Wi-Fi. It first asks you to tap a few crosshairs on the screen: that teaches it where your finger is.",
-          "ha": "Tessera adds it to ESPHome in Home Assistant and allows it to control your home. You don't have to do anything."
+          "ha": "Tessera adds it to ESPHome in Home Assistant and allows it to control your home. You don't have to do anything.",
+          "build_quick": "The ready-made software is fetched and gets your screen's name and Wi-Fi. This usually takes less than a minute."
         },
         "steps": {
           "build": "Making the software",
           "write": "Putting it on the screen",
           "write_self": "You put it on the screen",
           "wifi": "Starting and joining your Wi-Fi",
-          "ha": "Adding it to Home Assistant"
+          "ha": "Adding it to Home Assistant",
+          "build_quick": "Getting the software ready"
         },
         "may_close": "you can close this window",
-        "keep_open_title": "Keep this page open",
-        "keep_open": "This page puts the software on the screen itself, as soon as it is built. Close this tab, leave the page or let the computer sleep, and nothing is written. Leave the USB cable in too.",
+        "keep_open_title": "Keep Tessera open",
+        "keep_open": "Look around in Tessera as you like: this goes on. Close this tab, open something else in Home Assistant or let the computer sleep, and it stops. Leave the USB cable in too.",
+        "goes_on": "{name} goes on in the background. Keep Tessera open.",
+        "back_to": "Back to the installation",
+        "stopped": "Installing {name} stopped.",
+        "resume_title": "{name} is not finished yet",
+        "resume_lead": "What was already made is kept. Plug the screen into this computer with its USB cable and go on.",
+        "resume_go": "Connect and go on",
+        "resume_later": "Later",
         "show_log": "What happens exactly",
         "to_pages": "Make its pages",
         "another": "Add another screen",
@@ -4081,6 +4212,35 @@
           "wifi": "On your Wi-Fi",
           "ha": "In Home Assistant",
           "actions": "Allowed to control your home"
+        },
+        "way": {
+          "title": "How do you want to install it?",
+          "lead": "The software for this screen is ready. The quick start is best, unless you want plugins right away or have YAML of your own.",
+          "lead_build": "This screen's software is made for you first. That works just as well, it only takes longer.",
+          "quick": "Quick start",
+          "quick_detail": "Ready-made software, on your screen in a few minutes.",
+          "recommended": "Recommended",
+          "build": "Build it yourself",
+          "build_detail": "Made for this screen first, then installed.",
+          "build_instead": "Build it instead",
+          "points": {
+            "ready": "Nothing to build, so it installs very fast",
+            "own": "Gets your screen's name, Wi-Fi and language",
+            "camera": "Screen camera is included",
+            "later": "Plugins can still be added later, with an update",
+            "plugins": "Choose plugins now and they are in it right away",
+            "override": "Needed if you use your own YAML (local override)",
+            "slow": "Slow: often 5 to 20 minutes before it can install"
+          },
+          "extras": {
+            "hint": "With the quick start right away. Installing stays just as fast.",
+            "building": "GitHub is still making this one. You can turn it on as soon as it is ready."
+          },
+          "why": {
+            "building": "GitHub is still making the quick start of this version. That can take half an hour. This page sees it when it is ready, or you can build it yourself now.",
+            "missing": "The quick start is not available right now. You can always build it yourself.",
+            "language": "The quick start does not have the letters of your language, so this screen gets software of its own."
+          }
         }
       },
       "no_usb": {
@@ -4104,6 +4264,23 @@
         "note": "Affiliate links: you pay the same or less.",
         "code": "For the discount at {shop}, log in to your account there and use code {code} at checkout.",
         "off": "{n}% off"
+      },
+      "own": {
+        "tag": "Added by you",
+        "add": "Add a board with a link or a folder",
+        "title": "Add a board",
+        "lead": "For a screen that Tessera doesn't know yet, made ready by someone else or by you.",
+        "file": "File",
+        "file_hint": "The zip someone sent you",
+        "folder_hint": "Put the board's folder in {folder} on your Home Assistant, and it shows up here.",
+        "read": "Read the board",
+        "warning": "Only add a board from someone you trust: its software runs on a device in your network.",
+        "made_by": "Made by {maker}, version {version}. Tessera has not tested this board.",
+        "page": "About this board",
+        "forget": "Forget this board",
+        "helper_title": "Your screen isn't in the list?",
+        "helper_text": "The board helper lets you make it work together with an AI such as Claude Code. It finds out how your board is wired and tests it with you over USB. You can use the result here or send it to someone.",
+        "helper_button": "Download the board helper"
       }
     },
     "alerts": {
@@ -4372,22 +4549,34 @@
       "is_home": "Home page",
       "set_home": "Set as Home",
       "drag_home": "Home page. Drag to another page to move Home.",
-      "include_navigation": "Show in page dots and swipe navigation",
+      "include_navigation": "Show in navigation",
       "migration_dropped": "{count} tiles could not be carried over: {names}. The original layout is preserved in screens.v1.backup.json.",
       "dismiss_migration": "Dismiss this note",
       "start_fresh": "Start fresh for this screen",
       "start_fresh_confirm": "Start with one empty page on this screen? The original layout remains in the migration backup. Other screens are unchanged.",
       "offline_notice": "Waiting for the screen to reconnect. Editing uses its last verified capabilities.",
-      "include_navigation_hint": "When off, direct links still open this page. Back appears in the bottom bar, or replaces Home when that bar is hidden.",
-      "dock_picture": "Picture of the page",
+      "include_navigation_hint": "Off, swiping passes this page by and it is not in the page dots or the Dock. A tile or a link still opens it, and Back then takes you out of it.",
       "in_dock": "In the Dock",
-      "in_dock_hint": "The Dock opens with a swipe up from the bottom edge and shows every page to jump to.",
-      "dock_mode_picture": "Picture",
-      "dock_mode_icon": "Icon",
-      "dock_mode_hidden": "Hidden",
-      "dock_hint_picture": "The Dock shows a small picture of this page.",
-      "dock_hint_icon": "The Dock shows this icon for the page instead of its picture.",
-      "dock_hint_hidden": "The page stays in swipes and page dots; only the Dock leaves it out.",
+      "in_dock_hint": "The Dock shows every page with its icon and its name, one tap away. A swipe up from the bottom edge brings it up; a larger screen can also keep it there.",
+      "dock_automatic": "Automatic",
+      "dock_shown": "Show this page in the Dock",
+      "dock_shown_hint": "Off, only the Dock leaves this page out: swiping and the page dots still reach it. The Dock itself stays on every page.",
+      "dock_name": "Name",
+      "dock_name_hint": "The title of the page. It stands under the icon in the Dock and in the top bar of the page.",
+      "dock_change_icon": "Change the icon",
+      "dock_go_to": "Go to {page}",
+      "dock_needs_two": "The Dock appears once two pages are in it.",
+      "dock_not_reached": "This page is not in the navigation, so it is not in the Dock either.",
+      "foot": {
+        "label": "At the bottom of the screen",
+        "buttons": "Page buttons",
+        "dock": "Dock",
+        "none": "Nothing",
+        "hint_buttons": "Arrows and page dots.",
+        "hint_dock": "Every page with its icon and its name. The tiles make room for it.",
+        "hint_none": "The tiles take all the room.",
+        "hint_swipe": "A swipe up from the bottom edge brings up the Dock."
+      },
       "wizard_home": "Home key",
       "home_control": "Show a Home control on this page",
       "order": "Page order",
@@ -4561,7 +4750,9 @@
       },
       "group_ha": "Plugged into the Home Assistant machine",
       "group_here": "Plugged into this computer",
-      "group_wifi": "Over Wi-Fi"
+      "group_wifi": "Over Wi-Fi",
+      "only_usb": "Is your screen not in the list? The browser now shows USB ports only.",
+      "every_port": "Show every port"
     },
     "first_drawing": {
       "tiles": "Building your tiles",
@@ -5209,6 +5400,9 @@
       "sizes_or_page": "From {min} to {max}, or the whole page; drag an edge of the tile to change its size.",
       "sizes_only_page": "This tile always takes a whole page.",
       "whole_page": "Whole page",
+      "takeover": "Takeover",
+      "takeover_hint": "The plugin draws over the whole screen, behind the top bar and the page buttons. Those keep working.",
+      "takeover_update": "This screen shows it after its next update.",
       "placeholder": "What the plugin draws appears on the screen itself; the editor shows where its tile stands.",
       "live": "The editor shows what the plugin itself draws, from its own data.",
       "entity": "Entity",
@@ -5686,6 +5880,43 @@
       "contrast_tiles": "Tiles in contrast too",
       "contrast_tiles_hint": "The whole section in the other look, its tiles' cards too: dark cards on a dark panel by day, light ones in Dark mode."
     },
+    "places": {
+      "gear": "Set up this page",
+      "gear_aria": "Set up page {page}",
+      "console": "Console",
+      "widgets": "Sidebar",
+      "light": "Light console",
+      "bar_settings": "Top bar settings",
+      "pager_settings": "Dock and pages",
+      "page_settings": "Page settings",
+      "add": "Add",
+      "inside": "What is in it",
+      "ground": "Background",
+      "ground_dark": "Dark",
+      "ground_light": "Light",
+      "takes_console": "Heating, lights, music, a vacuum, locks and covers, each as a ring you can turn.",
+      "takes_widgets": "Information to read: the time, the weather, your agenda, a to-do list, sensors and widgets of plugins.",
+      "room_console": "{n} of {most} rings used",
+      "room_widgets": "{n} of {most} rows used",
+      "remove_console": "Remove the console",
+      "remove_widgets": "Remove the sidebar",
+      "for_console": "For the console",
+      "for_widgets": "For the sidebar",
+      "show_all": "Show everything again",
+      "only_widgets": "This widget only goes in the sidebar.",
+      "turn_on_console": "Turn on the console",
+      "turn_on_widgets": "Turn on the sidebar",
+      "not_in_console": "That does not go in the console. The library now shows what does.",
+      "not_in_widgets": "That does not go in the sidebar. The library now shows what does.",
+      "no_glass": "This glass is too small for that.",
+      "page_full": "There is no page left for the tiles that have to make room.",
+      "there": "This page already has one.",
+      "console_full": "The console is full. Drag a tile onto a ring to swap them.",
+      "column_full": "The sidebar is full. Make a widget lower first.",
+      "moved_on": "Tiles moved to page {page}: {n}",
+      "off_with_widgets": "Sidebar removed, with the widgets that only fit there: {n}",
+      "update_screen": "This screen does not draw this yet. Update its firmware to see it on the glass."
+    },
     "auto": {
       "groups": {
         "lights": "Lights",
@@ -5931,6 +6162,7 @@
       "update": "Update it",
       "not_now": "Not now",
       "not_done": "not done",
+      "is_done": "done",
       "kept": "Fine. It waits in the menu of {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -5965,18 +6197,34 @@
             "drag": "A drive called {drive} appears. Drag the file onto it. The drive goes away by itself and the chip starts.",
             "did": "I did that"
           }
+        },
+        "plug_sensor": {
+          "picture": "The back of the screen, with its stand. Behind the stand are two white ports, with the USB cable between them. The sensor goes into the one on the right.",
+          "here": "Here",
+          "waiting": "Waiting for the sensor.",
+          "other_port": "The sensor is in the other port. Move it to the port on the right of the USB cable.",
+          "found": "The screen found the sensor.",
+          "silent": "The screen does not answer. Check that it is on."
         }
       },
       "buzzer": {
         "menu": "Buzzer firmware",
         "title": "Give the buzzer its sound",
-        "lead": "A second chip in this screen drives its buzzer. With Tessera's firmware on that chip the buzzer plays the doorbell's chime and the sounds of your alerts. It takes half a minute.",
-        "note": "This replaces Seeed's firmware on that chip, which you can get back from Seeed. Tessera's does not read the sensors of a D1S or D1Pro.",
+        "lead": "A second chip in this screen drives its buzzer. With Tessera's firmware on that chip the buzzer plays the doorbell's chime and the sounds of your alerts. On a D1S or D1Pro the chip also reads the CO2 and air quality sensors. It takes half a minute.",
+        "note": "This replaces Seeed's firmware on that chip, which you can get back from Seeed.",
         "button": "Take the USB cable out of the screen. Hold the button inside the small hole of its case with a paperclip, and put the cable back in with the other end in this computer.",
         "done_title": "The buzzer has its sound",
         "done_lead": "Choose what it plays for alerts and for the doorbell under Events.",
         "update_title": "A newer firmware for the buzzer",
-        "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. It takes half a minute."
+        "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. On a D1S or D1Pro the chip also reads the CO2 and air quality sensors. It takes half a minute."
+      },
+      "climate": {
+        "menu": "Temperature sensor",
+        "title": "Plug in the temperature sensor",
+        "lead": "The box of this screen has a loose sensor for the temperature and humidity of the room. Look at the back: it goes into the port on the right of the USB cable.",
+        "note": "The screen can stay on. Not using the sensor? Choose Later.",
+        "done_title": "The temperature sensor works",
+        "done_lead": "Temperature and humidity are in Home Assistant, beside CO2 and air quality. Put them on a page like any other sensor."
       }
     },
     "welcome": {
@@ -6003,16 +6251,28 @@
         "again": "You find these ideas again under Ideas in the sidebar."
       },
       "ideas": {
+        "home": {
+          "label": "Console",
+          "title": "Your whole home at a glance",
+          "text": "Large rings for the heating, a lamp, your music and the robot, turned with a finger. Beside them a calm column with the time, the weather and the day's plans.",
+          "needs": "The console fits every screen. The sidebar is for screens of 7 inches and more."
+        },
+        "door": {
+          "label": "Doorbell and calls",
+          "title": "Answer the door from any room",
+          "text": "Someone rings and the screen shows who it is, with keys to talk and to open the door. Screens call each other too, with video where there is a camera.",
+          "needs": "Set the doorbell up under Events. Live picture, sound and calls need a screen with an ESP32-P4."
+        },
         "energy": {
           "label": "Energy",
           "title": "See where your power goes",
-          "text": "Solar, the grid, the battery and your biggest users in one live picture, straight from Home Assistant's Energy dashboard. Tap a circle for its day.",
+          "text": "Solar, the grid, the battery and your biggest users in one live picture, straight from Home Assistant's Energy dashboard. Rings, tapes and bars show any other sensor in its range.",
           "needs": "Needs the Energy dashboard set up in Home Assistant."
         },
         "music": {
           "label": "Music",
           "title": "The album cover, big",
-          "text": "Grow a player's tile and its cover fills it edge to edge, with the track and the keys at its corners.",
+          "text": "Grow a player's tile and its cover fills it edge to edge. Browse your playlists and albums on the screen and play them on any speaker in the house.",
           "needs": "The large cover is for screens of 7 inches and more."
         },
         "calendar": {
@@ -6051,18 +6311,6 @@
           "text": "A weather tile shows the coming days or the coming hours, with the rain and its chance.",
           "needs": "Works with any weather entity in Home Assistant."
         },
-        "meters": {
-          "label": "Meters",
-          "title": "Sensors at a glance",
-          "text": "Rings, tapes and bars show where a value stands in its range, with its day behind it.",
-          "needs": "For any sensor with a number."
-        },
-        "albums": {
-          "label": "Music library",
-          "title": "Your music, by its covers",
-          "text": "Browse playlists and albums on the screen and play them on any speaker in the house.",
-          "needs": "Needs a player whose library Home Assistant can browse, such as Spotify or Sonos."
-        },
         "clocks": {
           "label": "Screensaver",
           "title": "A clock while the screen rests",
@@ -6072,8 +6320,8 @@
         "events": {
           "label": "Events",
           "title": "When something happens, the screen says so",
-          "text": "An automation shows an alert with keys to answer it, a doorbell opens its camera with a key to talk, and screens call each other.",
-          "needs": "Set them up under Events. Calls and a doorbell's live picture with sound need a screen with an ESP32-P4."
+          "text": "An automation shows an alert over the page, with keys to answer it: the garage door is still open, the washing machine is done.",
+          "needs": "Set them up under Events."
         },
         "plugins": {
           "label": "Plugins",
@@ -6228,6 +6476,64 @@
       "no_screen": "No screen can do this now. It has to be online, with its newest firmware.",
       "tells": "What it tells Home Assistant",
       "tells_hint": "To start an automation of your own: add a trigger there, choose Edit in YAML in its menu and paste this."
+    },
+    "boards": {
+      "shelf": "Boards",
+      "own": {
+        "title": "Buying a screen? Start with one of Tessera's own",
+        "text": "Tessera makes and looks after these itself.",
+        "action": "See Tessera's boards"
+      },
+      "title": "Made by the community",
+      "lead": "Someone got Tessera running on these, and looks after the board and its updates. Tessera has not tested them.",
+      "none": "No boards from the community yet. Yours can be the first.",
+      "failed": "The list of community boards can't be read right now. Boards you already use keep working.",
+      "waiting": "Waiting for its maker",
+      "kind": "Community board",
+      "version": "Version {version}, {date}",
+      "printed": "Printed on the board: {model}. Check that yours says the same, because boards that look alike can be wired differently.",
+      "set_up": "Set up a screen with this board",
+      "waits": "The newest Tessera doesn't build for this board yet. {maker} has been told.",
+      "what_works": "What works",
+      "part": {
+        "works": "Works for its maker",
+        "does_not_work": "Doesn't work",
+        "not_tested": "Nobody has tried it yet"
+      },
+      "who": "Who looks after it",
+      "keeps": "{maker} publishes its updates",
+      "keeps_hint": "Something wrong with the board? Tell its maker, on the board's own page.",
+      "builds": "Builds with Tessera {version}",
+      "builds_hint": "Tried again with every new Tessera.",
+      "untested": "Tessera has not tested this board. Its software runs on a device in your network, so only use a board from a maker you trust.",
+      "changes": "What changed",
+      "page": "The board's page",
+      "report": "Report a problem",
+      "group": "From the community · {n}",
+      "group_hint": "Made by other people. Tessera has not tested these.",
+      "wrong": "Something wrong? {maker} looks after this board and publishes its updates.",
+      "held": "This screen stays as it is for now",
+      "ready": "Version {version} of this board is ready",
+      "update_screen": "Update this screen",
+      "pages_stay": "Your pages stay as they are.",
+      "maker": {
+        "title": "Your screen isn't here?",
+        "lead": "Make it work together with an AI, and share it. The board stays yours: you publish its updates from your own GitHub, and everyone who uses it gets them.",
+        "guide": "How it works",
+        "make": {
+          "title": "Make it work",
+          "text": "The board helper lets an AI such as Claude Code find out how your board is wired, and tests it with you over USB."
+        },
+        "use": {
+          "title": "Use it at home",
+          "text": "Add your board with a link or a folder. What works, what doesn't and what you never tried goes into its file."
+        },
+        "share": {
+          "title": "Share it with everyone",
+          "text": "The helper also tells the AI how to put your board in this list. After that, every version you publish shows up here by itself. Say to the AI:",
+          "say": "Share my board with everyone."
+        }
+      }
     }
   }
 }

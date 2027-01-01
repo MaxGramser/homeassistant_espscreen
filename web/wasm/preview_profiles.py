@@ -55,6 +55,16 @@ def density(dpi, raw):
         return str(dpi)
 
 
+def every_script(raw):
+    """The letters of every script a screen can be built with (packages/core.yaml, SCRIPT_GLYPHS_<SCRIPT>). A screen
+    carries those of its own language alone; the preview draws the screens of every language with one set of fonts
+    (GitHub #465). It shows no more than a screen does: the app leaves the letters a screen's language does not carry out
+    of the names it sends, to a preview too, and has them as boxes in a title (screen_manager/app/drawn_text.py)."""
+    # Roboto carries these scripts; Hebrew is selected separately in drawn() for its Noto Sans extra face.
+    return ''.join(value for key, value in sorted(raw.items())
+                   if key.startswith('SCRIPT_GLYPHS_') and key != 'SCRIPT_GLYPHS_HEBREW')
+
+
 @dataclass(frozen=True)
 class Drawn:
     """What a board's files resolve to, as far as the preview draws it."""
@@ -73,6 +83,7 @@ class Drawn:
 def drawn(entry, dpi):
     raw = profiles.raw_substitutions(ROOT / entry)
     raw['DISPLAY_DPI'] = density(dpi, raw)
+    raw['SCRIPT_GLYPHS'] = every_script(raw)
     values = profiles.evaluate(raw)
     values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')
     if 'he' in screen_text_gen.languages():

@@ -25,11 +25,12 @@ changes them with the entity's own action, and leaves them out of the layout mes
 | Starts, Ends | `time.<screen>_night_starts`, `time.<screen>_night_ends` | `night_start`, `night_end` |
 | Night brightness | `number.<screen>_night_brightness` | `night_brightness` |
 | Screen on at night (backlight without levels) | `number.<screen>_night_brightness` (0 or 100) | `night_brightness` |
-| Back to Home, After | `switch.<screen>_back_to_page_1`, `number.<screen>_back_to_page_1_after` | `auto_home`, `auto_home_seconds` |
+| Back to Home automatically, After | `switch.<screen>_back_to_page_1`, `number.<screen>_back_to_page_1_after` | `auto_home`, `auto_home_seconds` |
 | Also on standby | `switch.<screen>_back_to_page_1_on_standby` | `home_on_standby` |
 | Swipe between pages | `switch.<screen>_swipe_between_pages` | `swipe_pages` |
 | Page buttons (0.2.69+) | `switch.<screen>_page_buttons` | `page_buttons` |
 | Loop pages | `switch.<screen>_loop_pages` | `loop_pages` (on by default: past the last page comes the first, by swipe and by the bar) |
+| Dock always visible (0.87.0+) | `switch.<screen>_dock_always_visible` | `dock_standing` (off by default: a swipe up brings the Dock; on: it always stands at the bottom in place of the page buttons. Only on a lit screen larger than 4 inches with the Dock, [MODULES.md](MODULES.md)) |
 | Show home button (0.2.100+) | `switch.<screen>_show_home_button` | `home_button` |
 | Rotation | `select.<screen>_rotation` | `rotation` (0.2.80+ on every board: a half turn on any glass, the quarter turns as well on a square one; standing up or lying down on other glass is the editor's Grid button, firmware 0.53.0+, because it changes the grid) |
 | Debug mode (This screen) | `switch.<screen>_debug_mode`, a diagnostic entity | none: the screen and Home Assistant only, and the troubleshooting report, which turns it on for its own read of the log |
@@ -65,7 +66,7 @@ set up with New screen starts with it on: its own YAML has `SWIPE_PAGES_DEFAULT:
 the boot of `packages/core.yaml` puts in `settings_screen::swipe_pages` before `runtime_tiles::load_settings()` reads a
 stored choice. A YAML without the line builds the core's `"0"`. A stored choice wins either way.
 
-The row on the screen and in the editor says Back to Home; its three entities keep the names
+The row on the screen and in the editor says Back to Home automatically; its three entities keep the names
 "Back to page 1", "Back to page 1 after" and "Back to page 1 on standby", which `SETTING_ENTITIES` and
 `OWNED_SETTINGS_MARKERS` match on. Don't rename them.
 
@@ -80,7 +81,7 @@ The 12 or 24-hour clock was a row and an entity of its own (`switch.<screen>_24_
 Settings → Language & region in Tessera, which sends `clock_24h` and `numbers` in the layout message.
 
 The first four entities and Auto standby existed before 0.2.49; Tessera recognizes a screen that owns
-its settings by one of the others (`OWNED_SETTINGS_MARKERS` in `core.py`). Dark mode came with firmware 0.2.54:
+its settings by one of the others (`OWNED_SETTINGS_MARKERS` in `core/settings.py`). Dark mode came with firmware 0.2.54:
 a screen without its switch shows no Dark mode row in Tessera, and firmware that gets its settings with the
 layout never gets it at all. What Dark mode changes on the glass is in [docs/THEME.md](THEME.md).
 
@@ -108,7 +109,7 @@ app's words). A part opens a page of its own:
 |---|---|
 | Display | Brightness (dimmable backlight), Dark mode, Rotation (the half turn, or the quarter turns on a square glass) |
 | Standby & night (boards that can go dark; Standby on a glass without a light, which has no night) | Standby: Auto standby, After, Standby brightness or Screen on in standby. Night (a glass with a light): Night mode, Starts, Ends, Night brightness or Screen on at night. Screensaver (a board with 8 MB of flash or more, once the app sent it): Show in standby, Shows first and a face per step, docs/SCREENSAVER.md "On the screen itself" |
-| Navigation | Back to Home, After, Also on standby (boards that can go dark), Swipe between pages, Page buttons, Loop pages, Show home button |
+| Navigation | Back to Home automatically, After, Also on standby (boards that can go dark), Swipe between pages, Page buttons, Dock always visible, Loop pages, Show home button |
 | This screen | Screen, Address, Wi-Fi (network and signal), Firmware, Home Assistant, Tessera; apart from them Debug mode, Calibrate touch (a resistive panel that has a wizard), Restart. The rows say their values again every two seconds while the page is open |
 | Extras (a board with settings of its own) | the board's own rows (below, "A board's own settings") |
 | Plugins (a plugin that adds settings) | a row per plugin, each opening its page |
@@ -127,7 +128,7 @@ app's words) or summary (a plugin's `summary`, 0.32). A module may add rows afte
 other. The screensaver's card under Standby & night is one (module saver_menu); its rows are the app's, which keeps the
 screensaver, so they are no settings of the screen: no key of `set()`, no entity and no line in `SETTING_RULES`.
 
-The standby's time says After on the screen, as the row under Back to Home does: it stands right under Auto standby,
+The standby's time says After on the screen, as the row under Back to Home automatically does: it stands right under Auto standby,
 and the entity's longer name, Standby after, was cut beside its keys on a narrow glass.
 
 Every change is stored on the screen, applied at once and published on its entity, so Home Assistant and
@@ -176,12 +177,12 @@ settings, so a new setting never travels in the layout message.
   and `auto_home`, with a reference of its name beside the others (the way the rest of the firmware reaches it) and a
   preference record of its own: load it in `runtime_tiles::load_settings()` and write it in `persist_settings()`.
   `set()` compares the record whole, so the new value takes part in "nothing changed" by itself.
-- Every preference key in use stays what it is (`load_settings()` in `runtime_tiles.h`): `0x53435231` the frozen
+- Every preference key in use stays what it is (`load_settings()` in `stored_settings_lvgl.h`): `0x53435231` the frozen
   block, and one key each for swipe (`0x53575031`), Back to page 1 (`0x484F4D31`, `HomeTimeout`, two uint32: on or
   off, and after how many seconds), dark mode (`0x44524B31`), page buttons (`0x50474231`), loop pages (`0x4C4F5031`),
   the home button (`0x48425431`, firmware 0.60.0: before it the button was back after every restart, GitHub #319),
   debug mode (`0x44424731`), number format (`0x4E554D31`) and rotation (`0x524F5431`); beside the settings, the grids
-  ESP Screens gave the screen (`0x47524431`), the alarm lock (`runtime_tiles.h`) and the CYD's calibration
+  ESP Screens gave the screen (`0x47524431`), the alarm lock (`stored_settings_lvgl.h`) and the CYD's calibration
   (`0x43594403`, `cyd_calibration.h`). Never reuse, renumber or reshape an existing key's record without a migration;
   a new value gets a new key.
 
@@ -255,9 +256,15 @@ entity has a value before Home Assistant reads the states. A setting only some b
 by a board fact rather than written into one board file: `shown` on the row, and on the entity the
 `internal` switch that `packages/features/backlight-always-on.yaml` uses for `CAN_STANDBY` (docs/PROFILES.md).
 
+A setting draws no card again by itself: `runtime_tiles::mark_settings()` (`redraw_lvgl.h`), which the same script
+calls, names the one setting a card is drawn by, the clock's 12 or 24 hours. A setting that a card starts to read gets
+its line there; the brightness, the standby times and the others leave the page as it stands, and so does standby.
+Before, every step of the brightness drew every card, 0.7 s a step on a 10-inch screen (measured 2026-12-22), so a held
+key crawled. `web/wasm/test_settings_redraw.mjs` holds it, for the cards on the glass and those of a kept page.
+
 ### 4. The add-on
 
-- `screen_manager/app/core.py`: one line in `SETTING_RULES` (`'beep': (False, None, None)`) for validation, and
+- `screen_manager/app/core/settings.py`: one line in `SETTING_RULES` (`'beep': (False, None, None)`) for validation, and
   one in `SETTING_ENTITIES` (`'beep': ('switch', 'Beep on touch')`, the entity name exactly as in
   `packages/core.yaml`). `SETTINGS_BLOCK` beside them is the frozen block's eleven keys; every other key of
   `SETTING_RULES` travels beside it (`SETTINGS_BESIDE_BLOCK`, worked out), so a new one never enters the block.
@@ -265,18 +272,18 @@ by a board fact rather than written into one board file: `shown` on the row, and
   screen: `STANDBY_KEYS` for a board that cannot go dark (`can_standby`), `PAPER_KEYS` for a glass of ink (`lit`), and
   the normal brightness for a backlight without levels (`dimmable`). A row whose `shown` reads one of them puts its key
   in that tuple; `tests/test_settings_page.py` compares the tuples with the rows of `settings_screen.h`.
-- `screen_manager/app/server.py`: `settings_view` already leaves a key out for a screen whose device has no
+- `screen_manager/app/manager/settings.py`: `settings_view` already leaves a key out for a screen whose device has no
   entity for it. Leave it out for a screen that does not own its settings too (`owner` `'layout'`): add the key to
-  the list there with `dark_mode`, `page_buttons`, `loop_pages` and `home_button`, since such firmware cannot have it.
+  the list there with `dark_mode`, `page_buttons`, `loop_pages`, `home_button` and `dock_standing`, since such firmware cannot have it.
 - `web/src/model/settings.ts`: one row in `SETTING_GROUPS`; its label is `editor.screen_settings.rows.<key>` in
   `screen_manager/translations/en.json`, in the words the screen uses. The key also goes in the part of the editor's
   Settings tab that shows it, `SCREEN_PART_ROWS` in `web/src/model/settings-parts.ts` (`web/tests/settings-parts.spec.ts`
-  fails on a key no part shows); then build the editor (`cd web && npm test && npm run build`, AGENTS.md).
+  fails on a key no part shows). **Page buttons** and **Dock always visible** are one choice in the editor, **At the bottom of the screen** (`settingRowKey`, `web/src/composables/usePageFoot.ts`); then build the editor (`cd web && npm test && npm run build`, AGENTS.md).
 - `screen_manager/app/claude_skill.py`: a row in the table of screen entities. A number's range there is
   `_range(key)`, read from `SETTING_RULES`.
-- `screen_manager/app/core.py`: a `<KEY>_MIN_FIRMWARE` constant with the first firmware that has the setting, such
+- `screen_manager/app/core/versions.py`: a `<KEY>_MIN_FIRMWARE` constant with the first firmware that has the setting, such
   as `HOME_BUTTON_MIN_FIRMWARE = '0.2.100'`. The skill's row prints it ("Firmware X or newer"), and
-  `tests/test_min_firmware.py` holds every `*_MIN_FIRMWARE` of `core.py` at or below `FIRMWARE_VERSION`. It gates
+  `tests/test_min_firmware.py` holds every `*_MIN_FIRMWARE` of `core/` at or below `FIRMWARE_VERSION`. It gates
   nothing by itself: an older screen is kept from the key by `settings_view` (no entity on the device, or the list of
   keys left out for owner `'layout'`).
 - The words in every full language under `screen_manager/translations/`, not only `en.json`:
@@ -334,7 +341,7 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 ### Adding one
 
 1. **The entity.** In the file of the hardware it belongs to: a feature when every board with that hardware has it
-   (`features/wake-when-moved.yaml` for Wake when moved, `features/buzzer.yaml` for Tap sound,
+   (`features/wake-when-moved.yaml` for Wake when moved, `features/buzzer.yaml` and `features/tap-sound.yaml` for Tap sound,
    `features/paper-greys.yaml` for Greys on a panel of e-paper that prints four greys when asked,
    `features/audio-player.yaml` for the speaker's volume, the microphone and a call's switches,
    `features/chip-speaker.yaml` for a second chip's volume), a part (`hardware/parts/es7210-controls.yaml` for the
@@ -354,7 +361,7 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 
 2. **The row on the screen.** A row in `settings_screen::board_rows`, in the same file as the entity, through that
    file's own hook in `packages/core.yaml`: `BOOT_AUDIO` (`audio-player.yaml`, `chip-speaker.yaml`),
-   `BOOT_WAKE_WHEN_MOVED`, `BOOT_BUZZER`, `BOOT_PAPER_GREYS`, `BOOT_MIC_CONTROLS` (`es7210-controls.yaml`), `BOOT_MICROPHONE_PART`
+   `BOOT_WAKE_WHEN_MOVED`, `BOOT_BUZZER` (`buzzer.yaml`, `tap-sound.yaml`), `BOOT_PAPER_GREYS`, `BOOT_MIC_CONTROLS` (`es7210-controls.yaml`), `BOOT_MICROPHONE_PART`
    (`echo-cancel.yaml`) and `BOOT_BOARD_SETTINGS` (the board file), each empty in the core. A row is built with the same
    builders as the core's rows and bound to the entity. A switch is a `toggle`:
 

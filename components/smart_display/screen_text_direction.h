@@ -40,15 +40,13 @@ inline void label(lv_obj_t *obj, const char *text, bool force = false) {
 #endif
   if (force || std::strcmp(text, lv_label_get_text(obj)) != 0) lv_label_set_text(obj, text);
 }
-inline void label(lv_obj_t *obj, const std::string &text, bool force = false) {
-  label(obj, text.c_str(), force);
-}
+
+inline void label(lv_obj_t *obj, const std::string &text, bool force = false) { label(obj, text.c_str(), force); }
 
 // Text painted by a card directly is not a widget and does not inherit the root's style.
 inline void draw(lv_draw_label_dsc_t &dsc) {
 #if LV_USE_BIDI
-  if (screen_text::right_to_left(screen_text::LANGUAGE) && !dsc.has_bided)
-    dsc.bidi_dir = LV_BASE_DIR_AUTO;
+  if (screen_text::right_to_left(screen_text::LANGUAGE) && !dsc.has_bided) dsc.bidi_dir = LV_BASE_DIR_AUTO;
 #else
   (void) dsc;
 #endif

@@ -194,6 +194,10 @@ Plugins tab (`PluginFailures.vue`):
 | `build` | anything else | the log, and the issue at the maker |
 | `cancelled` | a person cancelled the build (Cancelling a build, above) | a key to build it again; no issue, no notification |
 
+The app holds a build's last 300 lines in memory. A compiler that stops leaves the others at work, and their warnings can
+push its error out of those, so the log keeps the lines that name a cause (`names_cause`, `build_logs.Tee`) and a job that
+fails writes them again as its last lines.
+
 A failure is said in Home Assistant too: one notification per screen (`tessera_plugins_<screen>`), taken away by the
 next build that goes well (`Plugins._tell_home_assistant`, through `ha_notice.py`, the one way this app leaves a
 notification in Home Assistant). The page's own message after a failed plugin build opens the
@@ -219,6 +223,10 @@ at an hour of the owner's choosing (`hour` in `updates.json`, three hours from i
 past midnight one round; the summary sends `hour` and `window`, so the editor shows the add-on's own numbers). Home Assistant hears of new updates too: one notification (`tessera_updates`) that names each
 screen and what waits, made again when that changes and taken away once nothing waits (`update_notice.py`, every
 fifteen minutes, from `Updater.firmware_waiting` and `Plugins.updates_on`).
+
+A screen that runs another project's firmware (TECHO5 on an Echo Show) is offered no firmware update: its number only says
+which protocol it speaks. It is known by its **Screen layout** sensor without a **Screen board**, which Tessera's firmware
+has had together since 0.2.80 (`other_firmware` in `core/discovery.py`, `Updater.state_for`).
 
 ## Before a build
 
@@ -289,6 +297,21 @@ but ESPHome does not support remote builds there, and neither does Tessera.
 - The page says where a build runs and at which step (packing, sending, waiting, building, fetching), and the Build
   server card says how the last build went.
 
+### Debug information
+
+A firmware's ELF is some 135 MiB on an ESP32-P4, of which all but 11 is debug information, and Device Builder from 1.30.0
+on packs it twice and refuses a bundle over 256 MiB unpacked. So the app asks the server's linker to leave the debug
+information out (`-Wl,--strip-debug`, one line `build_flags:` under `esphome:` in the bundle; the YAML in the ESPHome
+folder stays as it is). Measured on a Guition 10.1 (2026-12-23): 39 MiB instead of 287, and 16 over the network instead
+of 102. A YAML that has `build_flags:` under `esphome:` itself goes as it is.
+
+**Keep debug information** on the Build server card is for finding the cause of a crash: the linker packs the
+information instead (`-Wl,--compress-debug-sections=zlib`, 125 MiB unpacked), the app keeps the ELF as
+`build/<profile>/server/build/firmware.elf`, reads the screen's crashes with it, and the card offers it as a download.
+It has to be on before the build that crashes, since a crash is read only with the ELF of that very build. Reading needs
+`addr2line`, which is on this machine once it built a screen itself; elsewhere, use the download. The file holds the
+Wi-Fi password and the screen's keys, as the firmware does.
+
 ### When it builds here instead
 
 A build runs here, as without a build server, and its log and the page say why, when:
@@ -332,7 +355,7 @@ wait. Its log is the server's.
 
 ### For developers
 
-- `screen_manager/app/build_server.py` is the pairing, the link and the build; `Firmware.compile_on_server` and
+- `screen_manager/app/build_server/` is the pairing, the link and the build; `Firmware.compile_on_server` and
   `Firmware.served_file` put it into a job; the build line carries `where`, `server`, `remote` and `fallback` to the
   page (`BuildQueue.view`, `Manager.builds`). The editor's card is `web/src/components/BuildServerCard.vue`, the steps'
   words `serverStep` in `web/src/model/screen-status.ts`.
@@ -384,9 +407,11 @@ more to build, when the app starts and after a clean-up, never during a build.
 
 ### Clean up after building
 
-Off unless the owner turns it on (`build_files.json`, `auto`). When it is on, the build folders are removed each time the
-line has nothing more to build. That keeps `/data` small, at the cost the switch says beside it: every next build of a
-screen compiles everything again and takes a few minutes longer. It keeps ESP-IDF and the compile cache.
+Off unless the owner turns it on (`build_files.json`, `auto`). When it is on, the build folders are removed each time
+the line has nothing more to build, but not the folder of an image built to be fetched from the page (Download, This
+computer) that the page has not fetched yet: the next quiet line after the fetch removes it. That keeps `/data` small,
+at the cost the switch says beside it: every next build of a screen compiles everything again and takes a few minutes
+longer. It keeps ESP-IDF and the compile cache.
 
 ### Backups
 

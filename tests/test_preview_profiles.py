@@ -10,8 +10,12 @@ import sys
 import unittest
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'web/wasm'))
+sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+import drawn_text  # noqa: E402
 import preview_profiles  # noqa: E402
 
 SHAPES = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
@@ -38,6 +42,30 @@ class Profiles(unittest.TestCase):
         self.assertEqual(len(keys), len(set(keys)))
         for key in keys:
             self.assertRegex(key, r'^[a-z][a-z0-9_]*$', 'a key is a folder, a C++ namespace and a file')
+
+    def test_every_text_font_draws_the_letters_of_every_language(self):
+        """One set of fonts draws the screens of every language, where a screen carries its own language's letters
+        alone: a Russian screen's names stood in the editor as boxes (GitHub #465)."""
+        letters = set().union(*drawn_text.SCRIPT_GLYPHS.values())
+        hebrew = drawn_text.SCRIPT_GLYPHS['hebrew']
+        for profile in self.made:
+            # Resolve the actual font entries. A glyph in a different role or a neighbouring YAML block cannot count.
+            fonts = {item['id']: item for text in profile.drawn.fonts
+                     for item in yaml.load(text, Loader=preview_profiles._Loader)['font'] if 'file' in item}
+            for font in ('headline', 'watch_value', 'label', 'sublabel', 'sublabel_big'):
+                with self.subTest(profile=profile.key, font=font):
+                    self.assertIn(font, fonts)
+                    own = fonts[font]
+                    primary = ''.join(own['glyphs'])
+                    extras = own.get('extras', [])
+                    noto = ''.join(''.join(face['glyphs']) for face in extras
+                                   if Path(face['file']).name.startswith('NotoSansHebrew-'))
+                    combined = primary + ''.join(''.join(face['glyphs']) for face in extras)
+                    self.assertFalse((letters - hebrew) - set(primary))
+                    self.assertFalse(hebrew & set(primary))
+                    self.assertEqual(set(noto), hebrew)
+                    self.assertFalse(letters - set(combined))
+                    self.assertCountEqual([char for char in combined if char in letters], letters)
 
     def test_a_glass_without_a_board_takes_the_one_tried_furthest(self):
         # The first profile of a density is the one a hand-sized preview screen gets (model/preview.ts profileOf).

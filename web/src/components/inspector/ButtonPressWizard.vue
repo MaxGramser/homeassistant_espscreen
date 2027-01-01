@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// What one press of a button does (docs/BUTTON.md), set one question at a time so the many actions of Home Assistant
+// What one press of a button, or of any other tile (TilePresses.vue), does (docs/BUTTON.md), set one question at a time so the many actions of Home Assistant
 // never stand in the way: what kind of thing (a device, a scene, a script, an automation, a button entity, or the
 // screen's own: a page, back, page 1, the settings, standby), then which one (the house's entities by room, searchable,
 // or a page), then for a device what to do with it (the actions Home Assistant offers for that entity, under its own
 // names: the usual ones first, a value only when asked for), and last, after an action, where the screen goes. Closed,
 // it says in two lines what the press does. What it stores is what button.validate (the add-on) keeps.
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { t } from "../../i18n";
-import type { ButtonPress, EntityAction } from "../../types";
+import type { ButtonLocal, ButtonPress, EntityAction } from "../../types";
 import { kindOf } from "../../model/button";
 import { domainInfo } from "../../model/layout";
 import type { IconName } from "../../model/ui-icons";
@@ -17,17 +17,19 @@ import UiSelect from "../ui/UiSelect.vue";
 import { useEntitiesStore } from "../../stores/entities";
 import { useInventoryStore } from "../../stores/inventory";
 
-const props = defineProps<{ modelValue?: ButtonPress; which: "tap" | "hold"; pages: [string, string][] }>();
-const emit = defineEmits<{ "update:modelValue": [press: ButtonPress | undefined] }>();
+// `own`: what a press may do that is the tile's own (its card, its On / off, nothing), on a tile that is no button.
+// `asking`: open at once, on its first question.
+const props = defineProps<{ modelValue?: ButtonPress; which: "tap" | "hold"; pages: [string, string][]; own?: ButtonLocal[]; asking?: boolean }>();
+const emit = defineEmits<{ "update:modelValue": [press: ButtonPress | undefined]; close: [] }>();
 const entities = useEntitiesStore();
 const inv = useInventoryStore();
 
 // ---- The kinds, as a person thinks of them ----
-type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "custom" | "none";
+type Kind = "device" | "scene" | "script" | "automation" | "press" | "page" | "back" | "home" | "settings" | "standby" | "card" | "toggle" | "custom" | "none";
 const HOUSE: Kind[] = ["device", "scene", "script", "automation", "press"];
 const SCREEN: Kind[] = ["page", "back", "home", "settings", "standby"];
 const ICONS: Record<Kind, IconName> = { device: "tune-variant", scene: "auto-fix", script: "play", automation: "flash", press: "gesture-tap",
-  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", custom: "hammer-wrench", none: "close" };
+  page: "view-column-outline", back: "arrow-left", home: "home-outline", settings: "cog-outline", standby: "weather-night", card: "eye-outline", toggle: "swap-horizontal", custom: "hammer-wrench", none: "close" };
 // The entities each kind offers. A device is anything with actions of its own that a key would sensibly run.
 const DOMAINS: Partial<Record<Kind, string[]>> = {
   device: ["light", "switch", "fan", "cover", "media_player", "climate", "lock", "vacuum", "lawn_mower", "valve", "siren", "humidifier", "water_heater",
@@ -83,13 +85,15 @@ function start() {
   open.value = true; step.value = "kind"; kind.value = null; entity.value = ""; action.value = null; data.value = {}; shown.value = [];
   search.value = ""; pending.value = null; moreActions.value = false;
 }
-function close() { open.value = false; }
+function close() { open.value = false; emit("close"); }
+onMounted(() => { if (props.asking) start(); });
 function go(next: Step) {
   step.value = next;
   if (next === "entity") void nextTick(() => searchInput.value?.focus());
 }
 function pickKind(next: Kind) {
   kind.value = next; search.value = "";
+  if (props.own?.includes(next as ButtonLocal)) { emit("update:modelValue", { local: next as ButtonLocal }); return close(); }
   if (next === "none") { emit("update:modelValue", undefined); return close(); }
   if (next === "back" || next === "home" || next === "settings" || next === "standby") { emit("update:modelValue", { local: next }); return close(); }
   if (next === "page") return go("page");
@@ -232,11 +236,17 @@ function confirmAdvanced() {
   } catch { wrong.value = true; }
 }
 
-// After an action: stay, or go to a page.
-function finishAction(press: ButtonPress) { pending.value = press; go("then"); }
+// After an action: stay, or go to a page. The action is stored as soon as it is known, so the last question is only an
+// extra: whoever leaves it open has an action that works. The same action chosen again keeps the page it went to.
+function finishAction(press: ButtonPress) {
+  const was = props.modelValue;
+  const page = was && was.action === press.action && was.target === press.target ? was.page : undefined;
+  pending.value = press;
+  emit("update:modelValue", { ...press, ...(page ? { page } : {}) });
+  go("then");
+}
 function finish(page?: string) {
-  if (!pending.value) return;
-  emit("update:modelValue", { ...pending.value, ...(page ? { page } : {}) });
+  if (pending.value && page !== props.modelValue?.page) emit("update:modelValue", { ...pending.value, ...(page ? { page } : {}) });
   close();
 }
 function back() {
@@ -262,7 +272,7 @@ const title = computed(() => {
 <template>
   <div class="wiz">
     <button v-if="!open" type="button" class="wiz-summary" @click="start">
-      <span class="wiz-badge"><Icon :name="summary.icon" /></span>
+      <span class="wiz-badge" :class="{ none: !modelValue }"><Icon :name="summary.icon" /></span>
       <span class="wiz-says">
         <b>{{ summary.what }}</b>
         <small v-if="summary.detail">{{ summary.detail }}</small>
@@ -276,11 +286,19 @@ const title = computed(() => {
         <button v-if="step !== 'kind'" type="button" class="wiz-icon" :aria-label="t('editor.tile.button.wizard.back')" @click="back"><Icon name="chevron-left" /></button>
         <b class="wiz-title">{{ title }}</b>
         <span class="wiz-dots" aria-hidden="true"><i v-for="n in steps" :key="n" :class="{ on: n <= place }"></i></span>
-        <button type="button" class="wiz-icon" :aria-label="t('editor.tile.button.wizard.cancel')" @click="close"><Icon name="close" /></button>
+        <button type="button" class="wiz-icon" :aria-label="t(step === 'then' ? 'editor.common.done' : 'editor.tile.button.wizard.cancel')" @click="close"><Icon name="close" /></button>
       </div>
 
       <!-- 1 · What kind of thing -->
       <template v-if="step === 'kind'">
+        <template v-if="own?.length">
+          <small class="wiz-group">{{ t("editor.tile.press.this_tile") }}</small>
+          <div class="wiz-cards">
+            <button v-for="k in own" :key="k" type="button" class="wiz-card small" :class="`wiz-kind-${k}`" @click="pickKind(k)">
+              <Icon :name="ICONS[k]" /><b>{{ t(`editor.tile.button.kinds.${k}`) }}</b>
+            </button>
+          </div>
+        </template>
         <small class="wiz-group">{{ t("editor.tile.button.wizard.in_house") }}</small>
         <div class="wiz-cards one">
           <button v-for="k in HOUSE" :key="k" type="button" class="wiz-card" :class="`wiz-kind-${k}`" @click="pickKind(k)">
@@ -292,7 +310,7 @@ const title = computed(() => {
           <button v-for="k in SCREEN" :key="k" type="button" class="wiz-card small" :class="`wiz-kind-${k}`" @click="pickKind(k)">
             <Icon :name="ICONS[k]" /><b>{{ t(`editor.tile.button.kinds.${k}`) }}</b>
           </button>
-          <button v-if="which === 'hold'" type="button" class="wiz-card small wiz-kind-none" @click="pickKind('none')">
+          <button v-if="which === 'hold' && !own" type="button" class="wiz-card small wiz-kind-none" @click="pickKind('none')">
             <Icon name="close" /><b>{{ t("editor.tile.button.kinds.none") }}</b>
           </button>
         </div>
@@ -391,9 +409,9 @@ const title = computed(() => {
 
       <!-- 4 · And then -->
       <div v-else-if="step === 'then'" class="wiz-list">
-        <button type="button" class="wiz-row wiz-stay" @click="finish()"><Icon name="check" /><span class="wiz-name">{{ t("editor.tile.button.stay") }}</span></button>
+        <button type="button" class="wiz-row wiz-stay" :aria-pressed="!modelValue?.page" @click="finish()"><Icon name="check" :class="{ 'wiz-off': modelValue?.page }" /><span class="wiz-name">{{ t("editor.tile.button.stay") }}</span></button>
         <small class="wiz-room">{{ t("editor.tile.button.wizard.then_go") }}</small>
-        <button v-for="[id, name] in pages" :key="id" type="button" class="wiz-row" @click="finish(id)"><Icon name="view-column-outline" /><span class="wiz-name">{{ name }}</span></button>
+        <button v-for="[id, name] in pages" :key="id" type="button" class="wiz-row" :aria-pressed="modelValue?.page === id" @click="finish(id)"><Icon :name="modelValue?.page === id ? 'check' : 'view-column-outline'" /><span class="wiz-name">{{ name }}</span></button>
       </div>
     </div>
   </div>
@@ -401,16 +419,16 @@ const title = computed(() => {
 
 <style scoped>
 .wiz { display: grid; min-width: 0; }
-.wiz-summary { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--line, rgba(0, 0, 0, 0.12)); border-radius: 10px;
-  background: var(--surface, #fff); text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.wiz-summary:hover { border-color: var(--accent); }
+.wiz-summary { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 2px 0; border: 0; background: transparent; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.wiz-summary:hover .wiz-change { text-decoration: underline; }
 .wiz-badge { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--accent-soft, rgba(33, 150, 243, 0.12)); color: var(--accent); }
+.wiz-badge.none { background: var(--seg); color: var(--muted); }
 .wiz-says { display: grid; flex: 1; min-width: 0; gap: 1px; }
 .wiz-says b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-says small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-says .wiz-then { color: var(--accent); }
 .wiz-change { flex: none; font-size: 12px; font-weight: 600; color: var(--accent); }
-.wiz-panel { display: grid; gap: 8px; padding: 10px; border: 1.5px solid var(--accent); border-radius: 12px; background: var(--surface, #fff); }
+.wiz-panel { display: grid; gap: 10px; }
 .wiz-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .wiz-title { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-icon { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border: 0; border-radius: 7px; background: transparent; color: var(--muted); cursor: pointer; padding: 0; }
@@ -419,30 +437,32 @@ const title = computed(() => {
 .wiz-dots { display: flex; gap: 4px; }
 .wiz-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line, rgba(0, 0, 0, 0.15)); }
 .wiz-dots i.on { background: var(--accent); }
-.wiz-group { font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.wiz-group { font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
 .wiz-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .wiz-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 1px; align-items: center; padding: 8px 9px; text-align: left;
-  border: 1px solid var(--line, rgba(0, 0, 0, 0.12)); border-radius: 10px; background: var(--surface, #fff); cursor: pointer; font: inherit; color: inherit; }
-.wiz-card:hover { border-color: var(--accent); background: var(--accent-soft, rgba(33, 150, 243, 0.06)); }
+  min-height: 40px; border: 0; border-radius: 10px; background: var(--seg); cursor: pointer; font: inherit; color: inherit; }
+.wiz-card:hover, .wiz-cards.one .wiz-card:hover { background: var(--accent-soft, rgba(33, 150, 243, 0.06)); }
 .wiz-card > :first-child { grid-row: span 2; color: var(--accent); }
-.wiz-cards.one { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.wiz-cards.one .wiz-card { column-gap: 10px; padding: 7px 9px; }
+.wiz-cards.one { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0 -8px; }
+.wiz-cards.one .wiz-card { column-gap: 10px; padding: 7px 8px; background: transparent; }
 .wiz-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft, rgba(33, 150, 243, 0.12)); }
-.wiz-card b { font-size: 12.5px; line-height: 1.2; }
-.wiz-card small { font-size: 11px; line-height: 1.25; color: var(--muted); }
+.wiz-card b { font-size: 13px; font-weight: 550; line-height: 1.2; }
+.wiz-card small { font-size: 12px; line-height: 1.25; color: var(--muted); }
 .wiz-card.small > :first-child { grid-row: auto; }
 .wiz-quiet { display: flex; align-items: center; gap: 6px; justify-self: start; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 2px; }
 .wiz-quiet:hover { color: var(--accent); }
 .wiz-search { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 1px solid var(--line, rgba(0, 0, 0, 0.14)); border-radius: 9px; color: var(--muted); }
 .wiz-search:focus-within { border-color: var(--accent); }
+.wiz-search input:focus-visible { box-shadow: none; }
 .wiz-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 13px; color: var(--text, inherit); padding: 0; }
-.wiz-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; max-height: 320px; overflow: auto; margin: 0 -4px; padding: 0 4px; }
-.wiz-room { position: sticky; top: 0; z-index: 1; font-size: 11px; font-weight: 600; color: var(--muted); padding: 7px 6px 3px; background: var(--surface, #fff); }
+.wiz-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; max-height: 320px; overflow: auto; margin: 0 -8px; }
+.wiz-room { position: sticky; top: 0; z-index: 1; font-size: 12px; font-weight: 600; color: var(--muted); padding: 7px 8px 3px; background: var(--surface, #fff); }
 .wiz-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; font: inherit; font-size: 13px; color: inherit; }
 .wiz-row:hover { background: var(--hover, rgba(0, 0, 0, 0.05)); }
 .wiz-row[aria-pressed="true"] { background: var(--accent-soft, rgba(33, 150, 243, 0.12)); }
+.wiz-off { visibility: hidden; }
 .wiz-row.tall { flex-direction: column; align-items: stretch; gap: 1px; }
-.wiz-row small { font-size: 11px; line-height: 1.3; color: var(--muted); }
+.wiz-row small { font-size: 12px; line-height: 1.3; color: var(--muted); }
 .wiz-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wiz-go { color: var(--muted); opacity: .5; }
 .wiz-sort { flex: none; font-size: 11px; color: var(--muted); }
@@ -451,7 +471,7 @@ const title = computed(() => {
 .wiz-action { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .wiz-action > :first-child { color: var(--accent); }
 .wiz-field { display: grid; gap: 4px; min-width: 0; }
-.wiz-label { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
+.wiz-label { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 500; }
 .wiz-field input:not([type="range"]):not([type="color"]), .wiz-field textarea { width: 100%; padding: 6px 8px; font-size: 13px; border-radius: 7px; }
 .wiz-help { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
 .wiz-inline { display: flex; align-items: center; gap: 10px; }

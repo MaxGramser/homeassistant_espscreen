@@ -82,7 +82,7 @@ class TheLayout(unittest.TestCase):
 
     def test_a_page_says_them_in_its_appearance(self):
         for option, key in PAGE_KEYS.items():
-            self.assertIn(key, (ROOT / 'web/src/model/pages.ts').read_text())
+            self.assertIn(key, (ROOT / 'web/src/model/page-rules.json').read_text())
             self.assertEqual(page_layout.APPEARANCE.get(key), option)
 
 

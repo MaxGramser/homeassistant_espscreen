@@ -15,10 +15,10 @@ inline unsigned point = 0, sample = 0;
 inline uint32_t down_at = 0;
 inline lv_obj_t *screen{}, *home{}, *cross{}, *instructions{}, *status{};
 inline Calibration calibration;
-inline std::array<std::array<Point,3>,5> samples;
+inline std::array<std::array<Point, 3>, 5> samples;
 // Where the screen itself put each tap. Together with the raw reading it says what the whole chain from
 // panel to glass does, so the fit needs to know nothing about rotation or mirroring (firmware 0.2.92+).
-inline std::array<std::array<Point,3>,5> screen_samples;
+inline std::array<std::array<Point, 3>, 5> screen_samples;
 // The last reading of the tap being made, both halves from the same instant (firmware 0.2.97+). They used to be
 // taken apart: the screen point at touch down, the panel's reading at lift. A finger rolls between those two
 // moments, which is what a finger does, so the pair could describe two different places. None of the guards below
@@ -44,12 +44,12 @@ inline std::function<void(bool)> isolation;
 // CYD's main.cpp had outgrown with these at its end (page_receiver.cpp says how that first broke).
 void prompt(const char *message = nullptr);
 void begin();
-void setup(lv_obj_t *home_screen, const lv_font_t *font, const lv_font_t *large,
-           int xmin, int xmax, int ymin, int ymax);
+void setup(lv_obj_t *home_screen, const lv_font_t *font, const lv_font_t *large, int xmin, int xmax, int ymin,
+           int ymax);
 // One reading of the finger that is down: where the screen put it and what the panel sent, at the same instant.
 void hold(int id, int screen_x, int screen_y, int raw_x, int raw_y);
 void press(int id, int screen_x, int screen_y, int raw_x, int raw_y);
 // The middle of three taps, as one tap (cyd_calibration.cpp says why it is one tap and not a median per axis).
-unsigned middle_of(const std::array<Point,3> &three);
+unsigned middle_of(const std::array<Point, 3> &three);
 void release();
-}
+}  // namespace screen_calibration

@@ -8,6 +8,7 @@ import { computed } from "vue";
 import { t } from "../i18n";
 import FeedbackPanel from "./FeedbackPanel.vue";
 import GridSettings from "./GridSettings.vue";
+import ScreenBoard from "./ScreenBoard.vue";
 import ScreensaverCard from "./ScreensaverCard.vue";
 import SaverGlass from "./SaverGlass.vue";
 import SettingRows from "./SettingRows.vue";
@@ -44,6 +45,8 @@ const screen = computed(() => scr.currentScreen);
 const real = computed(() => Boolean(screen.value && !screen.value.virtual));
 // The settings the screen's board lists (boards.yaml `settings`, in its shape's catalog): its Extras card.
 const boardExtras = computed(() => Boolean(screen.value?.shape?.catalog?.settings?.length));
+// A board someone added themselves (docs/OWN_BOARDS.md).
+const ownBoard = computed(() => screen.value?.shape?.catalog?.own);
 // The plugins this screen runs that have settings: those are in each plugin's details on the Plugins tab (docs/PLUGINS.md).
 const pluginsWithSettings = computed(() => {
   const s = screen.value;
@@ -106,9 +109,10 @@ const saverLine = computed(() => (!screensaver.saver ? ""
 const clockAtRest = computed(() => saverSteps.value.find((step) => step !== "media") === "clock");
 const navigationLine = computed(() => [
   ...(on("auto_home") ? [t("editor.screen_settings.parts.navigation.home_after", { time: valueText("auto_home_seconds") })] : []),
-  ...["swipe_pages", "page_buttons", "loop_pages", "home_button"].filter(on).map((key) => settingLabel(row(key))),
+  ...["swipe_pages", on("dock_standing") ? "dock_standing" : "page_buttons", "loop_pages", "home_button"].filter(on).map((key) => settingLabel(row(key))),
 ].join(" · "));
 const boardLine = computed(() => [
+  ...(ownBoard.value ? [`${ownBoard.value.maker} ${ownBoard.value.version}`] : []),
   ...(boardExtras.value ? [t("editor.screen_settings.extras.title")] : []),
   ...(screenIcons.view ? [t("editor.screen_icons.card_title")] : []),
   ...(view.value?.calibrate ? [t("editor.screen_settings.actions.calibrate.button")] : []),
@@ -134,8 +138,6 @@ const title = (part: ScreenSettingsPart) => (part === "screensaver" ? t("editor.
 const rows = computed<PartRow<ScreenSettingsPart>[]>(() => parts.value.map((p) => ({ ...p, ...PART_LOOK[p.id], title: title(p.id) })));
 // The part the address names, while this screen has it.
 const part = computed(() => parts.value.find((p) => p.id === ui.screenSettingsPart) || null);
-// A block's own title, where the part shows more than that one block.
-const titled = (p: ScreenSettingsPart) => p !== "navigation";
 const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode, 150);
 </script>
 
@@ -194,13 +196,17 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
 
       <template v-else-if="part.id === 'navigation'">
         <section v-for="block in blocks('navigation')" :key="block.block" class="set-card">
-          <h4 v-if="titled('navigation')">{{ t(`editor.screen_settings.blocks.${block.block}`) }}</h4>
+          <h4>{{ t(`editor.screen_settings.blocks.${block.block}`) }}</h4>
           <SettingRows :keys="block.keys" />
           <p v-if="reachWarning" class="hint warn" id="settings-page-reach">{{ reachWarning }}</p>
         </section>
       </template>
 
       <template v-else-if="part.id === 'board'">
+        <section v-if="ownBoard && screen" class="set-card" id="settings-own-board">
+          <h4>{{ screen.shape?.catalog?.name }} {{ screen.shape?.catalog?.model }}</h4>
+          <ScreenBoard :screen="screen" />
+        </section>
         <!-- The board's extras (docs/SETTINGS.md, "A board's own settings"): what only this board has, the same switches as
              on the screen's own settings page under Extras and in Home Assistant. -->
         <section v-if="boardExtras" class="set-card" id="settings-extras">

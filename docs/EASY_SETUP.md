@@ -36,6 +36,7 @@ on those, and say how it goes.
 | Waveshare, 7 inch 7B (experimental) | ESP32-S3-Touch-LCD-7B, 1024×600, RGB and GT911 ([details](WAVESHARE7B.md)) |
 | Waveshare P4, 7 inch 7B (experimental) | ESP32-P4-WIFI6-Touch-LCD-7B (not the ESP32-S3-Touch-LCD-7B), 1024×600, EK79007 MIPI-DSI and GT911, rev3 ESP32-P4 ([details](WAVESHAREP47B.md)) |
 | Waveshare P4, 7 inch (experimental) | ESP32-P4-WIFI6-Touch-LCD-7 (not the 7B), 1280×720, ILI9881C MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](WAVESHAREP47.md)) |
+| Waveshare P4, 4.3 inch (experimental) | ESP32-P4-WIFI6-Touch-LCD-4.3 (not the ESP32-S3 one), 800×480, ST7701 MIPI-DSI and GT911, ESP32-P4 ([details](WAVESHAREP443.md)) |
 | Sunton, 7 inch (experimental) | ESP32-8048S070, 800×480, RGB and GT911 ([details](SUNTON8048S070.md)) |
 | Waveshare 4B, 4 inch (experimental) | ESP32-S3-Touch-LCD-4B, 480×480, ST7701S and GT911 ([details](WAVESHARE4B.md)) |
 | Waveshare, 4 inch V4.0 (experimental) | ESP32-S3-Touch-LCD-4 revision 4.0 (not the 4B, not earlier revisions), 480×480, ST7701S and GT911 ([details](WAVESHARE4V4.md)) |
@@ -52,7 +53,7 @@ on those, and say how it goes.
 | Waveshare P4, 4 inch (experimental) | ESP32-P4-86-Panel-ETH-2RO, 720×720, ST7703 MIPI-DSI and GT911, ESP32-P4 ([details](WAVESHAREP4.md)) |
 | Guition, 4.3 inch | JC4880P443, 480×800, ST7701 MIPI-DSI and GT911, ESP32-P4 (pre-v3 and rev3) ([details](JC4880P443.md)) |
 | CrowPanel, 10.1 inch (experimental) | Elecrow CrowPanel Advanced 10.1 ESP32-P4 (DHE04310D, V1.1 or V1.2), 1024×600, EK79007 MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](CROWPANEL101.md)) |
-| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, ST7121 or ST7123 MIPI-DSI and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
+| M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, MIPI-DSI ST7121, ST7123 or ILI9881C and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
 
 Other screens with roughly the same name can have different pins. Use
 the board profile that matches the hardware. Use a USB cable that supports data.
@@ -106,7 +107,12 @@ Use the GitHub version for updates; a local test add-on is a separate app.
    - **How will it hang?** Only for glass that is not square: lying down or standing up, each drawn with the tiles
      of its page. The grid and the way it hangs can be changed later in the editor, beside the pages, without a new
      build.
-   - **This screen can do more.** Only for a board with hardware a plugin makes work, such as a camera (see
+   - **How do you want to install it?** Only for the recommended boards. The **quick start** puts on software that GitHub
+     made ahead, and is chosen when it is there: nothing is built, so it installs very fast. On some screens a switch under it puts more
+     plugins on right away, such as the voice assistant and the tap sound on a Guition 10.1. **Build it yourself** makes
+     the software for this screen first, often 5 to 20 minutes; you need it to start with other plugins or with a local
+     override. When the quick start is not there, the page says why ([PREBUILT.md](PREBUILT.md)).
+   - **This screen can do more.** Not with the quick start, which has its own. Only for a board with hardware a plugin makes work, such as a camera (see
      [PLUGINS.md](PLUGINS.md)): each plugin with a switch, on to begin with.
    - **Which Wi-Fi will it join?** Only when `wifi_ssid` and `wifi_password` are not in the ESPHome `secrets.yaml`
      yet, or the file doesn't exist. Tessera only adds the missing lines to `secrets.yaml`; comments and other
@@ -139,6 +145,15 @@ Keep that profile and reuse it for updates. Going through **New screen**
 again for an existing screen generates new keys and is not the
 update route.
 
+**A screen you began and did not finish** (the build failed, the cable came loose, the page was closed) keeps its
+profile and its name. New screen opens with a card for each, above the boards, and shows the same card when you type
+the name of one. **Go on installing** uses the profile it has: the same board, name and keys. **Start over** removes the
+profile and what it built, so the name is free again; what you had filled in stays. Tessera never does that by itself.
+While the firmware never left the app, starting over costs nothing. Once it is on the screen, or may be, the card
+asks first: the profile holds the keys of that firmware, and without them Home Assistant can only add the screen after
+you install it again over USB. The app keeps on its disk how far each firmware came (`screen_manager/app/firmware/reached.py`);
+of a profile from before it kept that, nobody knows, so the card asks there too.
+
 No screen found? A cable plugged into your laptop isn't visible to the machine running Home Assistant, and a
 server or virtual machine may have no USB port within reach at all. Then choose **In this computer** and put the
 firmware on the screen from the computer you're using.
@@ -150,14 +165,26 @@ opened over https (see below):
 2. In **New screen**, choose **In this computer** where it asks for the cable, and click **Install**.
 3. The browser asks which port to use: choose the screen's. Tessera first checks that the
    board carries the chip the chosen board needs (an ESP32, ESP32-S3 or ESP32-P4), then builds the
-   firmware the same way as over USB. Keep the tab open. As soon as the build is ready, the page
+   firmware the same way as over USB. Keep the tab open; other pages of Tessera are fine, the installation goes on behind them. As soon as the build is ready, the page
    erases the board and writes the firmware, which takes about two minutes, and the screen
    restarts and joins your Wi-Fi.
 
 A browser only reaches USB ports on a secure page. Home Assistant opened as
 `http://homeassistant.local:8123` isn't one: open it over https, for example through your
 Home Assistant Cloud address or your own certificate. On a plain http page, **In this computer** says so and
-makes a file to download instead (below). Not in the port list? Use a cable that carries data
+makes a file to download instead (below).
+
+The browser's list holds only the USB ports a screen can be on: Espressif's own USB, and the USB chips of WCH (CH340,
+CH9102), Silicon Labs (CP210x), FTDI and Prolific (`SCREEN_PORTS` in `web/src/flasher/logic.ts`). Without that filter
+Chrome and Edge also list every paired Bluetooth device, on macOS, Windows and Linux. A board with another USB chip is
+not in the list: close it, and **Show every port** opens it again with everything the computer has. Does the board have two USB-C connectors, as
+several ESP32-P4 boards do? Try the other one: only one of them carries the serial port.
+
+Was the installation broken off, because the tab was closed, something else was opened in Home Assistant or the computer
+went to sleep? The build goes on without the page. **Go on installing** in the sidebar connects to the screen again and
+writes the software that was made, or builds it first when the app was restarted in between.
+
+Not in the port list? Use a cable that carries data
 (some only charge), and install the driver for the board's USB chip (CP210x, CH340 or CH9102) if
 your computer needs one. The board doesn't answer? Hold its **BOOT** button while you choose the
 port, until the installation starts. The page waits 20 seconds for the chip on the chosen port. Without an
@@ -304,7 +331,7 @@ page** (firmware 0.2.62+), and on a screen with more pages the **Page** it is on
 A double-width tile for a climate, water heater, humidifier, switch, light, fan,
 vacuum, cover, media player, number, select, timer, scene, script, or button gets **direct
 control** on the right, like the rows in Home Assistant (for example temperature − / +,
-open/stop/close, volume with mute, a toggle); under **Direct control
+open/stop/close, volume with mute or volume − / +, a toggle); under **Direct control
 on the tile**, choose which set, or **None** (firmware 0.2.19+). **Open control** on
 a weather tile shows the weather card with the coming hours and days (rain included);
 on a climate tile, the card with an on/off button and the mode, fan, and
@@ -343,7 +370,9 @@ Click **Save & send** to send your changes.
 - Media player: tap for the media card with the cover (boards with camera pictures; the others give the player that
   room), the keys, and the volume row:
   volume down, the slider and volume up, as on the screensaver. Hold volume down to mute; the next tap on either key
-  takes the mute off. A player Home Assistant can turn off has its power key at the top right (firmware 0.39.0). The
+  takes the mute off. On the tile itself, **Direct control on the tile** has the volume as a slider or as **Volume − / +**
+  in steps of 5 %, each also over the playback keys on a taller card; hold a key to keep stepping, and the first tap on
+  a muted player only takes the mute off. A player Home Assistant can turn off has its power key at the top right (firmware 0.39.0). The
   speaker it plays on is at the top of the card; tap it to choose another. A player that groups (Sonos and others that
   report it) lists the speakers it can play together with: the plus at the end of a row adds one, the tick takes it out,
   and each speaker in the group has its own volume. A speaker whose library holds your Spotify account is a speaker of
@@ -465,7 +494,7 @@ that screen and says where it is set.
 
 | Substitution | Boards | What it changes |
 |---|---|---|
-| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
+| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121`, `ST7123` or `ILI9881C` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |
@@ -535,7 +564,7 @@ Wi-Fi doesn't work it says why, as far as it can tell: the network isn't found, 
 signal is too weak. A step that takes more than 30 seconds adds what usually fixes it, and when Home Assistant tried to
 connect with a key that is not this screen's, the screen says so at once. Once the screen runs, **This screen** on its
 settings page shows the network and its signal, and the **Wi-Fi signal** item can stand in the top bar. A tap that Home
-Assistant ignores says "No answer" and, the first time, shows where to allow the screen's actions.
+Assistant ignores says "No response" after ten seconds and, the first time, shows where to allow the screen's actions.
 
 - **No screen in the list:** check that the new Easy Setup firmware is running,
   the ESPHome integration is connected, and the **Tile settings** text entity
@@ -551,6 +580,9 @@ Assistant ignores says "No answer" and, the first time, shows where to allow the
     screen's name (`<screen name> Setup` on a screen made before app 0.4.63, until its next update). The screen shows
     the hotspot's name, its password and a QR code: point a phone's camera at the code to join, or use the password
     under `wifi:` → `ap:` in the screen's own YAML. Pick the new network on the page that opens.
+    The screen keeps that network over its updates, until you change `wifi_ssid` or `wifi_password` in ESPHome's
+    `secrets.yaml`: then those win. The hotspot takes no firmware: that comes from the app or over USB. (Older firmware forgot it with every update, so the first update to this one may ask
+    for it once more.)
   - A CYD and the other boards with 4 MB of flash have no hotspot (app 0.4.5+): it would take
     some 90 KB of their update slot. Connect the screen to a computer over USB and install its own
     profile again under **Firmware & USB**. The name, the keys and the calibration stay.
@@ -596,7 +628,7 @@ device in Home Assistant ([SETTINGS.md](SETTINGS.md)).
 | Starts / Ends | Night hours, hour and minute, can span midnight | 22:00–07:00 |
 | Night brightness | 0–100%, capped at normal brightness | 10% |
 | Clock | 24 or 12 hour, the same on every screen: Settings → Language & region in Tessera (firmware 0.2.76+); the Simple dial shows AM or PM beside the time (firmware 0.3.6+); the Flip clock on a card as wide as the page and the bedside clock put it under the time (firmware 0.17.0+) | Follows the language |
-| Back to Home | Closes an open card and goes back to the Home page after 30 seconds to 60 minutes without a touch, firmware 0.2.44+ | On, 2 minutes |
+| Back to Home automatically | Closes an open card and goes back to the Home page after 30 seconds to 60 minutes without a touch, firmware 0.2.44+ | On, 2 minutes |
 | Also on standby | Standby goes back to the Home page too (it always closes an open card) | Off |
 | Swipe between pages | Native horizontal swipe, firmware 0.2.7+ | On for a screen set up with New screen, off for one set up before |
 | Page buttons | Off: no buttons under the tiles, the tiles take their room, firmware 0.2.69+ | On |
@@ -605,7 +637,7 @@ device in Home Assistant ([SETTINGS.md](SETTINGS.md)).
 | Rotation | 0° or 180°, and also 90° and 270° on a square screen; every board from firmware 0.2.80 | 0° |
 
 The Waveshare 4.3-inch, 5-inch and 7-inch have a backlight that is only on or off and no standby, so they show no
-Brightness, standby or night rows. In Home Assistant the Back to Home entities keep their older names
+Brightness, standby or night rows. In Home Assistant the Back to Home automatically entities keep their older names
 (**Back to page 1**, **Back to page 1 after**, **Back to page 1 on standby**) so automations keep working; they
 go to the Home page.
 

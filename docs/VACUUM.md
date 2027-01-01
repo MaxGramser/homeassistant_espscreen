@@ -1,6 +1,7 @@
 # The vacuum card
 
-A tap on a robot vacuum's tile opens its card. On a board with 8 MB of flash or more the card shows the robot's map,
+A tap on a robot vacuum's tile starts it, and while it works a tap stops it and sends it home. Holding the tile opens its
+card, and so does a tap on a tile set to open it. On a board with 8 MB of flash or more the card shows the robot's map,
 cleaning per room and the robot's own routines, next to its state, battery, keys and suction and water. The CYD and
 the other 4 MB boards keep the card they had: the robot, its keys and its suction and water.
 
@@ -32,6 +33,29 @@ routines gets a card without them; nothing is greyed out that it can never do.
 - **Routines.** The buttons the robot's integration puts on its device that run something (Roborock's routines from
   its app, an Ecovacs station's actions), as a list on a larger screen or behind the **Routines** key. Buttons that
   reset a consumable or change a setting are left out.
+
+## What it asks of you
+
+A robot that needs a hand says so on its tile: an exclamation mark on its icon and the reason in words, such as
+**Water tank empty** or **Stuck**, with how many more things there are (`+2`). Red means that it stopped, orange that it
+needs something. While the robot cleans, the mark stays and the line keeps showing how far it is. In a page's console
+the mark is on the robot's icon in the ring and the reason under it; a reason too long for its place rolls by.
+
+The card has the exclamation mark in its top bar. It opens the list of everything the robot and its dock ask, on every
+screen, the CYD too:
+
+- **Needs you now.** An empty water tank, a full dirty water tank or dustbin, a brush that is stuck, a robot that is
+  stuck or can't find its dock, with what to do about it and the room it was in.
+- **Maintenance.** Parts whose life ran out, such as the filter, with how many hours of use they are over. These are
+  only in the list: they never put a mark on the tile. When only maintenance is due, the key in the bar is grey.
+
+Where Home Assistant can do something about it, the row has a key: **Empty** has the dock empty the dustbin, **Find** has
+a stuck robot make a sound, **Resume** goes on with the run, and **Done** starts a part's count again once you cleaned or
+replaced it (it asks for a second tap). Roborock's integration keeps the entities of those counts turned off; turn on
+the robot's "Reset ... consumable" buttons in Home Assistant to get **Done**.
+
+Tessera shows what your robot's integration reports. A robot that can't measure a full dustbin can't show one. A dock that
+is a device of its own in Home Assistant, as Roborock's is, counts with its robot.
 
 ## Linking the rooms
 
@@ -70,16 +94,20 @@ Nothing is written over the map.
 
 The keys follow the robot: Start in its dock (there is no Dock key while it stands there), Pause and Dock while it
 cleans, Resume and Dock while it is paused, Stop while it returns, and Stop in the place of a key the robot does not
-have. A robot that is unavailable has no keys. The cleaning mode is on the card, which a tap anywhere else on the tile
-opens, as on every tile.
+have. A robot that is unavailable has no keys. A tap anywhere else starts the robot or sends it home
+(`tile_controls::robot_tap`), but not on a tile with rooms or routines: a finger beside one meant that one, so the card
+opens. The cleaning mode is on the card, which holding the tile opens, as on every tile.
 
 ### From the tap to the first metre
 
 Home Assistant answers a start at once, and the robot takes its time: a Roborock S8 said "cleaning" 29 seconds after the
 tap (2026-12-15; it left its dock after about 16, and its integration asks it twice a minute). All that time a tile that
 only shows states looks as if nothing came through. So from the tap the tile says **Starting...**, its icon is alive, the robot's
-light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, when Home
-Assistant refuses, or after a minute (`vacuum_live.h`).
+light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, or when Home
+Assistant refuses. After a minute without a sign the tile says what Home Assistant says, and "No response".
+
+Pause, Stop and Dock say **Paused**, **Idle** and **Returning** from the tap in the same way, and have the same minute. All
+of them are one wish, `optimistic::Field::ROBOT` (docs/OPTIMISTIC.md, "A command to a device"), on every board.
 
 ### A floor
 
@@ -188,7 +216,14 @@ screen with older firmware gets the keys too until it is updated.
   (`tests/test_vacuum_model.cpp`).
 - `components/smart_display/module_vacuum_card.cpp`: the card of the module `vacuum_card` (docs/MODULES.md), a
   compilation unit of its own (as media_library.cpp: the S3's literal range): its plan per glass, its views (rooms,
-  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what runtime_tiles.h reaches of it.
+  routines, suction and water) and the map's picture. `module_vacuum_card.h` is what the tile renderer reaches of it.
+- `screen_manager/app/vacuum_notices.py`: the `nt` block, what the robot and its dock ask (`Manager.robot_entries` finds
+  the dock's device), sent to a screen whose hello says `vacuum_notices`, which every board does: the words of the list
+  (`t`, `n`, `c`) and its rows (`l`: `[level, icon, title, what to do, what its key does, the key's word]`), all in the
+  screen's language, so another make of robot needs no new firmware. `fitted()` leaves the last rows out when the
+  message would not fit. On the screen: `vacuum_notices` in `vacuum_card_lvgl.h` and `vacuum_view.cpp`.
+  `tests/test_vacuum_notices.py` holds the rules; `tools/render/run.py --only notices` renders made-up robots
+  (`fake_robot.py`).
 - `tests/test_vacuum_module.py` checks the block and the map; `tools/render/run.py --only vacuum` renders the card in
   every state, with a drawn map or your own (`VACUUM_MAP=<a PNG>`).
 - The larger tile: `catalogue/vacuum.yaml` has its four controls (`map`, `rooms`, `routines`, `map_rooms`), each with

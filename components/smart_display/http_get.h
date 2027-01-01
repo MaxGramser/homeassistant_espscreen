@@ -1,12 +1,12 @@
 #pragma once
-// A plain HTTP GET on the LAN, the one way the screen downloads from ESP Screen Manager (docs/SCREEN_FILES.md). The add-on
-// serves everything a screen fetches on its own port (8098): pictures and streams under /camera/ (picture_fetch.h,
-// live_view.h), files under /files/ (file_fetch.h), and takes a screen's voice there (talk_uplink.h) and its answers
-// about its SD card (storage_link.h). Each of those
-// reads its bytes its own way; what they share is here: the link, the answer's head and the socket.
+// A plain HTTP GET on the LAN, the one way the screen downloads from ESP Screen Manager (docs/SCREEN_FILES.md). The
+// add-on serves everything a screen fetches on its own port (8098): pictures and streams under /camera/
+// (picture_fetch.h, live_view.h), files under /files/ (file_fetch.h), and takes a screen's voice there (talk_uplink.h)
+// and its answers about its SD card (storage_link.h). Each of those reads its bytes its own way; what they share is
+// here: the link, the answer's head and the socket.
 //
-// What it knows: http://host[:port]/path and the head of an answer, with the headers the add-on sends. What it does not:
-// HTTPS, redirects and chunked transfer encoding, which the add-on never sends over the LAN.
+// What it knows: http://host[:port]/path and the head of an answer, with the headers the add-on sends. What it does
+// not: HTTPS, redirects and chunked transfer encoding, which the add-on never sends over the LAN.
 //
 // The link and the head are parsed free of sockets, so tests/test_picture_fetch.cpp and tests/test_live_view.cpp check
 // them on a PC; http_get.cpp has the socket (BSD sockets on the ESP32's lwIP and on the host renders alike).
@@ -23,6 +23,7 @@ struct Address {
   uint16_t port = 80;
   bool ok = false;
 };
+
 inline Address split(const std::string &url) {
   Address a;
   const std::string scheme = "http://";
@@ -51,7 +52,7 @@ inline Address split(const std::string &url) {
 
 // ---- the answer's head: the status line and the headers, up to the blank line ----
 struct Head {
-  bool complete = false;   // the blank line was seen; `length` bytes belong to the head
+  bool complete = false;  // the blank line was seen; `length` bytes belong to the head
   size_t length = 0;
   int status = 0;
   bool has_length = false;
@@ -71,6 +72,7 @@ struct Head {
   // the screen copies it onto the glass straight (live_view.cpp, show); 0: upright.
   int turn = 0;
 };
+
 inline bool same_ignoring_case(const char *a, const char *b, size_t n) {
   for (size_t i = 0; i < n; ++i) {
     char x = a[i], y = b[i];
@@ -80,13 +82,22 @@ inline bool same_ignoring_case(const char *a, const char *b, size_t n) {
   }
   return true;
 }
+
 inline Head parse_head(const char *data, size_t size) {
   Head h;
   // The end of the head: CRLF CRLF (or LF LF from a lenient server).
   size_t end = std::string::npos, skip = 0;
   for (size_t i = 0; i + 1 < size; ++i) {
-    if (data[i] == '\n' && data[i + 1] == '\n') { end = i; skip = 2; break; }
-    if (i + 3 < size && data[i] == '\r' && data[i + 1] == '\n' && data[i + 2] == '\r' && data[i + 3] == '\n') { end = i; skip = 4; break; }
+    if (data[i] == '\n' && data[i + 1] == '\n') {
+      end = i;
+      skip = 2;
+      break;
+    }
+    if (i + 3 < size && data[i] == '\r' && data[i + 1] == '\n' && data[i + 2] == '\r' && data[i + 3] == '\n') {
+      end = i;
+      skip = 4;
+      break;
+    }
   }
   if (end == std::string::npos) return h;
   h.complete = true;
@@ -121,10 +132,16 @@ inline Head parse_head(const char *data, size_t size) {
           size_t n = 0;
           bool digits = v < ve;
           for (size_t i = v; i < ve; ++i) {
-            if (line[i] < '0' || line[i] > '9') { digits = false; break; }
+            if (line[i] < '0' || line[i] > '9') {
+              digits = false;
+              break;
+            }
             n = n * 10 + (line[i] - '0');
           }
-          if (digits) { h.has_length = true; h.content_length = n; }
+          if (digits) {
+            h.has_length = true;
+            h.content_length = n;
+          }
         } else if (colon == 4 && same_ignoring_case(line, "etag", 4)) {
           h.etag.assign(line + v, ve - v);
         } else if (colon == 12 && same_ignoring_case(line, "content-type", 12)) {
@@ -137,15 +154,24 @@ inline Head parse_head(const char *data, size_t size) {
           uint32_t n = 0;
           bool digits = v < ve;
           for (size_t i = v; i < ve; ++i) {
-            if (line[i] < '0' || line[i] > '9') { digits = false; break; }
+            if (line[i] < '0' || line[i] > '9') {
+              digits = false;
+              break;
+            }
             n = n * 10 + static_cast<uint32_t>(line[i] - '0');
           }
-          if (digits) { h.has_made = true; h.made = n; }
+          if (digits) {
+            h.has_made = true;
+            h.made = n;
+          }
         } else if (colon == 6 && same_ignoring_case(line, "x-turn", 6)) {
           int n = 0;
           bool digits = v < ve && ve - v <= 3;
           for (size_t i = v; digits && i < ve; ++i) {
-            if (line[i] < '0' || line[i] > '9') { digits = false; break; }
+            if (line[i] < '0' || line[i] > '9') {
+              digits = false;
+              break;
+            }
             n = n * 10 + (line[i] - '0');
           }
           if (digits && (n == 90 || n == 180 || n == 270)) h.turn = n;
@@ -159,9 +185,10 @@ inline Head parse_head(const char *data, size_t size) {
 
 // ---- what goes up: a POST whose body is sent in chunks as it is made (talk_uplink.cpp, storage_link.cpp) ----
 inline std::string post_head(const Address &a, const std::string &type) {
-  return "POST " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) + "\r\nContent-Type: " + type +
-         "\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
+  return "POST " + a.path + " HTTP/1.1\r\nHost: " + a.host + ":" + std::to_string(a.port) +
+         "\r\nContent-Type: " + type + "\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
 }
+
 // A chunk's head for `length` bytes: "280\r\n". The bytes follow, then CHUNK_END; LAST_CHUNK ends the body.
 inline int chunk_head(char *out, size_t size, size_t length) { return std::snprintf(out, size, "%zx\r\n", length); }
 constexpr char CHUNK_END[] = "\r\n", LAST_CHUNK[] = "0\r\n\r\n";

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { onKeyStroke } from "@vueuse/core";
 import { computed, useTemplateRef, watch } from "vue";
-import { editorDir, t } from "./i18n";
-import { ConfigProvider } from "reka-ui";
+import { t } from "./i18n";
 import Icon from "./components/ui/Icon.vue";
 import Sidebar from "./components/Sidebar.vue";
 import FirstDrawing from "./components/FirstDrawing.vue";
@@ -31,6 +30,7 @@ import { applyGlassColours } from "./model/glass-colours";
 import { useInventoryStore } from "./stores/inventory";
 import { useDragStore } from "./stores/drag";
 import { useDocumentStore } from "./stores/document";
+import { useBuildsStore } from "./stores/builds";
 
 const ui = useUiStore();
 const sidebar = useSidebarStore();
@@ -39,6 +39,7 @@ const scr = useScreenStore();
 const inv = useInventoryStore();
 const dragging = useDragStore();
 const doc = useDocumentStore();
+const builds = useBuildsStore();
 const view = computed(() => {
   if (ui.route === "#settings") return AppSettingsView;
   if (ui.route === "#new-screen") return InstallerView;
@@ -75,7 +76,6 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
 </script>
 
 <template>
-  <ConfigProvider :dir="editorDir()">
   <div class="app" :class="{ dragging: dragging.active, phone: ui.phone, 'side-folded': sidebar.folded, 'side-resizing': sidebar.resizing }"
     :style="{ '--side-w': `${sidebar.shownWidth}px` }">
     <!-- On a phone the sidebar is a sheet from the left, everything it holds on a wider page, behind the menu key of
@@ -88,7 +88,9 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
         <button type="button" class="icon-btn phone-menu-key" id="phone-menu" :aria-label="t('editor.phone.menu')" @click="ui.sideOpen = true"><Icon name="menu" /></button>
         <b>Tessera</b>
       </header>
-      <component :is="view" />
+      <!-- New screen stays as it is, behind any other page, while this browser installs a screen: it holds the cable's port,
+           so a look around in Tessera breaks nothing off (stores/builds.ts installing). -->
+      <KeepAlive :include="builds.installing ? ['InstallerView'] : []"><component :is="view" /></KeepAlive>
     </main>
     <FirstDrawing />
     <Toast />
@@ -96,5 +98,4 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
     <ConfirmDialog />
     <WelcomeTour />
   </div>
-  </ConfigProvider>
 </template>

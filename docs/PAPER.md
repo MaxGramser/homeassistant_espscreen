@@ -206,7 +206,7 @@ What the table says, and why:
   was no switch at all.
 - **Colour carries no state; a shape does.** A state's colour is ink for any state and the tone of what is not there
   for "off" (`theme::state`). A tile that is on is a disc of ink with its glyph left open in it; a tile that is off
-  is its glyph in ink inside a ring (`theme::disc`, `theme::on_disc`, and the rim in `render_slot`). The same pair
+  is its glyph in ink inside a ring (`theme::disc`, `theme::on_disc`, and the rim in `tile_paint_lvgl.h`). The same pair
   says it wherever a disc carries a state: a key tile, the alarm's and the lock's big disc (armed and locked are the
   disc of ink), the thermostat's mode in use, a round key that is on (`KEY_ON`, `KEY_ON_ICON`). A chosen segment of
   a row, a chosen name and the alarm's chosen mode are ink with their words left open; what is not chosen is its
@@ -214,8 +214,7 @@ What the table says, and why:
 - **The page on the glass is a pill among dots.** A pager's dots are all ink, and the dot of the page on the glass is
   three dots wide (`theme::pager_dot`, `theme::pager_span`): the page bar's row and the vacuum card's pager stay
   centred with it. A pale dot would be three pixels of raster, and a ring for the other pages said nothing: a dot is
-  6 px on a panel of 124 dpi, so a rim of 2 px leaves a hole of 2 px and the ring reads as the disc beside it. The
-  Dock's dots were a short bar for the view on the glass on every glass, and stay so. `tools/render/run.py <variant>
+  6 px on a panel of 124 dpi, so a rim of 2 px leaves a hole of 2 px and the ring reads as the disc beside it. `tools/render/run.py <variant>
   --only pager` draws the page bar with two, five and eight pages in both looks.
 - **A card of a colour of its own is a card.** A pastel would be a raster under every word on it
   (`theme::surface`, `theme::outline`).
@@ -347,7 +346,7 @@ pressed (`glass_moment::finger`, `glass_moment::key`, in `packages/core.yaml` an
 paper glass says after every round of LVGL's drawing that drew something how many per mille of the glass it changed.
 The standby says
 whether the screen is at rest (`glass_moment::rest`, once a second from `packages/core.yaml`). `glass_moment::hold`
-is on while a layout's pages are being built (`prepare_start` to `prepare_done` in `runtime_tiles.h`), so the first
+is on while a layout's pages are being built (`prepare_start` to `prepare_done` in `prepared_pages_lvgl.h`), so the first
 page is one print, and `glass_moment::whole` asks for a whole refresh where something else takes the whole glass or
 it stays long: that first page, a turn of the page (`show_page`), a card that opens or closes (`show_detail`,
 `hide_detail`), a change of look (`restyle`), and the screensaver a glass shows while it rests, once, as it comes
@@ -915,7 +914,7 @@ pictures of Greys on are pixel for pixel those of a program that started in four
   them), `page-keys.yaml` and `buzzer.yaml` for a board that
   has them, and `sleeps-at-rest.yaml` for one on a battery; the board file's `paper_panel`.
 - `screen_manager/app/`: `boards.json` `inks`, `greys` and `greys_at_first` (from `PAPER_INKS`, `PAPER_GREYS` and
-  `PAPER_GREYS_AT_FIRST`, `tools/generate_board_shapes.py`), `inks_at_first`, `inks_of`, `is_paper` and `PAPER_KEYS` in `core.py`, the settings view in `server.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
+  `PAPER_GREYS_AT_FIRST`, `tools/generate_board_shapes.py`), `inks_at_first`, `inks_of`, `is_paper` and `PAPER_KEYS` in `core/screens.py`, the settings view in `manager/settings.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
   `screen_manager/translations/`.
 - The editor's Preview: `web/wasm/firmware_preview.cpp` (`preview_inks`, the ink step in the flush), `inksOf` in
   `web/src/stores/screen.ts`, `FirmwarePreview.vue` and the views that show it, `web/wasm/test_paper.mjs`.

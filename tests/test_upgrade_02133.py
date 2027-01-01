@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import AsyncMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
-from server import Manager
+from manager import Manager
 from page_layout import compile_tiles, grid_of_record
 
 

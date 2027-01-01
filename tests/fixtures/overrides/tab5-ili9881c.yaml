@@ -1,0 +1,4 @@
+# The first Tab5, with an ILI9881C and a GT911 (GitHub #622): the display controller New screen writes into the screen's
+# own YAML, here from an Override YAML.
+substitutions:
+  DISPLAY_MODEL: "ILI9881C"

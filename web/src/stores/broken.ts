@@ -1,16 +1,14 @@
 // Broken tiles: the tiles of every screen that show an entity Home Assistant no longer has, or one it has had no word from
-// for a while (model/broken-tiles.ts). The overview and the sidebar say how many and where; a click opens that tile in
-// the inspector with the entity picker ready to choose another. The open screen counts as its draft has it, so a tile
+// for a while (model/broken-tiles.ts). The overview and the sidebar say how many and where; a click opens that tile
+// with the entity picker ready to choose another (editor/tile-entity.ts showBroken). The open screen counts as its draft has it, so a tile
 // given another entity is fine at once, before it is saved; every other screen as its saved document has it.
 import { defineStore } from "pinia";
 import { computed, watch } from "vue";
-import { showTile } from "../editor/tile-entity";
 import * as broken from "../model/broken-tiles";
 import { DOMAINS } from "../model/catalogue";
 import type { Entity, Screen } from "../types";
 import { useDocumentStore } from "./document";
 import { useEntitiesStore } from "./entities";
-import { useInspectorStore } from "./inspector";
 import { useInventoryStore } from "./inventory";
 import { lookups } from "./lookup";
 import { usePluginsStore } from "./plugins";
@@ -23,7 +21,6 @@ export const useBrokenStore = defineStore("broken", () => {
   const doc = useDocumentStore();
   const scr = useScreenStore();
   const ui = useUiStore();
-  const insp = useInspectorStore();
   const plugins = usePluginsStore();
 
   // What the inventory knows besides Home Assistant's entities: the screen's own cards and the map's trackers.
@@ -56,12 +53,5 @@ export const useBrokenStore = defineStore("broken", () => {
   /** The health of the entity a tile of the open draft shows, for its inspector. */
   const tileHealth = (entity: string) => health(entity);
 
-  /** The tile in the inspector with the entity picker ready (editor/tile-entity.ts showTile). True when it is shown. */
-  async function show(tile: broken.BrokenTile) {
-    if (!(await showTile(tile.screen, tile.tileId))) return false;
-    insp.entityPickerOpen = true;
-    return true;
-  }
-
-  return { tiles, summary, ...lookups({ onScreen, tileHealth }), show };
+  return { tiles, summary, ...lookups({ onScreen, tileHealth }) };
 });

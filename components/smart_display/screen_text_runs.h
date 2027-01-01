@@ -17,18 +17,24 @@ inline uint32_t next(std::string_view s, size_t &i) {
   if (first < 0x80) return first;
   unsigned count = 0;
   uint32_t c = 0;
-  if ((first & 0xE0) == 0xC0) { count = 1; c = first & 0x1F; }
-  else if ((first & 0xF0) == 0xE0) { count = 2; c = first & 0x0F; }
-  else if ((first & 0xF8) == 0xF0) { count = 3; c = first & 0x07; }
-  else return 0xFFFD;
+  if ((first & 0xE0) == 0xC0) {
+    count = 1;
+    c = first & 0x1F;
+  } else if ((first & 0xF0) == 0xE0) {
+    count = 2;
+    c = first & 0x0F;
+  } else if ((first & 0xF8) == 0xF0) {
+    count = 3;
+    c = first & 0x07;
+  } else return 0xFFFD;
   if (count > s.size() - i) return 0xFFFD;
   for (unsigned n = 0; n < count; ++n) {
     const auto b = static_cast<uint8_t>(s[i + n]);
     if ((b & 0xC0) != 0x80) return 0xFFFD;
     c = (c << 6) | (b & 0x3F);
   }
-  if ((count == 1 && c < 0x80) || (count == 2 && c < 0x800) ||
-      (count == 3 && c < 0x10000) || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF))
+  if ((count == 1 && c < 0x80) || (count == 2 && c < 0x800) || (count == 3 && c < 0x10000) || c > U'\U0010FFFF' ||
+      (c >= 0xD800 && c <= 0xDFFF))
     return 0xFFFD;
   i += count;
   return c;
@@ -44,20 +50,19 @@ inline bool has_hebrew(std::string_view s) {
 
 inline bool anchor(uint32_t c) {
   return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
-         (c >= 0x00C0 && c <= 0x024F && c != 0xD7 && c != 0xF7) ||
-         (c >= 0x1E00 && c <= 0x1EFF) || c == 0x00B5;
+         (c >= 0x00C0 && c <= 0x024F && c != 0xD7 && c != 0xF7) || (c >= 0x1E00 && c <= 0x1EFF) || c == 0x00B5;
 }
+
 inline bool currency(uint32_t c) {
   return c == '$' || c == 0x00A2 || c == 0x00A3 || c == 0x00A5 || c == 0x20AA || c == 0x20AC;
 }
+
 inline bool prefix(uint32_t c) { return currency(c) || c == '-' || c == '+' || c == 0x2212 || c == '#'; }
-inline bool suffix(uint32_t c) {
-  return currency(c) || c == '%' || c == 0x00B0 || c == 0x00B2 || c == 0x00B3;
-}
+inline bool suffix(uint32_t c) { return currency(c) || c == '%' || c == 0x00B0 || c == 0x00B2 || c == 0x00B3; }
 inline bool space(uint32_t c) { return c == ' ' || c == 0x00A0 || c == 0x202F; }
 inline bool joined(uint32_t c) {
-  return anchor(c) || prefix(c) || suffix(c) || space(c) || c == '.' || c == ',' || c == ':' ||
-         c == '/' || c == '_' || c == '@' || c == '&' || c == '=' || c == 0x00D7 || c == 0x00F7;
+  return anchor(c) || prefix(c) || suffix(c) || space(c) || c == '.' || c == ',' || c == ':' || c == '/' || c == '_' ||
+         c == '@' || c == '&' || c == '=' || c == 0x00D7 || c == 0x00F7;
 }
 
 // A run needs at least one Latin letter or decimal digit. Join internal punctuation and spaces so AC 2, 12:30 and

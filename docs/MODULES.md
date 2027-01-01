@@ -34,7 +34,7 @@ the editor's firmware preview is built with it, and the features its screens say
 
 ```python
 MODULES = {
-    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": False, "hello": ()},
+    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": True, "hello": ()},
     "todo": {"min_tier": "full", "define": "SD_MOD_TODO", "preview": True, "hello": ("todo_card",)},
 }
 ```
@@ -70,10 +70,10 @@ the add-on and the editor offer a module's options only on boards that have it.
 4. Say it in the hello: for each feature of its `hello`, `features.add("<feature>")` in the hello of
    `packages/core.yaml`, inside `#ifdef SD_MOD_<NAME>`, with a comment that says what the add-on sends for it.
 5. Where the add-on sends something only the module draws, it sends it to a screen whose hello says that feature, and
-   keeps what the screen had for any other: for sections `SECTIONS_FEATURE in features` (`core.py`, read in
-   `server.py`), for the others a constant of their own (`FEATURE` in `vacuum_card.py`, `cover_groups.py`,
+   keeps what the screen had for any other: for sections `SECTIONS_FEATURE in features` (`core/grid.py`, read in
+   `routes/screen_view.py`), for the others a constant of their own (`FEATURE` in `vacuum_card.py`, `cover_groups.py`,
    `text_tile.py`, `todo_feed.py` and `doorbell.py`, `FACES_FEATURE` in `screen_saver.py`, `CALL_FEATURE` in
-   `server.py`). A lite screen, or one built before the module, says nothing and gets what it had.
+   `manager/calls.py`). A lite screen, or one built before the module, says nothing and gets what it had.
 6. If the add-on or the editor offers something for it, check the board's `modules` in `boards.json`
    (`core.has_module`).
 7. Give it a line under "The modules" below: what it draws, its doc and its files, what its hello says and what ESP
@@ -83,14 +83,6 @@ the add-on and the editor offer a module's options only on boards that have it.
    without the table naming it.
 
 ## The modules
-
-- **calendar_grid** (full, nothing in the hello): the calendar card's columns and its week on a card, and the week, the
-  month and a tall day's hours on its full screen (docs/CALENDAR.md, "On a board with 4 MB of flash",
-  `module_calendar_grid.h`, included by `calendar_card.h`). Lite climbs the card's ladder up to the agenda and keeps a
-  full screen of Up next and the day's list.
-- **energy_flow** (full, nothing in the hello): the energy card's diagram, its circles, lines and running dots
-  (docs/ENERGY.md, "On the glass", `module_energy_flow.h`, included by `energy_view.cpp`). Lite draws the same moment
-  as rows (`energy_rows.h`).
 
 - **vacuum_card** (full): the vacuum card with the robot's map, cleaning per room and the robot's routines
   (docs/VACUUM.md, `module_vacuum_card.cpp` with its header). Its screens say `vacuum_card` in their hello and ESP Screens sends them the
@@ -115,10 +107,10 @@ the add-on and the editor offer a module's options only on boards that have it.
   `weather_sky` in their hello; any other gets the standard tile.
 - **clock_faces** (full): the clock library the clock tile and the screensaver share (docs/CLOCK_FACES.md), and the
   screensaver's Glass, Classic and Bauhaus beside the digital clock (docs/SCREENSAVER.md, "Clock faces",
-  `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`). Its screens say `clock_faces` and
+  `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`, drawn by `clock_tile.cpp`). Its screens say `clock_faces` and
   `clock_library` in their hello; ESP Screens sends them the screensaver's face (`cf`) and a tile's face of the library.
   The editor offers faces only where `boards.json` lists the module. Lite keeps the digital clock on its screensaver
-  and the four faces of `clock_tile_lvgl.h` on its tiles.
+  and the four faces of `clock_tile.cpp` on its tiles.
 - **clock_page** (full): the clock tile's own page, which a tap or a hold on a clock tile opens (docs/CLOCK_FACES.md,
   "The clock's page", `module_clock_page.cpp`, `clock_page.h`). It needs nothing from ESP Screens and says nothing in
   its hello. Lite keeps a clock tile that does nothing under a finger.
@@ -146,44 +138,42 @@ the add-on and the editor offer a module's options only on boards that have it.
   (docs/TEXT_ENTITY.md, `module_text_edit.cpp` with its headers). Its screens say `text_edit` in their hello; the editor
   reads the module in `boards.json` and says on a lite board that its text tiles show the value only, which lite draws
   on the tile and on its plain card.
-- **dock** (full, nothing in the hello): up from the bottom edge on a page of tiles opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
-  wide, the full width on a 4-inch glass) with every page as a small picture and its name, in one row or two. Two rows
-  stand only where they leave a finger's room of the page above the drawer (7 mm, `ui::touch_min()`): on a small glass
-  stood up (a 3.5-inch board, a reTerminal Sticky) two rows of pictures in the glass's own proportions are higher than
-  the glass, so there the Dock is one row and its pages leaf. The numbers are `dock_layout.h`'s, which
-  `tests/test_dock_layout.cpp` runs on every glass that has a Dock. On a glass of ink the Dock takes its form from the
-  parts of the glass layer (docs/GLASS_KINDS.md): the page above the drawer is solid black while it stands
-  (`theme::solid`), the dots are ink with the view on the glass a short bar (`theme::pager_dot`), and the grab line, each page's picture and its
-  tiles have a line around them.
-  Over anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
-  plugin's card) the same swipe is Back alone: it closes that and goes home, and the Dock opens only with a second
-  swipe up from the page (`over_page` in `runtime_tiles.h`, `edge_move`).
-  The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
-  more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.
-  Let go, it goes on at the finger's speed and comes to rest at its place (`sheet_motion.h`). The page behind it dims in
-  one step on the moment the finger lifts: on a board with a frame buffer the pixels on the glass are darkened where
-  they are (`screen_motion.h`, to the bit what LVGL would draw), so no tile is drawn again; elsewhere, or while a stream
-  writes the glass, LVGL draws the dim once the drawer stands open.
-  A tap on the page dots in the middle of the page bar opens it too: the dots are a key of their own over the inner
-  ends of the two halves, as wide as the dots it shows (or "3 / 12") and never less than a finger needs
-  (`dock::dots_fit`), so all the rest of the bar is the chevrons'. It was a fixed third of a 4-inch glass, and someone
-  leafing quickly, whose taps land well inside the chevron, opened the Dock. For the same reason a tap on the dots
-  within `LEAFING_MS` of one on a chevron is that chevron's.
-  Sideways leafs through the pages when they do not all fit, a tap goes to a page, a tap above the Dock or a drag
-  down closes it, and a second swipe up goes home. Where the pages do not all fit, the row of dots under them has a
-  key at each end, a third of the drawer wide, that leafs a drawer's width back or on (`leaf` in `module_dock.h`,
-  made with the page bar's `page_bar::half`). On a still glass a swipe is no way to leaf, since nothing follows the
-  finger there, so the keys are the way and the strip goes to its place at once; on a lit glass they are a second
-  way, and the strip slides. A page's **Show in Dock** setting (`navigation.showInDock` in the page document, on unless set
-  off) leaves it out, and a page left out of swiping is never in it; its page message says `"dock": false` only for
-  a page left out, which older firmware reads past. With every page left out, the swipe goes home. A page may have an
-  icon of its own (`icon` in the page document, one of the pickable MDI icons, sent as its codepoint): the Dock then
-  shows that icon instead of the page's picture. On lite, up from
-  the bottom goes home.
+- **dock** (full, nothing in the hello): the pages as icons with their names on a floating shelf, the page on the glass on a
+  patch of its own (`module_dock.h`). A tap goes to a page and the patch glides there. The shelf is a whole number of
+  tiles wide, two at least and one more until every page fits, in the middle of the glass and a little off its foot. Every
+  size is `dock_layout.h`'s, and every rule of what a finger does to it `dock_motion.h`'s; both are free of LVGL, and
+  `tests/test_dock_layout.cpp` and `tests/test_dock_motion.cpp` run them on every glass that has a Dock.
+  - *Over the page*, on every glass: up from the bottom edge on a page of tiles brings it, and so does a tap on the page
+    dots, whose key is as wide as the dots it shows (`dock::dots_fit`), so all the rest of the bar is the chevrons'; a tap
+    on them within `LEAFING_MS` of one on a chevron is that chevron's. The shelf rides on the finger until it lets go; a
+    flick, or more than a quarter of it in view, opens it, and it goes on at the finger's speed (`sheet_motion.h`). The
+    page dims in one step the moment the finger lifts, on the pixels on the glass where a board has a frame buffer
+    (`screen_motion.h`), else through LVGL once the shelf stands. The page bar is away while the shelf lies over it. A tap
+    beside it or a drag down closes it, and a second swipe up goes home. Over anything that covers the page (a card, a
+    camera, the settings page) the swipe is Back alone (`edge_move` in `edge_swipe_lvgl.h`).
+  - *Under the tiles*, where the setting **Dock always visible** is on (docs/SETTINGS.md): a lit glass larger than 4 inches
+    (`dock_layout::large_enough`). It stands in the place of the page bar, and the tiles leave it the room
+    (`Foot` in `tile_grid_lvgl.h`, `dock_layout::band`); with the setting off the page bar keeps its own, lower band. A
+    detail page has Back in the top bar then. The swipe up from the bottom goes home.
+  - *More pages than fit.* A shelf over the page shows the last one half, as a phone does; one that stands has an arrow in
+    the free room at each side. On both a flick goes one part on, never more, however hard it was: where the pages come to
+    rest follows from the speed the finger lets go at, as Apple's "Designing Fluid Interfaces" (WWDC 2018) has it. A slow
+    drag stops at the nearest page, and past an end the pages give and come back. On a still glass (paper) nothing follows
+    a finger, so there the arrows stand on the shelf itself.
+  - *What it shows.* A page's icon is the one its page settings choose (`icon` in its message), else the one the app finds
+    for it from its name or its tiles (`dock_icon`, docs/PAGES.md). An app that sends neither gets the house for page 1 and
+    the first tile's icon for the others. A page left out (`"dock": false`, **Show this page in the Dock**) or out of swiping is not in
+    it; with every page left out the swipe goes home. On lite, up from the bottom goes home.
 - **sections** (full): sections on a page, blocks of cells with a title, an icon, a panel and a summary (docs/PAGES.md
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their
   hello and ESP Screens sends them each page's sections and their summaries (`sums`); the editor offers sections where
-  `boards.json` lists the module, and lite gets the same tiles in the same cells without them.
+  `boards.json` lists the module, and lite gets the same tiles in the same cells without them. The console and the widget
+  column are sections of a kind (`spot_view.cpp`, `spot_modes.cpp`, docs/PAGES.md "The console and the widget column"),
+  so lite has neither.
+- **takeover** (full): a plugin's tile over the whole page that draws behind the bars too (docs/PLUGINS.md "Takeover",
+  `module_takeover.h`), and a media player that does the same with its cover (docs/MEDIA_SHOW.md, `media_show.h`,
+  `media_show_lvgl.h`). It trades the bars' looks as sections does, so it is never built without that module. Its
+  screens say `takeover` in their hello, and `media_takeover` where the glass is not of ink.
 - **saver_menu** (full): the screensaver's card on the settings page, under Standby & night: Show in standby, the step
   it shows first and the face of each step that has more than one (docs/SCREENSAVER.md, "On the screen itself",
   `module_saver_menu.cpp` with its header, the pure `saver_menu.h` beside it). It adds its rows to the part through

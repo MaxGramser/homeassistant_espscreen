@@ -49,7 +49,7 @@ constexpr float MOON_LIT=0.66f;
 
 // ---- drawing helpers, as the clock study has them
 inline lv_obj_t *box(lv_obj_t *parent,Rect r,uint32_t color,int radius=0){
-  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
   lv_obj_set_pos(o,r.x,r.y);lv_obj_set_size(o,std::max(1,r.w),std::max(1,r.h));
   lv_obj_set_style_bg_color(o,lv_color_hex(color),0);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);
   lv_obj_set_style_radius(o,radius,0);return o;
@@ -93,8 +93,8 @@ inline void paint_draw(lv_event_t *e){
 }
 inline std::vector<Paint*> paints;
 inline Paint &painter(lv_obj_t *parent){
-  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_remove_flag(o,LV_OBJ_FLAG_CLICKABLE);
+  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
+  lv_obj_set_clickable(o, false);
   lv_obj_set_size(o,lv_pct(100),lv_pct(100));auto *p=new Paint();paints.push_back(p);
   lv_obj_add_event_cb(o,paint_draw,LV_EVENT_DRAW_MAIN,p);return *p;
 }

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import InstallerView from "../src/components/InstallerView.vue";
 import { t } from "../src/i18n";
 import { useInventoryStore } from "../src/stores/inventory";
+import type { Unfinished } from "../src/model/unfinished";
 import type { Inventory } from "../src/types";
 
 // What New screen gets for each board (firmware.BOARD_CHOICES), made from boards.json the way the add-on makes it.
@@ -21,19 +22,21 @@ const ESP = "/dev/serial/by-id/usb-Espressif_USB_JTAG_serial_debug_unit_AA-if00"
 const ZIGBEE = "/dev/serial/by-id/usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_9c2a-if00-port0";
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); await new Promise((done) => setTimeout(done, 0)); };
 
-type Addon = { ports?: string[]; wifi?: any; job?: any; suggested?: any[]; taken?: any; shops?: any[]; areas?: any[] };
-function addon({ ports = [ESP], wifi = { state: "ready", missing: [] }, job = null, suggested = [], taken = { nodes: [], prefixes: [] }, shops = [], areas = [] }: Addon = {}) {
+type Addon = { ports?: string[]; wifi?: any; job?: any; suggested?: any[]; taken?: any; shops?: any[]; areas?: any[]; prebuilt?: any; profiles?: any[] };
+function addon({ ports = [ESP], wifi = { state: "ready", missing: [] }, job = null, suggested = [], taken = { nodes: [], prefixes: [] }, shops = [], areas = [], prebuilt = { state: "off" }, profiles = [] }: Addon = {}) {
   const calls: { url: string; method: string; body?: any }[] = [];
-  const pending = { file: "hall.yaml", friendly: "Hall", node: "hall", installed: true, seen: false };
+  const pending: Unfinished = { file: "hall.yaml", friendly: "Hall", node: "hall", installed: true, seen: false };
   vi.stubGlobal("fetch", vi.fn((url: string, options: any = {}) => {
     const method = options.method || "GET", path = String(url);
     calls.push({ url: path, method, body: options.body ? JSON.parse(options.body) : undefined });
     const asked = calls.some((c) => c.url.endsWith("firmware/profiles"));
-    if (path.endsWith("api/firmware")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ available: true, ports, profiles: [], logs: [], wifi, boards: BOARD_CHOICES, taken, areas, job: asked ? job : null }) });
+    if (path.endsWith("api/firmware")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ available: true, ports, profiles, logs: [], wifi, boards: BOARD_CHOICES, taken, areas, job: asked ? job : null }) });
     if (/firmware\/builds\/\d+\/log$/.test(path)) return Promise.resolve({ ok: true, json: () => Promise.resolve({ build: job, logs: [] }) });
     if (path.includes("inventory")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ ...useInventoryStore().inventory, line: asked && job ? [job] : [] }) });
     if (path.endsWith("api/shops")) return Promise.resolve({ ok: true, json: () => Promise.resolve({ shops }) });
     if (path.endsWith("plugins/suggested")) return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify({ plugins: suggested })), json: () => Promise.resolve({ plugins: suggested }) });
+    if (/\/prebuilt(\?|$)/.test(path)) return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify(prebuilt)), json: () => Promise.resolve(prebuilt) });
+    if (method === "DELETE") taken = { nodes: [], prefixes: [] };
     const answer = path.endsWith("firmware/profiles") ? { file: "hall.yaml", api_key: "k", build: job } : path.endsWith("firmware/jobs") ? job : { state: "ready" };
     return Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify(answer)), json: () => Promise.resolve(answer) });
   }));
@@ -292,6 +295,93 @@ describe("New screen, one question a step", () => {
   });
 });
 
+describe("New screen, the quick start (docs/PREBUILT.md)", () => {
+  const CAMERA = { id: "screen_camera", name: { en: "Screen camera" }, summary: { en: "The camera of the screen." }, version: "0.8.0", why: "camera", image: null };
+  async function toWay(prebuilt: any, more: Addon = {}) {
+    const opened = await open({ prebuilt, ...more });
+    await next(opened.view);
+    await opened.view.find("#friendly_name").setValue("Hall");
+    await next(opened.view);
+    expect(at(opened.view)).toBe("way");
+    return opened;
+  }
+  const chosen = (view: ReturnType<typeof mount>) => view.find(".way-card.chosen").attributes("data-way");
+
+  it("is chosen when it is there, brings its own plugins, and is sent with the profile", async () => {
+    const { view, profile } = await toWay({ state: "ready", plugins: [{ id: "screen_camera", version: "0.8.0" }] }, { suggested: [CAMERA] });
+    expect(chosen(view)).toBe("quick");
+    expect(view.find('[data-way="quick"]').text()).toContain(t("editor.installer.flow.way.points.camera"));
+    expect(view.find('[data-way="build"]').text()).toContain(t("editor.installer.flow.way.points.slow"));
+    await next(view);
+    expect(at(view)).toBe("cable");
+    await next(view);
+    await submit(view);
+    expect(profile().prebuilt).toBe(true);
+    expect(profile().plugins).toBeUndefined();
+  });
+
+  const FULL = { id: "full", state: "ready", size: 5, adds: [{ ...CAMERA, id: "voice_assist", name: { en: "Voice assistant" }, summary: { en: "Talk to it." } },
+    { ...CAMERA, id: "tap_sound", name: { en: "Tap sound" }, summary: { en: "A soft tick." } }] };
+  const CABLE = async (view: ReturnType<typeof mount>) => { await next(view); await next(view); await submit(view); };
+
+  it("offers another edition by the plugins in it, off until a person wants it", async () => {
+    const { view, profile } = await toWay({ state: "ready", editions: [FULL] });
+    const row = view.find('[data-edition="full"]');
+    expect(row.text()).toContain("Voice assistant and Tap sound");
+    expect(row.text()).toContain(t("editor.installer.flow.way.extras.hint"));
+    expect(row.find('[role="switch"]').attributes("aria-checked")).toBe("false");
+    await CABLE(view);
+    expect(profile().prebuilt).toBe(true);
+    expect(profile().edition).toBeUndefined();
+  });
+
+  it("sends the edition a person turned on, and none with a build of their own", async () => {
+    const { view, profile } = await toWay({ state: "ready", editions: [FULL] });
+    await view.find("#edition-full").trigger("click");
+    await flush();
+    expect(view.find("#edition-full").attributes("aria-checked")).toBe("true");
+    await view.find('input[name="way"][value="build"]').setValue();
+    await flush();
+    expect(view.find(".way-extras").exists()).toBe(false);
+    await view.find('input[name="way"][value="quick"]').setValue();
+    await flush();
+    await CABLE(view);
+    expect(profile()).toMatchObject({ prebuilt: true, edition: "full" });
+  });
+
+  it("has one edition on at a time, and shows one GitHub is still making", async () => {
+    const other = { ...FULL, id: "quiet" }, coming = { ...FULL, id: "later", state: "building" }, gone = { ...FULL, id: "gone", state: "missing" };
+    const { view } = await toWay({ state: "ready", editions: [FULL, other, coming, gone] });
+    expect(view.findAll("[data-edition]").map((row) => row.attributes("data-edition"))).toEqual(["full", "quiet", "later"]);
+    expect(view.find("#edition-later").attributes("disabled")).toBeDefined();
+    expect(view.find('[data-edition="later"]').text()).toContain(t("editor.installer.flow.way.extras.building"));
+    await view.find("#edition-full").trigger("click");
+    await view.find("#edition-quiet").trigger("click");
+    await flush();
+    expect(["full", "quiet"].map((id) => view.find(`#edition-${id}`).attributes("aria-checked"))).toEqual(["false", "true"]);
+  });
+
+  it("asks about the plugins when a person builds it themselves", async () => {
+    const { view } = await toWay({ state: "ready" }, { suggested: [CAMERA] });
+    await view.find('input[name="way"][value="build"]').setValue();
+    await flush();
+    expect(chosen(view)).toBe("build");
+    await next(view);
+    expect(at(view)).toBe("plugins");
+  });
+
+  it.each(["building", "missing", "language"])("says why it is not there (%s), and building goes on as always", async (state) => {
+    const { view, profile } = await toWay({ state });
+    expect(chosen(view)).toBe("build");
+    expect(view.find('input[name="way"][value="quick"]').attributes("disabled")).toBeDefined();
+    expect(view.find("#way-why").text()).toContain(t(`editor.installer.flow.way.why.${state}`));
+    await next(view);
+    await next(view);
+    await submit(view);
+    expect(profile().prebuilt).toBeUndefined();
+  });
+});
+
 describe("New screen, where the cable is", () => {
   async function toCable(options: Addon = {}) {
     const opened = await open(options);
@@ -403,7 +493,39 @@ describe("New screen, until the screen works", () => {
       expect(view.find("#progress-title").text()).toBe(t("editor.installer.flow.ready_title", { name: "Hall" }));
       expect(view.find("#install-pages").exists()).toBe(true);
       expect(view.find("#follow-steps").exists()).toBe(false);
+      // A step of the board done before this installation has no page, and is named here.
+      const done = { id: "buzzer", kind: "chip_firmware", state: "done", found: "1.0.0" };
+      useInventoryStore().inventory.screens = [{ id: "hall", name: "Hall", node: "hall", online: true, layout: { tiles: [] }, steps: [done] } as any];
+      await flush();
+      expect(view.find("#ready-recap [data-step=buzzer]").text()).toContain(t("editor.steps.buzzer.done_title"));
     } finally { vi.useRealTimers(); }
+  });
+
+  it("asks the screen on after its chip has its firmware, and shows the step that brings", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const before = globalThis.fetch;
+    try {
+      const { view } = await installed();
+      const buzzer = { id: "buzzer", kind: "chip_firmware", state: "open", found: "", chip: "indicator-rp2040", version: "1.1.0", size: 1, usb: [], drive: "" };
+      const chipDone = { ...buzzer, state: "done", found: "1.1.0" };
+      const hall = (list: any[]) => { useInventoryStore().inventory.screens = [{ id: "hall", name: "Hall", node: "hall", online: true, layout: { tiles: [] }, steps: list } as any]; };
+      hall([buzzer]);
+      await flush();
+      expect(view.find("[data-step=board-step]").attributes("data-id")).toBe("buzzer");
+      let answers: any[] = [chipDone];
+      const asked = vi.fn();
+      vi.stubGlobal("fetch", (url: string, init?: any) => String(url).endsWith("screens/hall/steps")
+        ? (asked(), Promise.resolve(new Response(JSON.stringify({ steps: answers }), { status: 200 }))) : before(url, init));
+      hall([chipDone]);
+      await flush();
+      await view.find("#board-step-next").trigger("click");
+      expect(view.find("#install-pages").exists()).toBe(true);
+      answers = [chipDone, { id: "climate", kind: "plug_sensor", state: "open", found: "missing" }];
+      await vi.advanceTimersByTimeAsync(3100);
+      await flush();
+      expect(asked).toHaveBeenCalled();
+      expect(view.find("[data-step=board-step]").attributes("data-id")).toBe("climate");
+    } finally { vi.stubGlobal("fetch", before); vi.useRealTimers(); }
   });
 
   it("opens the way by hand when Home Assistant asks something, and after three minutes off the Wi-Fi offers the fix", async () => {
@@ -431,5 +553,150 @@ describe("New screen, until the screen works", () => {
     const { view } = await installed({ ...built, state: "failed", reason: "Choose the USB port of the board." });
     expect(view.find("#progress-detail").text()).toBe("Choose the USB port of the board.");
     expect(view.find("#install-retry").exists()).toBe(true);
+  });
+});
+
+describe("New screen, a screen that was begun and not finished", () => {
+  const attic = (more: Partial<Unfinished> = {}): Unfinished => ({ file: "tessera-attic.yaml", friendly: "Tessera attic", node: "tessera-attic", installed: false, seen: false, api_key: "k2", reached: "made", ...more });
+  const TAKEN = { nodes: ["tessera-attic"], prefixes: ["tessera_attic"] };
+  const PROFILES = [{ file: "tessera-attic.yaml", chip: "ESP32", board: "cyd" }];
+  async function begun(entries = [attic()], line: any[] = []) {
+    Object.assign(useInventoryStore().inventory, { pending: entries, line });
+    return open({ taken: TAKEN, profiles: PROFILES });
+  }
+  const card = (view: ReturnType<typeof mount>) => view.find(".unfinished");
+  const deleted = (calls: { url: string; method: string }[]) => calls.filter((c) => c.method === "DELETE").map((c) => c.url);
+
+  it("opens with nothing extra while no screen is unfinished", async () => {
+    const { view } = await open();
+    expect(card(view).exists()).toBe(false);
+  });
+
+  it("opens with one card for each, above the boards, which stay there for another screen", async () => {
+    const { view } = await begun([attic(), attic({ file: "desk.yaml", friendly: "Desk", node: "desk" })]);
+    expect(at(view)).toBe("board");
+    const cards = view.findAll(".unfinished h2").map((h) => h.text());
+    expect(cards).toHaveLength(2);
+    ["Tessera attic", "Desk"].forEach((name, i) => expect(cards[i]).toContain(t("editor.installer.unfinished.title", { name })));
+    expect(view.findAll('input[name="board"]').length).toBeGreaterThan(0);
+    await next(view);
+    expect(at(view)).toBe("name");
+  });
+
+  it("offers the same where its name is typed, with a space and all, and never says another screen has it", async () => {
+    const { view, calls } = await begun();
+    await next(view);
+    await view.find("#friendly_name").setValue("Tessera attic");
+    await flush();
+    expect(view.find("#name-taken").exists()).toBe(false);
+    expect(card(view).attributes("data-standing")).toBe("made");
+    expect(view.find("#setup-next").attributes("disabled")).toBeDefined();
+    // Its firmware never left the add-on, so starting over costs nothing: at once, and what was typed stays.
+    await card(view).find(".start-over").trigger("click");
+    await flush(); await flush();
+    expect(deleted(calls)).toEqual(["api/firmware/profiles/tessera-attic.yaml"]);
+    expect(at(view)).toBe("name");
+    expect((view.find("#friendly_name").element as HTMLInputElement).value).toBe("Tessera attic");
+    expect(card(view).exists()).toBe(false);
+    expect(view.find("#name-taken").exists()).toBe(false);
+    expect(view.find("#setup-next").attributes("disabled")).toBeUndefined();
+  });
+
+  it("keeps saying another screen has the name where Home Assistant has one", async () => {
+    useInventoryStore().inventory.screens = [{ id: "attic", name: "Tessera attic", node: "tessera-attic", online: true, layout: { tiles: [] } } as any];
+    const { view } = await begun([]);
+    await next(view);
+    await view.find("#friendly_name").setValue("Tessera attic");
+    await flush();
+    expect(view.find("#name-taken").exists()).toBe(true);
+    expect(card(view).exists()).toBe(false);
+  });
+
+  it("fills in the board and the name when it starts over from the first question", async () => {
+    const { view } = await begun();
+    await card(view).find(".start-over").trigger("click");
+    await flush(); await flush();
+    await next(view);
+    while (at(view) !== "name") await next(view);
+    expect((view.find("#friendly_name").element as HTMLInputElement).value).toBe("Tessera attic");
+  });
+
+  it.each([["installed", "installed"], ["downloaded", "maybe"], ["tried", "maybe"], [null, "maybe"]] as const)("asks first when its firmware may be on the screen (%s)", async (reached, standing) => {
+    const { view, calls } = await begun([attic({ reached })]);
+    expect(card(view).attributes("data-standing")).toBe(standing);
+    await card(view).find(".start-over").trigger("click");
+    await flush();
+    expect(card(view).find(".cost-keys").exists()).toBe(true);
+    expect(card(view).find(".cost-override").exists()).toBe(false);
+    expect(deleted(calls)).toEqual([]);
+    // Cancel leaves it as it was.
+    await card(view).find(".ob-ask-keys .btn").trigger("click");
+    expect(card(view).find(".cost-keys").exists()).toBe(false);
+    await card(view).find(".start-over").trigger("click");
+    await flush();
+    await card(view).find(".start-over").trigger("click");
+    await flush(); await flush();
+    expect(deleted(calls)).toEqual(["api/firmware/profiles/tessera-attic.yaml"]);
+    expect(card(view).exists()).toBe(false);
+  });
+
+  it("asks when the add-on knows by now that the firmware left it, though the page did not", async () => {
+    const { view, calls } = await begun();
+    const before = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn((url: string, options?: any) => String(url).includes("inventory")
+      ? Promise.resolve({ ok: true, json: () => Promise.resolve({ pending: [attic({ reached: "downloaded" })] }) }) : before(url, options)));
+    await card(view).find(".start-over").trigger("click");
+    await flush();
+    expect(deleted(calls)).toEqual([]);
+    expect(card(view).find(".cost-keys").exists()).toBe(true);
+  });
+
+  it("asks when someone wrote an Override YAML for it", async () => {
+    const { view, calls } = await begun([attic({ override: true })]);
+    await card(view).find(".start-over").trigger("click");
+    await flush();
+    expect(card(view).find(".cost-override").exists()).toBe(true);
+    expect(card(view).find(".cost-keys").exists()).toBe(false);
+    expect(deleted(calls)).toEqual([]);
+  });
+
+  it("goes on with the profile it has: the cable is asked, and no second profile is made", async () => {
+    // This browser (jsdom) cannot write a screen, so the way is Home Assistant's port or a file.
+    const { view, calls } = await begun();
+    await card(view).find(".go-on").trigger("click");
+    await flush();
+    expect(at(view)).toBe("cable");
+    await next(view);
+    expect(at(view)).toBe("connect-ha");
+    await submit(view);
+    expect(calls.filter((c) => c.method !== "GET").map((c) => [c.url, c.body])).toEqual([["api/firmware/jobs", { file: "tessera-attic.yaml", action: "install", target: ESP }]]);
+  });
+
+  it("leads back from the cable to the first question", async () => {
+    const { view } = await begun();
+    await card(view).find(".go-on").trigger("click");
+    await flush();
+    await view.find("#setup-back").trigger("click");
+    await flush();
+    expect(at(view)).toBe("board");
+    expect(card(view).exists()).toBe(true);
+  });
+
+  it("follows the build that is on its way, and offers no starting over under it", async () => {
+    const job = { id: 7, by: "install", file: "tessera-attic.yaml", action: "install", target: ESP, state: "running", asked: 1, started: 2 };
+    const { view, calls } = await begun([attic()], [job]);
+    expect(card(view).attributes("data-standing")).toBe("building");
+    expect(card(view).find(".start-over").exists()).toBe(false);
+    await card(view).find(".follow").trigger("click");
+    await flush();
+    expect(view.find("#follow-steps").exists()).toBe(true);
+    expect(view.find("#progress-title").text()).toBe(t("editor.installer.flow.now.build", { name: "Tessera attic" }));
+    expect(calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it.each([[{ seen: true }, "adding"], [{ seen: true, pairing: "failed" as const }, "asks"]])("asks for no cable once it is on the Wi-Fi (%o)", async (more, standing) => {
+    const { view } = await begun([attic({ reached: "installed", ...more })]);
+    expect(card(view).attributes("data-standing")).toBe(standing);
+    expect(card(view).find(".go-on").exists()).toBe(false);
   });
 });

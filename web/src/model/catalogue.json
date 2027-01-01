@@ -24,6 +24,7 @@
   "memory": {
    "action": 256,
    "line": 96,
+   "press": 112,
    "page": 48,
    "bar_text": 48,
    "section": 224
@@ -1706,6 +1707,36 @@
       "playback"
      ],
      "one_row": "volume"
+    },
+    {
+     "key": "volume_stepper",
+     "needs": {
+      "actions": [
+       {
+        "action": "media_player.volume_up"
+       },
+       {
+        "action": "media_player.volume_down"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "volume_stepper",
+      "else": "volume"
+     }
+    },
+    {
+     "key": "volume_stepper_playback",
+     "screen": {
+      "feature": "volume_stepper",
+      "else": "volume_playback"
+     },
+     "rows": 2,
+     "of": [
+      "volume_stepper",
+      "playback"
+     ],
+     "one_row": "volume_stepper"
     }
    ],
    "inline": {
@@ -2167,63 +2198,72 @@
      "key": "digital"
     },
     {
-     "key": "analog"
+     "key": "analog",
+     "column": true
     },
     {
      "key": "dial",
      "screen": {
       "firmware": "0.3.6",
       "else": "digital"
-     }
+     },
+     "column": true
     },
     {
      "key": "flip",
      "screen": {
       "firmware": "0.3.6",
       "else": "digital"
-     }
+     },
+     "column": true
     },
     {
      "key": "stack",
      "screen": {
       "feature": "clock_library",
       "else": "digital"
-     }
+     },
+     "column": true
     },
     {
      "key": "corner",
      "screen": {
       "feature": "clock_library",
       "else": "digital"
-     }
+     },
+     "column": true
     },
     {
      "key": "ring",
      "screen": {
       "feature": "clock_library",
       "else": "digital"
-     }
+     },
+     "column": true
     },
     {
      "key": "fan",
      "screen": {
       "feature": "clock_library",
       "else": "dial"
-     }
+     },
+     "column": true
     },
     {
      "key": "sun",
      "screen": {
       "feature": "clock_library",
       "else": "digital"
-     }
+     },
+     "column": true
     },
     {
      "key": "words",
      "screen": {
       "feature": "clock_library",
       "else": "digital"
-     }
+     },
+     "column": true
     },
     {
      "key": "lcd",
@@ -2237,14 +2277,16 @@
      "screen": {
       "feature": "clock_library",
       "else": "digital"
-     }
+     },
+     "column": true
     },
     {
      "key": "onedot",
      "screen": {
       "feature": "clock_library",
       "else": "analog"
-     }
+     },
+     "column": true
     },
     {
      "key": "pride",
@@ -3000,7 +3042,8 @@
        "FORECAST_DAILY"
       ]
      },
-     "wide": true
+     "wide": true,
+     "column": true
     },
     {
      "key": "hourly",
@@ -3013,7 +3056,8 @@
       "feature": "weather_hours",
       "else": "forecast"
      },
-     "wide": true
+     "wide": true,
+     "column": true
     },
     {
      "key": "sky",

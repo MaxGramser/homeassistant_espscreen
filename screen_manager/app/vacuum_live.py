@@ -36,7 +36,7 @@ A person may put a floor plan of their own under the robot (vacuum_picture.py). 
 a robot that does not say where it is, the place the integration's last picture drew it at.
 
 What it knows: places, pictures of maps and which screens show them. What it does not: how a screen is reached or what a
-tile says (server.Manager hands both in). tests/test_vacuum_live.py proves it.
+tile says (manager/vacuums.py hands both in). tests/test_vacuum_live.py proves it.
 """
 import asyncio
 import logging

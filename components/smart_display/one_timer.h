@@ -7,7 +7,8 @@
 
 namespace one_timer {
 
-template <int N> class Waits {
+template <int N>
+class Waits {
  public:
   void set(int which, uint32_t ms, uint32_t now) { moments_[which] = {true, now + ms}; }
   void stop(int which) { moments_[which].set = false; }

@@ -5,6 +5,7 @@
 // A tap does in the firmware what it does on the screen. What a card asks to show itself (its history, an event's
 // details, a player's folders) the app answers as it answers the screen. What would do something at home goes only while
 // `control` is on; else the firmware hears that it did not happen and shows what is true again (preview_questions.py).
+import { useTimeoutFn } from "@vueuse/core";
 import { onScopeDispose, watch } from "vue";
 import { getJson, send } from "../api";
 import { editorLanguage } from "../i18n";
@@ -36,24 +37,43 @@ type Host = {
   failed: (message: string) => void;
 };
 
+// A mouse or a trackpad's tap can last a few milliseconds, which the firmware takes for noise on the glass
+// (screen_input::TouchGuard): the finger stays down this long at least.
+const SHORTEST_TAP_MS = 80;
+
 export function useWalk(host: Host) {
   const inv = useInventoryStore();
   let pointer: number | null = null, gone = false;
+  // Where the finger was let go while its tap was still too short to count.
+  let up: { x: number; y: number } | null = null;
+  const shortest = useTimeoutFn(lift, SHORTEST_TAP_MS, { immediate: false });
 
   // ---- The finger ----
+  function lift() {
+    if (!up) return;
+    const { x, y } = up;
+    up = null;
+    host.time();
+    host.module()?._preview_touch(x, y, 0);
+  }
   function contact(event: PointerEvent) {
     const module = host.module(), glass = event.currentTarget as HTMLElement;
     if (!host.walk() || !module) return;
     if (event.type === "pointerdown") {
       if (pointer !== null || event.button !== 0) return;
+      lift();
       pointer = event.pointerId;
+      shortest.start();
       glass.setPointerCapture?.(pointer);
     }
     if (event.pointerId !== pointer) return;
     host.time();
     const place = glass.getBoundingClientRect(), { width, height } = host.size();
-    module._preview_touch(Math.round((event.clientX - place.left) * width / place.width), Math.round((event.clientY - place.top) * height / place.height), event.type === "pointerup" ? 0 : 1);
-    if (event.type === "pointerup") pointer = null;
+    const x = Math.round((event.clientX - place.left) * width / place.width), y = Math.round((event.clientY - place.top) * height / place.height);
+    if (event.type !== "pointerup") { module._preview_touch(x, y, 1); return; }
+    pointer = null;
+    up = { x, y };
+    if (!shortest.isPending.value) lift();
   }
   // The finger went away without being lifted (a call on a phone, a window in front): nothing was tapped.
   function cancel() {

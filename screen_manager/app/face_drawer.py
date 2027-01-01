@@ -11,7 +11,7 @@ editor shows them as it shows its own (web/src/components/AppPreview.vue), so no
 What it knows: one process, started at the first question and ended a minute after the last, so a home whose browsers draw
 runs nothing; one question at a time; the two steps of a picture (the firmware asks, it is fetched, the firmware gets it),
 which need its page to stay on the glass. What it does not know: layouts, entities and plugins. What the firmware is told,
-and who answers what it asks, comes with the question (server.py firmware_preview_draw).
+and who answers what it asks, comes with the question (routes/preview.py).
 
 The process gets no environment, reads no file but the editor's build, starts nothing and runs no text as script (LOCKS): it
 runs plugins' code, as the browser does, behind the same check (plugin_module.py).
@@ -47,7 +47,7 @@ PAGE_PATIENCE, PATIENCE, TOGETHER = 4, 9, 0.5
 # The most one answer may be: thirty-one pages of the largest glass.
 MOST = 1 << 26
 # It reads what it is told to and no more, starts nothing, and makes no script out of a text, as the page's own rules say in a
-# browser (server.py Content-Security-Policy).
+# browser (the Content-Security-Policy of server.py).
 LOCKS = '--permission', '--disallow-code-generation-from-strings'
 
 

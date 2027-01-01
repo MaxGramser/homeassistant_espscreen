@@ -106,7 +106,7 @@ jobs:
           PYTHON=python PREVIEW_CACHE="$PWD/.preview-cache" sh web/wasm/build.sh
           PYTHON=python sh web/wasm/test.sh
       # On the head the branch has now, with the editor built on that head (web/wasm/land.py).
-      # Every commit on main carries Max as its author (the repository's rule), this one too.
+      # Every commit on main carries the owner as its author (the repository's rule), this one too.
       - name: Land the rebuilt preview
         if: steps.stale.outputs.stale == 'true'
         run: |

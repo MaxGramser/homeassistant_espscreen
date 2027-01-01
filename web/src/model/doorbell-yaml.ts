@@ -2,7 +2,7 @@
 // entity that rings, the camera, the screens) and what the add-on says of the event (inventory.doorbell, the add-on's
 // doorbell.reference), plus the YAML of what comes after a ring. Pure, with the words from the translations.
 import { t } from "../i18n";
-import { yamlString } from "./alert-yaml";
+import { yamlString } from "./yaml-text";
 import { automationYaml as written, title, trigger, triggerKind as kindOf, type Automation, type TriggerKind } from "./automation";
 
 export type { TriggerKind } from "./automation";

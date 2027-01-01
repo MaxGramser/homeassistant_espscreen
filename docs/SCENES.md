@@ -20,8 +20,8 @@ neither: nothing moves on it (docs/PAPER.md).
 
 - **A finger across it dims it.** The light's edge is under the finger at once; one command goes out when it lifts, as for
   a tile's slider (`commit_slider`, docs/OPTIMISTIC.md). It starts after 1.4 mm, so a tap stays a tap: that switches the
-  lamp, and a hold opens its card. The light stays where the finger left it and takes the next one at once: no waiting
-  sheet comes over it while Home Assistant has not answered. A finger that goes up or down first is not dimming and is left to the screen.
+  lamp, and a hold opens its card. The light stays where the finger left it and takes the next one at once: while
+  nothing is heard of the lamp for a second its icon breathes and nothing else changes. A finger that goes up or down first is not dimming and is left to the screen.
 - **A change from elsewhere moves to it** on a spring (`light_glow::Spring`), a new colour runs over the card from left to
   right, and the percentage is always the real one.
 - **Words change colour where the light ends**, a letter in two if it must.

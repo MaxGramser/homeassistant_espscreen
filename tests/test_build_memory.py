@@ -1,6 +1,7 @@
 """A build runs as many compilers at once as the machine's memory takes (build_memory, app 0.4.65): fewer when little is
 free, once more with one when Linux killed a compiler all the same (GitHub #162), and plain words when even one is more
 than the machine has. The job carries the plan, so the editor can say so to the person installing."""
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -232,6 +233,25 @@ class TheBuild(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(f.job['state'], 'failed')
             self.assertEqual(list(f.logs).count('ESPHome: compile'), 1)
             self.assertEqual(list(f.logs)[-1], 'ESPHome compile failed; see the log.')
+
+    async def test_a_build_that_takes_too_long_says_so_in_its_last_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            data.mkdir()
+            env, meminfo = fake_cli(tmp, data, fails=0, free_mb=8000)
+            # A CLI that never gets done.
+            (Path(tmp) / 'bin' / 'esphome').write_text(f'#!{sys.executable}\nimport time\ntime.sleep(60)\n')
+            with patch.dict(os.environ, env), patch.object(Firmware, 'MEMINFO', meminfo), \
+                    patch.object(Firmware, 'CGROUP', str(Path(tmp) / 'nocgroup')), \
+                    patch('firmware.jobs.asyncio.timeout', side_effect=lambda seconds: asyncio.timeout_at(0)):
+                f = Firmware(Path(tmp) / 'esphome', data)
+                f.create(PROFILE)
+                f.start({'file': 'kitchen.yaml', 'action': 'build'})
+                await f.task
+            self.assertEqual(f.job['state'], 'failed')
+            self.assertIsNone(f.process)
+            self.assertEqual(list(f.logs)[-1], 'ESPHome compile took longer than 2 hours and was stopped. This machine may be too '
+                                               'slow to build this screen: a build server on a faster computer can do it instead.')
 
 
 if __name__ == '__main__':

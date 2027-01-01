@@ -10,7 +10,7 @@ An example goes through the app's own shaping, as on a screen: the fetch's map, 
 message (Plugins.tile_message). Only where that reads the world is something else in hand: the answers of preview.yaml
 for the web service, its states for Home Assistant. Nothing is asked of a web service or of Home Assistant for it.
 
-Pure of the app's stores: plugins.py finds the file (a folder, or the plugin's commit on GitHub) and calls message().
+Pure of the app's stores: plugins/previews.py finds the file (a folder, or the plugin's commit on GitHub) and calls message().
 """
 import re
 import time
@@ -150,10 +150,10 @@ class ExampleApp(plugins.Plugins):
         return {}
 
 
-async def message(entry, spec, index, tile, span=None, now=None):
+async def message(entry, spec, index, tile, span=None, now=None, features=()):
     """The state message of a plugin tile as its plugin's example shows it, or None when the plugin has no example of
     that tile type. `tile`: the compiled tile of the layout (its entity, name and options); the example gives its
-    plugin options, its entity and its data."""
+    plugin options, its entity and its data. `features`: what the screen draws (tile_message)."""
     tile_id = tile['entity'].split('.', 1)[1]
     example = example_of(spec, tile_id, span)
     if example is None or entry.tile(tile_id) is None:
@@ -168,7 +168,7 @@ async def message(entry, spec, index, tile, span=None, now=None):
     app = ExampleApp(entry, states, answers if isinstance(answers, dict) else {}, ZoneInfo(zone))
     # A tile without a name of its own takes the example's ("Centraal Station"), as its maker shows it.
     name = tile.get('name') or (example['name'] if isinstance(example.get('name'), str) else '')
-    shown = await app.tile_message(index, {**tile, 'name': name, 'options': options})
+    shown = await app.tile_message(index, {**tile, 'name': name, 'options': options}, features=features)
     if 'data' in example:   # what the screen gets, as it is: a state the map cannot reach (a "wait")
         shown['x'] = moments(example['data'], zone, now)
     return shown

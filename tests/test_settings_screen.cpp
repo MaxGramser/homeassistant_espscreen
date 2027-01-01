@@ -111,7 +111,7 @@ int main() {
     assert(!visible_row(night_page) && !visible_row(night_mode) && !visible_row(night_brightness) && !visible_row(also_on_standby));
     assert(visible(pages[2]).rows.empty() && !offered(2));
     // What it can still do stays: the brightness, the dark look, and every row of Navigation but that one.
-    assert(visible_row(brightness) && visible_row(row_named(light, "Dark mode")) && visible_row(row_named(pages[3], "Back to Home")));
+    assert(visible_row(brightness) && visible_row(row_named(light, "Dark mode")) && visible_row(row_named(pages[3], "Back to Home automatically")));
     // A board that can neither dim nor go dark shows neither the percentage nor the switch.
     dimmable = false;
     assert(!visible_row(standby) && !visible_row(standby_switch));
@@ -130,13 +130,27 @@ int main() {
   // Page buttons (firmware 0.2.69+) follows Swipe between pages: on by default, off takes the bar away.
   {
     const Row &buttons = row_named(screen, "Page buttons");
-    assert(buttons.kind == Kind::toggle && &buttons == &row_named(screen, "Swipe between pages") + 1);
+    assert(buttons.kind == Kind::toggle && &buttons == &row_named(screen, "Dock always visible") + 1);
     assert(page_buttons == 1 && value_text(buttons) == "On");
     buttons.write(0);
     assert(page_buttons == 0 && value_text(buttons) == "Off");
     assert(set("page_buttons", 0) == SetResult::same);
     buttons.write(1);
     assert(page_buttons == 1);
+  }
+  // Dock always visible: off by default, only where the glass can have it, and in the place of the page buttons.
+  {
+    const Row &dock = row_named(screen, "Dock always visible"), &buttons = row_named(screen, "Page buttons");
+    assert(dock.kind == Kind::toggle && &dock == &row_named(screen, "Swipe between pages") + 1);
+    assert(!visible_row(dock) && visible_row(buttons) && dock_standing == 0);
+    dock_can_stand = true;
+    assert(visible_row(dock) && visible_row(buttons));
+    dock.write(1);
+    assert(dock_standing == 1 && value_text(dock) == "On" && !visible_row(buttons) && page_buttons == 1);
+    assert(set("dock_standing", 1) == SetResult::same);
+    dock.write(0);
+    assert(dock_standing == 0 && visible_row(buttons));
+    dock_can_stand = false;
   }
   // Loop pages: on by default, the row right after Page buttons.
   {
@@ -165,7 +179,7 @@ int main() {
   for (uint8_t i = 0; i < screen.count; ++i) assert(std::string(label_text(screen.rows[i])) != "Clock");
   set("clock_24h", 0);
   assert(screen_settings::current.clock_24h == 0);
-  const Row &home = row_named(screen, "Back to Home");
+  const Row &home = row_named(screen, "Back to Home automatically");
   home.write(0);
   assert(auto_home == 0 && value_text(home) == "Off");
   // Two rows say Rotation: the half turn of every board, and the quarter turns a square screen adds; one shows.
@@ -363,6 +377,7 @@ int main() {
       {"home_on_standby", 1, 1}, {"swipe_pages", 2, 1}, {"rotation", 100, 90}, {"rotation", 400, 270},
       {"auto_home", 0, 0}, {"auto_home_seconds", 5, 30}, {"auto_home_seconds", 99999, 3600},
       {"dark_mode", 7, 1}, {"page_buttons", 0, 0}, {"home_button", 0, 0},
+      {"dock_standing", 1, 1},
   };
   for (const auto &c : cases) {
     result = set(c.key, c.value);

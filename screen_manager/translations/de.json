@@ -184,7 +184,7 @@
       "ends": "Endet",
       "night_brightness": "Helligkeit nachts",
       "night_lit": "Bildschirm nachts an",
-      "back_to_page_1": "Zurück zur Startseite",
+      "back_to_page_1": "Automatisch zur Startseite",
       "after": "Nach",
       "also_on_standby": "Auch im Standby",
       "swipe_between_pages": "Zwischen Seiten wischen",
@@ -214,7 +214,8 @@
       "do_not_disturb": "Nicht stören",
       "call_voice_switching": "Sprachumschaltung",
       "echo_cancellation": "Echounterdrückung",
-      "loop_pages": "Seiten im Kreis"
+      "loop_pages": "Seiten im Kreis",
+      "dock_standing": "Dock immer sichtbar"
     },
     "doorbell": {
       "sound_on": "Ton an",
@@ -237,8 +238,7 @@
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
       "updating": "Wird aktualisiert...",
-      "confirmed": "Von Home Assistant bestätigt",
-      "no_answer": "Keine Antwort"
+      "no_response": "Keine Reaktion"
     },
     "alert": {
       "notification": "Benachrichtigung",
@@ -1011,7 +1011,13 @@
         "build_ended": "Dieser Build ist bereits beendet.",
         "log_gone": "Dieses Build-Protokoll wird nicht mehr aufbewahrt.",
         "friendly_name_quote": "Der Name eines Bildschirms darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
-        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2."
+        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2.",
+        "prebuilt": {
+          "building": "GitHub erstellt den Schnellstart dieser Version noch. Versuche es später erneut oder erstelle die Software selbst.",
+          "missing": "Der Schnellstart ist gerade nicht verfügbar. Erstelle die Software selbst.",
+          "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht. Erstelle die Software selbst.",
+          "revision": "Der Schnellstart passt nicht zum Chip auf diesem Board. Erstelle die Software selbst."
+        }
       },
       "updates": {
         "automatic": "Wähle für automatische Updates an oder aus.",
@@ -1114,6 +1120,7 @@
         "other_include": "Die YAML dieses Bildschirms hat schon ein anderes tessera_plugins-Include.",
         "link_invalid": "Das ist kein Link zu einem GitHub-Repository (https://github.com/besitzer/repository).",
         "link_not_found": "Dort wurde kein Plugin gefunden: kein Release oder keine tessera-plugin.yaml in diesem Ordner.",
+        "link_no_branch": "Dieses Repository hat keinen Branch namens {branch}.",
         "link_rate": "GitHub antwortet gerade nicht (zu viele Anfragen in einer Stunde). Versuche es später erneut.",
         "folder": "Der Ordner {folder} in tessera-plugins ist noch kein Plugin: {why}",
         "manifest": "Die Beschreibung des Plugins ist ungültig: {why}",
@@ -1225,6 +1232,22 @@
         "enough": "Zwei Dateien sind schon unterwegs. Versuche es gleich noch einmal.",
         "lost": "Diese Datei ging verloren, weil die App neu gestartet ist. Füge sie noch einmal hinzu.",
         "unknown": "Die Firmware dieses Bildschirms kann das noch nicht."
+      },
+      "boards": {
+        "is_plugin": "Das ist ein Plugin, kein Board. Füge es auf der Seite Plugins hinzu.",
+        "not_found": "Dort wurde kein Board gefunden: Es gibt dort keine tessera-board.yaml.",
+        "invalid": "Dieses Board lässt sich noch nicht verwenden. Für den Ersteller: {why}",
+        "taken": "Du hast schon ein anderes Board mit dieser ID: {name}. Vergiss zuerst dieses.",
+        "other_id": "Der Ersteller hat diesem Board eine andere ID gegeben. Füge es als neues Board hinzu.",
+        "no_folder": "In {folder} gibt es kein Board.",
+        "zip": "Das ist keine Zip-Datei mit genau einem Board.",
+        "slow": "Das Lesen des Boards hat zu lange gedauert. Versuche es erneut.",
+        "in_use": "Diese Bildschirme verwenden dieses Board noch: {screens}.",
+        "unknown": "Tessera hat dieses Board nicht (mehr).",
+        "not_listed": "Dieses Board steht nicht mehr in der Liste der Community-Boards.",
+        "blocked": "Dieses Board wurde gestoppt: {why}",
+        "waits": "Das neue Tessera lässt sich für dieses Board noch nicht bauen. {maker} kümmert sich darum und weiß Bescheid. Dein Bildschirm funktioniert weiter, und das Update erscheint hier, sobald das Board so weit ist.",
+        "together": "Dieses Tessera gehört zu Version {version} deines Boards. Aktualisiere das Board, dann kommt beides zusammen."
       }
     },
     "status": {
@@ -1328,7 +1351,9 @@
         "media_player": {
           "volume": "Lautstärke und Stumm",
           "playback": "Zurück, Wiedergabe/Pause, Weiter",
-          "volume_playback": "Lautstärke und Zurück, Wiedergabe/Pause, Weiter"
+          "volume_playback": "Lautstärke und Zurück, Wiedergabe/Pause, Weiter",
+          "volume_stepper": "Lautstärke − / +",
+          "volume_stepper_playback": "Lautstärke − / + und Zurück, Wiedergabe/Pause, Weiter"
         },
         "number": {
           "stepper": "Wert − / +",
@@ -1440,7 +1465,7 @@
         },
         "tap_sound": {
           "label": "Tippton",
-          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
+          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt."
         },
         "greys": {
           "label": "Graustufen",
@@ -1798,6 +1823,54 @@
         "max_plus": "Max+",
         "auto": "Auto"
       },
+      "vacuum_notice": {
+        "title": "Meldungen",
+        "now": "Jetzt nötig",
+        "care": "Wartung",
+        "find": "Suchen",
+        "go_on": "Fortsetzen",
+        "empty": "Leeren",
+        "solved": "Gelöst",
+        "done": "Erledigt",
+        "over": "{n} Betriebsstunde drüber | {n} Betriebsstunden drüber",
+        "due": "Jetzt fällig",
+        "water": "Wassertank leer",
+        "water_do": "Wassertank des Roboters füllen",
+        "clean": "Kein Wasser",
+        "clean_do": "Frischwassertank füllen",
+        "dirty": "Schmutzwasser voll",
+        "dirty_do": "Schmutzwassertank leeren",
+        "fluid": "Reiniger leer",
+        "fluid_do": "In der Station nachfüllen",
+        "bin": "Staub voll",
+        "bin_do": "Staubbehälter leeren",
+        "bag": "Beutel voll",
+        "bag_do": "Beutel in der Station wechseln",
+        "no_bin": "Kein Behälter",
+        "no_bin_do": "Staubbehälter einsetzen",
+        "duct": "Absaugung dicht",
+        "duct_do": "Beutel und Filter prüfen",
+        "stuck": "Steckt fest",
+        "stuck_do": "Roboter befreien",
+        "lifted": "Nicht am Boden",
+        "lifted_do": "Flach auf den Boden stellen",
+        "lost": "Station fehlt",
+        "lost_do": "Zurück in die Station stellen",
+        "filter": "Filter dicht",
+        "filter_do": "Filter reinigen",
+        "side": "Seitenbürste fest",
+        "side_do": "Entfernen, was darin steckt",
+        "brush": "Bürste fest",
+        "brush_do": "Entfernen, was darin steckt",
+        "stopped": "Angehalten",
+        "stopped_do": "Nach dem Roboter sehen",
+        "main_brush": "Hauptbürste",
+        "side_brush": "Seitenbürste",
+        "air_filter": "Filter",
+        "sensors": "Sensoren",
+        "dock_strainer": "Sieb der Station",
+        "dock_brush": "Bürste der Station"
+      },
       "map": {
         "since_time": "seit {time}",
         "battery": "Akku"
@@ -2054,7 +2127,10 @@
         "downloaded": "Firmware heruntergeladen. Spiele sie mit ESPHome Web auf den Bildschirm.",
         "not_flashed": "Noch nicht installiert: Firmware & USB → {file}.",
         "adding": "Im WLAN. Wird eingerichtet...",
-        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten."
+        "failed": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. Füge ihn unter Einstellungen → Geräte & Dienste hinzu, mit dem API-Schlüssel unten.",
+        "broken_off": "Noch nicht auf dem Bildschirm.",
+        "stopped": "Die Installation wurde angehalten.",
+        "resume": "Weiter installieren"
       },
       "copy_api_key": "API-Schlüssel kopieren",
       "files": "Bildschirmdateien herunterladen",
@@ -2158,6 +2234,25 @@
       "open": "{name} öffnen",
       "no_layout": "Noch kein Layout",
       "in_tessera": "Zuerst in Tessera aktualisieren"
+    },
+    "link": {
+      "label": "WLAN",
+      "quality": {
+        "excellent": "Ausgezeichnet",
+        "good": "Gut",
+        "fair": "Mäßig",
+        "weak": "Schwach"
+      },
+      "falls": "Heute ausgefallen",
+      "times": "einmal | {n}-mal",
+      "trouble": {
+        "weak": "WLAN oft zu schwach",
+        "falls": "Bricht oft ab"
+      },
+      "why": {
+        "weak": "Das WLAN ist hier den größten Teil des Tages schwach. Stelle den Bildschirm näher an den Router oder ergänze einen Access Point.",
+        "falls": "Die Verbindung ist an einem Tag {n}-mal abgebrochen, ohne dass der Bildschirm neu gestartet ist. Haben andere Bildschirme das auch, sieh zuerst nach dem Router; stelle den Bildschirm sonst näher heran."
+      }
     },
     "broken": {
       "screens": "1 Bildschirm | {n} Bildschirmen",
@@ -2270,7 +2365,6 @@
       "updating_hint": "Diese Kacheln sind von deinem letzten Besuch. Sie werden gerade aktualisiert.",
       "remove": "Seite entfernen",
       "edit_bar": "Kopfleiste bearbeiten",
-      "edit_pager": "Seitennavigation und Dock einstellen",
       "move_title": "Zieh diese Seite an eine andere Stelle in der Reihe, oder nimm ← und →",
       "move_aria": "Seite {page} verschieben",
       "cell": {
@@ -2823,6 +2917,9 @@
       "sizes_or_page": "Von {min} bis {max}, oder die ganze Seite; zieh an einem Rand der Kachel, um ihre Größe zu ändern.",
       "sizes_only_page": "Diese Kachel nimmt immer eine ganze Seite ein.",
       "whole_page": "Ganze Seite",
+      "takeover": "Takeover",
+      "takeover_hint": "Das Plugin zeichnet über den ganzen Bildschirm, hinter der oberen Leiste und den Seitentasten. Diese funktionieren weiter.",
+      "takeover_update": "Dieser Bildschirm zeigt es nach dem nächsten Update.",
       "placeholder": "Was das Plugin zeichnet, erscheint auf dem Bildschirm selbst; der Editor zeigt, wo seine Kachel steht.",
       "live": "Der Editor zeigt, was das Plugin selbst aus seinen eigenen Daten zeichnet.",
       "entity": "Entität",
@@ -2996,6 +3093,7 @@
         "pride": "Pride"
       },
       "clock_seconds": "Sekunden",
+      "takeover_hint": "Das Cover füllt den ganzen Bildschirm, hinter der oberen Leiste und den Seitentasten. Diese funktionieren weiter.",
       "refresh": {
         "label": "Auffrischen",
         "seconds": "Alle {n} s",
@@ -3137,6 +3235,13 @@
         "hold_history": "Halte die Kachel gedrückt für ihren Verlauf.",
         "hold_timer": "Halte die Kachel gedrückt, um den Timer abzubrechen.",
         "detail_no_toggle": "Ein Tippen öffnet die Karte und schaltet nicht mehr ein oder aus. Mit {auto} schaltet ein Tippen, und Gedrückthalten öffnet die Karte."
+      },
+      "press": {
+        "custom": "Etwas anderes",
+        "hold": "Beim Halten",
+        "this_tile": "Diese Kachel",
+        "parts": "Die Tasten und Regler auf der Kachel funktionieren weiter. Hier geht es um den Rest der Kachel.",
+        "needs_firmware": "Die Firmware dieses Bildschirms kann das noch nicht: Drücke beim Bildschirm auf „Aktualisieren“. Bis dahin öffnet ein Tippen die Karte der Kachel, und Halten tut, was es immer tat."
       },
       "guard": {
         "label": "Hier entriegeln",
@@ -3588,6 +3693,7 @@
         "icon_size_normal": "Normal",
         "icon_size_large": "Groß",
         "kinds": {
+          "card": "Ihre Karte öffnen",
           "none": "Nichts",
           "page": "Zu einer Seite",
           "back": "Zurück",
@@ -3657,7 +3763,7 @@
         }
       },
       "camera_controls": {
-        "title": "Steuerung",
+        "title": "Vollansicht",
         "panel": "Bedienfeld in der Vollansicht",
         "panel_hint": "Neben oder unter dem Bild, wenn die Kamera geöffnet wird: die Richtungen, der Zoom und der Privatsphäre-Modus. Die anderen Schalter stehen auf einer eigenen Seite.",
         "found": "Gefunden auf {device}: alles ist von selbst eingestellt. Schalte aus, was du nicht willst, oder wähle eine andere Entität.",
@@ -3825,14 +3931,15 @@
         "night_end": "Endet",
         "night_brightness": "Helligkeit nachts",
         "night_lit": "Bildschirm nachts an",
-        "auto_home": "Zurück zur Startseite",
+        "auto_home": "Automatisch zur Startseite",
         "auto_home_seconds": "Nach",
         "home_on_standby": "Auch im Standby",
         "swipe_pages": "Zwischen Seiten wischen",
         "page_buttons": "Seitentasten",
         "home_button": "Home-Taste zeigen",
         "rotation": "Drehung",
-        "loop_pages": "Seiten im Kreis"
+        "loop_pages": "Seiten im Kreis",
+        "dock_standing": "Dock immer sichtbar"
       },
       "actions": {
         "calibrate": {
@@ -4040,7 +4147,8 @@
         "display": "Helligkeit und Drehung",
         "standby": "Standby",
         "night": "Nacht",
-        "navigation": "Navigation"
+        "pages": "Von Seite zu Seite",
+        "home": "Zurück zur Startseite"
       }
     },
     "update": {
@@ -4194,6 +4302,10 @@
         "mismatch_text": "{name} hat mit einem anderen Fingerabdruck geantwortet als dem, den du geprüft hast. Wenn du ihn neu installiert hast, kopple ihn erneut.",
         "send": "Bildschirme auf diesem Server bauen",
         "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
+        "symbols": "Debug-Informationen behalten",
+        "symbols_hint": "Um die Ursache eines Absturzes zu finden. Einschalten und den Bildschirm aktualisieren: Die Datei zum Lesen des nächsten Absturzes bleibt dann hier. Downloads dauern länger.",
+        "symbols_kept": "Vom letzten Build behalten. Diese Dateien enthalten dein WLAN-Passwort und die Schlüssel des Bildschirms: Teile sie nur mit jemandem, dem du vertraust.",
+        "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
         "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
@@ -4357,10 +4469,10 @@
         "PANEL": "Display-Panel"
       },
       "choice_hint": {
-        "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
+        "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm einen anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
         "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
-        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
+        "PANEL": "GX ist fast immer richtig: Seeed baut es seit Juli 2025 ein. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4423,6 +4535,19 @@
       },
       "retry": "Erneut versuchen",
       "start_over": "Neu beginnen",
+      "unfinished": {
+        "title": "Du warst noch mit {name} beschäftigt",
+        "made": "Die Installation wurde nicht abgeschlossen.",
+        "maybe": "Noch nicht in Home Assistant. Die Software ist vielleicht schon auf dem Bildschirm.",
+        "installed": "Die Software ist auf dem Bildschirm, aber Home Assistant hat ihn noch nicht.",
+        "adding": "Er ist in deinem WLAN. Tessera fügt ihn zu Home Assistant hinzu.",
+        "asks": "Tessera kann ihn nicht selbst zu Home Assistant hinzufügen. In der Liste der Bildschirme steht, was zu tun ist.",
+        "building": "Die Software wird gerade erstellt.",
+        "follow": "Zur Installation",
+        "other_cable": "Das Kabel steckt woanders",
+        "cost_keys": "Wenn du neu beginnst, verwirft Tessera die Schlüssel der Software: Home Assistant kann den Bildschirm erst hinzufügen, wenn du ihn erneut über USB installierst.",
+        "cost_override": "Auch was du selbst in sein Override YAML geschrieben hast, geht verloren."
+      },
       "done": "Fertig",
       "key_more": "API-Schlüssel anzeigen",
       "pick_title": "Welchen Bildschirm hast du?",
@@ -4550,23 +4675,32 @@
         },
         "lead": {
           "build": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Du kannst dieses Fenster schließen: Es läuft weiter.",
-          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass diese Seite offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
+          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass Tessera offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
           "write": "Lass das Kabel stecken, bis das fertig ist.",
           "write_self": "Lade die Datei herunter und spiele sie mit ESPHome Web auf den Bildschirm. Diese Seite erkennt den Bildschirm, sobald er im Wi-Fi ist.",
           "wifi": "Er startet und verbindet sich mit deinem Wi-Fi. Das dauert meist weniger als eine Minute.",
           "wifi_calibrate": "Er startet und verbindet sich mit deinem Wi-Fi. Zuerst bittet er dich, auf ein paar Fadenkreuze zu tippen: So lernt er, wo dein Finger ist.",
-          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun."
+          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun.",
+          "build_quick": "Die fertige Software wird geholt und bekommt Name und WLAN deines Bildschirms. Das dauert meist weniger als eine Minute."
         },
         "steps": {
           "build": "Software erstellen",
           "write": "Auf den Bildschirm spielen",
           "write_self": "Du spielst sie auf den Bildschirm",
           "wifi": "Starten und mit deinem Wi-Fi verbinden",
-          "ha": "Zu Home Assistant hinzufügen"
+          "ha": "Zu Home Assistant hinzufügen",
+          "build_quick": "Software wird vorbereitet"
         },
         "may_close": "du kannst dieses Fenster schließen",
-        "keep_open_title": "Lass diese Seite offen",
-        "keep_open": "Diese Seite spielt die Software selbst auf den Bildschirm, sobald sie gebaut ist. Wenn du diesen Tab schließt, die Seite verlässt oder der Computer in den Ruhezustand geht, wird nichts geschrieben. Lass auch das USB-Kabel stecken.",
+        "keep_open_title": "Lass Tessera offen",
+        "keep_open": "Sieh dich ruhig in Tessera um: Das hier läuft weiter. Wenn du diesen Tab schließt, in Home Assistant etwas anderes öffnest oder der Computer in den Ruhezustand geht, hört es auf. Lass auch das USB-Kabel stecken.",
+        "goes_on": "{name} läuft im Hintergrund weiter. Lass Tessera offen.",
+        "back_to": "Zurück zur Installation",
+        "stopped": "Die Installation von {name} wurde angehalten.",
+        "resume_title": "{name} ist noch nicht fertig",
+        "resume_lead": "Was schon erstellt wurde, bleibt erhalten. Schließe den Bildschirm mit dem USB-Kabel an diesen Computer an und mach weiter.",
+        "resume_go": "Verbinden und weiter",
+        "resume_later": "Später",
         "show_log": "Was genau passiert",
         "to_pages": "Seiten erstellen",
         "another": "Noch einen Bildschirm hinzufügen",
@@ -4575,6 +4709,35 @@
           "wifi": "In deinem WLAN",
           "ha": "In Home Assistant",
           "actions": "Darf dein Zuhause steuern"
+        },
+        "way": {
+          "title": "Wie möchtest du ihn installieren?",
+          "lead": "Die Software für diesen Bildschirm ist fertig. Der Schnellstart ist am besten, außer du willst gleich Plugins oder hast eigenes YAML.",
+          "lead_build": "Die Software für diesen Bildschirm wird erst für dich erstellt. Das funktioniert genauso gut, dauert nur länger.",
+          "quick": "Schnellstart",
+          "quick_detail": "Fertige Software, in wenigen Minuten auf deinem Bildschirm.",
+          "recommended": "Empfohlen",
+          "build": "Selbst erstellen",
+          "build_detail": "Erst für diesen Bildschirm erstellt, dann installiert.",
+          "build_instead": "Doch selbst erstellen",
+          "points": {
+            "ready": "Nichts muss erstellt werden, deshalb geht es sehr schnell",
+            "own": "Bekommt Name, WLAN und Sprache deines Bildschirms",
+            "camera": "Screen camera ist enthalten",
+            "later": "Plugins kannst du später mit einem Update hinzufügen",
+            "plugins": "Wähle jetzt Plugins, dann sind sie gleich dabei",
+            "override": "Nötig, wenn du eigenes YAML nutzt (lokaler Override)",
+            "slow": "Langsam: oft 5 bis 20 Minuten, bevor installiert wird"
+          },
+          "extras": {
+            "hint": "Gleich beim Schnellstart dabei. Die Installation bleibt genauso schnell.",
+            "building": "GitHub erstellt diese Version noch. Sobald sie fertig ist, kannst du sie einschalten."
+          },
+          "why": {
+            "building": "GitHub erstellt den Schnellstart dieser Version noch. Das kann eine halbe Stunde dauern. Diese Seite merkt, wenn er fertig ist, oder du erstellst die Software jetzt selbst.",
+            "missing": "Der Schnellstart ist gerade nicht verfügbar. Selbst erstellen geht immer.",
+            "language": "Der Schnellstart hat die Buchstaben deiner Sprache nicht, deshalb bekommt dieser Bildschirm eigene Software."
+          }
         }
       },
       "no_usb": {
@@ -4598,6 +4761,23 @@
         "note": "Affiliate-Links: Du zahlst gleich viel oder weniger.",
         "code": "Für den Rabatt bei {shop}: Melde dich dort in deinem Konto an und nutze beim Bezahlen den Code {code}.",
         "off": "{n} % Rabatt"
+      },
+      "own": {
+        "tag": "Von dir hinzugefügt",
+        "add": "Ein Board per Link oder Ordner hinzufügen",
+        "title": "Board hinzufügen",
+        "lead": "Für einen Bildschirm, den Tessera noch nicht kennt, vorbereitet von jemand anderem oder von dir.",
+        "file": "Datei",
+        "file_hint": "Die Zip-Datei, die dir jemand geschickt hat",
+        "folder_hint": "Lege den Ordner des Boards in {folder} auf deinem Home Assistant ab, dann erscheint er hier.",
+        "read": "Board lesen",
+        "warning": "Füge nur ein Board von jemandem hinzu, dem du vertraust: Seine Software läuft auf einem Gerät in deinem Netzwerk.",
+        "made_by": "Von {maker}, Version {version}. Tessera hat dieses Board nicht getestet.",
+        "page": "Über dieses Board",
+        "forget": "Dieses Board vergessen",
+        "helper_title": "Dein Bildschirm ist nicht dabei?",
+        "helper_text": "Mit dem Board-Helfer bringst du ihn zusammen mit einer KI wie Claude Code zum Laufen. Sie findet heraus, wie dein Board verdrahtet ist, und testet es mit dir über USB. Das Ergebnis nutzt du hier oder schickst es jemandem.",
+        "helper_button": "Board-Helfer herunterladen"
       }
     },
     "alerts": {
@@ -4866,22 +5046,34 @@
       "is_home": "Startseite",
       "set_home": "Als Startseite festlegen",
       "drag_home": "Startseite. Auf eine andere Seite ziehen, um die Startseite zu ändern.",
-      "include_navigation": "In Seitenpunkten und Wischnavigation anzeigen",
+      "include_navigation": "In der Navigation zeigen",
       "migration_dropped": "{count} Kacheln konnten nicht übernommen werden: {names}. Das ursprüngliche Layout bleibt in screens.v1.backup.json erhalten.",
       "dismiss_migration": "Hinweis schließen",
       "start_fresh": "Für diesen Bildschirm neu beginnen",
       "start_fresh_confirm": "Mit einer leeren Seite auf diesem Bildschirm beginnen? Das ursprüngliche Layout bleibt in der Migrationssicherung erhalten. Andere Bildschirme bleiben unverändert.",
       "offline_notice": "Warten auf die erneute Verbindung des Bildschirms. Der Editor verwendet die zuletzt geprüften Funktionen.",
-      "include_navigation_hint": "Wenn ausgeschaltet, bleibt die Seite über direkte Links erreichbar. Zurück erscheint unten oder ersetzt das Haus, wenn die untere Leiste ausgeblendet ist.",
-      "dock_picture": "Bild der Seite",
+      "include_navigation_hint": "Aus: Beim Wischen wird diese Seite übersprungen, und sie fehlt in den Seitenpunkten und im Dock. Eine Kachel oder ein Link öffnet sie weiterhin, und Zurück führt wieder hinaus.",
       "in_dock": "Im Dock",
-      "in_dock_hint": "Das Dock öffnet sich mit einem Wisch vom unteren Rand nach oben und zeigt jede Seite zum Springen.",
-      "dock_mode_picture": "Bild",
-      "dock_mode_icon": "Symbol",
-      "dock_mode_hidden": "Ausgeblendet",
-      "dock_hint_picture": "Das Dock zeigt ein kleines Bild dieser Seite.",
-      "dock_hint_icon": "Das Dock zeigt dieses Symbol statt des Bildes der Seite.",
-      "dock_hint_hidden": "Die Seite bleibt beim Wischen und in den Seitenpunkten; nur das Dock lässt sie weg.",
+      "in_dock_hint": "Das Dock zeigt jede Seite mit Symbol und Namen, nur einen Fingertipp entfernt. Ein Wisch vom unteren Rand nach oben holt es hervor; auf einem größeren Display kann es auch immer dort stehen.",
+      "dock_automatic": "Automatisch",
+      "dock_shown": "Diese Seite im Dock zeigen",
+      "dock_shown_hint": "Aus: Nur das Dock lässt diese Seite weg. Beim Wischen und in den Seitenpunkten bleibt sie erreichbar. Das Dock selbst bleibt auf jeder Seite.",
+      "dock_name": "Name",
+      "dock_name_hint": "Der Titel der Seite. Er steht unter dem Symbol im Dock und in der oberen Leiste der Seite.",
+      "dock_change_icon": "Symbol ändern",
+      "dock_go_to": "Zu {page}",
+      "dock_needs_two": "Das Dock erscheint, sobald zwei Seiten darin sind.",
+      "dock_not_reached": "Diese Seite ist nicht in der Navigation, also auch nicht im Dock.",
+      "foot": {
+        "label": "Unten auf dem Display",
+        "buttons": "Seitentasten",
+        "dock": "Dock",
+        "none": "Nichts",
+        "hint_buttons": "Pfeile und Seitenpunkte.",
+        "hint_dock": "Jede Seite mit Symbol und Namen. Die Kacheln machen ihm Platz.",
+        "hint_none": "Die Kacheln bekommen den ganzen Platz.",
+        "hint_swipe": "Ein Wisch vom unteren Rand nach oben holt das Dock hervor."
+      },
       "wizard_home": "Home-Taste",
       "home_control": "Startseiten-Schaltfläche auf dieser Seite anzeigen",
       "order": "Seitenreihenfolge",
@@ -5055,7 +5247,9 @@
       },
       "group_ha": "Am Home-Assistant-Rechner angeschlossen",
       "group_here": "An diesem Computer angeschlossen",
-      "group_wifi": "Über WLAN"
+      "group_wifi": "Über WLAN",
+      "only_usb": "Ist dein Bildschirm nicht in der Liste? Der Browser zeigt jetzt nur USB-Anschlüsse.",
+      "every_port": "Alle Anschlüsse zeigen"
     },
     "first_drawing": {
       "tiles": "Deine Kacheln werden aufgebaut",
@@ -5686,6 +5880,43 @@
       "contrast_tiles": "Kacheln auch im Kontrast",
       "contrast_tiles_hint": "Der ganze Bereich im anderen Aussehen, die Karten der Kacheln auch: dunkle Karten auf dunklem Feld am Tag, helle im Dunkelmodus."
     },
+    "places": {
+      "gear": "Diese Seite einrichten",
+      "gear_aria": "Seite {page} einrichten",
+      "console": "Konsole",
+      "widgets": "Seitenleiste",
+      "light": "Helle Konsole",
+      "bar_settings": "Einstellungen der oberen Leiste",
+      "pager_settings": "Dock und Seiten",
+      "page_settings": "Seiteneinstellungen",
+      "add": "Hinzufügen",
+      "inside": "Inhalt",
+      "ground": "Hintergrund",
+      "ground_dark": "Dunkel",
+      "ground_light": "Hell",
+      "takes_console": "Heizung, Lampen, Musik, ein Staubsauger, Schlösser und Vorhänge, jeweils als Ring zum Drehen.",
+      "takes_widgets": "Informationen zum Lesen: Uhrzeit, Wetter, Kalender, eine Aufgabenliste, Sensoren und Widgets von Plugins.",
+      "room_console": "{n} von {most} Ringen belegt",
+      "room_widgets": "{n} von {most} Zeilen belegt",
+      "remove_console": "Konsole entfernen",
+      "remove_widgets": "Seitenleiste entfernen",
+      "for_console": "Für die Konsole",
+      "for_widgets": "Für die Seitenleiste",
+      "show_all": "Wieder alles zeigen",
+      "only_widgets": "Dieses Widget passt nur in die Seitenleiste.",
+      "turn_on_console": "Konsole einschalten",
+      "turn_on_widgets": "Seitenleiste einschalten",
+      "not_in_console": "Das passt nicht in die Konsole. Die Bibliothek zeigt jetzt, was passt.",
+      "not_in_widgets": "Das passt nicht in die Seitenleiste. Die Bibliothek zeigt jetzt, was passt.",
+      "no_glass": "Dieser Bildschirm ist dafür zu klein.",
+      "page_full": "Für die Kacheln, die Platz machen müssen, ist keine Seite mehr frei.",
+      "there": "Diese Seite hat schon eine.",
+      "console_full": "Die Konsole ist voll. Ziehe eine Kachel auf einen Ring, um sie zu tauschen.",
+      "column_full": "Die Seitenleiste ist voll. Mache zuerst ein Widget niedriger.",
+      "moved_on": "Kacheln auf Seite {page} verschoben: {n}",
+      "off_with_widgets": "Seitenleiste entfernt, mit den Widgets, die nur dort passen: {n}",
+      "update_screen": "Dieser Bildschirm zeichnet das noch nicht. Aktualisiere seine Firmware, um es auf dem Glas zu sehen."
+    },
     "auto": {
       "groups": {
         "lights": "Licht",
@@ -5931,6 +6162,7 @@
       "update": "Aktualisieren",
       "not_now": "Nicht jetzt",
       "not_done": "nicht erledigt",
+      "is_done": "erledigt",
       "kept": "Gut. Es wartet im Menü von {screen}.",
       "kinds": {
         "chip_firmware": {
@@ -5965,18 +6197,34 @@
             "drag": "Ein Laufwerk namens {drive} erscheint. Zieh die Datei darauf. Das Laufwerk verschwindet von selbst und der Chip startet.",
             "did": "Das habe ich gemacht"
           }
+        },
+        "plug_sensor": {
+          "picture": "Die Rückseite des Bildschirms mit seinem Fuß. Hinter dem Fuß sind zwei weiße Anschlüsse, dazwischen das USB-Kabel. Der Sensor kommt in den rechten.",
+          "here": "Hier",
+          "waiting": "Warten auf den Sensor.",
+          "other_port": "Der Sensor steckt im anderen Anschluss. Steck ihn in den Anschluss rechts vom USB-Kabel.",
+          "found": "Der Bildschirm hat den Sensor gefunden.",
+          "silent": "Der Bildschirm antwortet nicht. Prüfe, ob er an ist."
         }
       },
       "buzzer": {
         "menu": "Summer-Firmware",
         "title": "Gib dem Summer seinen Ton",
-        "lead": "Ein zweiter Chip in diesem Bildschirm steuert seinen Summer. Mit der Firmware von Tessera auf diesem Chip spielt der Summer den Gong der Türklingel und die Töne deiner Meldungen. Das dauert eine halbe Minute.",
-        "note": "Das ersetzt die Firmware von Seeed auf diesem Chip, die du von Seeed wiederbekommst. Die von Tessera liest die Sensoren eines D1S oder D1Pro nicht.",
+        "lead": "Ein zweiter Chip in diesem Bildschirm steuert seinen Summer. Mit der Firmware von Tessera auf diesem Chip spielt der Summer den Gong der Türklingel und die Töne deiner Meldungen. Auf einem D1S oder D1Pro liest der Chip auch die Sensoren für CO2 und Luftqualität. Das dauert eine halbe Minute.",
+        "note": "Das ersetzt die Firmware von Seeed auf diesem Chip, die du von Seeed wiederbekommst.",
         "button": "Zieh das USB-Kabel aus dem Bildschirm. Halte mit einer Büroklammer die Taste in dem kleinen Loch des Gehäuses gedrückt und steck das Kabel wieder ein, mit dem anderen Ende in diesem Computer.",
         "done_title": "Der Summer hat seinen Ton",
         "done_lead": "Wähle unter Events, was er bei Meldungen und bei der Türklingel spielt.",
         "update_title": "Eine neuere Firmware für den Summer",
-        "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Das dauert eine halbe Minute."
+        "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Auf einem D1S oder D1Pro liest der Chip auch die Sensoren für CO2 und Luftqualität. Das dauert eine halbe Minute."
+      },
+      "climate": {
+        "menu": "Temperatursensor",
+        "title": "Schließ den Temperatursensor an",
+        "lead": "In der Schachtel dieses Bildschirms liegt ein loser Sensor für Temperatur und Luftfeuchtigkeit des Raums. Schau auf die Rückseite: Er kommt in den Anschluss rechts vom USB-Kabel.",
+        "note": "Der Bildschirm kann an bleiben. Du nutzt den Sensor nicht? Wähle Später.",
+        "done_title": "Der Temperatursensor funktioniert",
+        "done_lead": "Temperatur und Luftfeuchtigkeit sind in Home Assistant, neben CO2 und Luftqualität. Setz sie auf eine Seite wie jeden anderen Sensor."
       }
     },
     "welcome": {
@@ -6003,16 +6251,28 @@
         "again": "Du findest diese Ideen wieder unter Ideen in der Seitenleiste."
       },
       "ideas": {
+        "home": {
+          "label": "Konsole",
+          "title": "Dein ganzes Zuhause auf einen Blick",
+          "text": "Große Ringe für die Heizung, eine Lampe, deine Musik und den Roboter, mit einem Finger gedreht. Daneben eine ruhige Spalte mit Uhrzeit, Wetter und den Plänen des Tages.",
+          "needs": "Die Konsole passt auf jeden Bildschirm. Die Seitenleiste gibt es auf Bildschirmen ab 7 Zoll."
+        },
+        "door": {
+          "label": "Türklingel und Anrufe",
+          "title": "Öffne die Tür aus jedem Zimmer",
+          "text": "Es klingelt und der Bildschirm zeigt, wer da ist, mit Tasten zum Sprechen und zum Öffnen der Tür. Bildschirme rufen auch einander an, mit Bild, wo es eine Kamera gibt.",
+          "needs": "Richte die Türklingel unter Events ein. Live-Bild, Ton und Anrufe brauchen einen Bildschirm mit einem ESP32-P4."
+        },
         "energy": {
           "label": "Energie",
           "title": "Sieh, wohin dein Strom fließt",
-          "text": "Solar, Netz, Batterie und deine größten Verbraucher in einem Live-Bild, direkt aus dem Energie-Dashboard von Home Assistant. Tippe auf einen Kreis für seinen Tag.",
+          "text": "Solar, Netz, Batterie und deine größten Verbraucher in einem Live-Bild, direkt aus dem Energie-Dashboard von Home Assistant. Ringe, Skalen und Balken zeigen jeden anderen Sensor in seinem Bereich.",
           "needs": "Braucht das eingerichtete Energie-Dashboard in Home Assistant."
         },
         "music": {
           "label": "Musik",
           "title": "Das Albumcover, groß",
-          "text": "Vergrößere die Kachel eines Players und sein Cover füllt sie von Rand zu Rand, mit dem Titel und den Tasten in den Ecken.",
+          "text": "Vergrößere die Kachel eines Players und sein Cover füllt sie von Rand zu Rand. Blättere auf dem Bildschirm durch deine Playlists und Alben und spiele sie auf jedem Lautsprecher im Haus.",
           "needs": "Das große Cover gibt es auf Bildschirmen ab 7 Zoll."
         },
         "calendar": {
@@ -6051,18 +6311,6 @@
           "text": "Eine Wetterkachel zeigt die kommenden Tage oder die kommenden Stunden, mit dem Regen und seiner Wahrscheinlichkeit.",
           "needs": "Geht mit jeder Wetter-Entität in Home Assistant."
         },
-        "meters": {
-          "label": "Anzeigen",
-          "title": "Sensoren auf einen Blick",
-          "text": "Ringe, Skalen und Balken zeigen, wo ein Wert in seinem Bereich steht, mit seinem Tag dahinter.",
-          "needs": "Für jeden Sensor mit einer Zahl."
-        },
-        "albums": {
-          "label": "Musikbibliothek",
-          "title": "Deine Musik, an ihren Covern",
-          "text": "Blättere auf dem Bildschirm durch Playlists und Alben und spiele sie auf jedem Lautsprecher im Haus.",
-          "needs": "Braucht einen Player, dessen Bibliothek Home Assistant durchsuchen kann, wie Spotify oder Sonos."
-        },
         "clocks": {
           "label": "Bildschirmschoner",
           "title": "Eine Uhr, wenn der Bildschirm ruht",
@@ -6072,8 +6320,8 @@
         "events": {
           "label": "Events",
           "title": "Wenn etwas passiert, sagt es der Bildschirm",
-          "text": "Eine Automation zeigt eine Meldung mit Tasten zum Antworten, eine Türklingel öffnet ihre Kamera mit einer Taste zum Sprechen, und Bildschirme rufen einander an.",
-          "needs": "Richte sie unter Events ein. Anrufe und das Live-Bild einer Türklingel mit Ton brauchen einen Bildschirm mit einem ESP32-P4."
+          "text": "Eine Automation zeigt eine Meldung über der Seite, mit Tasten zum Antworten: Das Garagentor steht noch offen, die Waschmaschine ist fertig.",
+          "needs": "Richte sie unter Events ein."
         },
         "plugins": {
           "label": "Plugins",
@@ -6228,6 +6476,64 @@
       "no_screen": "Gerade kann das kein Bildschirm. Er muss online sein und die neueste Firmware haben.",
       "tells": "Was es Home Assistant mitteilt",
       "tells_hint": "Um eine eigene Automatisierung zu starten: Füge dort einen Auslöser hinzu, wähle in seinem Menü Als YAML bearbeiten und füge dies ein."
+    },
+    "boards": {
+      "shelf": "Boards",
+      "own": {
+        "title": "Du kaufst einen Bildschirm? Fang mit einem von Tessera an",
+        "text": "Tessera kümmert sich selbst um diese Boards.",
+        "action": "Boards von Tessera ansehen"
+      },
+      "title": "Von der Community gemacht",
+      "lead": "Jemand hat Tessera darauf zum Laufen gebracht und kümmert sich um das Board und seine Updates. Tessera hat sie nicht getestet.",
+      "none": "Noch keine Boards aus der Community. Deins kann das erste sein.",
+      "failed": "Die Liste der Community-Boards lässt sich gerade nicht lesen. Boards, die du schon nutzt, funktionieren weiter.",
+      "waiting": "Wartet auf den Ersteller",
+      "kind": "Community-Board",
+      "version": "Version {version}, {date}",
+      "printed": "Auf dem Board steht: {model}. Prüfe, ob das bei deinem auch so ist, denn ähnliche Boards können anders verdrahtet sein.",
+      "set_up": "Bildschirm mit diesem Board einrichten",
+      "waits": "Das neueste Tessera lässt sich für dieses Board noch nicht bauen. {maker} weiß Bescheid.",
+      "what_works": "Was funktioniert",
+      "part": {
+        "works": "Funktioniert beim Ersteller",
+        "does_not_work": "Funktioniert nicht",
+        "not_tested": "Hat noch niemand ausprobiert"
+      },
+      "who": "Wer sich darum kümmert",
+      "keeps": "{maker} veröffentlicht die Updates",
+      "keeps_hint": "Stimmt etwas mit dem Board nicht? Sag es dem Ersteller auf der Seite des Boards.",
+      "builds": "Läuft mit Tessera {version}",
+      "builds_hint": "Wird mit jedem neuen Tessera erneut geprüft.",
+      "untested": "Tessera hat dieses Board nicht getestet. Seine Software läuft auf einem Gerät in deinem Netzwerk, also nutze nur ein Board von jemandem, dem du vertraust.",
+      "changes": "Was sich geändert hat",
+      "page": "Seite des Boards",
+      "report": "Problem melden",
+      "group": "Aus der Community · {n}",
+      "group_hint": "Von anderen gemacht. Tessera hat diese nicht getestet.",
+      "wrong": "Stimmt etwas nicht? {maker} kümmert sich um dieses Board und veröffentlicht die Updates.",
+      "held": "Dieser Bildschirm bleibt vorerst, wie er ist",
+      "ready": "Version {version} dieses Boards ist bereit",
+      "update_screen": "Diesen Bildschirm aktualisieren",
+      "pages_stay": "Deine Seiten bleiben, wie sie sind.",
+      "maker": {
+        "title": "Dein Bildschirm ist nicht dabei?",
+        "lead": "Bring ihn zusammen mit einer KI zum Laufen und teile ihn. Das Board bleibt deins: Du veröffentlichst die Updates über dein eigenes GitHub, und alle, die es nutzen, bekommen sie.",
+        "guide": "So funktioniert es",
+        "make": {
+          "title": "Zum Laufen bringen",
+          "text": "Mit dem Board-Helfer findet eine KI wie Claude Code heraus, wie dein Board verdrahtet ist, und testet es mit dir über USB."
+        },
+        "use": {
+          "title": "Zu Hause nutzen",
+          "text": "Füge dein Board mit einem Link oder einem Ordner hinzu. Was funktioniert, was nicht und was du nie ausprobiert hast, steht in seiner Datei."
+        },
+        "share": {
+          "title": "Mit allen teilen",
+          "text": "Der Helfer sagt der KI auch, wie dein Board in diese Liste kommt. Danach erscheint jede Version, die du veröffentlichst, hier von selbst. Sag der KI:",
+          "say": "Teile mein Board mit allen."
+        }
+      }
     }
   }
 }

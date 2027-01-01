@@ -12,6 +12,7 @@ on a light is `light.turn_on` with a brightness, so it only fits a light for whi
 import math
 import re
 
+import button as button_tile
 import catalogue
 from catalogue import remote_commands
 import core
@@ -255,7 +256,7 @@ def action_problem(entity_id, label, action, state, actions, services):
 def refusal(entity_id, name, key, value):
     """The sentence a save or a tile event gets for a setting Home Assistant doesn't support for this entity."""
     label = name or entity_id
-    if key == 'tap':
+    if key in ('tap', 'button'):
         return t('addon.errors.home_assistant.no_on_off', name=label)
     if key == 'inline':
         return t('addon.errors.home_assistant.no_small_slider', name=label)
@@ -279,6 +280,7 @@ def unsupported(tile, previous, caps):
     options, before = tile.get('options') or {}, (previous or {}).get('options') or {}
     checks = (
         ('tap', options.get('tap') == 'toggle' and not caps.get('toggle')),
+        ('button', button_tile.toggles(tile) and not caps.get('toggle')),
         ('inline', options.get('inline') == 'slider' and not caps.get('inline')),
         ('controls', options.get('controls', 'none') != 'none' and options.get('controls') not in caps.get('controls', ())),
         ('display', options.get('display') in ('graph', 'forecast', 'hourly', 'meter') and options.get('display') not in caps.get('displays', ())),
@@ -311,6 +313,24 @@ def screen_word(entity_id, state, attributes, entry, words):
         return None
     word = header_bar.short(header_bar.clean_text(word), WORD_BYTES)
     return word if word and word != state else None
+
+
+OPTION_BYTES = 48  # what the screen keeps of an option (page_receiver: string(option, 48))
+
+
+def option_words(entity_id, options, attributes, entry, words):
+    """The words a select's card lists for its options (`x.ol`), in the order of `options`, the values the screen
+    sends: Home Assistant's word for each where its integration names it, the value itself where not. None when no
+    option has a word of its own, so the card lists the values as before."""
+    if not entity_id.startswith(('select.', 'input_select.')) or not isinstance(options, list) or not words:
+        return None
+    labels, named = [], False
+    for value in options:
+        word = state_word(entity_id, value, attributes, entry, words) if isinstance(value, str) else None
+        word = header_bar.short(header_bar.clean_text(word), OPTION_BYTES) if word else None
+        named = named or bool(word and word != value)
+        labels.append(word or (value if isinstance(value, str) else str(value)))
+    return labels if named else None
 
 
 def chip_words(extra, entity_id, states, device, words):

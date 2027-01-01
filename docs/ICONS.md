@@ -16,15 +16,26 @@ fixed set counts towards it (`tile_icons.MOST_ICONS`, `tile_icons.room()`).
 ## The large size
 
 The big icon font (`materialdesign_icons_big`, 64 px at 170 dpi) draws a large icon: on a button set to one (docs/BUTTON.md),
-on a card that fills its page, in a player without a cover. `packages/core.yaml` gives it the domains' own icons alone
-(`BIG_GLYPHS`). A board with more than 4 MB of flash includes `packages/features/large-icons.yaml` as well, written by
-`tools/generate_icons.py`, which adds the rest of the fixed set, so any icon can be large there. `tools/check_packages.py`
-fails on a board with room that lacks it and on a 4 MB board that has it. Where the font lacks an icon, the usual size
-stands in.
+on a card that fills its page, on the round key of a lock's card, in a player without a cover. `packages/core.yaml` gives it
+the domains' own icons, the weather and what comes over any page (`BIG_GLYPHS`). A board with more than 4 MB of flash includes
+`packages/features/large-icons.yaml` as well, written by `tools/generate_icons.py`, which adds the rest of the fixed set, so
+any icon can be large there. `tools/check_packages.py` fails on a board with room that lacks it and on a 4 MB board that has it.
+
+The Waveshare 4.3 is sold with 16 MB and with 8 MB of flash, and picks by that size: `large-icons-16MB.yaml` or
+`large-icons-8MB.yaml`. At its 217 dpi the whole set does not fit an update slot of 3.75 MB (GitHub #618), so with 8 MB it
+has the domains' own icons large and draws any other at its usual size. `tools/check.sh` builds a board with a choice of flash
+for the smallest one (`profiles.smallest_flash`). The editor's preview has one font pack for the board, the 16 MB one:
+for a screen with 8 MB it draws an icon large that the glass draws at its usual size.
+
+**The firmware asks before it draws large.** `large_icon_face` (`icon_centre_lvgl.h`) gives the big font only for an icon it
+has; any other keeps its usual size, never an empty box. `tests/test_large_icons.py` fails when a source takes the font
+another way.
 
 The rest of the set costs, with the glyph tables (2026-12-13, 320 icons, worked out with ESPHome 2026.11.1's own glyphs):
 382 KB at 170 dpi (the 4-inch Guition), 237 KB at 133 dpi, 618 KB at 217 dpi, 1,132 KB on the Tab5, 55 and 178 KB on the
-paper boards, whose icons take one bit a pixel.
+paper boards, whose icons take one bit a pixel. That is flash alone. On a board that runs its firmware from PSRAM it stood in
+PSRAM too until firmware 0.80.0, and a photo of 1024 x 600 no longer fitted on a board with 8 MB (GitHub #615); now only what
+is drawn is copied there ([FONTS_IN_FLASH.md](FONTS_IN_FLASH.md)).
 
 ## An icon in the fixed set
 
@@ -79,7 +90,7 @@ The places an icon in the set touches:
 ## An icon in its circle
 
 A card's icon stands in a circle, and the screen decides two things about it there (`center_icon` in
-`components/smart_display/runtime_tiles.h`). Where the corners of the icon's ink reach past 78 % of the circle, it
+`components/smart_display/icon_centre_lvgl.h`). Where the corners of the icon's ink reach past 78 % of the circle, it
 takes the keys' smaller icon face instead (an air conditioner fills its whole box, a thermometer does not). And it
 stands on the middle of its ink, not of its letter box: LVGL centres the label in the circle and `center_icon` moves it
 by the middle of the ink, so the ink's left edge stands at half the circle less half the ink (a play triangle a sixth

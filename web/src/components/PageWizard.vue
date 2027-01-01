@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { t } from '../i18n';
 import { clone, emptyPage, instanceId } from '../model/pages';
+import { automaticPageIcon } from '../model/page-icon';
 import { matchesQuery } from '../model/search';
 import { tilePalette } from '../model/tile-palette';
 import { BUILTIN_ICONS, glyph, STATUS_CODES } from '../model/topbar';
@@ -10,7 +11,7 @@ import CheckRow from './ui/CheckRow.vue';
 import rules from '../model/page-rules.json';
 import Icon from './ui/Icon.vue';
 import UiChips, { type Chip } from './ui/UiChips.vue';
-import DockField, { type DockMode } from './DockField.vue';
+import DockField from './DockField.vue';
 import { useEntitiesStore } from '../stores/entities';
 import { useScreenStore } from "../stores/screen";
 import { useInventoryStore } from "../stores/inventory";
@@ -24,13 +25,16 @@ const doc = useDocumentStore();
 
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLDialogElement>();
-const title = ref(''), query = ref(''), dockMode = ref<DockMode>('picture'), dockIcon = ref<string>();
+const title = ref(''), query = ref(''), dockShown = ref(true), dockIcon = ref<string>();
 const chosen = ref<string[]>([]);
 // The top bar's quick choices as chips (app dev): the home key on, as every page has it, and the screen's own items off,
 // the clock among them, so a new page starts with a bar of what was asked for and not a clock nobody picked.
 const quick = ref<string[]>(['home']);
-// How the page stands in the Dock, only on a screen whose board has it (docs/MODULES.md): its picture, an icon, or not.
+// How the page stands in the Dock, only on a screen whose board has it (docs/MODULES.md): with the icon
+// that fits the name being typed, one of its own, or not at all.
 const dock = computed(() => Boolean(scr.currentScreen?.dock));
+const named = computed(() => title.value.trim() ? { source: 'text' as const, text: title.value.trim() } : { source: 'screen' as const });
+const dockAutomatic = computed(() => { const page = emptyPage(); page.topbar.title = named.value; return automaticPageIcon(page); });
 const builtins = computed(() => (inv.inventory.header?.builtin || []).filter((b) => b.type !== 'battery' || scr.currentScreen?.battery));
 const builtinItem = (type: string) => (type === 'wifi' || type === 'battery' ? { type, content: 'icon', show: 'always' } : { type });
 const picked = computed(() => quick.value.filter((value) => value !== 'home'));
@@ -53,18 +57,18 @@ function create() {
   // every other page does, or the save is refused long after this dialog closed. Only the title is its own.
   if (!scr.pageReady) {
     const shared = clone(doc.document!.pages[0].topbar);
-    shared.title = title.value.trim() ? { source: 'text', text: title.value.trim() } : { source: 'screen' };
+    shared.title = named.value;
     if (addPage(shared)) emit('close');
     return;
   }
   const page = emptyPage();
-  page.topbar.title = title.value.trim() ? { source: 'text', text: title.value.trim() } : { source: 'screen' };
+  page.topbar.title = named.value;
   if (!quick.value.includes('home')) page.topbar.leading = [];
   page.topbar.trailing = [
     ...picked.value.map((type) => ({ id: instanceId(), ...builtinItem(type) } as HeaderItem & { id: string })),
     ...chosen.value.map(entity => ({ id: instanceId(), type: 'entity', entity, content: 'state', icon: 'auto', show: 'always' } as HeaderItem & { id: string })),
   ];
-  const extras = dock.value ? { icon: dockMode.value === 'icon' ? dockIcon.value : undefined, showInDock: dockMode.value !== 'hidden' } : {};
+  const extras = dock.value ? { icon: dockIcon.value, showInDock: dockShown.value } : {};
   if (addPage(page.topbar, extras)) emit('close');
 }
 onMounted(() => dialog.value?.showModal());
@@ -82,8 +86,8 @@ onMounted(() => dialog.value?.showModal());
         <small v-if="invalidTitle" class="help warn">{{ t('addon.errors.layout.page_title') }}</small>
       </div>
       <div v-if="!scr.pageReady" class="notice warn"><Icon name="alert-circle-outline" /><span class="notice-text">{{ t('editor.pages.shared_bar') }}</span></div>
-      <DockField v-if="scr.pageReady && dock" class="dock-group" :mode="dockMode" :icon="dockIcon"
-        @change="(value) => { dockMode = value.mode; if (value.icon) dockIcon = value.icon; }" />
+      <DockField v-if="scr.pageReady && dock" class="dock-group" :icon="dockIcon" :automatic="dockAutomatic" :shown="dockShown"
+        @icon="(name) => { dockIcon = name; }" @shown="(on) => { dockShown = on; }" />
       <div v-if="scr.pageReady" class="wizard-group bar-group">
         <h3>{{ t('editor.topbar.title') }}</h3>
         <UiChips v-model="quick" :chips="barChips" :label="t('editor.topbar.title')" />

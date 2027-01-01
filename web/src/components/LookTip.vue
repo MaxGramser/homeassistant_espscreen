@@ -4,31 +4,24 @@
 // the tile at once (useTilePreview), a click keeps it, Done or a click elsewhere keeps what it has.
 // Every look keeps the range the sensor started with, so trying them loses nothing. Only looks the screen draws for this
 // sensor are offered: the graph where Home Assistant keeps its history as a line (the same test the meter passed).
-import { useElementBounding, useEventListener, useTimeoutFn } from "@vueuse/core";
-import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { computed, ref, watch } from "vue";
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot } from "reka-ui";
 import { t } from "../i18n";
 import { LOOK_KEYS, lookOf, lookOptions, type LookKey } from "../model/sensor-look";
 import { ownRange } from "../model/meter";
+import { useTileTip } from "../composables/useTileTip";
 import { useTilePreview } from "../composables/useTilePreview";
 import { setTileOptions, withOptions } from "../editor/tiles";
-import { useDocumentStore } from "../stores/document";
-import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 import Icon from "./ui/Icon.vue";
 import TileAnchor from "./TileAnchor.vue";
 
 const ui = useUiStore();
-const doc = useDocumentStore();
-const scr = useScreenStore();
 
 // It comes once the tile landed and the page settled, as the grow tip waits for the hand to rest.
 const WAIT = 500;
-const tile = computed(() => ui.lookTip ? doc.layout?.tiles.find((item) => item.id === ui.lookTip!.tileId) : undefined);
-const due = ref(false);
-const rest = useTimeoutFn(() => { due.value = true; }, WAIT, { immediate: false });
-watch(() => ui.lookTip, (tip) => { due.value = false; rest.stop(); if (tip && ui.lookTips) rest.start(); });
-const open = computed(() => Boolean(due.value && ui.lookTips && tile.value));
+const { tile, open, reference } = useTileTip({ about: () => ui.lookTip, wanted: () => ui.lookTips, wait: WAIT, close: () => close() });
 // The range it started with, kept by every meter look; read once, when the tip opens.
 const range = ref<[number, number] | null>(null);
 watch(open, (on) => { if (on) range.value = ownRange(tile.value?.options); });
@@ -59,19 +52,7 @@ function never() {
   close();
 }
 
-// The tile on the page, followed as the page scrolls or the tile is drawn anew.
-const element = () => tile.value?.id ? document.querySelector<HTMLElement>(`.pages [data-tile-id="${tile.value.id}"]`) : null;
-const target = shallowRef<HTMLElement | null>(null);
-watch([open, () => doc.layout], async () => { await nextTick(); target.value = open.value ? element() : null; }, { immediate: true });
-const bounds = useElementBounding(target);
-const reference = computed(() => {
-  const rect = new DOMRect(bounds.left.value, bounds.top.value, bounds.width.value, bounds.height.value);
-  return { getBoundingClientRect: () => rect, contextElement: target.value ?? undefined };
-});
-
-// Another screen, the tile gone or a drag on its way: the tip goes.
-watch(() => scr.selected, close);
-watch(() => tile.value, (found) => { if (ui.lookTip && !found) close(); });
+// A press anywhere but on the tip puts it aside, also while it waits.
 useEventListener(window, "pointerdown", (event: PointerEvent) => {
   if (ui.lookTip && !(event.target as Element | null)?.closest?.(".look-tip")) close();
 }, { capture: true });
@@ -111,7 +92,7 @@ useEventListener(window, "keydown", (event: KeyboardEvent) => { if (open.value &
 
 <style>
 /* Each look in small beside its name (LookTip): the tile as the page draws it, never a thing to click inside. */
-.look-tip { width: 344px; }
+.grow-tip.look-tip { width: 344px; }
 .look-tip .grow-set { min-height: 74px; padding: 5px 8px; }
 .look-mini { flex: none; width: 124px; display: grid; place-items: center; pointer-events: none; }
 .look-mini .tile-anchor { cursor: default; }

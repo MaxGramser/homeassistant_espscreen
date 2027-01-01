@@ -83,7 +83,7 @@ glass. For every case it opens a card, sends a state with the same shape, and wa
 again (`preview_card_builds`), and the glass is pixel for pixel the card built anew with that state (`preview_card`).
 A part that shows a value but was never bound, or a value missing from the shape, fails it with the pixels that differ.
 A new card that paints itself adds its cases there. `tests/test_optimistic_rule.py` checks that the bound cards name
-their shape, the cards of the modules that `show_detail` hands the glass to included, and that a change tries a paint
+their shape, the cards of the modules included (`card_kinds_lvgl.h` lists every one), and that a change tries a paint
 before it builds.
 
 ## Security cards
@@ -124,7 +124,7 @@ colour card to it, `tests/test_tile_controls.cpp` the rule.
 - **Media player:** play or pause, the title and the artist (a new text starts its roll again, the same text rolls on),
   shuffle and its dot, repeat, mute, the volume slider, the progress bar and its times, the cover and the card's colour.
   A new track paints the card: the words and the bar at once, the cover and its colour together once the new cover is
-  here, the old ones until then (`MediaFace` in `runtime_tiles.h`). Only a track of an hour or more, whose times need
+  here, the old ones until then (`MediaFace` in `media_card_lvgl.h`). Only a track of an hour or more, whose times need
   more room beside the bar, builds it again.
 - **Light and fan:** the power key, the slider, the round field of a light that only switches, the icon and the value.
 - **Cover:** the position and tilt sliders and their values (they follow the blind as it moves), the keys with the

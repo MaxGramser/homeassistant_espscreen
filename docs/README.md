@@ -53,7 +53,7 @@
 - [JC8048W550.md](JC8048W550.md): the Guition JC8048W550C_I, 5 inch.
 - [JC1060P470.md](JC1060P470.md): the Guition JC1060P470 and its V2, 7 inch, ESP32-P4.
 - [JC8012P4A1.md](JC8012P4A1.md): the Guition JC8012P4A1, 10.1 inch, ESP32-P4, with its V2 and V3.
-- [TAB5.md](TAB5.md): the M5Stack Tab5, 5 inch, ESP32-P4, for the confirmed ST7121 variant.
+- [TAB5.md](TAB5.md): the M5Stack Tab5, 5 inch, ESP32-P4, and which of its three display controllers yours has.
 - [WAVESHARE35.md](WAVESHARE35.md): the Waveshare ESP32-S3-Touch-LCD-3.5.
 - [WT32SC01PLUS.md](WT32SC01PLUS.md): the Wireless-Tag WT32-SC01 Plus, 3.5 inch.
 - [WAVESHARE4B.md](WAVESHARE4B.md): the Waveshare ESP32-S3-Touch-LCD-4B.
@@ -64,6 +64,7 @@
 - [P4_AUDIO.md](P4_AUDIO.md): that panel's audio: gain and echo cancellation.
 - [WAVESHAREP47B.md](WAVESHAREP47B.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, 7 inch, rev3 ESP32-P4.
 - [WAVESHAREP47.md](WAVESHAREP47.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-7, 7 inch, 1280 × 720.
+- [WAVESHAREP443.md](WAVESHAREP443.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, 4.3 inch, 800 × 480.
 - [WAVESHARE101.md](WAVESHARE101.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1, 10.1 inch, 1280 × 800, with pre-v3 or rev3
   silicon.
 - [WAVESHARE7.md](WAVESHARE7.md): the Waveshare ESP32-S3-Touch-LCD-7, and the backlight mod that makes it dim.
@@ -84,24 +85,31 @@
   panel kind, the streams, pictures, the capability record, the governor, the audio owner, plugins), the hard rules
   between them with the measurement behind each, where the add-on meets them, and what is built against what is still
   a plan. Read it first.
+- [APP_ARCHITECTURE.md](APP_ARCHITECTURE.md): the map of the app (ESP Screen Manager): its layers, how its code is written
+  and where to start.
 - [CATALOGUE.md](CATALOGUE.md): what a tile of each entity type can do, and adding an entity type.
 - [RESPONSIVE.md](RESPONSIVE.md): how one firmware fits every glass: looks, grids, the font set and card design rules.
 - [MODULES.md](MODULES.md): tiers and modules, the parts of the UI only boards with 8 MB of flash or more get (a recipe).
 - [ADDING_A_BOARD.md](ADDING_A_BOARD.md): adding a board, from its datasheet to the glass.
+- [OWN_BOARDS.md](OWN_BOARDS.md): a board someone adds to their own app with a link, a folder or a zip, and the package to make one with.
 - [CHIP_REVISIONS.md](CHIP_REVISIONS.md): why a screen's firmware is built for its chip's silicon revision, where Tessera
   reads it, and adding a rule when a chip changes its silicon (a recipe).
 - [BOARD_RELEASES.md](BOARD_RELEASES.md): which boards a change reaches, and the firmware number it gets.
 - [PROFILES.md](PROFILES.md): how a screen's YAML is put together from the core, looks, features and board files.
 - [THEME.md](THEME.md): colours and Dark mode, from one table.
 - [SETTINGS.md](SETTINGS.md): the screen settings, and adding one; a board's own settings (Extras), and adding one.
-- [BUTTON.md](BUTTON.md): the button tile, what a tap and a hold do, its colours and how it reaches the screen.
+- [BUTTON.md](BUTTON.md): the button tile, what a tap and a hold do on it and on any other tile, its colours and how it reaches the screen.
 - [PAGES.md](PAGES.md): the page model, tile sizes, navigation, storage and the message rules.
 - [AUTO_LAYOUT.md](AUTO_LAYOUT.md): the first layout the editor makes from a home's areas and devices, how it groups,
   sizes and labels tiles per screen, and the places a change of it touches.
 - [LAYOUTBOT.md](LAYOUTBOT.md): the editor's chat that arranges pages with the AI connected to Home Assistant.
+- [MCP.md](MCP.md): the MCP server, with which an AI connected to Home Assistant reads and changes the screens: how it is found, who may
+  ask, the tools, and what keeps a layout safe.
 - [KEPT_PAGES.md](KEPT_PAGES.md): pages kept whole, prepared ahead, pictures kept until they change, and a page's picture put on the glass at a turn.
 - [OPTIMISTIC.md](OPTIMISTIC.md): a finger's change shown at once and squared with Home Assistant afterwards, the one
   way every control does it.
+- [MEDIA_SHOW.md](MEDIA_SHOW.md): a media player over the whole page, whose cover fills the glass: when, what is on it,
+  and where its colours come from.
 - [MOTION.md](MOTION.md): the one layer for what moves or changes the whole glass, and which screens have it.
 - [GLASS_KINDS.md](GLASS_KINDS.md): where a glass that is lit and a glass of ink part: the one fact, the parts a
   card asks for and their two stylesheets, the rules for a card, and the ink audit that holds them (also a recipe).
@@ -120,6 +128,7 @@
   build is followed.
 - [TILE_MEMORY.md](TILE_MEMORY.md): how many tiles and pages a board holds, and the memory budget that says how many a
   layout really takes.
+- [PREBUILT.md](PREBUILT.md): the firmware GitHub builds ahead for the recommended boards, and the passport that makes it one screen's own
 - [FLASH_LAYOUT.md](FLASH_LAYOUT.md): the partition table of a board with 4 MB of flash, and how a screen gets it
   without losing its settings (the technical side of UPDATING_4MB_SCREENS.md).
 - [PICTURES.md](PICTURES.md): every picture a screen shows as one system: the three routes, the one question a
@@ -127,6 +136,8 @@
 - [CAMERA.md](CAMERA.md): camera pictures and album covers, from Home Assistant to the screen.
 - [SCREEN_FILES.md](SCREEN_FILES.md): the files a screen downloads from the app (the sounds first), named by their
   content on the port of the pictures, and adding a kind of file (a recipe).
+- [FONTS_IN_FLASH.md](FONTS_IN_FLASH.md): why letters and icons stay in the flash on a screen that runs from PSRAM, and
+  how one is read the moment it is drawn
 - [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the map of the code under pictures and cameras in the firmware,
   the app and the Screen camera plugin: the files of each layer and what each may know, where every fact of the
   hardware and every limit is read, and the places a new chip, panel kind or consumer of the engine touches (a recipe).

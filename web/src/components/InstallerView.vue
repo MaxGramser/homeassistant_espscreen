@@ -10,12 +10,14 @@ import { computed, provide, ref, watch } from "vue";
 import { t } from "../i18n";
 import { INSTALLER, useInstaller } from "../composables/useInstaller";
 import { router } from "../router";
+import AddBoardStep from "./install/AddBoardStep.vue";
 import BoardStep from "./install/BoardStep.vue";
 import CableStep from "./install/CableStep.vue";
 import ConnectStep from "./install/ConnectStep.vue";
 import HangStep from "./install/HangStep.vue";
 import ModelStep from "./install/ModelStep.vue";
 import NameStep from "./install/NameStep.vue";
+import WayStep from "./install/WayStep.vue";
 import PluginsStep from "./install/PluginsStep.vue";
 import Progress from "./install/Progress.vue";
 import WifiStep from "./install/WifiStep.vue";
@@ -27,13 +29,13 @@ provide(INSTALLER, install);
 if (router.currentRoute.value.query.try === "preview") install.tryVirtual();
 const setup = computed(() => install.installer.view === "setup");
 const physical = computed(() => install.mode === "physical");
-const showBack = computed(() => setup.value && (!physical.value || install.step > 1 || install.browse));
+const showBack = computed(() => setup.value && (!physical.value || install.step > 1 || install.browse || install.installer.goingOn));
 function back() { if (physical.value) install.back(); else install.realScreen(); }
 // The key at the bottom: Continue, or on the last step what it does with this way.
 const goLabel = computed(() => t(install.form.target === "download" ? "editor.installer.flow.go_download" : "editor.installer.flow.go_install"));
 // Each step, and the page that follows the installation, starts at its top.
 const root = ref<HTMLElement | null>(null);
-watch(() => [install.step, install.browse, install.installer.view], () => root.value?.scrollTo?.({ top: 0 }));
+watch(() => [install.step, install.browse, install.adding, install.installer.view], () => root.value?.scrollTo?.({ top: 0 }));
 </script>
 
 <template>
@@ -45,16 +47,18 @@ watch(() => [install.step, install.browse, install.installer.view], () => root.v
         <li v-for="(key, index) in install.stages" :key="key" :class="{ on: index < install.step }" :data-stage="key"></li>
       </ol>
       <span v-else></span>
-      <button type="button" class="ob-close" id="close-install" :aria-label="t('editor.common.close')" :title="t('editor.common.close')" :disabled="install.flash.busy()" @click="install.close"><Icon name="close" /></button>
+      <button type="button" class="ob-close" id="close-install" :aria-label="t('editor.common.close')" :title="t('editor.common.close')" :disabled="setup && install.flash.busy()" @click="install.close"><Icon name="close" /></button>
     </header>
 
     <form v-if="setup" id="install-form" class="ob-body" novalidate @submit.prevent="install.submit">
       <Transition name="ob-step" mode="out-in">
         <NameStep v-if="!physical" key="virtual" />
+        <AddBoardStep v-else-if="install.stage === 'board' && install.adding" key="add-board" />
         <BoardStep v-else-if="install.stage === 'board'" key="board" />
         <ModelStep v-else-if="install.stage === 'model'" key="model" />
         <NameStep v-else-if="install.stage === 'name'" key="name" />
         <HangStep v-else-if="install.stage === 'hang'" key="hang" />
+        <WayStep v-else-if="install.stage === 'way'" key="way" />
         <PluginsStep v-else-if="install.stage === 'plugins'" key="plugins" />
         <WifiStep v-else-if="install.stage === 'wifi'" key="wifi" />
         <CableStep v-else-if="install.stage === 'cable'" key="cable" />
@@ -63,8 +67,8 @@ watch(() => [install.step, install.browse, install.installer.view], () => root.v
       <footer class="ob-foot">
         <p v-if="install.status" class="ob-error" id="install-status" role="status">{{ install.status }}</p>
         <button v-if="!physical" type="submit" class="ob-go" id="virtual-create">{{ t("editor.preview.create") }}</button>
-        <button v-else-if="install.stage !== 'connect'" type="button" class="ob-go" id="setup-next" :disabled="!install.canGoOn" @click="install.next">{{ t("editor.installer.flow.continue") }}</button>
-        <button v-else type="submit" class="ob-go" id="install-go" :disabled="install.goDisabled">
+        <button v-else-if="install.stage !== 'connect' && !install.adding" type="button" class="ob-go" id="setup-next" :disabled="!install.canGoOn" @click="install.next"><span v-if="install.fetching" class="spin small"></span>{{ t("editor.installer.flow.continue") }}</button>
+        <button v-else-if="install.stage === 'connect'" type="submit" class="ob-go" id="install-go" :disabled="install.goDisabled">
           <span v-if="install.submitting" class="spin small"></span>{{ goLabel }}</button>
         <!-- One quiet way out per step, under the key. -->
         <button v-if="physical && install.stage === 'board' && !install.browse" type="button" class="ob-quiet" id="try-virtual" @click="install.tryVirtual">{{ t("editor.installer.try_virtual") }}</button>

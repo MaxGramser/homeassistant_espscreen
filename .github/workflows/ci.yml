@@ -14,6 +14,12 @@ on:
   pull_request:
     branches: [main, dev]
   workflow_dispatch:          # a release's commit (tools/release.py ci): the checks and the sample
+    inputs:
+      boards:
+        description: The boards to build. All of them takes some four hours.
+        type: choice
+        options: [sample, all]
+        default: sample
 
 permissions:
   contents: read
@@ -47,11 +53,16 @@ jobs:
       # brings it in the image), fontTools for tools/generate_icons.py, and jinja2 for tools/profiles.py, which works
       # out the sizes a look computes the way ESPHome does (ESPHome brings it too). And the add-on's ESPHome itself:
       # tests/test_icon_glyphs.py asks its font component (and the FreeType it brings) for
-      # the box it builds around each icon, which another ESPHome builds a pixel apart (docs/ICONS.md).
+      # the box it builds around each icon, which another ESPHome builds a pixel apart (docs/ICONS.md). clang-format
+      # is the one version the firmware is laid out with (tools/format_cpp.py). aiortc for the live camera's tests, which
+      # skip without it: none of them ran here until 0.4.130 (GitHub #611).
       - name: Python packages
         run: |
           esphome=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
-          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$esphome"
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$esphome" \
+            "$(grep '^aiortc==' screen_manager/requirements.txt)" \
+            "$(grep '^aioice==' screen_manager/requirements.txt)" \
+            "clang-format==$(sed -n "s/^VERSION = '\(.*\)'/\1/p" tools/format_cpp.py)"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -77,7 +88,8 @@ jobs:
   firmware:
     # On a release's commit (workflow_dispatch) the sample, beside the checks: what publish waits for, some 20 minutes.
     # On main and a pull request every board the change reaches, since the last commit this job was green on.
-    name: ${{ github.event_name == 'workflow_dispatch' && 'firmware (sample)' || 'firmware' }}
+    # By hand with `boards: all` every board there is, before a release that changes much.
+    name: ${{ inputs.boards == 'sample' && 'firmware (sample)' || 'firmware' }}
     runs-on: ubuntu-latest
     # Nine boards since 0.3.6: the add-on's ESPHome builds took just under 30 minutes and ran past it on a slow runner.
     # A build without its build folder (a source file added or removed) took 40 minutes for min_version on 09-26.
@@ -143,7 +155,7 @@ jobs:
       # commit.
       - name: tools/check.sh --firmware
         run: |
-          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+          if [ "$BOARDS" = sample ]; then
             bash tools/check.sh --firmware --sample
           elif [ -z "$BASE" ]; then
             bash tools/check.sh --firmware
@@ -154,4 +166,5 @@ jobs:
           fi
         env:
           PYTHON: python
+          BOARDS: ${{ inputs.boards }}
           BASE: ${{ steps.base.outputs.base }}

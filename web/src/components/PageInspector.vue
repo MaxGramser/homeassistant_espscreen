@@ -6,6 +6,7 @@
 import { computed, ref } from "vue";
 import { t } from "../i18n";
 import { connections, titleOf } from "../model/pages";
+import { usePageFoot } from "../composables/usePageFoot";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
 import Section from "./ui/Section.vue";
@@ -24,6 +25,7 @@ const scr = useScreenStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
 const ui = useUiStore();
+const foot = usePageFoot();
 // The page's id as text on the page: what a copy selects where the clipboard is not offered (plain http).
 const idText = ref<HTMLElement | null>(null);
 
@@ -48,7 +50,7 @@ const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
     <InspectorHead kind="page" :title="name(id) || label" :icon="home ? 'home' : 'view-column-outline'" :crumbs="name(id) ? [{ text: label }] : []" />
     <div class="dr-body page-body">
       <!-- The top bar: what stands at its left, and the way to what stands at its right. -->
-      <Section :title="t('editor.topbar.title')" icon="page-layout-header">
+      <Section :title="t('editor.topbar.title')">
         <PageBarLeft :id="id" />
         <button type="button" class="nav-row" id="page-edit-topbar" @click="insp.openBar(-1, index)">
           <span class="tx"><b>{{ t('editor.page.edit_bar') }}</b><small>{{ t('editor.topbar.items', { used: items }, scr.topbarMax) }}</small></span>
@@ -56,26 +58,23 @@ const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
         </button>
       </Section>
 
-      <Section :title="t('editor.pages.sections.navigation')" icon="gesture-swipe-horizontal">
+      <Section :title="t('editor.pages.sections.navigation')">
         <div class="switch-row">
           <span class="sr-text"><span class="sr-label"><b>{{ t('editor.pages.is_home') }}</b><HelpTip :text="t('editor.pages.home_hint')" /></span></span>
           <span v-if="home" class="chip good"><Icon name="check" />{{ t('editor.pages.home_chip') }}</span>
           <button v-else type="button" class="btn quiet mini" :disabled="!scr.pageReady" @click="setHomePage(id)"><Icon name="home-outline" />{{ t('editor.pages.set_home') }}</button>
         </div>
         <PagePlace :id="id" />
-        <!-- The page's own id (docs/PAGES.md "A page's id"): what an automation names the page by, since its number is only its place. -->
-        <div class="f page-id">
-          <span class="f-label"><span>{{ t('editor.pages.automation_id') }}</span><HelpTip :text="t('editor.pages.automation_id_hint')" /></span>
-          <div class="page-id-row">
-            <code ref="idText" class="page-id-text">{{ id }}</code>
-            <button type="button" class="btn quiet mini page-id-copy" @click="ui.copyText(id, idText, 'page_id')"><Icon name="content-copy" />{{ t('editor.pages.copy_id') }}</button>
-          </div>
-        </div>
+        <!-- What stands at the bottom is the screen's, for every page: said here, and set where it is. -->
+        <button v-if="foot.offered.value" type="button" class="nav-row" id="page-edit-foot" @click="insp.openPager(id)">
+          <span class="tx"><b>{{ t('editor.pages.foot.label') }}</b><small>{{ foot.name(foot.foot.value) }}</small></span>
+          <Icon name="chevron-right" class="nav-row-chevron" />
+        </button>
       </Section>
 
-      <PageDock :id="id" />
+      <PageDock :id="id" titled />
 
-      <Section v-if="doc.editorMode === 'advanced'" :title="t('editor.pages.view_map')" icon="sitemap-outline">
+      <Section v-if="doc.editorMode === 'advanced'" :title="t('editor.pages.view_map')">
         <div class="f">
           <span class="f-label">{{ t('editor.pages.routes') }}</span>
           <button v-for="route in routes" :key="route.tileId" class="route-row" type="button" @click="editRoute(route.tileId)">
@@ -93,6 +92,15 @@ const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
           </span>
         </div>
         <button type="button" class="btn quiet" @click="doc.focusedPageId = id; doc.selectedPageId = id"><Icon name="pencil-outline" />{{ t('editor.pages.edit_page') }}</button>
+      </Section>
+
+      <!-- The page's own id (docs/PAGES.md "A page's id"): what an automation names the page by, since its number is only its
+           place. Few need it, so it stands after what is set here. -->
+      <Section :title="t('editor.pages.automation_id')" :hint="t('editor.pages.automation_id_hint')">
+        <div class="page-id">
+          <code ref="idText" class="page-id-text">{{ id }}</code>
+          <button type="button" class="btn quiet mini page-id-copy" @click="ui.copyText(id, idText, 'page_id')"><Icon name="content-copy" />{{ t('editor.pages.copy_id') }}</button>
+        </div>
       </Section>
 
       <div class="insp-actions">
@@ -116,6 +124,6 @@ const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
 .route-row > .ui-icon { color: var(--accent); }
 .route-page { padding: 1px 7px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .route-end { margin-left: auto; color: var(--muted) !important; }
-.page-id-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.page-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .page-id-text { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
 </style>

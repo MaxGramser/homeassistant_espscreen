@@ -55,6 +55,8 @@ of it and the network is not used.
 Two decoders, by what the file is:
 
 - **Baseline**, what phones and cameras write: Espressif's `esp_new_jpeg`, which scales and turns while it decodes.
+  A little under its own height that decoder leaves out rows of the photo, so above 7/8 of its own size a photo is decoded
+  whole and brought down the rest by `place` (`SCALED_MOST` in `photo_fit.h`, issue 646).
 - **Progressive**, what many websites save (photos from Unsplash, for one): `progressive.h`. Such a file holds the photo
   in rounds, the coarse parts first, and a screen needs only the first of them. A block of 8 x 8 pixels comes out as 1, 2,
   4 or 8 pixels a side, the least that fills the place or the most the free memory holds, and only the frequencies of

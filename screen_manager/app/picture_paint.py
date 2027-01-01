@@ -8,6 +8,7 @@ here: a camera's still, a cover, a tile's picture, a page of a library, the scre
 Pure functions of bytes (or a picture a source drew) in and bytes out, run in an executor: tests/test_picture_paint.py
 checks them against the pictures the code they replaced made.
 """
+import colorsys
 import contextlib
 import io
 
@@ -23,6 +24,23 @@ FADE_DEPTH = 150
 WORDS_ALL = 26
 WORDS_HEAD, WORDS_HEAD_DEPTH = 0.30, 185
 WORDS_FOOT, WORDS_FOOT_DEPTH = 0.62, 225
+# The cover of a player that takes the page over (picture_question.SHOWS, docs/MEDIA_SHOW.md): where along the picture it
+# starts to go over into its stage and where it has, and how far (of 1). Over the whole glass it leaves a little of the
+# cover under its words; at a side or a foot where the stage goes on beside it, nothing.
+SHOW_RAMPS = {picture_question.SHOW_GLASS: (0.52, 0.82, 0.92), picture_question.SHOW_SIDE: (0.58, 1.0, 1.0),
+              picture_question.SHOW_FOOT: (0.50, 1.0, 1.0)}
+# At the head of the glass, and at its foot where the cover reaches that, stand the top bar and the page keys, always in
+# white: there the cover goes into its own dark, over HEAD_WHOLE of its height at least as far as its brightest there
+# needs, deeper still at the edge and eased out at HEAD_END, so it is a dusk and no band (HEAD_READS, the luminance under the quietest white for a contrast of 4.5 and a little more)
+# and never less than HEAD_LEAST, so it looks the same on every cover and a dark one keeps its look.
+HEAD_WHOLE, HEAD_END, HEAD_LEAST, HEAD_READS = 0.12, 0.46, 0.35, 0.065
+# The stage: the cover's own colour where it meets it, dark enough for light words whatever the cover is.
+STAGE_LIGHTNESS, STAGE_SATURATION, STAGE_VIVID, STAGE_GREY = 0.115, 0.55, 1.25, 0.08
+# What a see-through logo stands on, a grey on a panel of 16 bits too; and up to how bright a logo's own ground is a
+# stage as it is.
+STAGE_PLAIN, DARK_GROUND = 0x181818, 0x38
+# A logo or a small picture is shown whole on its own colour, at most this many times its size.
+LOGO_SCALE = 2
 # A place's picture turned (plugin API 0.10, tessera::Turn): its far edge this share of the near one. A reflection under
 # a picture (`mirror`) takes MIRROR_PERCENT of the picture's height under it (plugin_api.h MIRROR_PERCENT, a test keeps
 # them equal), starting at MIRROR_ALPHA and fading out.
@@ -200,6 +218,112 @@ def _under_words(image):
     return out
 
 
+def _vivid(colour):
+    """How much of a colour a colour is (0 to 1), as an eye has it: what sets it apart from a grey, against its brightness.
+    HLS calls a white with a breath of cream a strong yellow, and a black with one of green a strong green."""
+    return (max(colour) - min(colour)) / max(*colour, 64)
+
+
+def _panel(colour):
+    """A colour (r, g, b) as 0xRRGGBB in steps a panel of 16 bits shows, the same for all three, so a grey stays one."""
+    r, g, b = (step << 3 | step >> 2 for step in (round(c * 31 / 255) for c in colour))
+    return r << 16 | g << 8 | b
+
+
+def stage_colour(image, side):
+    """The one dark colour a cover goes over into (0xRRGGBB): that of its lower third, or of its right quarter where the
+    stage goes on beside it (`side`). There the strongest of its colours counts, not their mean: two colours beside each
+    other mix to a grey that is in neither. In steps a panel of 16 bits shows, the same for all three, so a grey stays
+    one there and the screen's own ground beside the picture is the same."""
+    from PIL import Image, ImageStat
+    w, h = image.size
+    small = image.convert('RGB').crop((w * 3 // 4, 0, w, h) if side else (0, h * 2 // 3, w, h)).resize((48, 48))
+    colour = ImageStat.Stat(small).mean
+    if side:
+        quantized = small.quantize(6, method=Image.Quantize.MEDIANCUT)
+        palette, best = quantized.getpalette(), -1.0
+        for count, index in quantized.getcolors():
+            one = palette[index * 3:index * 3 + 3]
+            hue, light, _ = colorsys.rgb_to_hls(*(c / 255 for c in one))
+            # Skin and wood are in half of all covers and make every stage the same brown: they count for a third.
+            score = _vivid(one) * min(light, 0.4) * (0.35 if 0.06 < hue < 0.22 else 1)
+            if count > 48 * 48 * 0.08 and score > best:
+                colour, best = one, score
+    hue = colorsys.rgb_to_hls(*(c / 255 for c in colour))[0]
+    dark = colorsys.hls_to_rgb(hue, STAGE_LIGHTNESS, min(STAGE_SATURATION, max(0, _vivid(colour) - STAGE_GREY) * STAGE_VIVID))
+    return _panel(c * 255 for c in dark)
+
+
+def _smooth(at, start, end):
+    t = min(1.0, max(0.0, (at - start) / (end - start)))
+    return t * t * (3 - 2 * t)
+
+
+def _luminance(colour):
+    """WCAG's relative luminance of a colour (r, g, b)."""
+    linear = [c / 255 / 12.92 if c <= 10 else ((c / 255 + 0.055) / 1.055) ** 2.4 for c in colour]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _depth(strip, dark):
+    """How far (of 1) a strip of the cover goes into `dark` for white words on it: by its brightest two-hundredth."""
+    counts, left = strip.convert('L').histogram(), strip.width * strip.height // 200
+    bright = 255
+    while bright and left >= counts[bright]:
+        left -= counts[bright]
+        bright -= 1
+    for step in range(round(HEAD_LEAST * 100), 100, 2):
+        if _luminance([a + (b - a) * step / 100 for a, b in zip((bright,) * 3, dark)]) <= HEAD_READS:
+            return step / 100
+    return 0.98
+
+
+def _on_stage(place, image):
+    """A player's cover as its page shows it (docs/MEDIA_SHOW.md): filling its place, or whole on its own colour where it is a
+    logo (see-through, small or a strip), going over into the stage's colour, and dark enough at the head for white words."""
+    from PIL import Image, ImageChops, ImageOps, ImageStat
+    w, h = place.w, place.h
+    stage = False  # whether the picture stands on one already
+    seen = sum(image.getchannel('A').resize((32, 32)).histogram()[:128]) > 32 * 32 // 50
+    if seen or max(image.size) > 2 * min(image.size) or max(image.size) * LOGO_SCALE < min(w, h):
+        # A see-through logo stands on the stage's plain dark; one with a ground of its own on that ground, from its corners.
+        flat = opaque(image, STAGE_PLAIN)
+        edge = [flat.getpixel(at) for at in ((0, 0), (flat.width - 1, 0), (0, flat.height - 1), (flat.width - 1, flat.height - 1))]
+        ground = tuple(round(sum(c[n] for c in edge) / 4) for n in range(3)) if not seen else rgb(STAGE_PLAIN)
+        room = (w * 3 // 5, h * 3 // 5) if place.shade == picture_question.SHOW_GLASS else (w * 7 // 10, h * 7 // 10)
+        size = fitted(flat.size, tuple(min(r, s * LOGO_SCALE) for r, s in zip(room, flat.size)))
+        stage = max(ground) <= DARK_GROUND
+        picture = Image.new('RGB', (w, h), ground)
+        # Over the whole glass the words stand at the foot, so what it shows stands above the middle.
+        top = (h * (45 if place.shade != picture_question.SHOW_SIDE else 50) // 100) - size[1] // 2
+        picture.paste(flat.resize(size, Image.Resampling.LANCZOS), ((w - size[0]) // 2, max(0, top)))
+    else:
+        picture = ImageOps.fit(opaque(image, place.ground), (w, h), method=Image.Resampling.LANCZOS)
+    if stage:
+        return picture.convert('RGBA')
+    side = place.shade == picture_question.SHOW_SIDE
+    start, end, deep = SHOW_RAMPS[place.shade]
+    long = w if side else h
+    ramp = Image.new('L', (long, 1) if side else (1, long))
+    ramp.putdata([round(255 * deep * _smooth((n + 0.5) / long, start, end)) for n in range(long)])
+    dark = rgb(stage_colour(picture, side))
+    whole = max(1, round(h * HEAD_WHOLE))
+    bars = [0] * h
+    for foot in (False, True) if side else (False,):
+        deep = _depth(picture.crop((0, h - whole, w, h) if foot else (0, 0, w, whole)), dark)
+        for n in range(h):
+            from_edge = (n + 0.5) / h
+            much = round(255 * (deep * (1 - _smooth(from_edge, HEAD_WHOLE, HEAD_END)) if from_edge > HEAD_WHOLE
+                                else 1 - (1 - deep) * (0.4 + 0.6 * _smooth(from_edge, 0, HEAD_WHOLE))))
+            at = h - 1 - n if foot else n
+            bars[at] = max(bars[at], much)
+    shade = Image.new('L', (1, h))
+    shade.putdata(bars)
+    # Together as two layers of the one dark.
+    ramp = ImageChops.screen(ramp.resize((w, h)), shade.resize((w, h)))
+    return Image.composite(Image.new('RGB', (w, h), dark), picture, ramp).convert('RGBA')
+
+
 def _flat(place, raw):
     """A place's picture as an RGBA layer of the place, filled or whole as its fit says, shaded, darkened and rounded.
     Transparent where nothing is drawn: outside its rounded corners, beside a picture shown whole on the place's own
@@ -210,6 +334,8 @@ def _flat(place, raw):
     with opened(raw, None if isinstance(raw, Image.Image) else (w * 2, h * 2)) as source:
         image = source.convert('RGBA')
     centre = lambda inner: ((w - inner.width) // 2, (h - inner.height) // 2)
+    if place.shade in picture_question.SHOWS:
+        return _on_stage(place, image)
     if place.fit == 'contain':
         inner = ImageOps.contain(opaque(image, place.ground), (w, h), method=Image.Resampling.LANCZOS)
         picture = Image.new('RGBA', (w, h), (0, 0, 0, 255))
@@ -380,10 +506,10 @@ def corners_of(question, size):
     return tuple(found[:MAX_CORNERS])
 
 
-def encode(image, fmt='bmp24', corners=()):
+def encode(image, fmt='bmp24', corners=(), kept=None):
     """`image` in the format a screen takes: `bmp24`, `bmp8` (on a palette of the picture's own 256 colours, dithered so a
     shade stays smooth: a third of the bytes, at about the quality of an RGB565 glass; Pillow's fast octree keeps it cheap
-    on a Raspberry Pi) or `jpeg` (baseline, for the ESP32-P4's hardware decoder)."""
+    on a Raspberry Pi; `kept`: a colour that has to come through as it is) or `jpeg` (baseline, for the ESP32-P4's hardware decoder)."""
     from PIL import Image
     out = io.BytesIO()
     if fmt == 'jpeg':
@@ -402,7 +528,10 @@ def encode(image, fmt='bmp24', corners=()):
             segment += b''.join(n.to_bytes(2, 'big') for n in (x, y, w, h)) + bytes([radius]) + ground.to_bytes(2, 'big')
         return body[:2] + b'\xff\xef' + (len(segment) + 2).to_bytes(2, 'big') + segment + body[2:]
     if fmt == 'bmp8':
-        palette = image.quantize(256, method=Image.Quantize.FASTOCTREE)
+        palette = image.quantize(255 if kept else 256, method=Image.Quantize.FASTOCTREE)
+        if kept:
+            colours = palette.getpalette()
+            palette.putpalette(colours + list(kept) * (256 - len(colours) // 3))
         image = image.quantize(palette=palette, dither=Image.Dither.FLOYDSTEINBERG)
     image.save(out, 'BMP')
     return out.getvalue()
@@ -480,4 +609,7 @@ def paint(question, raws, fmt=None, inks=0):
     if inks:
         image = inked(image, inks, grounds, drawn)
     fmt = fmt or question.format
-    return encode(image, fmt, corners_of(question, image.size) if fmt == 'jpeg' else ())
+    # The colour a stage ends in goes on beside the picture: the screen reads it off there (docs/MEDIA_SHOW.md).
+    stage = question.places[0].shade in picture_question.SHOWS and not inks
+    return encode(image, fmt, corners_of(question, image.size) if fmt == 'jpeg' else (),
+                  image.convert('RGB').getpixel((image.width - 1, image.height - 1)) if stage else None)

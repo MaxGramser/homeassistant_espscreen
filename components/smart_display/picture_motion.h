@@ -1,9 +1,9 @@
 #pragma once
 // A picture that moves slowly over the glass (the screensaver's photos, app 0.4.89, and a plugin face over them, plugin
-// API 0.14): the app cuts the photo a little larger than the glass (the place's `move`, picture_paint), and the screen shows
-// the glass's piece of it, a pixel further every PIXEL_MS, from one corner of the room it has toward the opposite one
-// and back, which corner by the photo's own mark. So slow that it reads as a still photo that breathes, and it costs one
-// redraw of the glass every second and a half; nothing stands on the same pixels for long.
+// API 0.14): the app cuts the photo a little larger than the glass (the place's `move`, picture_paint), and the screen
+// shows the glass's piece of it, a pixel further every PIXEL_MS, from one corner of the room it has toward the opposite
+// one and back, which corner by the photo's own mark. So slow that it reads as a still photo that breathes, and it
+// costs one redraw of the glass every second and a half; nothing stands on the same pixels for long.
 //
 // Pure arithmetic, free of LVGL, so tests/test_picture_motion.cpp checks it on a PC; runtime_tiles.h moves the picture.
 #include <algorithm>
@@ -21,7 +21,10 @@ struct Path {
   uint8_t corner = 0;
   bool moves() const { return range_x > 0 || range_y > 0; }
 };
-struct Offset { int x = 0, y = 0; };
+
+struct Offset {
+  int x = 0, y = 0;
+};
 
 // The same mark always takes the same corner; another photo most likely another.
 inline uint8_t corner_of(const std::string &mark) {

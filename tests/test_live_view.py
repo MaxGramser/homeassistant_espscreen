@@ -61,7 +61,7 @@ class FakeBuild:
             RawExpression=lambda text: text, add=self.added.append, get_variable=self._variable)
         validation = types.SimpleNamespace(Schema=lambda schema: schema, Optional=lambda key, default=None: key,
                                            All=lambda *validators: validators[0],
-                                           positive_int=int, string_strict=str, int_=int, Invalid=ValueError)
+                                           positive_int=int, boolean=bool, string_strict=str, int_=int, Invalid=ValueError)
         esp32 = types.SimpleNamespace(
             get_esp32_variant=lambda: variant, KEY_ESP32='esp32', KEY_FLASH_SIZE='flash_size',
             add_idf_sdkconfig_option=self.sdkconfig.__setitem__,
@@ -103,7 +103,7 @@ class FakeBuild:
 
     def run(self):
         with self.component() as component:
-            asyncio.run(component.to_code({'language': 'en', 'camera_orientation': 0}))
+            asyncio.run(component.to_code({'language': 'en', 'passport': False, 'camera_orientation': 0}))
             component.FINAL_VALIDATE_SCHEMA({})
             self.diagnostic = component.DIAGNOSTIC_WRAPS
         return self
@@ -317,6 +317,22 @@ class GlassTurns(unittest.TestCase):
             self.assertIn(field, slow.group(1), f'the slow still\'s line says {field}')
 
 
+class HeadOfAnAnswer(unittest.TestCase):
+    """What a reader keeps of an answer's head (docs/CAMERA.md, "Live on the P4 boards")."""
+
+    def test_a_live_tile_keeps_the_head_alone_and_in_psram(self):
+        # The whole read in a plain std::string took up to 16 KB inside the chip a tile, in one piece: a reTerminal
+        # D1001 with four live tiles, its camera watched and its voice assistant speaking restarted (2026-12-28).
+        live = (ROOT / 'components/smart_display/live_view.cpp').read_text()
+        hear = live.split('static Answer hear_picture(')[1].split('\n}\n')[0]
+        self.assertTrue(hear.startswith('Stream &s, Line &line, roomy::Text &head,'), hear[:80])
+        self.assertIn('std::min(static_cast<size_t>(n), MAX_HEAD - before)', hear)
+        self.assertIn('at = h.length - before;', hear)
+        self.assertNotRegex(live, r'std::string head\b')
+        for name in ('file_fetch.cpp', 'picture_fetch.cpp', 'picture_fetch.h'):
+            self.assertIn('roomy::Text head_;', (ROOT / 'components/smart_display' / name).read_text(), name)
+
+
 class LiveTileName(unittest.TestCase):
     """A live tile's name lies over its pictures as the picture card lays it (render_camera_card): the tile's font, left,
     at the bottom of the card's content, in the picture's ink. A copy of the card's own label lay dark and halfway up
@@ -328,7 +344,7 @@ class LiveTileName(unittest.TestCase):
     def test_the_card_and_the_live_name_lay_the_name_in_one_place(self):
         parts = {path.name: path.read_text() for path in COMPONENT.glob('*.h')}
         askers = sorted(name for name, code in parts.items() if 'camera_view::name_box(' in code)
-        self.assertEqual(askers, ['live_spots_lvgl.h', 'runtime_tiles.h'],
+        self.assertEqual(askers, ['camera_tile_lvgl.h', 'live_spots_lvgl.h'],
                          'the picture card (render_camera_card) and the live name (live_name) both ask camera_view::name_box')
         # glass: on a screen with a live tile that has no still yet, its name lies at the bottom left over the picture in
         # the picture's ink, not dark and halfway up.

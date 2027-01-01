@@ -202,8 +202,8 @@ def generate(profile):
               'static void setup_firmware_ui(lv_obj_t *root) {', styles, setup, '}',
               'static void setup_firmware_cells() {', *map(host, board.cards), '}',
               'static void bind_firmware_ui() {', *map(host, board.boot),
-              'lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_CLICKABLE);',
-              'lv_obj_remove_flag(tile_scroll, LV_OBJ_FLAG_CLICKABLE);', '}']
+              'lv_obj_set_clickable(lv_screen_active(), false);',
+              'lv_obj_set_clickable(tile_scroll, false);', '}']
     (out / 'ui.h').write_text('\n'.join(line.rstrip() for line in '\n'.join(output).splitlines()) + '\n')
     stamp.write_text(left())
     print('Generated firmware UI, translations and all', len(fonts), 'ESPHome fonts')

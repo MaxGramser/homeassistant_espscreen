@@ -6,14 +6,14 @@ import logging
 from pathlib import Path
 import re
 import time
-from types import SimpleNamespace
 import atomic
 import changelog
 import ha_notice
 from build_failures import PASSING, failure_kind
 from build_queue import Round
 from core import FIRMWARE_VERSION, SHAPES, board_of, channel, firmware_target, parse_firmware
-from i18n import Text, english, screen_t, shown, t
+from i18n import Text, screen_t, shown, t
+from screen_update import ScreenUpdate
 
 LOG = logging.getLogger('screen_manager')
 # The hour the nightly round may start, chosen in the Updates card (wish 113: screens beside a bed restart at full
@@ -29,6 +29,7 @@ SLOT_WORDS = ('wide', 'widen', 'widen_next')
 # Strict X.Y.Z, the one rule the feature gates follow too: an update goes by what the screen's sensor reports now.
 parse_version = parse_firmware
 
+
 def result_text(result):
     """A kept result's message: a Text from its key where it has one (app 0.2.90+), else the English it was kept in."""
     key, params = result.get('key'), result.get('params')
@@ -36,11 +37,13 @@ def result_text(result):
         return Text(str(result.get('message', '')), key, params if isinstance(params, dict) else {})
     return result.get('message', '')
 
+
 def shown_result(result):
     """A kept result as the editor shows it, its message in the editor's language."""
     if not isinstance(result, dict) or not isinstance(result.get('key'), str):
         return result
     return {**result, 'message': shown(result_text(result))}
+
 
 class Updater:
     verify_timeout = 240
@@ -183,6 +186,11 @@ class Updater:
         board = (SHAPES.get(package) or {}).get('board') if isinstance(package, str) else None
         return firmware_target(board or board_of(screen))
 
+    def held(self, profile, profiles, updating=False):
+        """Why the screen of this profile is offered no update now, or None (own_boards.OwnBoards.held)."""
+        boards = getattr(self.manager, 'own_boards', None)
+        return boards.held((profiles.get(profile) or {}).get('package'), profile, updating) if boards and profile else None
+
     def state_for(self, screen, profiles=None):
         if profiles is None:
             profiles = self.manager.firmware.profile_names()
@@ -198,7 +206,14 @@ class Updater:
         if (result and result.get('state') == 'failed' and screen.get('online') and version and not language
                 and parse_version(result.get('version')) and version >= parse_version(result.get('version'))):
             result = None
-        return {'available': bool(version and version < parse_version(target)) or (bool(version) and language),
+        # A screen that runs another project's firmware (discovery.py) and has no YAML here is offered nothing: its number
+        # only says which protocol it speaks, and its own project updates it.
+        if screen.get('other_firmware') and not profile:
+            version = None
+        # A board someone else keeps up waits while this Tessera does not build for it yet (docs/OWN_BOARDS.md).
+        held = self.held(profile, profiles)
+        return {'available': not held and (bool(version and version < parse_version(target)) or (bool(version) and language)),
+                **({'held': held} if held else {}),
                 'language': bool(version) and language, 'target': target,
                 'profile': profile, 'host': host, 'state': state, 'phase': build.phase if state == 'running' else None,
                 'result': shown_result(result)}
@@ -241,10 +256,11 @@ class Updater:
         self.auto, self.hour = choices.get('auto', self.auto), hour
         self.save()
 
-    def start(self, inbox, host=None, reinstall=False):
+    def start(self, inbox, host=None, reinstall=False, again=None):
         """Update one screen. `reinstall` builds and installs it again although it runs this firmware already: on the
         dev channel only, where the firmware number stays the same from one commit to the next (docs/RELEASING.md,
-        "Testing dev"), so the newest dev is never an update by its number."""
+        "Testing dev"), so the newest dev is never an update by its number. `again`: the same for a screen whose YAML changes with it
+        (its board file, docs/OWN_BOARDS.md): what writes that, called once the update can start."""
         if reinstall and channel() != 'dev':
             raise ValueError(t('addon.errors.updates.reinstall_dev'))
         screen = self.screen(inbox)
@@ -260,7 +276,7 @@ class Updater:
             return self.state_for(screen)
         if not screen['online']:
             raise ValueError(t('addon.errors.updates.offline'))
-        if not reinstall and not self.state_for(screen)['available']:
+        if not reinstall and again is None and not self.state_for(screen)['available']:
             raise ValueError(t('addon.errors.updates.latest'))
         if host is not None:
             if not isinstance(host, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}', host.strip()):
@@ -270,9 +286,13 @@ class Updater:
         profile, host = self.resolve(screen)
         if not profile:
             raise ValueError(t('addon.errors.updates.no_profile'))
+        if held := self.held(profile, self.manager.firmware.profile_names(), again is not None):
+            raise ValueError(held)
         if not host:
             raise ValueError(t('addon.errors.updates.ip_unknown'))
         self.manager.preflight_update(inbox)
+        if again is not None:
+            again()
         self.launch([inbox])
         return self.state_for(screen)
 
@@ -411,117 +431,8 @@ class Updater:
         return screen['name'] if screen else inbox
 
     async def update_one(self, inbox, build=None):
-        """Update one screen in the build that runs (`build`, whose phase the page shows)."""
-        # Called without a build (a test, a bridge round to finish): one that is in no round and whose phase nobody reads.
-        build = build or SimpleNamespace(phase=None, round=None, verified=None)
-        screen = self.screen(inbox)
-        # A screen this app left on its bridge is away for Home Assistant, and still this app's to finish.
-        note = self.bridging.get(self.current_id(inbox))
-        if note and screen and screen['online'] and parse_version(screen.get('firmware')):
-            # It runs a screen's firmware again (installed by hand, or the last step did land): nothing to finish.
-            await self.close_bridge(inbox, note['profile'])
-            note = None
-        if not note and (not screen or not screen['online']):
-            self.record(inbox, 'skipped', english('addon.updates.offline'))
-            return 'skipped'
-        profile, host = (note['profile'], note['host']) if note else self.resolve(screen)
-        if not profile or not host:
-            self.record(inbox, 'skipped', english('addon.updates.unknown_target'))
-            return 'skipped'
-        # Worked out before the build: the screen goes offline while it flashes, and this is what the build makes.
-        target = self.target_for(screen) if screen else FIRMWARE_VERSION
-        firmware = self.manager.firmware
-        wide = self.takes_wide_table(profile)
-        build.phase = 'install'
-        try:
-            # Recheck when a queued/nightly screen reaches the front of the
-            # queue; its saved configuration can change while another builds.
-            self.manager.preflight_update(inbox)
-            if wide:
-                installed = await self.install_wide(inbox, profile, host, build)
-                if installed is None:
-                    self.record(inbox, 'skipped', english('addon.updates.round_stopped'))
-                    return 'skipped'
-            else:
-                # A plugin suggested for the screen's board that its owner said yes to (plugin_defaults.py) comes with
-                # this build. The update never fails on it: a build that stops goes once more without it.
-                plugins = getattr(self.manager, 'plugins', None)
-                joined = await plugins.join_accepted(inbox) if plugins and not note else []
-                try:
-                    installed = await self.build_and_install(inbox, profile, host, build)
-                except ValueError:
-                    if joined:
-                        plugins.settle_joined(inbox, joined, False, 'interrupted')
-                    raise
-                except asyncio.CancelledError:
-                    # Cancelled by a person (BuildQueue.cancel, GitHub #499): what came along stays out, or the next
-                    # look at the plugins (Plugins.settle) would start the build again by itself. A restart of the app
-                    # leaves it to that look.
-                    if joined and getattr(build, 'cancelled', False):
-                        plugins.settle_joined(inbox, joined, False, 'cancelled')
-                    raise
-                if installed is None:
-                    if joined:
-                        plugins.settle_joined(inbox, joined, False, 'interrupted')
-                    self.record(inbox, 'skipped', english('addon.updates.round_stopped'))
-                    return 'skipped'
-                if joined and not installed:
-                    plugins.settle_joined(inbox, joined, False, logs=list(getattr(firmware, 'logs', None) or []))
-                    installed = await self.build_and_install(inbox, profile, host, build)
-                    if installed is None:
-                        self.record(inbox, 'skipped', english('addon.updates.round_stopped'))
-                        return 'skipped'
-                elif joined:
-                    plugins.settle_joined(inbox, joined, True)
-        except ValueError as error:
-            # The sentence firmware.start refused with, kept with its key.
-            self.record(inbox, 'failed', error.args[0] if len(error.args) == 1 else str(error))
-            return 'failed'
-        if not installed:
-            # A build the machine had no memory for says so (build_memory, app 0.4.65), the rest points at the log.
-            memory = (firmware.job or {}).get('memory') or {}
-            if memory.get('reason') == 'out':
-                free = f'{memory["free_mb"] / 1024:.1f} GB' if memory.get('free_mb') is not None else '?'
-                self.record(inbox, 'failed', english('addon.updates.build_memory', free=free,
-                                                     need=f'{memory.get("need_mb", 0) / 1024:.1f} GB'))
-            elif memory.get('reason') == 'limit':
-                self.record(inbox, 'failed', english('addon.updates.build_memory_limit'))
-            elif culprit := self.manager.plugins.blame(inbox, list(getattr(firmware, 'logs', None) or [])):
-                # The core built, a plugin of this screen did not: say which, and that its update is the way out.
-                key = 'plugin_update_needed' if culprit['update'] else 'plugin_failed'
-                self.record(inbox, 'failed', english(f'addon.updates.{key}', name=culprit['name'],
-                                                     version=culprit['update'] or culprit['version'] or ''))
-            else:
-                self.record(inbox, 'failed', english('addon.updates.build_failed'))
-            return 'failed'
-        build.phase = 'verify'
-        # The screen restarts and is checked: that is waiting, not building, so the slot goes to the next build.
-        self.line.handoff(build)
-        if not await self.wait_for_target(inbox, target):
-            build.verified = False
-            self.record(inbox, 'failed', english('addon.updates.no_report', version=target), target)
-            return 'failed'
-        if wide:
-            try:
-                back = await self.widen(inbox, profile, host)
-            except ValueError as error:
-                LOG.warning('%s keeps the partition table it has (%s)', profile, error)
-                back = True
-            if not back:
-                self.record(inbox, 'failed', english('addon.updates.dropped_off'), target)
-                return 'failed'
-        build.phase = 'settle'
-        await asyncio.sleep(self.settle_seconds)
-        current = self.screen(inbox)
-        if not current or not current['online']:
-            build.verified = False
-            self.record(inbox, 'failed', english('addon.updates.dropped_off'), target)
-            return 'failed'
-        if self.current_id(inbox) in self.bridging:
-            await self.close_bridge(inbox, profile)
-        build.verified = True
-        self.record(inbox, 'success', english('addon.updates.updated', version=target), target)
-        return 'success'
+        """Update one screen in the build that runs (`build`, whose phase the page shows): its state in the end."""
+        return await ScreenUpdate(self, inbox, build).run()
 
     # ---- the partition table of a board with 4 MB of flash (app 0.4.56, docs/FLASH_LAYOUT.md)
     async def job(self, profile, action, host=''):

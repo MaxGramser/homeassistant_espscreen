@@ -29,8 +29,11 @@ export type PluginTileOption = {
 };
 export type PluginTile = {
   // `min` and `max` are null on a tile that only takes the whole page (plugin API 0.25, `sizes: { full: true }`).
-  id: string; name: Texts; icon?: string; min: string | null; max: string | null; full?: boolean; memory: number;
+  // `takeover`: over the whole page it can draw behind the bars too (plugin API 0.38).
+  id: string; name: Texts; icon?: string; min: string | null; max: string | null; full?: boolean; takeover?: boolean; memory: number;
   domains?: string[]; options?: PluginTileOption[]; example?: Texts;
+  // Where on a page it may stand (plugin API 0.36, model/places.ts); left out, among the page's own tiles alone.
+  places?: ("grid" | "console" | "column")[];
   // Its entity options can be filled from one Home Assistant device (plugin API 0.26, `from_device`: deviceFills).
   from_device?: boolean;
   // Places for pictures on the tile (plugin API 0.10, the manifest's `pictures`), shown where the screen has the
@@ -60,9 +63,9 @@ export function offeredEntities<T extends { id: string }>(all: T[], tile: Pick<P
 
 // ---- Which entities an option is for, and a tile filled from one device (plugin API 0.26) ----
 // What the add-on says of an entity that fits such an option of some plugin (plugins.entity_facts, api/plugins'
-// `entity_facts`): its device, device class and translation key, whether it is disabled, and its category
+// `entity_facts`): its device, the one that device hangs under (`via`), device class and translation key, whether it is disabled, and its category
 // (diagnostic, config). A field is there only where it says something.
-export type EntityFact = { device?: string; device_class?: string; translation_key?: string; disabled?: boolean; category?: string };
+export type EntityFact = { device?: string; via?: string; device_class?: string; translation_key?: string; disabled?: boolean; category?: string };
 export type EntityFacts = Record<string, EntityFact>;
 export const hasFilter = (option: Pick<PluginTileOption, "device_class" | "matches">) => Boolean(option.device_class?.length || option.matches?.length);
 /** Whether an entity is one the option is for (the add-on's plugin_manifest.entity_fits; both answer the cases of
@@ -92,18 +95,26 @@ export function devicePick(ids: string[], facts: EntityFacts): string | undefine
 export type DeviceFill = { id: string; name: string; fills: Record<string, string> };
 /** The devices a tile's entity options can be filled from: those with an entity for two or more of the options that say
  * which entities they are for, each with the entity every such option gets (`fills`, by option id), the device with
- * the most first. Choosing one sets those options once; nothing of the device is kept. */
+ * the most first. What a device has nothing for itself comes from the devices that hang under it (a printer's filament
+ * changer). Choosing one sets those options once; nothing of the device is kept. */
 export function deviceFills(tile: Pick<PluginTile, "options">, facts: EntityFacts, names: Record<string, string>): DeviceFill[] {
   const options = (tile.options || []).filter((option) => option.kind === "entity" && hasFilter(option));
-  const devices = new Map<string, Map<string, string[]>>();
+  type Found = Map<string, Map<string, string[]>>;
+  const devices: Found = new Map(), below: Found = new Map();
+  const add = (to: Found, device: string | undefined, option: string, id: string) => {
+    if (!device) return;
+    const found = to.get(device) ?? to.set(device, new Map()).get(device)!;
+    found.set(option, [...(found.get(option) || []), id]);
+  };
   for (const [id, fact] of Object.entries(facts)) {
-    if (!fact.device) continue;
     for (const option of options) {
       if (!entityFits(option, id, fact)) continue;
-      const found = devices.get(fact.device) ?? devices.set(fact.device, new Map()).get(fact.device)!;
-      found.set(option.id, [...(found.get(option.id) || []), id]);
+      add(devices, fact.device, option.id, id);
+      add(below, fact.via, option.id, id);
     }
   }
+  for (const [device, found] of below) for (const [option, ids] of found)
+    if (!devices.get(device)?.has(option)) for (const id of ids) add(devices, device, option, id);
   return [...devices].filter(([, found]) => found.size >= 2)
     .map(([id, found]) => ({ id, name: names[id] || id,
       fills: Object.fromEntries(options.filter((option) => found.has(option.id)).map((option) => [option.id, devicePick(found.get(option.id)!, facts)!])) }))
@@ -209,7 +220,7 @@ export type Plugin = {
   inputs?: PluginInput[];             // what a person fills in when adding it: a key, a pin, a name
   parts?: PluginPart[];               // optional parts, on or off per screen, each with its own room
   attributes: string[];               // cloud, commercial, ai-developed
-  // From the add-on (plugins.py): where it comes from (the index, or a folder someone is making it in), its label, the
+  // From the add-on (plugins/store_page.py): where it comes from (the index, or a folder someone is making it in), its label, the
   // reason it is blocked, whether this app's plugin API takes it, and its privacy statement.
   source?: PluginSource;
   label?: PluginLabel;
@@ -238,7 +249,7 @@ export type Installed = {
   state?: "building" | "active" | "failed"; reason?: string | null;
   // The key of the failed build's log the add-on keeps on disk (build_logs.py): buildLogHref downloads it.
   log?: string | null;
-  // Why the last build failed (plugins.py failure_kind): plugin, memory, offline, network, build or interrupted; or
+  // Why the last build failed (build_failures.py failure_kind): plugin, memory, offline, network, build or interrupted; or
   // cancelled, a build a person stopped (GitHub #499).
   kind?: "plugin" | "memory" | "offline" | "network" | "build" | "interrupted" | "cancelled" | null;
   // The version it ran before its last update, to go back to (go_back), and whether the screen said after the build
@@ -246,16 +257,16 @@ export type Installed = {
   before?: string | null; verified?: boolean | null;
   // When the add-on built it once more after its screen came back (a failure kind 'offline' waits for that once).
   waited?: number | null;
-  // Whether the screen's last hello names it at this version (plugins.py runs): false is a plugin that crashed at boot
+  // Whether the screen's last hello names it at this version (plugins/store_page.py runs): false is a plugin that crashed at boot
   // or a firmware built without it; null while that cannot be known (offline, building, just built).
   running?: boolean | null;
-  // The version the screen runs instead (plugins.py runs_version): a firmware built elsewhere, from another commit.
+  // The version the screen runs instead (plugins/store_page.py runs_version): a firmware built elsewhere, from another commit.
   runs_version?: string | null;
   // An update whose build failed: the screen went back to this record's version, and this is the one that did not build.
   failed_update?: { version: string; ref?: string | null; reason?: string | null; log?: string | null; kind?: Installed["kind"]; waited?: number };
   // Which of its secrets for this screen alone are set (never their values).
   secrets?: Record<string, boolean>;
-  // The newest release of its own source (plugins.py newest_for), what an update of it builds: the index's for one from
+  // The newest release of its own source (plugins/fitting.py newest_for), what an update of it builds: the index's for one from
   // the index, its link's for a branch; null for a folder or one its source no longer lists. The list has one entry of an
   // id, a test's while one screen runs a branch, so it is not what another screen is compared with.
   newest?: { version: string; ref?: string | null } | null;
@@ -310,8 +321,8 @@ export const pluginTileId = (plugin: string, tile: string) => `plugin:${plugin}.
 export const isPluginTile = (entity: string) => PLUGIN_TILE.test(entity);
 // The plugin a tile is of (plugin:<plugin>.<tile>), "" for any other tile.
 export const pluginOfTile = (entity: string) => (isPluginTile(entity) ? entity.slice(7, entity.indexOf(".")) : "");
-// The options a plugin's tile keeps (PLUGIN_TILE_OPTIONS in the add-on's core.py, which refuses any other).
-export const PLUGIN_TILE_OPTIONS = ["size", "background", "icon", "tap", "plugin", "plugin_entity"];
+// The options a plugin's tile keeps (PLUGIN_TILE_OPTIONS in the add-on's core/plugin_tiles.py, which refuses any other).
+export const PLUGIN_TILE_OPTIONS = ["size", "background", "icon", "tap", "button", "plugin", "plugin_entity", "takeover"];
 // A plugin's tile type by its entity (plugin:<plugin>.<tile>), and what finds one: the plugins store keeps the tile types
 // of the plugins the editor knows (tileTypesOf its index) and hands its lookup to the layout model, the memory price and
 // the tile card, which ask it without depending on the store.

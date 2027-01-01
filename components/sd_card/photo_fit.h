@@ -62,6 +62,12 @@ inline bool about(int w, int h, int box_w, int box_h) {
   return a * 4 <= b * 5 && b * 4 <= a * 5;
 }
 
+// The decoder brings a photo down right only when it gets clearly smaller. Within some 2.5 % of its own height it leaves
+// out whole rows of blocks and closes up the rest: 1280 x 800 at 1272 x 792 lost 112 of its rows, at 1248 x 784 none
+// (esp_new_jpeg 1.0.2 on an ESP32-P4, every step measured 2027-01-01, issue 646; the width alone never does it). So
+// above this share of its own size a photo comes at its own, and place() brings it down the rest.
+constexpr double SCALED_MOST = 7.0 / 8;
+
 // What to ask of the decoder for a photo of `w` x `h` as it lies in the file.
 struct Plan {
   int scale_w = 0, scale_h = 0;  // the size it decodes to, before the turn; multiples of 8, or 0 for the photo's own
@@ -74,7 +80,8 @@ inline Plan plan(int w, int h, int turn, int box_w, int box_h, bool contain) {
   const bool side = turn == 90 || turn == 270;
   const double across = side ? h : w, down = side ? w : h;  // as it stands upright
   const double sx = box_w / across, sy = box_h / down;
-  const double s = std::min(1.0, contain ? std::min(sx, sy) : std::max(sx, sy));
+  double s = std::min(1.0, contain ? std::min(sx, sy) : std::max(sx, sy));
+  if (s > SCALED_MOST) s = turn == 0 || (w % 8 == 0 && h % 8 == 0) ? 1.0 : SCALED_MOST;  // another size it only turns scaled
   // To a step of eight: up for a photo that fills its place, down for one that stands within it, so place() only cuts or
   // centres it. Never over the photo's own size, never under an eighth.
   const auto eight = [contain](double want, int own) {
@@ -88,10 +95,8 @@ inline Plan plan(int w, int h, int turn, int box_w, int box_h, bool contain) {
     p.whole = turn != 0;
     return p;
   }
-  // At its own size and upright the decoder takes any size; a scale or a turn wants the multiples of eight.
-  if (s < 1.0 || turn != 0) { p.scale_w = sw == w ? 0 : sw; p.scale_h = sh == h ? 0 : sh; }
-  // One side alone cannot be scaled: name both.
-  if (p.scale_w || p.scale_h) { p.scale_w = sw; p.scale_h = sh; }
+  // At its own size it names none. Else both: one side alone cannot be scaled.
+  if (s < 1.0) { p.scale_w = sw; p.scale_h = sh; }
   const int dw = p.scale_w ? p.scale_w : w, dh = p.scale_h ? p.scale_h : h;
   p.w = side ? dh : dw;
   p.h = side ? dw : dh;

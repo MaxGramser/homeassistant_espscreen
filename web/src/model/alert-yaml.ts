@@ -4,6 +4,7 @@
 // words in the editor's language; the YAML itself stays as code. Pure, with the words from the translations.
 import { andList, t } from "../i18n";
 import { title, trigger, type Automation, type TriggerKind } from "./automation";
+import { yamlName, yamlString } from "./yaml-text";
 
 export type AlertField = { name: string; type: string; example: unknown; label?: string; help?: string };
 /** What the add-on says of alerts: their fields, the bytes a field holds per look and the boards that have it, the
@@ -17,14 +18,10 @@ export type AlertScreen = { node?: string; name: string; pictures?: boolean };
 
 const SHOW = "esp_screens_show_alert";
 const ACTION = "esphome.<device_name>_show_alert";
-/** A text as a YAML string in double quotes. */
-export const yamlString = (text: unknown) => `"${String(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 /** A field's example as YAML writes it: a plain word bare, other text quoted, a switch true or false, a number as it is. */
 export const fieldValue = (field: AlertField) => field.type === "string"
   ? (/^[a-z][a-z0-9-]*$/.test(String(field.example)) ? String(field.example) : yamlString(field.example))
   : field.example === true ? "true" : field.example === false ? "false" : String(field.example);
-/** A name as YAML writes it: a plain one bare, any other quoted. */
-export const yamlName = (text: string) => (/^[a-z][a-z0-9_-]*$/.test(text) ? text : yamlString(text));
 /** What goes after `screen:` for a screen (app 0.2.133): the device name it reports, which its actions are named after;
  * one that has not said it yet goes by the name Home Assistant shows, which the app matches as well. */
 export const screenValue = (screen: AlertScreen) => screen.node || screen.name;

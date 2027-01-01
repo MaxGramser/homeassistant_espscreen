@@ -1,4 +1,4 @@
-// The editor's own service worker (screen_manager/app/server.py own_worker), for the app's address alone.
+// The editor's own service worker (screen_manager/app/routes/page.py own_worker), for the app's address alone.
 // Home Assistant has a worker of its own at the root of its site (over https: the Nabu Casa link, or a local one with a
 // certificate), and it passes every request under /api/ on, the editor's too since its page lives under
 // /api/hassio_ingress/. Safari does not end a request that goes through a worker when the page gives it up (model/

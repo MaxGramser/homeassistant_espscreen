@@ -25,7 +25,7 @@ export function useScreenGlass() {
   const scr = useScreenStore(), doc = useDocumentStore(), canvas = useCanvasStore();
   return computed(() => {
     const glass = scr.currentScreen && glassOf(scr.currentScreen, doc.documentGrid, doc.screenShape);
-    // Whether the bar stands under the pages is the draft's to say: what is drawn may have more pages than the screen.
-    return glass ? { ...glass, values: { ...glass.values, page_buttons: canvas.pageBarShown } } : null;
+    // What stands under the pages is the draft's to say: what is drawn may have more pages than the screen.
+    return glass ? { ...glass, values: { ...glass.values, page_buttons: canvas.foot === "bar", dock_standing: canvas.foot === "dock" } } : null;
   });
 }

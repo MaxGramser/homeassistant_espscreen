@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import atomic
+from build_failures import names_cause
 from i18n import t
 
 LOG = logging.getLogger('screen_manager')
@@ -27,14 +28,27 @@ KEY = re.compile(r'^[0-9]{8}-[0-9]{6}-[a-z0-9_.-]{1,80}$')
 
 
 class Tee(collections.deque):
-    """Firmware's log (the last lines, in memory) that also hands every line to `sink` while a build is written down."""
+    """Firmware's log (the last lines, in memory) that also hands every line to `sink` while a build is written down.
+
+    It remembers the lines that name what stopped the build (`causes`): a compiler that stops leaves the others at work, and
+    their warnings pushed the error out of the last lines within seconds (a real one, 2027-01-01). A job that fails says them
+    again at its end (Firmware.run), where everyone who reads the log looks: the page, the cause, a report."""
+
+    CAUSES = 10
 
     def __init__(self, maxlen):
         super().__init__(maxlen=maxlen)
         self.sink = None
+        self.causes = []
+
+    def clear(self):
+        super().clear()
+        self.causes = []
 
     def append(self, line):
         super().append(line)
+        if len(self.causes) < self.CAUSES and line not in self.causes and names_cause(line):
+            self.causes.append(line)
         if self.sink is not None:
             try:
                 self.sink(line)

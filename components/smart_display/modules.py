@@ -34,7 +34,7 @@ FULL_FLASH_MB = 8
 MODULES = {
     # Up from the bottom edge opens a window of every page to pick from; lite goes home as before. It says nothing in
     # its hello: a page left out of it says `"dock": false` in its own message, which a screen without it reads past.
-    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": False, "hello": ()},
+    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": True, "hello": ()},
     # The vacuum card with its map, its rooms and its routines; lite keeps the card it had.
     # Its larger tile (the map, the rooms and the keys) is the module's second unit, module_vacuum_tile.cpp, and what moves
     # on it (the floor, the robot on its map) the third, module_vacuum_floor.cpp.
@@ -72,18 +72,16 @@ MODULES = {
     "text_edit": {"min_tier": "full", "define": "SD_MOD_TEXT_EDIT", "preview": True, "hello": ("text_edit",)},
     # Sections on a page (docs/PAGES.md "Sections"): blocks of cells with a title, an icon and a panel; lite gets the
     # same tiles in the same cells, without the sections.
-    "sections": {"min_tier": "full", "define": "SD_MOD_SECTIONS", "preview": True, "hello": ("sections",)},
+    "sections": {"min_tier": "full", "define": "SD_MOD_SECTIONS", "preview": True, "hello": ("sections", "places")},
+    # A plugin's tile that takes the page over (docs/PLUGINS.md "Takeover"): its drawing runs on behind the top bar and
+    # the page bar, which take the look that reads on it (the module sections' trade of looks, so never without it);
+    # lite draws the same tile as the whole page it is. A media player's tile does the same (docs/MEDIA_SHOW.md).
+    "takeover": {"min_tier": "full", "define": "SD_MOD_TAKEOVER", "preview": True,
+                 "hello": ("takeover", "media_takeover")},
     # The energy history (docs/ENERGY_HISTORY.md): a day, a week, a month or a year of the house's use, its solar and its
     # devices, behind the energy card's circles and a device's tile; lite keeps the power graph a circle opens. It asks
     # the app for the numbers, which answers only a screen that says energy_history.
     "energy_history": {"min_tier": "full", "define": "SD_MOD_ENERGY_HISTORY", "preview": False, "hello": ("energy_history",)},
-    # The calendar card's grids (module_calendar_grid.h): the columns and the week on a card, and the week, the month
-    # and a tall day's hours on its full screen. Lite keeps the card up to its agenda, and a full screen of Up next and
-    # the day's list. The app sends both the same, so the module says nothing in its hello.
-    "calendar_grid": {"min_tier": "full", "define": "SD_MOD_CALENDAR_GRID", "preview": True, "hello": ()},
-    # The energy card's flow (module_energy_flow.h): power-flow-card-plus's circles, lines and running dots. Lite draws
-    # the same moment as rows, one source to a row with its power (energy_rows.h). Nothing in its hello either.
-    "energy_flow": {"min_tier": "full", "define": "SD_MOD_ENERGY_FLOW", "preview": True, "hello": ()},
     # A cover drawn as a window, in the styles Window and Real (docs/COVERS.md, module_cover_window.cpp); lite draws its
     # covers flat. The app offers the two styles where boards.json lists the module and the glass has shades to mix.
     "cover_window": {"min_tier": "full", "define": "SD_MOD_COVER_WINDOW", "preview": True, "hello": ("cover_window",)},
@@ -103,9 +101,9 @@ MODULES = {
 }
 
 
-# The features of a module's hello that a glass of ink does not say, though its board has the module: what they draw moves
-# (docs/PAPER.md, "A still glass").
-MOVING = ("vacuum_floor", "vacuum_live", "light_glow", "weather_sky")
+# The features of a module's hello that a glass of ink does not say, though its board has the module: what they draw moves,
+# or is a picture under words (docs/PAPER.md, "A still glass").
+MOVING = ("vacuum_floor", "vacuum_live", "light_glow", "weather_sky", "media_takeover")
 
 # What ESP-IDF leaves out of a lite screen, besides the modules: WPA3 (docs/MODULES.md, "What else lite leaves out").
 # It is 62.6 KB of the CYD's image (measured 2026-12-09 on ESPHome 2026.11.1). Without it a screen joins a WPA2 network

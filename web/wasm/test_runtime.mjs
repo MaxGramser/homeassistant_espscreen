@@ -132,16 +132,16 @@ if (!process.env.PREVIEW_MESSAGES) {
   tick();
   assert.equal(info().tiles[0].state, 'on');
   assert.equal(info().tiles[0].pending, false, 'the new word is the answer');
-  // No new word within two seconds of "it worked": the old stand comes back, as Home Assistant's toggle does.
+  // No new word within ten seconds, whatever Home Assistant answered: the old stand comes back (docs/OPTIMISTIC.md).
   touch();
   const quiet = nextAction();
   assert.equal(info().tiles[0].state, 'off');
   m.ccall('preview_action_response', null, ['number', 'number', 'string'], [quiet.call_id, 1, '']);
   receive({ ...confirmation, state: 'on', a: { brightness: 90 }, icon: o?.icon ?? '' });
-  tick(1500);
+  tick(9000);
   assert.equal(info().tiles[0].state, 'off');
-  tick(1000);
-  assert.equal(info().tiles[0].state, 'on', 'the old stand comes back two seconds after "it worked"');
+  tick(1500);
+  assert.equal(info().tiles[0].state, 'on', 'the old stand comes back after ten seconds');
   assert.equal(info().tiles[0].pending, false);
 }
 console.log(`PASS ${width}x${height} ${columns}x${rows}: firmware forecast, two tiles, backgrounds, navigation, edge swipe and command responses`);

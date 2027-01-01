@@ -22,7 +22,7 @@ from core import COVER_MIN_FIRMWARE, extras, media_cover, media_extras, state_me
 HAS_PIL = importlib.util.find_spec('PIL') is not None
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
 
 TILES = runtime_source()
 GUITION = {'board': 'guition', 'firmware': '0.2.64'}

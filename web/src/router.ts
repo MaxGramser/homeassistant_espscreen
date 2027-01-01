@@ -26,7 +26,8 @@ export const router = createRouter({
     // A source of signals (Zoom, a plugin) is a part by its id, so the page itself says which there are.
     { path: "/events/:kind([a-z][a-z0-9_]*)?", name: "events", component: Nothing },
     { path: "/alerts", redirect: "/events/alerts" },
-    { path: "/plugins", name: "plugins", component: Nothing },
+    // Plugins, and beside them the boards other people keep up (docs/OWN_BOARDS.md, "On the Boards page").
+    { path: "/plugins/:shelf(boards)?", name: "plugins", component: Nothing },
     // The Override YAML of a screen's ESPHome profile (kitchen.yaml); without a profile the page says so.
     { path: "/override/:profile?", name: "override", component: Nothing },
     // The troubleshooting report of a screen ("My screen doesn't work right"), by the screen's inbox id as above.

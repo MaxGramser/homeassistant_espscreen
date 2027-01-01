@@ -41,18 +41,11 @@ ppa_guard::Scale as_scale(float scale) {
 uint32_t depth_of(ppa_srm_color_mode_t cm, uint32_t &unit_w) {
   unit_w = 64;
   switch (cm) {
-    case PPA_SRM_COLOR_MODE_RGB565:
-      return 16;
-    case PPA_SRM_COLOR_MODE_RGB888:
-      unit_w = 32;
-      return 24;
-    case PPA_SRM_COLOR_MODE_ARGB8888:
-      unit_w = 32;
-      return 32;
-    case PPA_SRM_COLOR_MODE_YUV420:
-      return 12;
-    case PPA_SRM_COLOR_MODE_YUV444:
-      return 24;
+    case PPA_SRM_COLOR_MODE_RGB565: return 16;
+    case PPA_SRM_COLOR_MODE_RGB888: unit_w = 32; return 24;
+    case PPA_SRM_COLOR_MODE_ARGB8888: unit_w = 32; return 32;
+    case PPA_SRM_COLOR_MODE_YUV420: return 12;
+    case PPA_SRM_COLOR_MODE_YUV444: return 24;
     default:  // GRAY8 and whatever a later ESP-IDF adds: as it is
       return 0;
   }
@@ -69,6 +62,7 @@ struct Ring {
   uint32_t magic;
   Call calls[TRACE_CALLS];
 };
+
 __NOINIT_ATTR Ring ring;  // where a reset leaves it
 Ring kept;                // the last boot's, taken over at boot
 bool had = false;
@@ -126,12 +120,14 @@ void look() {
            (unsigned) (now - call->at_ms), state >= 0 && state < 5 ? STATE[state] : "?");
   esp_system_abort(never_details);
 }
+
 void watch_main(void *) {
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(1000));
     look();
   }
 }
+
 void start_watch() {
   if (watch) return;
   timer_task = xTaskGetHandle("esp_timer");
@@ -148,6 +144,7 @@ void take() {
   had = true;
   ring.magic = 0;
 }
+
 void report() {
   if (!had) return;
   uint32_t newest = 0;
@@ -190,9 +187,11 @@ static esp_err_t copy_guarded(ppa_client_handle_t client, const ppa_srm_oper_con
   if (n == 1) return __real_ppa_do_scale_rotate_mirror(client, config);
   if (n == 0) {
     if (given_up++ == 0)
-      ESP_LOGW(TAG, "a copy of %ux%u turned %u at %u/16 may hang the 2D-DMA (DIG-734) and has no safe pieces; copied as it is",
-               (unsigned) block.w, (unsigned) block.h, (unsigned) block.angle * 90,
-               (unsigned) (block.sx.whole * ppa_guard::FRAG_MAX + block.sx.frag));
+      ESP_LOGW(
+          TAG,
+          "a copy of %ux%u turned %u at %u/16 may hang the 2D-DMA (DIG-734) and has no safe pieces; copied as it is",
+          (unsigned) block.w, (unsigned) block.h, (unsigned) block.angle * 90,
+          (unsigned) (block.sx.whole * ppa_guard::FRAG_MAX + block.sx.frag));
     return __real_ppa_do_scale_rotate_mirror(client, config);
   }
   if (guarded++ < TOLD_AT_MOST)
@@ -213,7 +212,8 @@ static esp_err_t copy_guarded(ppa_client_handle_t client, const ppa_srm_oper_con
   return ESP_OK;
 }
 
-extern "C" esp_err_t __wrap_ppa_do_scale_rotate_mirror(ppa_client_handle_t client, const ppa_srm_oper_config_t *config) {
+extern "C" esp_err_t __wrap_ppa_do_scale_rotate_mirror(ppa_client_handle_t client,
+                                                       const ppa_srm_oper_config_t *config) {
   if (!config) return __real_ppa_do_scale_rotate_mirror(client, config);
   const uint32_t seq = note(config);
   int pieces = 0;

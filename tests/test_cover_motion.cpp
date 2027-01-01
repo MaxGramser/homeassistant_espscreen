@@ -40,6 +40,45 @@ int main() {
   }
   // A cover that only reports its end: it glides the whole way once, and the handle never left its place.
   { Motion m = at(100); m.asked = 0; run(m); m.real = 0; m.asked = NAN; float low = 0; while (m.step(FRAME)) low = std::max(low, m.handle.value); assert(m.drawn == 0 && low <= 100); }
+  // Opened by hand or by another app: "opening" with the old position, and the new one only when it stands still. It
+  // goes along by itself, never back, never says it is there, and comes to rest while it waits.
+  {
+    Motion m = at(0);
+    m.heading = 1;
+    float before = 0, t = 0, five = 0;
+    while (m.step(FRAME) && t < 90) { assert(m.drawn >= before - 0.001f && near(m.handle.value, m.drawn)); before = m.drawn; t += FRAME; if (t < 5) five = m.drawn; }
+    assert(five > 25 && five < 50 && m.drawn > 90 && m.drawn < 97 && t < 60);
+    m.real = 100; m.heading = 0; run(m);
+    assert(m.drawn == 100);
+  }
+  // Closing the same way, and stopped half: it stands where Home Assistant says.
+  {
+    Motion m = at(100);
+    m.heading = -1;
+    run(m, 4);
+    assert(m.drawn < 80 && m.drawn > 50);
+    m.real = 85; m.heading = 0; run(m);
+    assert(m.drawn == 85);
+  }
+  // Turned round on its way without a report: it goes back from where it is drawn.
+  { Motion m = at(0); m.heading = 1; run(m, 8); const float top = m.drawn; m.heading = -1; run(m, 0.2f); assert(top > 40 && m.drawn > top - 8); run(m, 8); assert(m.drawn < top - 15); }
+  // One that reports on its way: its reports count, and one from behind does not take it back.
+  {
+    Motion m = at(0);
+    m.heading = 1;
+    run(m, 4);
+    const float guessed = m.drawn;
+    m.real = 10; run(m, 2);
+    assert(m.drawn >= guessed - 0.01f && m.drawn < guessed + 5);
+    m.real = 70; run(m); assert(m.drawn == 70);
+    m.real = 80; run(m); assert(m.drawn == 80);
+  }
+  // Sent from this screen to 40: the cover goes along to there, not past it.
+  { Motion m = at(0); m.asked = 40; m.heading = 1; run(m, 60); assert(m.drawn > 34 && m.drawn < 40 && m.handle.value == 40); m.real = 40; m.heading = 0; m.asked = NAN; run(m); assert(m.drawn == 40); }
+  // Off the glass and back on: from what Home Assistant says, not from an old guess.
+  { Motion m = at(0); m.heading = 1; run(m, 8); m.settle(); assert(m.drawn == 0); }
+  // Setting off and a new place in one message: that is a report on the way, and it waits there.
+  { Motion m = at(40); m.asked = 70; m.heading = 1; m.real = 50; run(m); assert(m.drawn == 50 && m.handle.value == 70); }
   // Stopped on its way: the handle comes back to the cover, quickly.
   {
     Motion m = at(100);

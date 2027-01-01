@@ -284,12 +284,19 @@ def test_a_screen_without_the_feature_gets_no_call_tile():
     assert not calls.unsupported(tiles, ['call'])
     assert not calls.unsupported(tiles, None)              # a screen that said nothing yet
     assert not calls.unsupported([{'entity': 'light.a'}], ['doorbell'])
-    source = (pathlib.Path(__file__).resolve().parent.parent / 'screen_manager/app/server.py').read_text()
-    assert "screen['call_tiles'] = calls.FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())" in source
+
+
+def test_the_editor_hears_which_screen_draws_the_call_tile():
+    from types import SimpleNamespace
+    from routes.screen_view import ScreenView
+    said = {'text.panel': SimpleNamespace(features={'call'}), 'text.old': SimpleNamespace(features={'doorbell'})}
+    manager = SimpleNamespace(page_senders=said, firmware=SimpleNamespace(profile_names=dict))
+    view = ScreenView(manager, plugins=False)
+    assert [calls.FEATURE in view.hello({'id': inbox}) for inbox in ('text.panel', 'text.old', 'text.silent')] == [True, False, False]
 
 
 def test_with_no_call_up_the_app_only_waits():
-    source = (pathlib.Path(__file__).resolve().parent.parent / 'screen_manager/app/server.py').read_text()
+    source = (pathlib.Path(__file__).resolve().parent.parent / 'screen_manager/app/manager/calls.py').read_text()
     assert 'asyncio.wait_for(self.ha.call_events.get(), 1 if self.calls.calls else None)' in source
 
 

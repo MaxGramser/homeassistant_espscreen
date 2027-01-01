@@ -64,21 +64,6 @@ export function pagePlaces(order: number[]) {
   order.forEach((page, position) => (places[page] = position));
   return places;
 }
-// The page titles once the pages stand in `order`. A title belongs to its page and travels with it, page 1
-// included (app 0.2.123): a page without a title of its own says the screen's title, wherever it stands, so
-// reordering the row costs no names. Trailing empty entries go, as they do everywhere else.
-export function reorderTitles(titles: string[] | undefined, order: number[]) {
-  const names = order.map((page) => titles?.[page] ?? "").concat((titles || []).slice(order.length));
-  while (names.length && !names[names.length - 1]) names.pop();
-  return names;
-}
-// A Go to page tile means the page it points at, not the number it happens to have: `to` gives a page's new number
-// (both count from 1). Anything else, and a number no page can have, is left alone.
-export function retargetedPage(id: string, to: (page: number) => number) {
-  const target = pageTarget(id);
-  const moved = target ? to(target) : 0;
-  return moved !== target && moved >= 1 && moved <= STORE_MAX_PAGES ? `screen.page_${moved}` : id;
-}
 // A key of a bedside clock has no cell; its clock's card draws it.
 export const isKey = (tile: Tile) => tile.in !== undefined;
 export const entriesOf = (layout: Layout): Entry[] => layout.tiles.filter((tile) => !isKey(tile)).map((tile) => ({ tile, slot: tile.slot }));
@@ -87,8 +72,8 @@ export const keysOf = (layout: Layout | null | undefined, holder: Tile) =>
   (layout?.tiles || []).filter((tile) => tile.in === holder.entity).sort((a, b) => (a.key ?? 0) - (b.key ?? 0));
 
 /** A document-owned view of placement rules. Reading a new shape is synchronous. */
-export type Block = { id: string; page: number; row: number; column: number; columns: number; rows: number };
-/** A moving section is carried as a tile of its block's size whose entity names it (drag.ts, editor/sections.ts). */
+export type Block = { id: string; place?: string; page: number; row: number; column: number; columns: number; rows: number };
+/** A moving section is carried as a tile of its block's size whose entity names it (drag/index.ts carriedTile). */
 export const SECTION_ENTITY = "section:";
 export const sectionTile = (block: Block, slot: number): Tile =>
   ({ id: SECTION_ENTITY + block.id, entity: SECTION_ENTITY + block.id, name: "", slot, options: { size: `${block.columns}x${block.rows}` } });
@@ -159,6 +144,9 @@ export function createLayout(shape: () => PageGrid, pageLimit: () => number | un
   function occupied(entries: Entry[]) {
     const taken = new Set<number>();
     for (const { tile, slot } of entries) for (const cell of cellsOf(slot, sizeOf(tile))) taken.add(cell);
+    // A page's console and widget column take tiles by their own rules only (model/places.ts): no tile is put there here.
+    for (const b of blocks()) if (b.place)
+      for (let y = b.row; y < b.row + b.rows; y++) for (let x = b.column; x < b.column + b.columns; x++) taken.add(b.page * grid.slots + y * grid.columns + x);
     return taken;
   }
   const fits = (taken: Set<number>, slot: number, size: SizeLike) =>
@@ -205,7 +193,7 @@ export function createLayout(shape: () => PageGrid, pageLimit: () => number | un
     // A section carried whole lands only where no other section is; a tile lands loose or wholly in one section.
     const carried = moving.entity.startsWith(SECTION_ENTITY) ? moving.entity.slice(SECTION_ENTITY.length) : "";
     const landing = regionOf(target, size, carried);
-    if (landing === null || (carried && landing !== "")) return null;
+    if (landing === null || (carried && landing !== "") || blocks().some((b) => b.place && b.id === landing)) return null;
     const footprint = cellsOf(target, size);
     const vacated = tiles.includes(moving) ? cellsOf(moving.slot, size) : [];
     const result: Entry[] = [{ tile: moving, slot: target }];
@@ -350,7 +338,7 @@ export const TOGGLE_BEFORE = ["light", "switch", "input_boolean", "automation", 
 // shows that a hold exists (GitHub #67). ACTS_ON_TAP are the domains whose Automatic tap does something other than
 // open the card; SWITCHES_ON_TAP those that stop switching when the tap opens the card instead. An automation has its
 // own words (tile-options.ts). tests/test_editor_parity.py (Taps) holds both lists to tap_route for every catalogue type.
-export const ACTS_ON_TAP = ["light", "fan", "switch", "input_boolean", "timer", "scene", "script", "button", "input_button", "lock"];
+export const ACTS_ON_TAP = ["light", "fan", "switch", "input_boolean", "timer", "scene", "script", "button", "input_button", "lock", "vacuum"];
 export const SWITCHES_ON_TAP = ["light", "fan", "switch", "input_boolean"];
 // A person (firmware 0.21.0+): a tap shows where they are on a map, holding the card with their history.
 const HOLD_HINTS: Record<string, string> = { light: "hold_light", fan: "hold_fan", switch: "hold_history", input_boolean: "hold_history", timer: "hold_timer", person: "hold_history" };

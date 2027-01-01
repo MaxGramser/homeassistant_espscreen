@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // The rows of the screen's own settings (model/settings.ts SETTING_GROUPS) that one part of the Settings tab shows, by
 // key: a switch, a choice or -/+ steps, each change applied at once like on the screen; no Save needed. The rows this
-// screen does not report are left out.
+// screen does not report are left out. What stands at the bottom, two switches on the screen, is one choice here (PageFoot.vue).
 import { computed, nextTick, ref, watch } from "vue";
+import { scrollMotion } from "../composables/reveal";
+import PageFoot from "./PageFoot.vue";
 import { usePressRepeat } from "../composables/usePressRepeat";
 import { t } from "../i18n";
 import { glyph } from "../model/topbar";
-import { choiceText, SETTING_GROUPS, settingLabel, steppedSetting, type SettingRow } from "../model/settings";
+import { choiceText, SETTING_GROUPS, settingLabel, settingRowKey, steppedSetting, type SettingRow } from "../model/settings";
 import { useSettingsStore } from "../stores/settings";
 import { useScreenStore } from "../stores/screen";
 
@@ -16,7 +18,7 @@ const scr = useScreenStore();
 
 const view = computed(() => settings.settingsView());
 const ALL = SETTING_GROUPS.flatMap((group) => group.rows as readonly SettingRow[]);
-const rows = computed(() => props.keys.map((key) => ALL.find((row) => row.key === key)).filter((row): row is SettingRow => Boolean(row && view.value?.keys.includes(row.key))));
+const rows = computed(() => props.keys.map((key) => ALL.find((row) => row.key === key)).filter((row): row is SettingRow => Boolean(row && view.value?.keys.includes(row.key) && settingRowKey(row.key) === row.key)));
 // The choices of a row: the rotation offers the angles this screen's glass allows (the manager says which, app
 // 0.2.94); an add-on from before said nothing, and then the four of the Guition stand.
 const optionsOf = (row: SettingRow) => (row.key === "rotation" && view.value?.rotations?.length ? view.value.rotations : row.options!);
@@ -52,13 +54,14 @@ function click(e: MouseEvent, row: SettingRow, direction: number) {
 // and is marked for a moment.
 const marked = ref<string | null>(null);
 let unmark = 0;
-watch(() => settings.spotlight, async (key) => {
+watch(() => settings.spotlight, async (spotlight) => {
+  const key = spotlight && settingRowKey(spotlight);
   if (!key || !rows.value.some((row) => row.key === key)) return;
   settings.spotlight = null;
   await nextTick();
   const row = document.querySelector<HTMLElement>(`[data-setting="${key}"]`);
   if (!row) return;
-  row.scrollIntoView?.({ block: "center", behavior: matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  row.scrollIntoView?.({ block: "center", behavior: scrollMotion() });
   row.querySelector<HTMLElement>(`#setting-${key}, button:not(:disabled)`)?.focus({ preventScroll: true });
   marked.value = key;
   clearTimeout(unmark);
@@ -68,7 +71,9 @@ defineExpose({ rows });
 </script>
 
 <template>
-  <div v-for="row in rows" :key="row.key" class="srow" :class="[`setting-${isSwitch(row) ? 'toggle' : row.kind}`, { inactive: !needs(row) || unavailable(row), spotlit: marked === row.key }]" :data-setting="row.key"
+  <template v-for="row in rows" :key="row.key">
+  <PageFoot v-if="row.key === 'page_buttons'" :class="{ spotlit: marked === row.key }" :data-setting="row.key" />
+  <div v-else class="srow" :class="[`setting-${isSwitch(row) ? 'toggle' : row.kind}`, { inactive: !needs(row) || unavailable(row), spotlit: marked === row.key }]" :data-setting="row.key"
     :title="unavailable(row) && !offline ? t('editor.screen_settings.unavailable') : ''"
     @click="isSwitch(row) && ($event.target as HTMLElement).closest('.srow') === $event.currentTarget && !($event.target as HTMLElement).closest('button') && !unavailable(row) && settings.setSetting(row.key, flip(row), 150)">
     <span class="s-label" :id="`setting-label-${row.key}`">{{ settingLabel(row) }}</span>
@@ -86,4 +91,5 @@ defineExpose({ rows });
       </div>
     </div>
   </div>
+  </template>
 </template>

@@ -46,13 +46,19 @@ class ProbeTile : public tessera::Tile {
     lv_obj_set_size(badge_, std::max(1, c.width / 2), ui::line_height(Font::TITLE) + ui::px(4));
     lv_obj_set_pos(badge_, 0, 0);
     ui::takes_taps(badge_);   // a key on a tile (0.31): it lights under a finger, not the tile around it
+    // A part a finger drags up and down (0.39), in the quarter at the top right, unseen so no picture of the probe changes.
+    auto *pull = ui::block(c.parent, theme::ACCENT);
+    lv_obj_set_style_bg_opa(pull, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_size(pull, std::max(1, c.width / 4), ui::line_height(Font::TITLE) + ui::px(4));
+    lv_obj_set_pos(pull, c.width - c.width / 4, 0);
+    ui::takes_drag(pull, tessera::Drags::UP_DOWN);
     label_ = ui::label(badge_, Font::TITLE, theme::ON_ACCENT);
     ui::set_text(label_, word_);
     lv_obj_center(label_);
     // The part the plugin paints from its own moments (on_interval): hidden, so no picture of the probe changes.
     if (tile_ == 0) {
       mark_ = ui::label(c.parent, Font::TITLE, theme::INK);
-      lv_obj_add_flag(mark_, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(mark_, true);
       plugin_->tile0_mark_ = mark_;
       plugin_->tile0_ink_ = 0;
     }
@@ -73,7 +79,7 @@ class ProbeTile : public tessera::Tile {
     roll_ = ui::label(c.parent, Font::BODY, theme::INK);
     lv_obj_set_width(roll_, std::max(1, c.width / 2));
     ui::set_text(roll_, "A line much too long for the half of a card it was given here");
-    lv_obj_add_flag(roll_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(roll_, true);
     ui::marquee(roll_);
     const bool rolls = lv_label_get_long_mode(roll_) == LV_LABEL_LONG_SCROLL_CIRCULAR;
     ui::marquee(roll_);
@@ -151,6 +157,12 @@ class ProbeTile : public tessera::Tile {
     ui::set_color(label_, theme::ON_ACCENT);
     ui::set_color(number_, theme::INK);
   }
+  void on_drag(const tessera::Drag &drag) override {
+    static const char *const PHASES[] = {"down", "move", "up", "lost"};
+    ui::detent(drag, drag.at.y - drag.from.y, -100, 100);
+    ESP_LOGI(TAG, "tile=%d drag %s by=%d,%d moved=%d", tile_, PHASES[drag.phase], drag.at.x - drag.from.x, drag.at.y - drag.from.y,
+             (int) drag.moved);
+  }
   void on_tap() override {
     // Where the finger was (0.10), in the tile's own pixels.
     const tessera::Point at = tessera::tap_point();
@@ -217,6 +229,7 @@ class ProbeCard : public tessera::Card {
       lv_obj_set_pos(cover_, c.width - side, 0);
       ui::set_picture(cover_, "https://image.tmdb.org/t/p/w342/probe-card.jpg");
     }
+    parts(c);
     // Where the card's room lies on the glass, so the harness taps it (0.12), and where its place is (0.13).
     lv_obj_update_layout(c.parent);
     lv_area_t a;
@@ -247,6 +260,32 @@ class ProbeCard : public tessera::Card {
   bool on_back() override { ESP_LOGI(TAG, "card back"); return false; }
 
  private:
+  // The parts that draw data (0.39), one of each in a row above the foot: a graph, bars, a ring, a level, a tape, a badge
+  // and a number with its unit.
+  void parts(const tessera::CardContext &c) {
+    static const float HOURS[] = {3, 5, 4, 8, 6, 9, 7, 11};
+    const int side = std::max(ui::px(16), c.width / 9), y = c.height - side - 2 * ui::line_height(Font::BODY_LARGE);
+    int x = 0;
+    const auto place = [&](lv_obj_t *part) {
+      lv_obj_set_pos(part, x, y);
+      lv_obj_set_size(part, side, side);
+      x += side + ui::px(4);
+      return part;
+    };
+    ui::set_graph(place(ui::graph(c.parent, tessera::Hue::GREEN)), {HOURS, 8}, {.now = 5});
+    auto *bars = place(ui::bars(c.parent, tessera::Hue::BLUE));
+    ui::set_bars(bars, {HOURS, 8}, {.now = 3});
+    ui::set_ring(place(ui::ring(c.parent, tessera::Hue::ORANGE)), 0.7f);
+    ui::set_level(place(ui::level(c.parent, tessera::Hue::PURPLE)), 0.4f);
+    ui::set_tape(place(ui::tape(c.parent, tessera::Hue::RED)), 1013, 980, 1040);
+    ui::set_badge(place(ui::badge(c.parent, 0xF0335, tessera::Hue::YELLOW, true)), 0xF0335, tessera::Hue::GREEN);
+    auto *number = ui::value(c.parent, ui::fit("21.4", side, side, "\xC2\xB0"));
+    ui::set_value(number, "21.4", "\xC2\xB0");
+    const int foot = ui::put(number, x, y);
+    ui::show(number, true);
+    ESP_LOGI(TAG, "card parts bar=%d,%d foot=%d", ui::bar_span(bars, 3).x, ui::bar_span(bars, 3).width, foot - y);
+  }
+
   lv_obj_t *words_{}, *foot_{}, *cover_{};
 };
 
@@ -288,7 +327,7 @@ class ProbeCloser : public tessera::Card {
       lv_obj_update_layout(root);
       lv_area_t a;
       uint32_t at = 0;
-      while (at + 1 < lv_obj_get_child_count(root) && !lv_obj_has_flag(lv_obj_get_child(root, at), LV_OBJ_FLAG_CLICKABLE)) ++at;
+      while (at + 1 < lv_obj_get_child_count(root) && !lv_obj_is_clickable(lv_obj_get_child(root, at))) ++at;
       lv_obj_get_coords(lv_obj_get_child(root, at), &a);
       ESP_LOGI(TAG, "closer back_key x=%d y=%d", (int) ((a.x1 + a.x2) / 2), (int) ((a.y1 + a.y2) / 2));
     }

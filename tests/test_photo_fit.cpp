@@ -52,7 +52,15 @@ int main() {
   assert(p.scale_w == 0 && p.scale_h == 0 && p.w == 333 && p.h == 251);
   // Turned, in steps of eight.
   p = plan(333, 251, 90, 1280, 800, false);
-  assert(p.scale_w == 328 && p.scale_h == 248 && p.w == 248 && p.h == 328);
+  assert(p.scale_w % 8 == 0 && p.scale_h % 8 == 0 && p.w == p.scale_h && p.h == p.scale_w && p.w >= 251 * 3 / 4);
+  // A little smaller than it is, the decoder would lose rows of it (issue 646): its own size, for place() to bring down.
+  for (const int turn : {0, 90, 180, 270}) for (const bool contain : {false, true}) {
+    const bool side = turn % 180 != 0;
+    p = plan(1280, 800, turn, side ? 790 : 1265, side ? 1265 : 790, contain);
+    assert(!p.scale_w && !p.scale_h && p.w == (side ? 800 : 1280) && p.h == (side ? 1280 : 800));
+  }
+  p = plan(1280, 800, 0, 1024, 640, false);
+  assert(p.scale_w == 1024 && p.scale_h == 640);
   // The decoder brings it down to an eighth at most.
   p = plan(8000, 6000, 0, 100, 75, false);
   assert(p.scale_w == 1000 && p.scale_h == 752 && p.scale_w * 8 >= 8000 && p.scale_h * 8 >= 6000);
@@ -62,9 +70,11 @@ int main() {
       p = plan(w, h, turn, 480, 320, contain);
       assert(p.w > 0 && p.h > 0 && p.scale_w % 8 == 0 && p.scale_h % 8 == 0 && (p.scale_w == 0) == (p.scale_h == 0));
       if (p.scale_w) assert(p.scale_w <= w && p.scale_h <= h && p.scale_w * 8 >= w && p.scale_h * 8 >= h);
-      const bool side = turn % 180 != 0;
+      if (p.scale_h && h >= 128) assert(p.scale_h * 100 <= h * 95);  // never where the decoder loses rows
+      // Turned at a size the decoder only turns scaled, it may come an eighth short, which place() makes up.
+      const bool side = turn % 180 != 0, short_of = turn && (w % 8 || h % 8);
       const int across = (side ? h : w) / 8 * 8, down = (side ? w : h) / 8 * 8;
-      if (!contain && across >= 480 && down >= 320) assert(p.w >= 480 && p.h >= 320);
+      if (!contain && across >= 480 && down >= 320) assert(p.w >= (short_of ? 420 : 480) && p.h >= (short_of ? 280 : 320));
     }
 
   // Automatic: a photo of about its place's shape fills it, a tall one on a wide glass shows whole.

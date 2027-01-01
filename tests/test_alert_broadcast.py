@@ -15,7 +15,8 @@ from core import (ALERT_EVENT, ALERT_FIELDS, ALERT_MAX_TIMEOUT, BROADCAST_DISMIS
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp import WSMsgType
-    from server import HomeAssistant, Manager
+    from home_assistant import HomeAssistant
+    from manager import Manager
 
 
 class AlertData(unittest.TestCase):

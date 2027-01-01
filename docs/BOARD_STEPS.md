@@ -5,13 +5,14 @@ firmware of its own, a part someone sets by hand. A **step** is that one more th
 its own after the screen works, and the screen's page offers it until it is done.
 
 The first step is the SenseCAP Indicator's: Tessera's firmware for the RP2040 that drives its buzzer
-(docs/SECOND_CHIP.md).
+(docs/SECOND_CHIP.md). Its second is the plug of the loose temperature sensor of a D1S and a D1Pro.
 
 ## What a person sees
 
 - **New screen.** After the last page of the installation (the screen is in Home Assistant and may act), each step of
   the board that is not done gets a page: what it is and why, the key that does it, and **Later** under it. Later goes
-  on to the last page and is kept, so nothing asks again by itself.
+  on to the last page and is kept, so nothing asks again by itself. A step that is done, now or before this installation
+  (a USB write of the screen leaves its second chip alone), has no page and is named on the last one.
 - **Above the screen.** A screen with a step that is not done, and that nobody put off, shows a card with the step's
   title and **Set it up**, which opens the same page in a window. **Not now** is kept as Later.
 - **The screen's menu.** Every step of the board is in the menu, with what the screen found of it (a firmware version)
@@ -57,6 +58,17 @@ It takes two clicks, because a browser hands a port and a folder only to a click
 
 Where the browser has no USB port or no folder access (another browser than Chrome or Edge, a phone, a page over plain
 http), the page gives the same file to download and the three steps by hand, and waits for the screen to find the chip.
+
+### `plug_sensor`
+
+A loose sensor from the screen's box, plugged into its port by the person. The page shows the back of the screen with the
+port marked and asks the screen every two seconds, so it says by itself that the sensor was found, or that it sits in the
+other port.
+
+The screen says how far it is under the step's id: `found`, `other_port` or `missing`. It says nothing where there is no
+such sensor in the box, and then there is no step: a SenseCAP Indicator speaks of it once its second chip found the CO2
+sensor that only a D1S and a D1Pro have. A sensor that was found once stays found, so taking it out again brings no
+card. The picture is `IndicatorBack.vue`; a second board with this kind needs its own.
 
 ## Adding a step
 

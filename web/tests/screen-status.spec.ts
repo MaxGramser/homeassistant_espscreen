@@ -2,7 +2,7 @@
 // light, what an update brings and the home page the overview draws, from the screen and the facts handed in.
 import { describe, expect, it } from "vitest";
 import { t } from "../src/i18n";
-import { buildProgress, explainsItself, firmwareVersion, headStatus, languageOnly, needsAttention, pendingText, rowStatus, screenBoardName, screenIcon, screenLight,
+import { buildProgress, explainsItself, firmwareVersion, headStatus, languageOnly, needsAttention, pendingText, rowStatus, screenBoardName, screenLight,
   screenSubline, updateNotes, updateState, whatsNew, type HeadFacts, type StatusFacts } from "../src/model/screen-status";
 import type { LineBuild, Screen } from "../src/types";
 
@@ -94,11 +94,8 @@ describe("a screen's row in the sidebar (screen-status.ts)", () => {
       explainsItself(screen({ update_in_tessera: true } as any), "available")]).toEqual([true, true, false, true]);
   });
 
-  it("draws a known board's icon and names it, a screen standing up as a phone", () => {
+  it("names a board this app knows, and no other", () => {
     const catalog = { name: "Brand", inch: 4 } as any;
-    expect(screenIcon(screen({ board: "b", shape: { width: 480, height: 480, columns: 2, rows: 3, catalog } as any }))).toBe("F0ECE");
-    expect(screenIcon(screen({ shape: { width: 480, height: 800, columns: 2, rows: 3 } as any }))).toBe("F011C");
-    expect(screenIcon(screen())).toBe("F0A07");
     expect(screenBoardName(screen({ board: "b", shape: { width: 480, height: 480, columns: 2, rows: 3, catalog } as any }))).toBe(t("editor.installer.board_title", { name: "Brand", inch: "4" }));
     expect(screenBoardName(screen())).toBe("");
   });
@@ -111,7 +108,13 @@ describe("a screen's row in the sidebar (screen-status.ts)", () => {
 
   it("follows a screen on its way in until Home Assistant has it", () => {
     expect(pendingText({ file: "a.yaml" })).toBe(t("editor.sidebar.pending.not_flashed", { file: "a.yaml" }));
+    expect(pendingText({ file: "a.yaml" }, { state: "running" })).toBe(t("editor.update.building"));
+    expect(pendingText({ file: "a.yaml" }, { state: "queued", place: 2 })).toBe(t("editor.build.waiting_place", 2));
+    expect(pendingText({ file: "a.yaml" }, { state: "success" })).toBe(t("editor.sidebar.pending.not_flashed", { file: "a.yaml" }));
     expect(pendingText({ file: "a.yaml", downloaded: true })).toBe(t("editor.sidebar.pending.downloaded"));
+    // This page writes it over the cable: no file to put on it by hand, and then it only has to come up.
+    expect(pendingText({ file: "a.yaml", friendly: "Hall", downloaded: true }, null, { file: "a.yaml", done: false })).toBe(t("editor.installer.flow.now.write", { name: "Hall" }));
+    expect(pendingText({ file: "a.yaml", downloaded: true }, null, { file: "a.yaml", done: true })).toBe(t("editor.sidebar.pending.installed"));
     expect(pendingText({ file: "a.yaml", installed: true, downloaded: true })).toBe(t("editor.sidebar.pending.installed"));
     expect(pendingText({ file: "a.yaml", installed: true, seen: true })).toBe(t("editor.sidebar.pending.adding"));
     expect(pendingText({ file: "a.yaml", seen: true, pairing: "failed" })).toBe(t("editor.sidebar.pending.failed"));
@@ -164,6 +167,9 @@ describe("the pill in a screen's head", () => {
     expect(said()).toEqual({ kind: "fine", text: "Online · All saved" });
     expect(said({ saved: true })).toEqual({ kind: "good", text: "Saved · sent to screen" });
     expect(said({}, { in_sync: false })).toEqual({ kind: "update", text: "Sending" });
+    // A new screen has nothing on its way: it waits for its first tiles.
+    const fresh = { in_sync: false, delivery: "Choose your first tiles", layout: { title: "", tiles: [], pages: 1 } } as Partial<Screen>;
+    expect(said({}, fresh)).toEqual({ kind: "fine", text: "Choose your first tiles" });
   });
 
   it("says the worst that is going on: away before memory, memory before unsaved changes", () => {

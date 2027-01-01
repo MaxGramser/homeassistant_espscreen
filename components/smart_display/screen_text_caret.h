@@ -22,7 +22,7 @@ inline std::vector<uint32_t> codepoints(std::string_view s) {
 
 // advance(cp, next): the exact font's glyph advance, including kerning. The display marks have no ink or advance.
 // An empty result signals an inconsistent mapping; the caller may fall back to its logical measurement.
-template<class Advance>
+template <class Advance>
 inline std::vector<int> offsets(std::string_view logical, std::string_view marked, std::string_view visual,
                                 const std::vector<uint16_t> &conversion, Advance advance) {
   const auto original = codepoints(logical), source = codepoints(marked), drawn = codepoints(visual);
@@ -54,7 +54,8 @@ inline std::vector<int> offsets(std::string_view logical, std::string_view marke
     }
     x += w;
   }
-  for (const int p : out) if (p < 0) return {};
+  for (const int p : out)
+    if (p < 0) return {};
   return out;
 }
 }  // namespace screen_text_caret

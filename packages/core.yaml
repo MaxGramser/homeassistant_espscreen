@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.77.0"
+  SCREEN_FIRMWARE_VERSION: "0.88.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -338,7 +338,6 @@ esphome:
             if (glass_owner::the().on(glass_owner::View::ALERT)) return "alert showing";
             return nullptr;
           };
-          runtime_tiles::touch_input::card_open = runtime_tiles::colour_shown;
           // The screen's standby (screen_standby.h): what only this file can answer or do for it. The state, its rules
           // and their order are there; the scripts and entities below call in.
           {
@@ -353,7 +352,7 @@ esphome:
             glass.away = []() {
               return settings_screen::visible() || screen_hooks::is_away() || runtime_tiles::colour_shown() ||
                      id(tile_page) != runtime_tiles::home_page() ||
-                     (runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN));
+                     (runtime_tiles::detail_root && !lv_obj_is_hidden(runtime_tiles::detail_root));
             };
             glass.home_after = []() -> uint32_t { return runtime_tiles::auto_home ? (uint32_t) runtime_tiles::auto_home_seconds : 0; };
             glass.standby_level = []() { return runtime_tiles::standby_level(); };
@@ -373,8 +372,8 @@ esphome:
             // that wakes the screen (saver_lvgl.h, saver_cover).
             runtime_tiles::saver_wake_sheet = id(dim_wake_overlay);
             glass.overlay = [](bool shown) {
-              if (!shown) { lv_obj_add_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN); return; }
-              lv_obj_clear_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN);
+              if (!shown) { lv_obj_set_hidden(id(dim_wake_overlay), true); return; }
+              lv_obj_set_hidden(id(dim_wake_overlay), false);
               lv_obj_move_foreground(id(dim_wake_overlay));
             };
             // The screensaver lies over everything on the top layer without a tap of its own: the overlay takes the touch.
@@ -432,7 +431,7 @@ esphome:
               else screen_motion::hide(id(alert_overlay), runtime_tiles::alert_pile_room());
             };
             // Another view came over it: gone at once, without the page coming back bright in between.
-            alert.glass.cover = []() { lv_obj_add_flag(id(alert_overlay), LV_OBJ_FLAG_HIDDEN); };
+            alert.glass.cover = []() { lv_obj_set_hidden(id(alert_overlay), true); };
             alert.glass.pile = [](size_t behind, uint32_t next, uint32_t last) { runtime_tiles::alert_pile(behind, next, last); };
             alert.glass.clear = []() { runtime_tiles::alert_clear(); };
             alert.glass.gone = [](const screen_alert::Alert &card) { runtime_tiles::alert_gone(card); };
@@ -512,8 +511,8 @@ esphome:
           // The alert card, laid out on the glass it landed on (firmware 0.2.103+): screen_alert::layout works every
           // size out from the canvas, the look and the fonts, lying down or standing up, and runtime_tiles::alert_place
           // puts the parts; an alert with a camera image lays it out again with room for the picture.
-          runtime_tiles::alert_parts = {id(alert_card), id(alert_icon), id(alert_title), id(alert_subtitle), id(alert_ok),
-                                        id(alert_ok_label), id(alert_button2), id(alert_button2_label)};
+          runtime_tiles::alert_bind({id(alert_card), id(alert_icon), id(alert_title), id(alert_subtitle), id(alert_ok),
+                                     id(alert_ok_label), id(alert_button2), id(alert_button2_label)});
           runtime_tiles::alert_place(false);
           runtime_tiles::setpoint_font = id(setpoint_digits)->get_lv_font();
           // The cards of the grid, one per cell, in the styles below (firmware 0.53.0+: made in C++, so the grid is
@@ -533,6 +532,8 @@ esphome:
           effects_page::icon_font = id(materialdesign_icons_mini)->get_lv_font();
           effects_page::tap_limit = ${TOUCH_MOVE_LIMIT_PX};
           runtime_tiles::bind_pages();
+          // A slow press is a tap too, on every key (screen_input::SlowPress).
+          runtime_tiles::touch_input::listen();
           ${BOOT_CARDS_TAIL}
           ${BOOT_AUDIO}
           ${BOOT_WAKE_WHEN_MOVED}
@@ -558,7 +559,7 @@ esphome:
             id(apply_screen_settings).execute(false);
           };
           settings_screen::report = [](const char *key, int32_t value) { runtime_tiles::setting_event(key, value); };
-          settings_screen::name_text = []() { return std::string("${DEVICE_FRIENDLY_NAME}"); };
+          settings_screen::name_text = []() { return esphome::App.get_friendly_name().str(); };
           settings_screen::address_text = []() { return id(wifi_ip).state.empty() ? std::string(screen_text::tr(screen_text::txt::status_no_network)) : id(wifi_ip).state; };
           settings_screen::firmware_text = []() { return std::string("${SCREEN_FIRMWARE_VERSION}"); };
           settings_screen::link_text = []() {
@@ -581,7 +582,7 @@ esphome:
             screen_standby::the().lit(millis());
             plugin_host::before_update();
             runtime_tiles::saver_wake();
-            lv_obj_add_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(dim_wake_overlay), true);
             ${OTA_BACKLIGHT}
           };
           runtime_tiles::open_this_screen = []() {
@@ -691,7 +692,7 @@ api:
               (int) cfg.show_clock, (int) cfg.clock_24h, (int) cfg.home_on_standby,
               (unsigned)(screen_standby::the().since_touch(millis())), (unsigned)(screen_standby::the().since_use(millis())), (int) screen_standby::the().in_standby());
             ESP_LOGI("ui_diag", "navigation page=%d runtime_detail=%d", id(tile_page),
-              runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN));
+              runtime_tiles::detail_root && !lv_obj_is_hidden(runtime_tiles::detail_root));
             ${UI_STATE_HOOK}
             lv_area_t nav, grid;
             lv_obj_update_layout(id(home_page)->obj);
@@ -758,7 +759,7 @@ api:
             runtime_tiles::wanted_page = {};
             id(open_page).execute(runtime_tiles::asked_page(ask));
 
-    # Diagnostics: the busy sheet of a tile, without touching the glass or Home Assistant.
+    # Diagnostics: a tile that waits, without touching the glass or Home Assistant.
     - action: preview_busy
       variables:
         index: int
@@ -847,8 +848,11 @@ api:
             condition:
               lambda: 'return call_id != 0;'
             then:
-              - api.respond:
-                  data: !lambda |-
+              # The answer takes PSRAM first (app_answer.h). api.respond would write it inside the chip.
+              - lambda: |-
+                    if (!return_response) return;
+                    esphome::json::JsonBuilder answer;
+                    JsonObject root = answer.root();
                     root["status"] = id(dashboard_inbox).state;
                     root["rev"] = runtime_tiles::layout_rev;
                     root["protocol"] = page_protocol::VERSION;
@@ -950,6 +954,15 @@ api:
                     // sections (module sections, docs/PAGES.md "Sections"): blocks of a page's cells with a title, an
                     // icon and a panel, in the page's message, and their summaries in the op "sums".
                     features.add("sections");
+                    // Its console and widget column (docs/PAGES.md "The console and the widget column").
+                    features.add("places");
+                    #endif
+                    #ifdef SD_MOD_TAKEOVER
+                    // takeover (module takeover, docs/PLUGINS.md "Takeover"): a plugin's tile over the whole page may
+                    // draw to the edges of the glass.
+                    features.add("takeover");
+                    // media_takeover (docs/MEDIA_SHOW.md): a media player's does, with its cover to the edges.
+                    if (!screen_motion::still()) features.add("media_takeover");
                     #endif
                     // caps (hw.h, docs/PLATFORM_PLAN.md 3.3): what this screen's hardware can do, in one record: live
                     // video, speaker, microphone, echo cancellation, a camera of its own, the live tiles it runs at
@@ -986,6 +999,9 @@ api:
                     // Home Assistant action it keeps; to a screen without it a button that only goes to a page is sent
                     // as the Go to page tile it was.
                     features.add("button");
+                    // tile_press (docs/BUTTON.md, "On any other tile"): every tile takes a tap and a hold of its own choice in
+                    // the same words, with `card`, `toggle` and `none` beside a button's.
+                    features.add("tile_press");
                     // text_icons (firmware 0.70.0, text_icons.h): the text fonts have an icon font behind them, so ESP
                     // Screens sends a known emoji in a name or a title as the icon that stands for it, not left out.
                     if (text_icons::bound) features.add("text_icons");
@@ -1050,6 +1066,9 @@ api:
                       features.add("call_room");  // who is in a Zoom meeting (module_zoom_room.h)
                     }
                     #endif
+                    // vacuum_notices (docs/VACUUM.md, "What it asks of you"): a robot's tile and card show what it and its
+                    // dock need, so ESP Screens sends those (`nt`).
+                    features.add("vacuum_notices");
                     #ifdef SD_MOD_VACUUM_CARD
                     features.add("vacuum_card");
                     // vacuum_tile: a larger vacuum tile draws its map, its rooms or its routines beside its keys
@@ -1068,6 +1087,9 @@ api:
                     // media_rows: a taller player card draws its volume over its playback keys (volume_playback), so
                     // ESP Screens sends the pair; an older screen gets the keys.
                     features.add("media_rows");
+                    // volume_stepper: a player's volume between - and + (volume_stepper, volume_stepper_playback); an
+                    // older screen gets the slider.
+                    features.add("volume_stepper");
                     // group_covers (firmware 0.57.0, module cover_groups): a cover group's card has a key to the group's page, one card per
                     // cover, so ESP Screens sends a cover group's covers (`covers`, cover_groups.py) with its state.
                     #ifdef SD_MOD_COVER_GROUPS
@@ -1116,6 +1138,15 @@ api:
                     root["page"] = runtime_tiles::shown_page ? *runtime_tiles::shown_page + 1 : 0;
                     root["home"] = runtime_tiles::model.page_data.home + 1;
                     root["pagination_count"] = runtime_tiles::model.page_data.count();
+                    app_answer::send(call_id, root);
+              # A caller that asks for no data gets ESPHome's plain yes. Its `data` is never written then, and it is what
+              # makes ESPHome build the sending of data in.
+              - if:
+                  condition:
+                    lambda: 'return !return_response;'
+                  then:
+                    - api.respond:
+                        data: 'root["status"] = id(dashboard_inbox).state;'
 
 interval:
   - interval: 250ms
@@ -1251,12 +1282,13 @@ font:
     glyphs: [':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The display step (firmware 0.17.0+): half a page's width, the flip clock's blocks and the bedside clock
-  # (FONT_DISPLAY_SIZE, packages/looks/shared/digits.yaml); only the digits and the colon.
+  # (FONT_DISPLAY_SIZE, packages/looks/shared/digits.yaml); the digits, the colon and the dash of a
+  # time that is not known yet, as every digit font has them (tests/test_font_set.py).
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: display_digits
     size: ${FONT_DISPLAY_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: ['.',',',':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The bedside clock's own step (firmware 0.8.0+), only where the whole page takes a fifth larger digits than the display
   # step; elsewhere it stays at 8 px and the clock takes the display step (packages/looks/shared/digits.yaml).
@@ -1264,7 +1296,7 @@ font:
     id: bedside_digits
     size: ${FONT_BEDSIDE_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: ['.',',',':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The clock tile's own step (module clock_tiles, firmware 0.60.0+), as large as a clock card of two cells takes its
   # time; 8 px on a board with 4 MB of flash (packages/looks/shared/digits.yaml).
@@ -1272,14 +1304,14 @@ font:
     id: tile_digits
     size: ${FONT_TILE_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+    glyphs: ['.',',',':','-','0','1','2','3','4','5','6','7','8','9']
 
   # The climate card's setpoint, large enough to read across the room; a humidifier's in percent (firmware 0.42.0+).
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: setpoint_digits
     size: ${FONT_SETPOINT_SIZE}
     bpp: ${FONT_TEXT_BPP}
-    glyphs: ['-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']
+    glyphs: [':','-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']
 
   # A tile's name: bold, or medium on the compact look (TILE_NAME_FONT_FILE), the same glyphs either way.
   - file: "${FONT_DIR}/${TILE_NAME_FONT_FILE}"
@@ -1795,6 +1827,7 @@ font:
       - "\U000F00EF" # calendar-check
       - "\U000F00EE" # calendar-blank
       - "\U000F0425" # power
+      - "\U000F0209" # eye-off
       - "\U000F0599" # weather-sunny
       - "\U000F0594" # weather-night
       - "\U000F0590" # weather-cloudy
@@ -1857,6 +1890,15 @@ sensor:
             ESP_LOGI("health", "kept_pages=%u pictures=%u B psram_free=%u", runtime_tiles::kept_count(),
                      (unsigned) runtime_tiles::pictures.size(),
                      (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+            #endif
+            #ifdef SCREEN_GLYPHS_IN_FLASH
+            // Letters and icons read from the flash since boot, and how long that held the drawing up (glyph_flash.h).
+            {
+              const auto g = glyph_flash::counts();
+              ESP_LOGI("health", "glyphs read=%u kept=%u failed=%u bytes=%u ms=%u longest=%u us", (unsigned) g.read,
+                       (unsigned) g.kept, (unsigned) g.failed, (unsigned) g.bytes, (unsigned) (g.micros / 1000),
+                       (unsigned) g.longest);
+            }
             #endif
     fragmentation:
       name: "Heap Fragmentation"
@@ -2021,7 +2063,7 @@ text_sensor:
   - platform: template
     name: "Device name"
     entity_category: diagnostic
-    lambda: 'return {"${DEVICE_NAME}"};'
+    lambda: 'return {App.get_name().str()};'
     update_interval: 60s
   - platform: wifi_info
     ip_address:
@@ -2161,6 +2203,20 @@ switch:
       - lambda: 'settings_screen::set("page_buttons", 1);'
     turn_off_action:
       - lambda: 'settings_screen::set("page_buttons", 0);'
+  # On, the Dock always stands under the tiles, in the place of the page buttons (docs/SETTINGS.md). Only on a
+  # glass larger than 4 inches that is lit.
+  - platform: template
+    id: setting_dock_standing
+    name: "Dock always visible"
+    icon: "mdi:dock-bottom"
+    entity_category: config
+    internal: ${ (((PANEL_W | float) ** 2 + (PANEL_H | float) ** 2) ** 0.5 * 10 / (DISPLAY_DPI | float)) | round | int < 42 or (PAPER_INKS | int) > 0 }
+    restore_mode: DISABLED
+    lambda: return settings_screen::dock_standing != 0;
+    turn_on_action:
+      - lambda: 'settings_screen::set("dock_standing", 1);'
+    turn_off_action:
+      - lambda: 'settings_screen::set("dock_standing", 0);'
   # On, the last page leads to the first and the first to the last, by swipe and by chevron (docs/SETTINGS.md).
   - platform: template
     id: setting_loop_pages
@@ -2453,7 +2509,7 @@ lvgl:
       scrollable: false
       scrollbar_mode: 'OFF'
       widgets:
-        # Never shown: it only makes ESPHome compile LVGL's spinner, which the busy sheet on a tile draws.
+        # Never shown: it only makes ESPHome compile LVGL's spinner, which the starting screen and a camera draw.
         - spinner:
             id: busy_spinner_seed
             hidden: true
@@ -2561,8 +2617,7 @@ lvgl:
             # this half of the bar, which runs under the page dots; the half itself stays clear when pressed.
             pressed:
               bg_opa: TRANSP
-            # on_click: LVGL sends no short click after a press of 400 ms, so a firm or slow press did nothing
-            # (firmware 0.2.65+). The bar has no hold of its own; accept_repeat still drops bounce and a swipe.
+            # accept_repeat drops bounce and a swipe.
             on_click:
               - if:
                   condition:
@@ -2782,8 +2837,8 @@ script:
           }
           // Before ESP Screens has sent a layout there is nothing to place: the grid's cells stay empty and the
           // page keys stay away. Every card is placed by runtime_tiles::place_page once the first layout arrives.
-          for (auto &w : runtime_tiles::widgets) if (w.tile) lv_obj_add_flag(w.tile, LV_OBJ_FLAG_HIDDEN);
-          for (lv_obj_t *control : {id(page_prev), id(page_next), id(page_number)}) lv_obj_add_flag(control, LV_OBJ_FLAG_HIDDEN);
+          for (auto &w : runtime_tiles::widgets) if (w.tile) lv_obj_set_hidden(w.tile, true);
+          for (lv_obj_t *control : {id(page_prev), id(page_next), id(page_number)}) lv_obj_set_hidden(control, true);
 
   # Runtime changes do not count as touches and do not reset the idle timer.
   # `minute`: it runs because the minute turned or Home Assistant set the clock, not because a setting changed.
@@ -2832,14 +2887,13 @@ script:
             const auto wanted = id(setting_rotation)->index_of(std::to_string(settings_screen::rotation) + "°");
             if (!id(setting_rotation)->has_state() || !shown.has_value() || !wanted.has_value() || *shown != *wanted) id(setting_rotation)->update();
           }
-          // The Page buttons setting moves the cards into the bar's room or back (firmware 0.2.69+).
-          if (runtime_tiles::enabled) runtime_tiles::page_buttons_changed();
+          // Page buttons and Dock always visible give the cards the room at the foot of the glass, or take it.
+          if (runtime_tiles::enabled) runtime_tiles::foot_changed();
           if (runtime_tiles::enabled) runtime_tiles::loop_pages_changed();
           settings_screen::refresh();
-          // A display setting (the clock's format, say): every card drawn (firmware 0.3.2+); the minute draws the cards
-          // that show the time.
+          // What is drawn again: at a minute the cards that show the time, for a setting only what that setting changes.
           if (minute) runtime_tiles::mark_minute();
-          else runtime_tiles::mark_time();
+          else runtime_tiles::mark_settings();
           if (!id(ui_refresh).is_running()) id(ui_refresh).execute();
 
   # ---------- STANDBY (screen_standby.h) ----------

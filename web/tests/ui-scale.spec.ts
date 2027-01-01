@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import boardShapes from "../../screen_manager/app/boards.json";
-import { energyFits, uiScale } from "../src/model/ui-scale";
+import { cardHeight, energyFits, footHeight, uiScale } from "../src/model/ui-scale";
 
 describe("the firmware's sizes in the editor (app 0.4.32)", () => {
   it("scales as ui::px does, from the board's density and look", () => {
@@ -30,5 +30,16 @@ describe("the sizes the energy card is offered (app 0.4.77)", () => {
     expect(fits("waveshare43", 2, 2)).toBe(false);
     expect(fits("cyd", 1, 3, "portrait")).toBe(true);
     expect(fits("cyd", 1, 2, "portrait")).toBe(false);
+  });
+});
+
+describe("what stands under the tiles", () => {
+  const seven = (boardShapes as Record<string, any>).waveshare7;
+  it("takes its own height from them: the page bar, the Dock of the glass as it hangs, or the margin", () => {
+    const { spacing } = seven, standing = { ...seven, width: seven.height, height: seven.width };
+    expect(footHeight(seven, "bar")).toBe(spacing.page_bar);
+    expect(footHeight(seven, null)).toBe(spacing.margin);
+    expect([footHeight(seven, "dock"), footHeight(standing, "dock")]).toEqual(spacing.dock);
+    expect(cardHeight(seven, 1, 1, 0, "bar") - cardHeight(seven, 1, 1, 0, "dock")).toBe(spacing.dock[0] - spacing.page_bar);
   });
 });

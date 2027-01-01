@@ -6,9 +6,9 @@
 // scan of the same boot finds it at 0x5D.
 //
 // Retry says when to try and how, free of ESPHome: PAUSE_MS after the failure, each pause twice the one before up to
-// LONGEST_MS, TRIES in all. The first WITH_RESET of them reset the chip as ESPHome's setup does; the ones after leave it
-// running, for a chip that needs longer after its reset than the driver waits. watch() hands it the panel, and costs a
-// screen whose touch started nothing: no tick is added. It knows the GT911 only; another driver keeps its one start.
+// LONGEST_MS, TRIES in all. The first WITH_RESET of them reset the chip as ESPHome's setup does; the ones after leave
+// it running, for a chip that needs longer after its reset than the driver waits. watch() hands it the panel, and costs
+// a screen whose touch started nothing: no tick is added. It knows the GT911 only; another driver keeps its one start.
 // Its test: tests/test_touch_retry.cpp.
 #include <cstdint>
 #if __has_include("esphome/components/touchscreen/touchscreen.h")
@@ -74,8 +74,7 @@ inline void watch(esphome::gt911::GT911Touchscreen *panel) {
     static Retry retry;
     const Step step = retry.step(now, panel->is_failed(), panel->can_proceed());
     switch (step) {
-      case Step::WAIT:
-        return;
+      case Step::WAIT: return;
       case Step::PLAIN:
         panel->set_reset_pin(nullptr);  // for good: the resets did not help
         [[fallthrough]];
@@ -94,9 +93,7 @@ inline void watch(esphome::gt911::GT911Touchscreen *panel) {
         panel->enable_loop();
         ESP_LOGW("touch", "The touch panel started at try %d", retry.tries());
         return;
-      case Step::GIVE_UP:
-        ESP_LOGE("touch", "The touch panel did not start in %d tries", TRIES);
-        return;
+      case Step::GIVE_UP: ESP_LOGE("touch", "The touch panel did not start in %d tries", TRIES); return;
     }
   });
 }

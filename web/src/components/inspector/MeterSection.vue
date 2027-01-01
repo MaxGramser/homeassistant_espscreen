@@ -109,7 +109,7 @@ const colorName = (name: string | null) => (name ? t(`editor.tile.meter.colors.$
 
 <template>
   <Section :title="t('editor.tile.meter.title')">
-    <PropRow :label="t('editor.tile.meter.look')" icon="eye-outline" stack>
+    <PropRow :label="t('editor.tile.meter.look')" stack>
       <div class="seg meter-looks" role="group" :aria-label="t('editor.tile.meter.look')" @pointerleave="preview(null)">
         <button v-for="key in (METER.styles as MeterStyle[])" :key="key" type="button" :class="`look-${key}`" :aria-pressed="style === key ? 'true' : 'false'"
           @pointerenter="preview(key)" @focus="preview(key)" @blur="preview(null)" @click="pickStyle(key)">
@@ -132,7 +132,7 @@ const colorName = (name: string | null) => (name ? t(`editor.tile.meter.colors.$
         </button>
       </div>
     </PropRow>
-    <PropRow :label="t('editor.tile.meter.range')" icon="resize" :hint="t('editor.tile.meter.range_hint')" stack>
+    <PropRow :label="t('editor.tile.meter.range')" :hint="t('editor.tile.meter.range_hint')" stack>
       <div class="seg meter-range" role="group" :aria-label="t('editor.tile.meter.range')">
         <button type="button" :aria-pressed="own ? 'false' : 'true'" @click="pickRange('ha')">{{ t("editor.tile.meter.range_ha") }}</button>
         <button type="button" :aria-pressed="own ? 'true' : 'false'" @click="pickRange('own')">{{ t("editor.tile.meter.range_own") }}</button>
@@ -153,7 +153,7 @@ const colorName = (name: string | null) => (name ? t(`editor.tile.meter.colors.$
   </Section>
 
   <Section :title="t('editor.tile.meter.color')">
-    <PropRow :label="t('editor.tile.meter.segments')" icon="palette-outline" :hint="t('editor.tile.meter.segments_hint')">
+    <PropRow :label="t('editor.tile.meter.segments')" :hint="t('editor.tile.meter.segments_hint')">
       <div class="seg meter-segments" role="group" :aria-label="t('editor.tile.meter.segments')">
         <button v-for="n in METER.segments" :key="n" type="button" :aria-pressed="segments === n ? 'true' : 'false'" @click="pickSegments(n)">{{ n }}</button>
       </div>

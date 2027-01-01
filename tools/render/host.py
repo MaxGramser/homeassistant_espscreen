@@ -52,6 +52,8 @@ FUEL_GAUGES = ('bq27220', 'ina226')  # the INA226 measures the M5Stack Tab5's ba
 # interrupt or because the board has none (components/no_touch): the pace every polled panel here is read at. ESPHome's own default (50 ms) is slower than a finger's
 # interrupts, and LVGL's swipe would see reads without movement.
 INTERRUPT_TOUCH_INTERVAL = '20ms'
+# What an `!extend` of the touch panel may say of the hardware, which the SDL touchscreen does not take.
+TOUCH_HARDWARE = ('calibration', 'reset_pin', 'interrupt_pin', 'setup_priority')
 # The screen's audio: ESPHome's speaker, microphone and media player stand on the chip's I2S and codecs, which the host
 # has not. The host build leaves the audio packages out whole (features/audio*.yaml and a board's audio hardware under
 # hardware/, with the settings rows and the boot steps they bring), and these blocks wherever else they live (a board
@@ -65,8 +67,10 @@ def audio_package(rel):
     # es7210/aec.yaml and split-aec.yaml: esp_aec and esp_audio_stack, which the host has not).
     return 'audio' in rel.as_posix() or rel.name == 'echo-cancel.yaml' or rel.name.endswith('aec.yaml') \
         or rel.name == 'amplifier.yaml' \
+        or rel.name == 'chip-air.yaml' \
         or rel.name.endswith('speaker.yaml')   # the speaker's amplifier: its pin may be an expander's; and a speaker
-    # by another name (features/chip-speaker.yaml: the SenseCAP Indicator plays through its second chip)
+    # by another name (features/chip-speaker.yaml: the SenseCAP Indicator plays through its second chip,
+    # and features/chip-air.yaml reads that chip's sensors)
 # RENDER_PORT_BASE moves every variant's port, so two checkouts can render at the same time without meeting.
 PORT_BASE = int(os.environ.get('RENDER_PORT_BASE', 6481))
 # The longest name ESPHome takes for a device (esphome/core/config.py: "Hostnames can only be 31 characters long").
@@ -324,8 +328,9 @@ def host_file(text, chain, rel):
         ids = re.findall(r'(?m)^    id: (\w+)', block)
         chain.outputs += ids
         chain.notes.append(f'{rel}: dropped output: ({", ".join(ids)})')
-    # A board's or a hardware file's own touch panel (it has a platform) goes; a feature's `!extend` stays, less the
-    # resistive panel's raw range (the SDL touchscreen reports pixels).
+    # A board's or a hardware file's own touch panel (it has a platform) goes; an `!extend` stays, less what is of the
+    # hardware: the panel's range (the SDL touchscreen reports pixels) and the lines a board adds to its touch part
+    # (hardware/parts/gt911.yaml).
     changes = []
     for key, start, end in top_blocks(text):
         if key != 'touchscreen':
@@ -341,8 +346,10 @@ def host_file(text, chain, rel):
                 chain.touch_interval = INTERRUPT_TOUCH_INTERVAL
             changes.append((start, end, ''))
             chain.notes.append(f'{rel}: dropped touchscreen: platform')
-        elif 'calibration:' in block:
-            changes.append((start, end, drop_sub(block, 4, 'calibration')))
+        else:
+            for hardware in TOUCH_HARDWARE:
+                block = drop_sub(block, 4, hardware)
+            changes.append((start, end, block))
     for start, end, new in reversed(changes):
         text = text[:start] + new + text[end:]
     # Boot steps that talk to an I2C expander (a panel's setup lines on some Waveshare boards).
@@ -601,7 +608,7 @@ ACTIONS = '''    - action: render_live_reset
             if (control < 0) id(close_cards).execute();
             ESP_LOGI("render", "appearance tiles=%p pages=%p detail=%p active=%d visible=%d title=[%s] name=[%s] blue=%d",
                      runtime_tiles::model.tiles.begin(), runtime_tiles::model.page_data.records.begin(), runtime_tiles::detail_root,
-                     runtime_tiles::active_index, runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN),
+                     runtime_tiles::active_index, runtime_tiles::detail_root && !lv_obj_is_hidden(runtime_tiles::detail_root),
                      runtime_tiles::model.title.c_str(), runtime_tiles::model.tiles[0].name.c_str(),
                      runtime_tiles::model.tiles[0].background == tile_palette::color("blue"));
     - action: render_probe
@@ -609,7 +616,7 @@ ACTIONS = '''    - action: render_live_reset
         - lambda: |-
             int shown = 0;
             for (auto &w : runtime_tiles::widgets)
-              if (w.tile && !lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) ++shown;
+              if (w.tile && !lv_obj_is_hidden(w.tile)) ++shown;
             ESP_LOGI("render", "probe page=%d applied=%d shown=%d tiles=%u alert=%d pages=%d", (int) id(tile_page),
                      runtime_tiles::applied_page, shown, (unsigned) runtime_tiles::model.count, (int) alert_life::the().up(),
                      (int) runtime_tiles::page_count());
@@ -658,6 +665,15 @@ PROBES = '''    - action: render_finger
             sdl->mouse_x = ${TOUCH_SWAP_XY} ? ay : ax;
             sdl->mouse_y = ${TOUCH_SWAP_XY} ? ax : ay;
             sdl->mouse_down = down;
+    # The shortest contact the touch guard takes, for a round that needs one refused whatever the speed of this computer;
+    # 0 gives the board its own back.
+    - action: render_min_press
+      variables:
+        ms: int
+      then:
+        - lambda: |-
+            screen_input::touch_guard.configure(screen_input::touch_guard.move_limit(),
+                                                ms > 0 ? (uint32_t) ms : (uint32_t) ${TOUCH_MIN_PRESS_MS});
     - action: render_close_cards
       then:
         - lambda: |-
@@ -686,7 +702,7 @@ PROBES = '''    - action: render_finger
             lv_obj_update_layout(lv_screen_active());
             lv_area_t a{0, 0, -2, -2};
             for (auto &w : runtime_tiles::widgets)
-              if (w.tile && w.index == (size_t) index && !lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) lv_obj_get_coords(w.tile, &a);
+              if (w.tile && w.index == (size_t) index && !lv_obj_is_hidden(w.tile)) lv_obj_get_coords(w.tile, &a);
             ESP_LOGI("render", "tile_center index=%d x=%d y=%d", index, (int) ((a.x1 + a.x2) / 2), (int) ((a.y1 + a.y2) / 2));
     - action: render_offline_swipe
       variables:
@@ -730,7 +746,7 @@ PROBES = '''    - action: render_finger
             lv_obj_update_layout(lv_screen_active());
             auto center = [](lv_obj_t *o) {
               lv_area_t a{0, 0, -2, -2};
-              if (o && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) lv_obj_get_coords(o, &a);
+              if (o && !lv_obj_is_hidden(o)) lv_obj_get_coords(o, &a);
               return lv_point_t{(lv_coord_t)((a.x1+a.x2)/2), (lv_coord_t)((a.y1+a.y2)/2)};
             };
             const auto tile = center(runtime_tiles::widgets[0].tile), prev = center(id(page_prev)),
@@ -740,7 +756,7 @@ PROBES = '''    - action: render_finger
             const auto *mark = static_cast<const lv_image_dsc_t *>(runtime_tiles::header_home_mark);
             ESP_LOGI("render", "leading heights home=%u back=%u", mark ? (unsigned) mark->header.h : 0u, (unsigned) chevron.box_h);
             ESP_LOGI("render", "navigation page=%d footer=%d back=%d grid_height=%d tile=%d,%d prev=%d,%d header=%d,%d",
-                     (int) id(tile_page), (int) runtime_tiles::applied_bar, (int) runtime_tiles::header_back(),
+                     (int) id(tile_page), (int) (runtime_tiles::applied_foot == runtime_tiles::Foot::BAR), (int) runtime_tiles::header_back(),
                      (int) lv_obj_get_height(id(tile_scroll)), (int) tile.x, (int) tile.y,
                      (int) prev.x, (int) prev.y, (int) header.x, (int) header.y);
     - action: render_slots
@@ -750,7 +766,7 @@ PROBES = '''    - action: render_finger
             std::string out;
             for (size_t slot = 0; slot < runtime_tiles::widgets.size(); ++slot) {
               auto &w = runtime_tiles::widgets[slot];
-              if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+              if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
               lv_area_t a; lv_obj_get_coords(w.tile, &a);
               out += runtime_tiles::model.tiles[w.index].entity + "@" + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2) + ";";
             }
@@ -800,7 +816,7 @@ PROBES = '''    - action: render_finger
             std::string out;
             for (size_t slot = 0; slot < runtime_tiles::widgets.size(); ++slot) {
               auto &w = runtime_tiles::widgets[slot];
-              if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+              if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
               const char *value = w.value ? lv_label_get_text(w.value) : "";
               const std::string icon = w.icon ? lv_label_get_text(w.icon) : "";
               size_t i = 0;
@@ -824,22 +840,22 @@ PROBES = '''    - action: render_finger
               lv_area_t a, b; lv_obj_get_coords(panel, &a); lv_obj_get_coords(lv_obj_get_parent(panel), &b);
               covers = a.x1 <= b.x1 && a.y1 <= b.y1 && a.x2 >= b.x2 && a.y2 >= b.y2
                        && lv_obj_get_style_bg_opa(panel, LV_PART_MAIN) == LV_OPA_COVER
-                       && lv_obj_has_flag(panel, LV_OBJ_FLAG_CLICKABLE)
+                       && lv_obj_is_clickable(panel)
                        && lv_obj_get_index(panel) == lv_obj_get_child_count(lv_obj_get_parent(panel)) - 1;
               ESP_LOGI("render", "problem bounds=%d,%d,%d,%d parent=%d,%d,%d,%d opaque=%u index=%ld children=%u clickable=%d",
                        (int)a.x1, (int)a.y1, (int)a.x2, (int)a.y2, (int)b.x1, (int)b.y1, (int)b.x2, (int)b.y2,
                        (unsigned)lv_obj_get_style_bg_opa(panel, LV_PART_MAIN), (long)lv_obj_get_index(panel),
-                       (unsigned)lv_obj_get_child_count(lv_obj_get_parent(panel)), (int)lv_obj_has_flag(panel, LV_OBJ_FLAG_CLICKABLE));
+                       (unsigned)lv_obj_get_child_count(lv_obj_get_parent(panel)), (int)lv_obj_is_clickable(panel));
             }
             ESP_LOGI("render", "problem=%u covers=%d spinner=%d", (unsigned) runtime_tiles::protocol_problem,
-                     (int) covers, (int) (runtime_tiles::boot_spinner && !lv_obj_has_flag(runtime_tiles::boot_spinner, LV_OBJ_FLAG_HIDDEN)));
+                     (int) covers, (int) (runtime_tiles::boot_spinner && !lv_obj_is_hidden(runtime_tiles::boot_spinner)));
     - action: render_state
       then:
         - lambda: |-
             lv_obj_update_layout(lv_screen_active());
             auto box = [](lv_obj_t *o) {
               lv_area_t a{0, 0, -1, -1};
-              if (o && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) lv_obj_get_coords(o, &a);
+              if (o && !lv_obj_is_hidden(o)) lv_obj_get_coords(o, &a);
               return a;
             };
             auto *room = runtime_tiles::room_label;
@@ -848,7 +864,7 @@ PROBES = '''    - action: render_finger
                      runtime_tiles::header_name.c_str(), room ? lv_label_get_text(room) : "", (int) name.x1, (int) name.y1,
                      (int) name.x2, (int) name.y2);
             const auto &p = runtime_tiles::alert_parts;
-            const bool on = alert_life::the().up() && p.card && !lv_obj_has_flag(lv_obj_get_parent(runtime_tiles::alert_pile_room()), LV_OBJ_FLAG_HIDDEN);
+            const bool on = alert_life::the().up() && p.card && !lv_obj_is_hidden(lv_obj_get_parent(runtime_tiles::alert_pile_room()));
             // The words of the card as its labels hold them (LVGL ends a DOT label's text in dots where it is cut), before
             // the boxes: the harness reads both once the boxes' line is in.
             const auto words = [](lv_obj_t *label) { return label ? lv_label_get_text(label) : ""; };
@@ -871,7 +887,7 @@ PROBES = '''    - action: render_finger
             lv_obj_update_layout(lv_screen_active());
             int count = 0;
             std::function<void(lv_obj_t *)> walk = [&](lv_obj_t *o) {
-              if (!o || lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;
+              if (!o || lv_obj_is_hidden(o)) return;
               if (lv_obj_check_type(o, &lv_label_class)) {
                 const std::string text(lv_label_get_text(o));
                 size_t at = 0;
@@ -901,7 +917,7 @@ ALARM_PROBE = '''    - action: render_alarm
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             auto centre = [](lv_obj_t *o) {
               lv_area_t a; lv_obj_get_coords(o, &a);
               return std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2);
@@ -919,7 +935,11 @@ ALARM_PROBE = '''    - action: render_alarm
             if (open) {
               lv_obj_t *back = lv_obj_get_child(detail_root, 1);  // after the top bar's capsule (detail_bar::make)
               check(back, "back");
-              for (unsigned i = 0; i < detail_action_count; ++i) { modes += centre(detail_actions[i]) + ";"; check(detail_actions[i], "mode"); }
+              // The keys that send an action, and those that cannot now (a lock this screen may only lock); the keypad's below.
+              for (auto &k : card_keys) {
+                if (std::find(std::begin(alarm_keys), std::end(alarm_keys), k.obj) != std::end(alarm_keys)) continue;
+                if (k.does.waits || lv_obj_has_state(k.obj, LV_STATE_DISABLED)) { modes += centre(k.obj) + ";"; check(k.obj, "mode"); }
+              }
               for (auto *k : alarm_keys) if (k) { keys += centre(k) + std::string(lv_obj_has_state(k, LV_STATE_DISABLED) ? "d;" : ";"); check(k, "key"); }
               for (uint32_t i = 0; i < lv_obj_get_child_count(detail_root); ++i) {
                 lv_area_t a; lv_obj_get_coords(lv_obj_get_child(detail_root, i), &a);
@@ -927,7 +947,7 @@ ALARM_PROBE = '''    - action: render_alarm
               }
               ESP_LOGI("render", "alarm open=%d pad=%d back=%s title=[%s] status=[%s] line=[%s] modes=%s keys=%s faults=%s locked=%u",
                        (int) open, (int) alarm_pad_open(), centre(back).c_str(),
-                       lv_label_get_text(lv_obj_get_child(detail_root, 2)), detail_status ? lv_label_get_text(detail_status) : "",
+                       lv_label_get_text(lv_obj_get_child(detail_root, 2)), opened.status ? lv_label_get_text(opened.status) : "",
                        alarm_line ? lv_label_get_text(alarm_line) : "", modes.c_str(), keys.c_str(), faults.c_str(),
                        (unsigned) alarm_lock.remaining_s(esphome::millis()));
             } else {
@@ -936,13 +956,13 @@ ALARM_PROBE = '''    - action: render_alarm
             }
 '''
 # The vacuum card of the module (module_vacuum_card.h): whether it is open, its view, and the centre of every key with
-# its command, so a render can tap a room, a view or Start; a board without the module says so.
+# its name, so a render can tap a room, a view or Start; a board without the module says so.
 VACUUM_PROBE = '''    - action: render_vacuum
       then:
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             #ifdef SD_MOD_VACUUM_CARD
             ESP_LOGI("render", "vacuum open=%d %s", (int) open, vacuum_card::describe().c_str());
             // The larger tiles of robots on the glass (module_vacuum_tile.cpp): each slot's face and its parts.
@@ -963,7 +983,7 @@ MEDIA_PROBE = '''    - action: render_media
         - lambda: |-
             using namespace runtime_tiles;
             lv_obj_update_layout(lv_screen_active());
-            const bool open = detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN);
+            const bool open = detail_shown();
             auto centre = [](lv_obj_t *o) {
               if (!o) return std::string();
               lv_area_t a; lv_obj_get_coords(o, &a);
@@ -973,15 +993,15 @@ MEDIA_PROBE = '''    - action: render_media
                       sh = lv_display_get_vertical_resolution(lv_display_get_default());
             std::string keys, faults;
             if (open) {
-              for (unsigned i = 0; i < detail_action_count; ++i) keys += centre(detail_actions[i]) + ";";
+              for (auto &k : card_keys) if (k.does.waits) keys += centre(k.obj) + ";";
               for (uint32_t i = 0; i < lv_obj_get_child_count(detail_root); ++i) {
                 lv_area_t a; lv_obj_get_coords(lv_obj_get_child(detail_root, i), &a);
                 if (a.x1 < 0 || a.y1 < 0 || a.x2 >= sw || a.y2 >= sh) faults += "part " + std::to_string(i) + " outside;";
               }
             }
             ESP_LOGI("render", "media open=%d back=%s pill=%s libkey=%s knob=%s keys=%s faults=%s | %s", (int) open,
-                     open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_pill_obj).c_str(),
-                     centre(media_library_key).c_str(), centre(media_knob).c_str(), keys.c_str(), faults.c_str(),
+                     open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_widgets.pill).c_str(),
+                     centre(media_widgets.library_key).c_str(), centre(media_widgets.knob).c_str(), keys.c_str(), faults.c_str(),
                      media_library::describe().c_str());
 '''
 # Standby as Auto standby starts it, and the touch that ends it (the screensaver, firmware 0.29.0+).
@@ -998,11 +1018,11 @@ SAVER_PROBE = '''    - action: render_standby
             // The keys of a large cover tile on the glass (media_large.h): which, and the centre of each.
             std::string keys;
             for (auto &w : runtime_tiles::widgets) {
-              if (w.extra_mode != "media_large") continue;
+              if (w.drawn != runtime_tiles::Drawn::MEDIA_LARGE) continue;
               const std::pair<unsigned, const char *> parts[] = {{8, "0"}, {9, "1"}, {10, "2"}, {11, "minus"}, {13, "plus"}};
               for (const auto &part : parts) {
                 auto *key = w.parts[part.first];
-                if (!key || lv_obj_has_flag(key, LV_OBJ_FLAG_HIDDEN)) continue;
+                if (!key || lv_obj_is_hidden(key)) continue;
                 lv_area_t a; lv_obj_get_coords(key, &a);
                 keys += std::string(keys.empty() ? "" : ";") + part.second + "," + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2);
               }

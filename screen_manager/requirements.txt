@@ -4,7 +4,7 @@
 # Dockerfile holds where they are. Moved only on purpose, together with the image, and tests/test_idf_pins.py fails on a
 # line without its one version.
 #
-# A camera live on a P4 screen (camera_source.py): aiortc receives Home Assistant's WebRTC of a camera, and brings PyAV
+# A camera live on a P4 screen (camera_rtc.py): aiortc receives Home Assistant's WebRTC of a camera, and brings PyAV
 # (FFmpeg) to decode its H.264 and make its JPEGs.
 aiortc==1.15.0
 aioice==0.10.2

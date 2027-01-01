@@ -56,8 +56,7 @@ enum Role : uint8_t {
   STEPPER_KEY_PRESSED,
   SLIDER_KNOB,          // the round knob of a card's number or volume slider
   SCRIM,                // behind an alert
-  VEIL,                 // the sheet over a busy tile, the haze over the value card
-  SPINNER_TRACK,        // the ring of the busy spinner
+  SPINNER_TRACK,        // the ring of the spinner
   // ---- text
   INK,                  // names, values, words on keys
   INK_SOFT,             // the alert's second line
@@ -238,7 +237,6 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* STEPPER_KEY_PRESSED */      {0xE4E4E4, 0x4A4A4A},
   /* SLIDER_KNOB */              {0x111111, 0xE8E8E8},
   /* SCRIM */                    {0x101820, 0x000000},
-  /* VEIL */                     {0xFFFFFF, 0x1A1A1A},
   /* SPINNER_TRACK */            {0xD9DDE2, 0x393D42},
   /* INK */                      {0x1B1B1B, 0xDADADA},
   /* INK_SOFT */                 {0x3A3A3C, 0xBABABA},
@@ -559,6 +557,42 @@ inline uint32_t swatch(const std::string &name) {
   for (const auto &s : SWATCHES) if (name == s.name) return s.light;
   return 0;
 }
+// ---- the hues a drawing of data is in (plugin API 0.39, tessera::Hue in this order)
+// A line, a bar, a ring or an icon on a card: full enough to carry a tile by itself on white, and lifted on graphite so
+// it is as strong there. INK and GREY are the words' own.
+struct HueOf { uint32_t light, dark; };
+inline constexpr HueOf HUES[] = {
+  {0x2B3138, 0xE8EBEE},  // INK
+  {0x8A929B, 0x8E969F},  // GREY
+  {0xE5404A, 0xFF6B6B},  // RED
+  {0xF57C1F, 0xFF9F45},  // ORANGE
+  {0xF2B01E, 0xFFD25A},  // YELLOW
+  {0x2FA84F, 0x4FD675},  // GREEN
+  {0x0FA3A3, 0x43D3CC},  // TEAL
+  {0x1E88E5, 0x55AEFF},  // BLUE
+  {0x5B5FD9, 0x8F92FF},  // INDIGO
+  {0x9A4FD6, 0xC58BFA},  // PURPLE
+  {0xE0427F, 0xFF7FAE},  // PINK
+};
+inline constexpr size_t HUE_COUNT = sizeof(HUES) / sizeof(HUES[0]);
+inline uint32_t hue(size_t i) {
+  if (inked()) return hex(i == 1 ? MUTED : INK);
+  const auto &h = HUES[i < HUE_COUNT ? i : 0];
+  return dark ? h.dark : h.light;
+}
+// The colour of a thing itself, the same in both looks: a tomato is as red at night.
+inline uint32_t pigment(size_t i) { return inked() ? hue(i) : HUES[i < HUE_COUNT ? i : 0].light; }
+// A hue as words on `ground`: the same colour, deepened (or lifted, on a dark ground) until it reads (WCAG's 4.5 for
+// small words). A yellow line is a line; a yellow word on white is none.
+inline uint32_t hue_words(size_t i, uint32_t ground) {
+  const uint32_t own = hue(i), towards = lightness(ground) >= 128 ? 0x000000 : 0xFFFFFF;
+  for (int keep = 255; keep > 60; keep -= 15) {
+    const uint32_t c = mix(own, towards, static_cast<uint8_t>(keep));
+    if (contrast(c, ground) >= 4.5f) return c;
+  }
+  return hex(INK);
+}
+
 // The same names on an alert's button (firmware 0.3.3+): a full key colour instead of a pastel, so a green Accept and a
 // red Decline stand out on any card. Like Home Assistant's state colours they are the same in both looks; the words on
 // them are white, or ink on the light ones (yellow), whichever reads.
@@ -721,11 +755,13 @@ inline uint8_t fill_opacity() { return dark ? 25 : 34; }
 
 namespace theme {
 
+// An object of LVGL has four marks for its maker, by number (lv_obj_set_user_flag). Of a card, a key or a slider: 0 is its
+// own file's (RINGED, VIDEO_KEY), 1 its look (here), 2 and 3 its still form (still_glass_lvgl.h).
 // A card painted in the other look carries this flag on its root object (set and cleared where the sections module places a card), so what
 // LVGL draws later, in a draw callback, finds the card's look from its own object. Cards do not nest.
-constexpr lv_obj_flag_t OTHER_LOOK_FLAG = LV_OBJ_FLAG_USER_2;
+constexpr uint32_t OTHER_LOOK_FLAG = 1;
 inline bool other_look(const lv_obj_t *obj) {
-  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_has_flag(obj, OTHER_LOOK_FLAG)) return true;
+  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_get_user_flag(const_cast<lv_obj_t *>(obj), OTHER_LOOK_FLAG)) return true;  // it only reads
   return false;
 }
 // The look of the card an object stands in, for a part painted outside the card's own calls (a plugin's own moment,
@@ -859,7 +895,7 @@ inline uint32_t of(lv_color_t value) { return lv_color_to_u32(value) & 0xFFFFFF;
 constexpr uint8_t NONE = 0xFF;
 enum class Paint : uint8_t {
   page, page_soft, page_pressed, card, raised, key, key_pressed, track, ink, ink_soft, muted, subtle, slate,
-  scrim, veil, accent_tint, accent_bright, button_dark, button_dark_pressed, knob, spinner, calibration, camera, COUNT
+  scrim, accent_tint, accent_bright, button_dark, button_dark_pressed, knob, spinner, calibration, camera, COUNT
 };
 struct PaintRoles { uint8_t bg, border, text, line, arc; };
 inline constexpr PaintRoles PAINTS[static_cast<size_t>(Paint::COUNT)] = {
@@ -877,7 +913,6 @@ inline constexpr PaintRoles PAINTS[static_cast<size_t>(Paint::COUNT)] = {
   /* subtle */              {NONE, NONE, SUBTLE, NONE, NONE},
   /* slate */               {NONE, SLATE, SLATE, SLATE, NONE},
   /* scrim */               {SCRIM, NONE, NONE, NONE, NONE},
-  /* veil */                {VEIL, NONE, NONE, NONE, NONE},
   /* accent_tint */         {ACCENT_TINT, NONE, NONE, NONE, NONE},
   /* accent_bright */       {ACCENT_BRIGHT, NONE, NONE, NONE, NONE},
   /* button_dark */         {BUTTON_DARK, NONE, ON_ACCENT, NONE, NONE},

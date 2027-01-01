@@ -637,5 +637,22 @@ class DockMessageTests(unittest.TestCase):
         self.assertEqual(page_message(page, 0, [], initial=True)["icon"], tile_icons.GLYPHS["sofa"])
         self.assertNotIn("icon", page_message(page, 0, [], initial=False))
 
+    def test_a_page_without_an_icon_gets_one_that_fits(self):
+        # Beside the chosen one, as `dock_icon`: older firmware reads past a key it does not know (docs/PAGES.md, "The Dock").
+        page = {"id": "0000000000000001", "navigation": {"excludeFromPagination": False},
+                "topbar": {"leading": [], "title": {"source": "text", "text": "Bedroom"}, "trailing": []}, "tiles": []}
+        icon = lambda home=False: page_message(page, 0, [], initial=True, home=home).get("dock_icon")
+        self.assertEqual(icon(), tile_icons.GLYPHS["bed"])
+        page["topbar"]["title"] = {"source": "screen"}
+        self.assertEqual([icon(True), icon()], [tile_icons.GLYPHS["home"], tile_icons.GLYPHS["toggle-switch"]])
+        self.assertNotIn("dock_icon", page_message(page, 0, [], initial=False))
+        # Not beside an icon of its own, and not for a page the Dock does not show.
+        page["icon"] = "sofa"
+        self.assertIsNone(icon())
+        del page["icon"]
+        for navigation in ({"excludeFromPagination": True}, {"excludeFromPagination": False, "showInDock": False}):
+            page["navigation"] = navigation
+            self.assertIsNone(icon())
+
 
 if __name__ == "__main__": unittest.main()

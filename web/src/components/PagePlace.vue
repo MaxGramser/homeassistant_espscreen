@@ -22,7 +22,7 @@ const orders = computed(() => (doc.document?.pages || []).map((_, at) => [at, St
   <template v-if="page">
     <SwitchRow class="page-check" :label="t('editor.pages.include_navigation')" :description="t('editor.pages.include_navigation_hint')"
       :model-value="!page.navigation.excludeFromPagination" :disabled="!scr.pageReady" @update:model-value="(on) => setPageExcluded(id, !on)" />
-    <div v-if="orders.length > 1" class="f">
+    <div v-if="orders.length > 1" class="f beside">
       <span class="f-label"><span id="page-order-label">{{ t('editor.pages.order') }}</span><HelpTip :text="t('editor.pages.order_hint')" /></span>
       <Segmented id="page-order" :choices="orders" :value="index" aria-labelledby="page-order-label" @pick="(to) => movePage(index, Number(to))" />
     </div>

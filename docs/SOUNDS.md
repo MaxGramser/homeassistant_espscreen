@@ -122,8 +122,8 @@ taps. Once the speaker says it runs, its buffer is stored and `play()` is safe.
 | Part | Where |
 |---|---|
 | The library, the choices, the built-in sounds, the volume | `screen_manager/app/sounds.py` (`KINDS`, `BUILT_IN`, `VOLUME`, `at_volume`, `sounds.json`) |
-| The Test key | `server.py`: `sound_test` |
-| The links in the messages | `server.py`: `call_send`, `doorbell_show`, `broadcast` and `alert_sounds` |
+| The Test key | `manager/alerts.py`: `sound_test` |
+| The links in the messages | `manager/`: `call_send` (`calls.py`), `doorbell_show` (`doorbells.py`), `broadcast` and `alert_sounds` (`alerts.py`) |
 | The editor | `web/src/components/sounds/SoundPicker.vue` and `AudioEditor.vue` (the audio editor, one for every kind), `web/src/stores/sounds.ts`, `web/src/model/ringtone.ts` |
 | A file kept by its name, the sound that plays once | `components/smart_display/kept_sound.h` |
 | The ring, the chime | `module_call.cpp` (`want_tone`, `ring_tone`), `module_doorbell.cpp` (`chime`) |

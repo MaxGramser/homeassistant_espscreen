@@ -22,6 +22,7 @@ constexpr int apart(int a, int b) {
   if (d < 0) d += 360;
   return d > 180 ? 360 - d : d;
 }
+
 // The colour a hue is nearest to.
 constexpr int colour_of(int hue) {
   int best = 0;
@@ -41,6 +42,7 @@ constexpr int shade_kelvin(int n, int low, int high) {
   if (warm == neutral || neutral == cool) return n <= 0 ? low : n == 1 ? low + (high - low) / 2 : high;
   return n <= 0 ? warm : n == 1 ? neutral : cool;
 }
+
 constexpr int shade_of(int kelvin, int low, int high) {
   int best = 0;
   for (int i = 1; i < SHADES; ++i) {
@@ -56,6 +58,7 @@ constexpr int shade_of(int kelvin, int low, int high) {
 struct Grid {
   int columns = 1, rows = 1;
 };
+
 constexpr Grid grid(int count, int room, int widest, int gap) {
   if (count < 1) return {};
   int fit = widest + gap > 0 ? (room + gap) / (widest + gap) : count;

@@ -5,9 +5,9 @@
 // card, the settings, a plugin's card. Nobody who makes a slider asks which glass it is on.
 //
 // - A slider is a level (level_bar.h): one shape that fills in steps up to its value and, where it is thick enough for
-//   a finger, a key at each end. It stays the lv_slider it was, with its range, its value and every listener it had; only what it
-//   draws and what a finger's place means are replaced. A tap on a block sets that level, a key takes one step, and
-//   listeners hear the value the level has, never one between two blocks.
+//   a finger, a key at each end. It stays the lv_slider it was, with its range, its value and every listener it had;
+//   only what it draws and what a finger's place means are replaced. A tap on a block sets that level, a key takes one
+//   step, and listeners hear the value the level has, never one between two blocks.
 // - A spinner stands still: an arc that turns would be a refresh every frame.
 // - A label that would roll its words is cut with dots.
 // - A dark ground that lets what is under it through (a scrim behind a card, a key over a picture) is solid black.
@@ -32,19 +32,18 @@
 
 namespace still_glass {
 
+// What marks a widget that has its still form (theme.h, the four marks of an object).
+constexpr uint32_t DRESSED = 2;
 // What marks a slider whose fill counts against its value (counts_down).
-constexpr lv_obj_flag_t COUNTS_DOWN = LV_OBJ_FLAG_USER_4;
+constexpr uint32_t COUNTS_DOWN = 3;
 // Said by the maker of a slider whose fill is what is left of its value: a blind's position, filled by how far it is
 // closed, as Home Assistant's slider is (`inverted`). There a step more is a step more open everywhere (its arrow keys,
 // its number), so on a level plus opens and minus closes, each at the end its step goes to.
 inline void counts_down(lv_obj_t *s, bool on) {
-  if (!s || lv_obj_has_flag(s, COUNTS_DOWN) == on) return;
-  if (on) lv_obj_add_flag(s, COUNTS_DOWN); else lv_obj_remove_flag(s, COUNTS_DOWN);
-  if (lv_obj_has_flag(s, LV_OBJ_FLAG_USER_3)) lv_obj_invalidate(s);  // dressed as a level: its keys change
+  if (!s || lv_obj_get_user_flag(s, COUNTS_DOWN) == on) return;
+  lv_obj_set_user_flag(s, COUNTS_DOWN, on);
+  if (lv_obj_get_user_flag(s, DRESSED)) lv_obj_invalidate(s);  // dressed as a level: its keys change
 }
-
-// What marks a widget that has its still form.
-constexpr lv_obj_flag_t DRESSED = LV_OBJ_FLAG_USER_3;
 
 // ---- a level ----
 struct Level {
@@ -63,9 +62,11 @@ inline int low_of(lv_obj_t *s) { return level_bar::real_end(range_low(s), range_
 inline int high_of(lv_obj_t *s) { return level_bar::real_end(range_high(s), range_low(s)); }
 inline level_bar::Layout layout_of(lv_obj_t *s) {
   const int count = level_bar::steps_for(low_of(s), high_of(s));
-  // A key a finger hits is 5 mm at least; the gap between two blocks reads at arm's length from about half a millimetre.
+  // A key a finger hits is 5 mm at least; the gap between two blocks reads at arm's length from about half a
+  // millimetre.
   return level_bar::layout(lv_obj_get_width(s), lv_obj_get_height(s), count, ui::mm(5), std::max(3, ui::px(5)));
 }
+
 // A box of the layout on the glass. A range that counts down lies the other way round, as LVGL draws it.
 inline lv_area_t on_glass(lv_obj_t *s, const level_bar::Box &b) {
   lv_area_t a;
@@ -74,6 +75,7 @@ inline lv_area_t on_glass(lv_obj_t *s, const level_bar::Box &b) {
   const int x = runs_back(s) ? w - b.x - b.w : b.x, y = runs_back(s) ? h - b.y - b.h : b.y;
   return {a.x1 + x, a.y1 + y, a.x1 + x + b.w - 1, a.y1 + y + b.h - 1};
 }
+
 // What the finger's place picks now.
 inline level_bar::Pick picked(lv_obj_t *s) {
   auto *indev = lv_indev_active();
@@ -95,6 +97,7 @@ inline void level_pressed(lv_event_t *e) {
   auto *level = static_cast<Level *>(lv_event_get_user_data(e));
   level->start = level->given = lv_slider_get_value(s);
 }
+
 // LVGL's slider has worked out a value from where the finger is along its whole length. The level's own comes in its
 // place before anyone hears of it, and nobody hears twice of the same one.
 inline void level_changed(lv_event_t *e) {
@@ -115,11 +118,13 @@ inline void level_changed(lv_event_t *e) {
   }
   level->given = value;
 }
+
 // The gaps between the blocks show what lies behind: the level never covers its area.
 inline void level_covers(lv_event_t *e) {
   static_cast<lv_cover_check_info_t *>(lv_event_get_param(e))->res = LV_COVER_RES_NOT_COVER;
   lv_event_stop_processing(e);
 }
+
 inline void level_draw(lv_event_t *e) {
   auto *s = static_cast<lv_obj_t *>(lv_event_get_target(e));
   auto *layer = lv_event_get_layer(e);
@@ -131,7 +136,8 @@ inline void level_draw(lv_event_t *e) {
   // A slider whose maker shows neither fill nor knob (a lamp that is off keeps its last level under parts that are
   // not drawn) is an empty level: every lamp of a group that was off stood at one step. One with a knob alone (a
   // blind, a tilt, a hue) shows where it stands by its fill here.
-  const bool shown = lv_obj_get_style_bg_opa(s, LV_PART_INDICATOR) > LV_OPA_TRANSP || lv_obj_get_style_bg_opa(s, LV_PART_KNOB) > LV_OPA_TRANSP;
+  const bool shown = lv_obj_get_style_bg_opa(s, LV_PART_INDICATOR) > LV_OPA_TRANSP ||
+                     lv_obj_get_style_bg_opa(s, LV_PART_KNOB) > LV_OPA_TRANSP;
   const int filled = shown ? level_bar::level_of(lv_slider_get_value(s), low, high, l.count) : 0;
   // One shape that fills in steps, as the slider of a lit glass fills: a rimmed room, ink from its start up to the
   // level, and a short mark where each step ends, of paper on the ink and of ink on the paper.
@@ -175,9 +181,10 @@ inline void level_draw(lv_event_t *e) {
     for (int n = 1; n < l.count; ++n) {
       if (n == filled) continue;  // the level's own edge says it
       const int along = l.mark(n);
-      const level_bar::Box mark = l.upright
-          ? level_bar::Box{l.blocks.x + l.blocks.w - away - reach, l.blocks.y + l.blocks.h - along - line / 2, reach, line}
-          : level_bar::Box{l.blocks.x + along - line / 2, l.blocks.y + l.blocks.h - away - reach, line, reach};
+      const level_bar::Box mark = l.upright ? level_bar::Box{l.blocks.x + l.blocks.w - away - reach,
+                                                             l.blocks.y + l.blocks.h - along - line / 2, reach, line}
+                                            : level_bar::Box{l.blocks.x + along - line / 2,
+                                                             l.blocks.y + l.blocks.h - away - reach, line, reach};
       solid.bg_color = n < filled ? sheet : ink;
       const lv_area_t a = on_glass(s, mark);
       lv_draw_rect(layer, &solid, &a);
@@ -192,7 +199,8 @@ inline void level_draw(lv_event_t *e) {
     lv_draw_rect_dsc_init(&bar);
     bar.bg_color = ink;
     bar.bg_opa = LV_OPA_COVER;
-    const int side = std::min(lv_area_get_width(&a), lv_area_get_height(&a)), arm = side * 2 / 10, wide = std::max(3, side / 14);
+    const int side = std::min(lv_area_get_width(&a), lv_area_get_height(&a)), arm = side * 2 / 10,
+              wide = std::max(3, side / 14);
     const int cx = (a.x1 + a.x2 + 1) / 2, cy = (a.y1 + a.y2 + 1) / 2;
     const lv_area_t across = {cx - arm, cy - wide / 2, cx + arm - 1, cy - wide / 2 + wide - 1};
     lv_draw_rect(layer, &bar, &across);
@@ -201,10 +209,11 @@ inline void level_draw(lv_event_t *e) {
     lv_draw_rect(layer, &bar, &down);
   };
   // A level that counts down (counts_down) has its plus at the end that takes fill away.
-  const bool down = lv_obj_has_flag(s, COUNTS_DOWN);
+  const bool down = lv_obj_get_user_flag(s, COUNTS_DOWN);
   key(l.minus, down);
   key(l.plus, !down);
 }
+
 inline void level_gone(lv_event_t *e) { delete static_cast<Level *>(lv_event_get_user_data(e)); }
 
 // What a slider's maker draws under it on a lit glass (a tilt's slats) is not drawn: it showed past the level's room.
@@ -224,12 +233,12 @@ inline void dress_level(lv_obj_t *s) {
 
 // ---- the pass ----
 inline void dress(lv_obj_t *o) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;  // dressed when it shows
+  if (lv_obj_is_hidden(o)) return;  // dressed when it shows
   // A dark see-through ground of some size, in its own state at rest: solid black.
   if (lv_obj_get_state(o) == LV_STATE_DEFAULT && !lv_obj_check_type(o, &lv_slider_class)) {
     const lv_opa_t opa = lv_obj_get_style_bg_opa(o, LV_PART_MAIN);
-    if (opa >= LV_OPA_30 && opa < LV_OPA_COVER && lv_obj_get_width(o) >= ui::mm(4) && lv_obj_get_height(o) >= ui::mm(4) &&
-        lv_color_brightness(lv_obj_get_style_bg_color(o, LV_PART_MAIN)) < 128) {
+    if (opa >= LV_OPA_30 && opa < LV_OPA_COVER && lv_obj_get_width(o) >= ui::mm(4) &&
+        lv_obj_get_height(o) >= ui::mm(4) && lv_color_brightness(lv_obj_get_style_bg_color(o, LV_PART_MAIN)) < 128) {
       lv_obj_set_style_bg_color(o, lv_color_black(), 0);
       lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
     }
@@ -250,11 +259,11 @@ inline void dress(lv_obj_t *o) {
     }
   }
   // A list that is let go stops where the finger left it: gliding on and springing back are a row of prints.
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLL_MOMENTUM) || lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLL_ELASTIC))
-    lv_obj_remove_flag(o, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLL_MOMENTUM | LV_OBJ_FLAG_SCROLL_ELASTIC));
+  if (lv_obj_is_scroll_momentum(o) || lv_obj_is_scroll_elastic(o)) lv_obj_set_scroll_momentum(o, false);
+  lv_obj_set_scroll_elastic(o, false);
   if (lv_obj_check_type(o, &lv_slider_class)) {
-    if (!lv_obj_has_flag(o, DRESSED)) {
-      lv_obj_add_flag(o, DRESSED);
+    if (!lv_obj_get_user_flag(o, DRESSED)) {
+      lv_obj_set_user_flag(o, DRESSED, true);
       dress_level(o);
     }
   }
@@ -265,16 +274,19 @@ inline void dress(lv_obj_t *o) {
 #endif
   else if (lv_obj_check_type(o, &lv_label_class)) {
     const auto mode = lv_label_get_long_mode(o);
-    if (mode == LV_LABEL_LONG_MODE_SCROLL || mode == LV_LABEL_LONG_MODE_SCROLL_CIRCULAR) lv_label_set_long_mode(o, LV_LABEL_LONG_MODE_DOTS);
+    if (mode == LV_LABEL_LONG_MODE_SCROLL || mode == LV_LABEL_LONG_MODE_SCROLL_CIRCULAR)
+      lv_label_set_long_mode(o, LV_LABEL_LONG_MODE_DOTS);
   }
   for (uint32_t i = 0, n = lv_obj_get_child_count(o); i < n; ++i) dress(lv_obj_get_child(o, i));
 }
+
 inline void pass(lv_event_t *e) {
   auto *display = static_cast<lv_display_t *>(lv_event_get_target(e));
   if (auto *screen = lv_display_get_screen_active(display)) dress(screen);
   if (auto *top = lv_display_get_layer_top(display)) dress(top);
   if (auto *sys = lv_display_get_layer_sys(display)) dress(sys);
 }
+
 // Starts the pass on the screen's display, once, where the glass is ink.
 inline void watch() {
   static bool watching = false;

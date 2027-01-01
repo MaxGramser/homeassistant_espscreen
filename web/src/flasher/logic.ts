@@ -152,6 +152,18 @@ export const CONNECT_SECONDS = 20;
 // Raspberry Pi's own vendor id (an RP2040 or RP2350 with its stock USB), and Seeed's "INDICATOR RP2040" (2886:0050).
 const OTHER_CHIPS: { vendor: number; product?: number }[] = [{ vendor: 0x2e8a }, { vendor: 0x2886, product: 0x0050 }];
 
+/**
+ * The USB ids a screen's port can have: Espressif's own (an ESP32-S3 or P4 on its own USB) and the makers of the USB
+ * chips boards carry: WCH (CH340, CH343, CH9102, and the two ids some cheap CH340s have in Linux's ch341 driver),
+ * Silicon Labs (CP210x), FTDI and Prolific. Every board of boards.yaml was looked up (2026-12-23): each has Espressif's
+ * own USB, a WCH chip or both, and a few are said to come with a CP2102. Asked for these, the browser's picker lists
+ * no port of anything else: without a filter it also lists every paired Bluetooth headset, on macOS, Windows and Linux
+ * alike, and a board's RP2040. Web Serial has no "any USB port", so a board with another chip is not in the list
+ * either; for that one there is a key that shows every port (BrowserFlash.vue).
+ */
+export const SCREEN_PORTS: SerialPortFilter[] = [0x303a, 0x1a86, 0x4348, 0x9986, 0x2184, 0x10c4, 0x0403, 0x067b]
+  .map((usbVendorId) => ({ usbVendorId }));
+
 /** Whether a picked port is one of a chip that is no ESP (the USB ids Chrome says of it): nothing is tried on it. */
 export function otherChip(info: { usbVendorId?: number; usbProductId?: number } | undefined): boolean {
   return OTHER_CHIPS.some((chip) => info?.usbVendorId === chip.vendor && (chip.product === undefined || info?.usbProductId === chip.product));

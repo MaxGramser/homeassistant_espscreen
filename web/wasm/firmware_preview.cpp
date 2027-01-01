@@ -121,7 +121,7 @@ void flush(lv_display_t *d, const lv_area_t *area, uint8_t *pixels) {
 // After a frame was drawn: which cards look different now.
 void note_cards() {
   for (auto &w : runtime_tiles::widgets) {
-    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+    if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
     lv_area_t box; lv_obj_get_coords(w.tile, &box);
     const int x1 = std::max<int>(box.x1, 0), y1 = std::max<int>(box.y1, 0);
     const int x2 = std::min<int>(box.x2, width - 1), y2 = std::min<int>(box.y2, height - 1);
@@ -266,6 +266,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   lv_indev_set_type(pointer, LV_INDEV_TYPE_POINTER);
   lv_indev_set_display(pointer, display);
   lv_indev_set_read_cb(pointer, read_pointer);
+  runtime_tiles::touch_input::listen();
   show_page();
   return 1;
 }
@@ -287,7 +288,7 @@ void preview_dark(int on) {
   theme::set_dark(settings_screen::dark_mode != 0);
   dirty = true;
 }
-void preview_settings(const char *message) { preview_settings_host::receive(message); dirty = true; }
+void preview_settings(const char *message) { preview_settings_host::receive(message); }
 void preview_extras(const char *message) { preview_settings_host::receive_extras(message); dirty = true; }
 void preview_settings_controls(int on) {
   preview_settings_host::controls = on != 0;
@@ -437,7 +438,7 @@ const uint32_t *preview_frame() { return framebuffer.data(); }
 // shows them. A key of a bedside clock is a card of its own: `parent` names its clock's index in the layout and `key`
 // its place under the time, so the editor knows where each key of a clock stands without laying the clock out itself.
 void part_box(JsonObject card, const char *name, lv_obj_t *part) {
-  if (!part || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN) || !lv_obj_is_visible(part)) return;
+  if (!part || lv_obj_is_hidden(part) || !lv_obj_is_visible(part)) return;
   lv_area_t box; lv_obj_get_coords(part, &box);
   if (box.x2 < box.x1 || box.y2 < box.y1) return;
   auto out = card[name].to<JsonArray>();
@@ -446,17 +447,19 @@ void part_box(JsonObject card, const char *name, lv_obj_t *part) {
 //
 // `wait`: the card stands without its picture and one is still on its way (a camera, a cover, a map, a plugin's), or it
 // shows a spinner, so the editor keeps the picture it has of it. `moves`: something in the card is in motion (a name that rolls by, also while it
-// stands still to be read, a spinner), so its page is worth drawing again and again, as the screen does. Both are asked of
+// stands still to be read, a spinner), so its page is worth drawing again and again, as the screen does. `clear`: it has
+// no ground of its own, an instrument on its console. `over`: it takes the page over, so what is drawn around it on the
+// page is its own too. The first two are asked of
 // what LVGL and the picture loader know, never of the kind of tile: a new card and a plugin's answer by themselves.
 bool shows_picture(lv_obj_t *picture) {
-  return picture && !lv_obj_has_flag(picture, LV_OBJ_FLAG_HIDDEN) && lv_image_get_src(picture);
+  return picture && !lv_obj_is_hidden(picture) && lv_image_get_src(picture);
 }
 bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) {
   using namespace runtime_tiles;
   if (!tile_pictures_supported() || !fresh()) return false;
   // As a round of the loader asks (card_picture_wants): a tile's own picture, a plugin's places, a player's cover.
-  const bool cover = w.extra_mode == "media" && !w.cover_mark.empty();
-  if (!(t.pictured() && !keeps_icon(t)) && !(w.plugin && plugin_host::pictured(w)) && !cover) return false;
+  const bool cover = w.drawn == Drawn::MEDIA && !w.cover_mark.empty();
+  if (!(t.pictured() && !keeps_icon(t)) && !(w.drawn==Drawn::PLUGIN && plugin_host::pictured(w)) && !cover) return false;
   if (shows_picture(w.picture) || shows_picture(face_picture(w)) || (cover && !w.cover_shown.empty())) return false;
   const auto owner = owners::tile(w.index);
   return !loader.has(owner) || !loader.settled_for(owner);
@@ -464,7 +467,7 @@ bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) 
 // A spinner that shows in the card: the card waits for something, whatever it is (a map that has none yet, a lock that
 // turns), and says so by turning. A picture of it would be a spinner that stands still.
 bool spins(lv_obj_t *part) {
-  if (lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return false;
+  if (lv_obj_is_hidden(part)) return false;
 #if LV_USE_SPINNER
   if (lv_obj_check_type(part, &lv_spinner_class)) return true;
 #endif
@@ -473,7 +476,7 @@ bool spins(lv_obj_t *part) {
   return false;
 }
 bool in_motion(lv_obj_t *part) {
-  if (lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return false;
+  if (lv_obj_is_hidden(part)) return false;
   if (lv_anim_get(part, nullptr)) return true;
   for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i)
     if (in_motion(lv_obj_get_child(part, i))) return true;
@@ -483,7 +486,7 @@ const char *preview_cards() {
   JsonDocument doc;
   auto cards = doc.to<JsonArray>();
   for (auto &w : runtime_tiles::widgets) {
-    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+    if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
     const auto &t = runtime_tiles::model.tiles[w.index];
     lv_area_t box; lv_obj_get_coords(w.tile, &box);
     auto card = cards.add<JsonObject>();
@@ -498,6 +501,8 @@ const char *preview_cards() {
     card["n"] = drawn == seen.end() ? 0 : drawn->second.count;
     if (picture_due(w, t) || spins(w.tile)) card["wait"] = true;
     if (in_motion(w.tile)) card["moves"] = true;
+    if (w.spot == spot_view::CONSOLE) card["clear"] = true;
+    if (t.takeover) card["over"] = true;
   }
   diagnostics.clear(); serializeJson(doc, diagnostics);
   return diagnostics.c_str();
@@ -508,7 +513,7 @@ const char *preview_cards() {
 unsigned preview_glass() {
   std::vector<lv_area_t> cards;
   for (auto &w : runtime_tiles::widgets) {
-    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+    if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
     lv_area_t box; lv_obj_get_coords(w.tile, &box);
     cards.push_back(box);
   }
@@ -541,7 +546,7 @@ const char *preview_layout() {
   auto objects = doc["objects"].to<JsonArray>();
   int next = 0;
   std::function<void(lv_obj_t *, int, int)> walk = [&](lv_obj_t *object, int parent, int card) {
-    if (!lv_obj_is_visible(object) || lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) return;
+    if (!lv_obj_is_visible(object) || lv_obj_is_hidden(object)) return;
     const int id = next++;
     for (size_t i = 0; i < runtime_tiles::widgets.size(); ++i) {
       const auto &w = runtime_tiles::widgets[i];
@@ -550,15 +555,15 @@ const char *preview_layout() {
         const auto &t = runtime_tiles::model.tiles[w.index];
         auto c = cards.add<JsonObject>();
         c["object"] = id; c["entity"] = t.entity; c["display"] = t.display;
-        c["columns"] = t.column_span(); c["rows"] = t.row_span(); c["full"] = t.full; c["mode"] = w.extra_mode;
+        c["columns"] = t.column_span(); c["rows"] = t.row_span(); c["full"] = t.full; c["mode"] = name_of(w.drawn);
       }
     }
     lv_area_t box; lv_obj_get_coords(object, &box);
     auto o = objects.add<JsonObject>();
     o["id"] = id; o["parent"] = parent; o["card"] = card;
     o["x1"] = box.x1; o["y1"] = box.y1; o["x2"] = box.x2; o["y2"] = box.y2;
-    o["clickable"] = lv_obj_has_flag(object, LV_OBJ_FLAG_CLICKABLE);
-    o["clips"] = !lv_obj_has_flag(object, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    o["clickable"] = lv_obj_is_clickable(object);
+    o["clips"] = !lv_obj_is_overflow_visible(object);
     o["radius"] = lv_obj_get_style_radius(object, LV_PART_MAIN);
     o["opa"] = lv_obj_get_style_opa(object, LV_PART_MAIN);
     // Its ground where it has one (0xRRGGBB), as the firmware set it: a card's, a circle's, a key's.
@@ -608,18 +613,19 @@ const char *preview_diagnostics() {
   JsonDocument doc;
   doc["page"] = page;
   doc["count"] = runtime_tiles::model.count;
+  doc["drawn"] = runtime_tiles::cards_drawn;
   doc["columns"] = runtime_tiles::grid.columns;
   doc["rows"] = runtime_tiles::grid.rows;
   doc["source"] = ESP_SCREEN_FIRMWARE_RENDERER_SOURCE_SHA256;
   auto tiles = doc["tiles"].to<JsonArray>();
   for (auto &w : runtime_tiles::widgets) {
-    if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (!w.tile || lv_obj_is_hidden(w.tile)) continue;
     auto tile = tiles.add<JsonObject>();
     lv_area_t bounds; lv_obj_get_coords(w.tile, &bounds);
     tile["x"] = bounds.x1; tile["y"] = bounds.y1;
     tile["width"] = lv_obj_get_width(w.tile); tile["height"] = lv_obj_get_height(w.tile);
     tile["title"] = lv_label_get_text(w.title);
-    tile["mode"] = w.extra_mode;
+    tile["mode"] = name_of(w.drawn);
     tile["state"] = runtime_tiles::model.tiles[w.index].state;
     // Under way: a command the tile waits for, or a wish Home Assistant has not squared yet (docs/OPTIMISTIC.md).
     tile["pending"] = runtime_tiles::model.tiles[w.index].pending || runtime_tiles::wish_live(runtime_tiles::model.tiles[w.index].entity);

@@ -43,7 +43,7 @@ MEMORY = {'bytes', 'extras'}
 MOST_BYTES = 16384
 # The keys of a remote's card (keypad): up, down, left, right and OK always, the rest where the remote has them.
 KEYPAD_KEYS = ('up', 'down', 'left', 'right', 'ok', 'back', 'home', 'play', 'volume_up', 'volume_down', 'mute')
-OPTION = {'needs', 'screen', 'sizes', 'wide', 'rows', 'of', 'one_row', 'fallback', 'range', 'room'}
+OPTION = {'needs', 'screen', 'sizes', 'wide', 'column', 'rows', 'of', 'one_row', 'fallback', 'range', 'room'}
 # The small slider beside a tile's name (`inline`) says which of the type's controls it is (`control`): the screen draws
 # that control's slider there (tile_controls::inline_kind), the editor its picture (layout.ts inlineControlKind).
 INLINE = {'control', 'needs'}
@@ -231,6 +231,8 @@ def normalise(tile, types, translations, facts, commands=None):
             out['sizes'] = {'full': bool(value['sizes']['full'])}
         if value.get('wide'):
             out['wide'] = True
+        if value.get('column'):
+            out['column'] = True
         if 'rows' in value:
             out['rows'] = int(value['rows'])
         if 'of' in value:
@@ -370,9 +372,9 @@ def normalise(tile, types, translations, facts, commands=None):
         }
     check_keys('catalogue/_tile.yaml', tile, {'taps', 'sizes', 'history_hours', 'memory', 'attributes'})
     choice = tile.get('memory')
-    if not isinstance(choice, dict) or set(choice) != {'action', 'line', 'page', 'bar_text', 'section'} or \
+    if not isinstance(choice, dict) or set(choice) != {'action', 'line', 'press', 'page', 'bar_text', 'section'} or \
             not all(type(choice[k]) is int and 0 <= choice[k] <= MOST_BYTES for k in choice):
-        fail('catalogue/_tile.yaml memory', f'needs action, line, page, bar_text and section, in bytes (0 to {MOST_BYTES})')
+        fail('catalogue/_tile.yaml memory', f'needs action, line, press, page, bar_text and section, in bytes (0 to {MOST_BYTES})')
     return {'version': 1, 'ha': facts['source'], 'tile': tile, 'domains': domains}
 
 
@@ -399,7 +401,10 @@ def header(catalogue):
              '// The entity types a screen draws, and Home Assistant\'s feature bits of each by the names its source gives them',
              '// (catalogue/_ha.json, read from Home Assistant core by tools/read_ha_source.py), so no firmware code counts bits by hand.',
              '#include <cstdint>', '', 'namespace tile_catalogue {', '',
-             '// Every type a tile can show, the screen\'s own cards (screen.*) included.',
+             '// Every type a tile can show, the screen\'s own cards (screen.*) included, by its Home Assistant domain; OTHER is one',
+             '// this firmware does not know, PLUGIN a tile a plugin draws (it has no entity).',
+             'enum class Domain : uint8_t { ' + ', '.join([d.upper() for d in catalogue['domains']] + ['PLUGIN', 'OTHER']) + ' };',
+             '// Their names, in the order of the enum.',
              'inline constexpr const char *DOMAINS[] = {' + ', '.join(f'"{d}"' for d in catalogue['domains']) + '};', '']
     lines += ['// What one tile of each type keeps in the memory inside the chip besides the tile itself, in bytes, measured on a board',
               '// with PSRAM, and whether it keeps a block of extras (catalogue `memory`, docs/TILE_MEMORY.md): tile_memory.h works out',
@@ -408,6 +413,8 @@ def header(catalogue):
               '// What a tile\'s own choices add (catalogue/_tile.yaml `memory`): a tap that runs its own action, a second line set',
               '// to one of its values. Each also keeps a block of extras on a tile whose type keeps none.',
               f'inline constexpr uint16_t ACTION_BYTES = {catalogue["tile"]["memory"]["action"]}, LINE_BYTES = {catalogue["tile"]["memory"]["line"]};',
+              '// A tap or a hold of another choice than the tile\'s own (docs/BUTTON.md): what Tile::Button takes.',
+              f'inline constexpr uint16_t PRESS_BYTES = {catalogue["tile"]["memory"]["press"]};',
               '// What a page keeps (its title) and an item of its top bar that shows an entity (its text).',
               f'inline constexpr uint16_t PAGE_BYTES = {catalogue["tile"]["memory"]["page"]}, BAR_TEXT_BYTES = {catalogue["tile"]["memory"]["bar_text"]};',
               '// What a section of a page keeps (its place in two lists, its title and summary; module sections, docs/TILE_MEMORY.md).',
@@ -421,16 +428,21 @@ def header(catalogue):
                   for data in catalogue['domains'].values() for e, price in data.get('cards', {}).items()) + '};', '']
     lines += ['// The direct controls each type has on a tile (catalogue `controls`), in the catalogue\'s order: a panel is drawn',
               '// only for a control its type has (tile_controls::has_control, panel_available).',
-              'struct Control { const char *domain; const char *key; };',
+              'struct Control { Domain domain; const char *key; };',
               'inline constexpr Control CONTROLS[] = {' + ', '.join(
-                  f'{{"{d}", "{item["key"]}"}}' for d, data in catalogue['domains'].items() for item in data['controls']) + '};',
+                  f'{{Domain::{d.upper()}, "{item["key"]}"}}' for d, data in catalogue['domains'].items() for item in data['controls']) + '};',
               '// Which of its controls the small slider beside a tile\'s name is, per type that has one (catalogue `inline`',
               '// `control`, tile_controls::inline_kind).',
               'inline constexpr Control INLINE[] = {' + ', '.join(
-                  f'{{"{d}", "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
+                  f'{{Domain::{d.upper()}, "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
     lines += ['// The clock\'s faces that can show their seconds, by their keys (catalogue/screen.yaml `clock: {seconds}`).',
               'inline constexpr const char *CLOCK_SECONDS[] = {' + ', '.join(
                   f'"{key}"' for key in catalogue['domains']['screen'].get('clock', {}).get('seconds', [])) + '};', '']
+    lines += ['// The faces each type has in a page\'s widget column too, beside the column\'s own words (catalogue `displays` `column`,',
+              '// spot_view.cpp).',
+              'inline constexpr Control COLUMN[] = {' + ', '.join(
+                  f'{{Domain::{d.upper()}, "{item["key"]}"}}' for d, data in catalogue['domains'].items()
+                  for item in data['displays'] if item.get('column')) + '};', '']
     keywords ={'switch', 'case', 'default', 'delete', 'new', 'register', 'template', 'this', 'union', 'volatile'}
     for domain, data in catalogue['domains'].items():
         if not data['features']:

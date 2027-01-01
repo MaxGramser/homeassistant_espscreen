@@ -13,7 +13,8 @@ from firmware import Firmware  # noqa: E402
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
     from aiohttp.test_utils import TestClient, TestServer
-    from server import Manager, create_app
+    from manager import Manager
+    from server import create_app
     from test_screen_owned_settings import fake_ha
 
 PROFILE = {'board': 'cyd', 'name': 'kitchen', 'friendly_name': 'Kitchen', 'wifi_ssid': 'ssid', 'wifi_password': 'password'}
@@ -21,7 +22,7 @@ PROFILE = {'board': 'cyd', 'name': 'kitchen', 'friendly_name': 'Kitchen', 'wifi_
 # Stands in for the ESPHome CLI: it logs, and `compile` writes the factory image where ESPHome 2026.6 puts it
 # (PlatformIO: <build>/<node>/.pioenvs/<node>/, native ESP-IDF: <build>/<node>/build/). Its switches are in the ESPHOME_
 # family, the one a build passes on (firmware.build_environment). ESPHOME_FAKE_LAYOUT=none writes
-# nothing, ESPHOME_FAKE_EXIT makes it fail, ESPHOME_FAKE_SLEEP keeps it busy.
+# nothing, ESPHOME_FAKE_EXIT makes it fail, ESPHOME_FAKE_ERROR says why with a thousand warnings after it, ESPHOME_FAKE_SLEEP keeps it busy.
 FAKE_CLI = '''#!{python}
 import os, sys, time
 from pathlib import Path
@@ -29,6 +30,10 @@ stage, profile = [arg for arg in sys.argv[1:] if arg != '--quiet'][:2]
 profile = Path(profile)
 print('INFO Reading configuration ' + profile.name, flush=True)
 time.sleep(float(os.environ.get('ESPHOME_FAKE_SLEEP', '0')))
+if os.environ.get('ESPHOME_FAKE_ERROR'):
+    print(os.environ['ESPHOME_FAKE_ERROR'])
+    for n in range(1000):
+        print(f"b.h:{{n}}:1: warning: 'f' is deprecated")
 if os.environ.get('ESPHOME_FAKE_EXIT'):
     print('ERROR Compiling ' + profile.stem + ' failed', flush=True)
     sys.exit(int(os.environ['ESPHOME_FAKE_EXIT']))
@@ -58,10 +63,10 @@ class DownloadChecks(unittest.TestCase):
     def test_the_download_target_is_checked_before_anything_is_written(self):
         with tempfile.TemporaryDirectory() as tmp:
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
-            with patch('firmware.shutil.which', return_value=None):
+            with patch('shutil.which', return_value=None):
                 with self.assertRaisesRegex(ValueError, 'ESPHome CLI is missing'):
                     f.install({**PROFILE, 'target': 'download'})
-            with patch('firmware.shutil.which', return_value='/usr/bin/esphome'):
+            with patch('shutil.which', return_value='/usr/bin/esphome'):
                 f.task = Mock(done=lambda: False)
                 with self.assertRaisesRegex(ValueError, 'already running'):
                     f.install({**PROFILE, 'target': 'download'})
@@ -138,6 +143,22 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((name, path.read_bytes()), ('kitchen.factory.bin', b'\xe9factory-kitchen'))
             self.assertEqual((f.installed, f.downloaded), (set(), {'kitchen.yaml'}))
 
+    async def test_the_automatic_clean_up_keeps_an_image_until_the_page_fetched_it(self):
+        # GitHub #591: built for the page, the image's build folder stays until the page fetched it.
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
+            f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
+            f.install({**PROFILE, 'target': 'download'})
+            await f.task
+            self.assertEqual(f.unfetched_folders(), {'kitchen'})
+            f.image('kitchen.yaml')
+            self.assertEqual(f.unfetched_folders(), set())
+            f.start({'file': 'kitchen.yaml', 'action': 'build'})
+            await f.task
+            self.assertEqual(f.unfetched_folders(), {'kitchen'})
+            f.start({'file': 'kitchen.yaml', 'action': 'validate'})
+            self.assertEqual(f.unfetched_folders(), set(), 'a new job withdraws the image')
+            await f.task
+
     async def test_a_screen_flashed_from_the_browser_counts_as_installed(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
@@ -161,8 +182,8 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             f.create({**PROFILE, 'board': 'guition', 'name': 'hall', 'friendly_name': 'Hall'})
             (Path(tmp) / 'esphome' / 'other.yaml').write_text('esphome:\n  name: other\n')
             status = f.status()
-            self.assertEqual(status['profiles'], [{'file': 'hall.yaml', 'chip': 'ESP32-S3'},
-                                                  {'file': 'kitchen.yaml', 'chip': 'ESP32'}, {'file': 'other.yaml'}])
+            self.assertEqual(status['profiles'], [{'file': 'hall.yaml', 'chip': 'ESP32-S3', 'board': 'guition'},
+                                                  {'file': 'kitchen.yaml', 'chip': 'ESP32', 'board': 'cyd'}, {'file': 'other.yaml'}])
             self.assertEqual({key: board['chip'] for key, board in status['boards'].items()}.get('cyd'), 'ESP32')
 
     async def test_a_build_without_a_factory_image_fails_instead_of_offering_nothing(self):
@@ -175,6 +196,16 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(f.status()['downloads'], [])
             with self.assertRaisesRegex(ValueError, 'Build the firmware first'):
                 f.image('kitchen.yaml')
+
+    async def test_a_failed_build_ends_with_its_error_below_the_warnings(self):
+        error = "components/tap_sound/tap_sound.h:19:8: error: 'x' was not declared in this scope"
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_EXIT': '1', 'ESPHOME_FAKE_ERROR': error}):
+            f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
+            f.install({**PROFILE, 'target': 'download'})
+            await f.task
+            self.assertEqual(f.job['state'], 'failed')
+            self.assertEqual(f.logs[-2], error)
+            self.assertIn('see the log', f.logs[-1])
 
     async def test_the_native_esp_idf_layout_is_found_too(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_LAYOUT': 'idf'}):

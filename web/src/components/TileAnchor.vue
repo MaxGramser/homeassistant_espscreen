@@ -21,7 +21,7 @@ const size = computed(() => {
   const style = canvas.deviceStyle as Record<string, string>, px = (name: string) => parseFloat(style[name]) || 0;
   const glass = doc.screenShape, grid = doc.editorLayout.grid;
   const width = px("--mockup-width"), height = (width * glass.height) / glass.width;
-  const across = width - 2 * px("--frame-side"), down = height - px("--frame-top") - px("--frame-bottom") - (canvas.pageBarShown ? px("--frame-bar") : 0);
+  const across = width - 2 * px("--frame-side"), down = height - px("--frame-top") - px("--frame-bottom") - (canvas.foot ? px("--frame-bar") : 0);
   const gapX = px("--frame-gap-x"), gapY = px("--frame-gap-y");
   const cell = { width: (across - (grid.columns - 1) * gapX) / grid.columns, height: (down - (grid.rows - 1) * gapY) / grid.rows };
   const { columns, rows } = shape.value;

@@ -23,7 +23,7 @@ struct Board {const char *name,*look; int width,height,dpi,cols,rows,top,footer,
 struct Rect {int x,y,w,h; int right()const{return x+w;} int bottom()const{return y+h;}};
 struct Day {const char *name,*cond; float high,low,mm,pct;};
 struct Hour {int hour; const char *cond; float temp,mm,pct;};
-struct Scene {const char *key,*place,*cond,*words; float now; int hour; std::vector<Day> days; std::vector<Hour> hours; float hum,wind,bearing,pressure,vis,feels;};
+struct Scene {const char *key,*place,*cond,*words; float now; int hour; weather_week::Days days; weather_week::Hours hours; float hum,wind,bearing,pressure,vis,feels;};
 
 inline int cuts=0;
 inline std::string where;
@@ -31,7 +31,7 @@ inline std::string where;
 // ---- small LVGL helpers, as in tall_concepts.h
 inline lv_obj_t *box(lv_obj_t *parent,Rect r,uint32_t color,int radius=0) {
   assert(r.w>0 && r.h>0);
-  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
   lv_obj_set_pos(o,r.x,r.y);lv_obj_set_size(o,r.w,r.h);
   lv_obj_set_style_bg_color(o,lv_color_hex(color),0);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);
   lv_obj_set_style_radius(o,radius,0);return o;
@@ -186,7 +186,7 @@ inline void chart_draw(lv_event_t *e){
 }
 inline Chart *chart(lv_obj_t *p,Rect r){
   auto *c=new Chart();charts.push_back(c);
-  auto *o=lv_obj_create(p);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+  auto *o=lv_obj_create(p);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
   lv_obj_set_pos(o,r.x,r.y);lv_obj_set_size(o,r.w,r.h);lv_obj_add_event_cb(o,chart_draw,LV_EVENT_DRAW_MAIN,c);return c;
 }
 

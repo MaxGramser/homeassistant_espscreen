@@ -16,8 +16,9 @@ profiles, icons and plugin data stay. It never runs while a build runs or waits,
 (BuildQueue.held), so no build starts on a folder that is half gone.
 
 An automatic clean-up (off unless the owner turns it on) removes the build folders once the line has nothing more to
-build. Measuring walks a few hundred thousand files, so it runs off the loop, when the line goes quiet, and after a
-clean-up; the editor reads the last result (`view`). Tested in tests/test_build_files.py.
+build, but leaves the folder of an image the page has yet to fetch (Download, the browser flasher). Measuring walks a
+few hundred thousand files, so it runs off the loop, when the line goes quiet, and after a clean-up; the editor reads
+the last result (`view`). Tested in tests/test_build_files.py.
 """
 import asyncio
 import logging
@@ -113,10 +114,10 @@ def measure(data):
     return {**sizes, 'total': sizes['folders'] + sizes['cache'] + sizes['tools'], 'at': time.time()}
 
 
-def remove(data, level):
-    """The build folders, and for `all` the cache and the tools too (blocking: off the loop). (what it removed, the bytes
-    that freed on the disk)."""
-    paths = build_folders(data)
+def remove(data, level, keep=()):
+    """The build folders but those named in `keep`, and for `all` the cache and the tools too (blocking: off the loop).
+    (what it removed, the bytes that freed on the disk)."""
+    paths = [item for item in build_folders(data) if item.name not in keep]
     if level == 'all':
         paths += [cache_folder(data), *tool_paths(data)]
     removed, freed = [], 0
@@ -134,8 +135,10 @@ def remove(data, level):
 
 
 class BuildFiles:
-    def __init__(self, queue, data, notify=None):
+    def __init__(self, queue, data, notify=None, keep=None):
         self.queue, self.data, self.notify = queue, Path(data), notify or (lambda: None)
+        # The build folders the automatic clean-up leaves: those of an image the page has yet to fetch (GitHub #591).
+        self.keep = keep or (lambda: ())
         self.path = self.data / 'build_files.json'
         self.auto, self.declined = False, None
         self.sizes, self.cleaning, self.last = None, None, None
@@ -202,7 +205,8 @@ class BuildFiles:
         self.queue.hold()
         self.notify()
         try:
-            removed, freed = await asyncio.to_thread(remove, self.data, level)
+            keep = set(self.keep()) if automatic else set()
+            removed, freed = await asyncio.to_thread(remove, self.data, level, keep)
             LOG.info('Build files cleaned up (%s%s): %s', level, ', automatic' if automatic else '', ', '.join(removed) or 'nothing')
         finally:
             self.cleaning = None

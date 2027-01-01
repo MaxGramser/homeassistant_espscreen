@@ -36,19 +36,32 @@ never restarted and kept running the firmware it had; the app said "Build or ins
 ## Candidates
 
 1. The network of that hour, at the place where the two slow screens were.
-2. The older firmware's Wi-Fi link under load. The screen's page held live tiles, its own camera kept it awake, and
-   nothing in the firmware stops live pictures when an update begins: a screen's `ota:` has no `on_begin`.
+2. The older firmware's Wi-Fi link under load. The screen's page held live tiles and its own camera kept it awake. Live
+   tiles stop as an update begins (`live_stop_covered` in `live_spots_lvgl.h`); the Screen camera's own video did not
+   until its version 0.9.2 (see below).
 3. The Home Assistant host short of memory after a long compile, which would also explain the app's restart.
+
+## Measured (2027-01-01)
+
+A Guition 4.3 (ESP32-P4, the same chip version as the 10.1 V3) took updates of 6.6 MB over Wi-Fi on firmware 0.88.0:
+
+| On the screen | Upload | Camera's video meanwhile |
+|---|---|---|
+| a page with three live tiles | 65 s, no ping lost before the restart | nobody watched |
+| the same page, two viewers of its camera | 75 s, the API connection lost to its ping time-out | 250 KB a second, until the restart |
+
+Neither stalled, so live tiles alone are not the cause, and a busy camera slows an update without breaking it on a good
+link. On a lossy one, as here, that video may still have made the difference: nobody measured it. Screen camera 0.9.2
+stops the camera while new firmware comes in.
 
 ## The deciding experiment
 
-On a P4 screen with live tiles on its page, on current firmware: time twelve TCP connections to port 6053 and one update
-over Wi-Fi with that page on the glass, then the same from the settings page. If the page with live tiles alone slows
-the connections or stalls the upload, the firmware should stop its live pictures when an update begins. If both are
-fast, look at the network and at the host's memory during a compile on Home Assistant itself.
+An update on a link that loses packets, once with and once without load on the screen: a P4 screen at the edge of the
+Wi-Fi's reach, or an access point that drops a share of them. If it stalls without load as well, the cause is the link
+(or how ESPHome's receiver waits on it), and the firmware can do no more than ask the app to try again.
 
 ## Pointers
 
 ESPHome's `esphome/components/esphome/ota/ota_esphome.cpp` and `esphome/espota2.py` (`DATA_PHASE_TIMEOUT`),
-`installation_yaml` in `screen_manager/app/core.py` (a screen's `ota:`), `components/smart_display/live_view.cpp`,
+`installation_yaml` in `screen_manager/app/core/installation.py` (a screen's `ota:`), `components/smart_display/live_view.cpp`,
 docs/BUILDS.md.

@@ -20,7 +20,10 @@ export const SCREEN_PART_ROWS: Partial<Record<ScreenSettingsPart, readonly { blo
     { block: "standby", keys: ["standby_enabled", "standby_seconds", "standby_brightness"] },
     { block: "night", keys: ["night_enabled", "night_start", "night_end", "night_brightness"] },
   ],
-  navigation: [{ block: "navigation", keys: ["auto_home", "auto_home_seconds", "home_on_standby", "swipe_pages", "page_buttons", "loop_pages", "home_button"] }],
+  navigation: [
+    { block: "pages", keys: ["page_buttons", "dock_standing", "swipe_pages", "loop_pages"] },
+    { block: "home", keys: ["home_button", "auto_home", "auto_home_seconds", "home_on_standby"] },
+  ],
 };
 
 /** The part of the screen's tab that shows a setting (⌘K opens it there). */

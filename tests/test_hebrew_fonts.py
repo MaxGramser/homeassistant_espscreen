@@ -1,6 +1,6 @@
 """The candidate Hebrew font assets cover the text needed before a Hebrew screen is enabled.
 
-Glyph coverage alone does not prove RTL rendering (docs/open-issues/hebrew-text-rendering.md).
+The rendering tests exercise mixed labels separately (web/wasm/test_hebrew_preview.mjs).
 """
 from pathlib import Path
 import re
@@ -15,9 +15,11 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+sys.path.insert(0, str(ROOT / 'web/wasm'))
 import profiles  # noqa: E402
 import drawn_text  # noqa: E402
 import i18n  # noqa: E402
+import preview_profiles  # noqa: E402
 
 CORE = (ROOT / 'packages/core.yaml').read_text(encoding='utf-8')
 LARGE = (ROOT / 'packages/features/large-title.yaml').read_text(encoding='utf-8')
@@ -62,6 +64,16 @@ class HebrewFonts(unittest.TestCase):
                     resolved = profiles.resolve(extra[2], values)
                     glyphs = set(''.join(yaml.safe_load(resolved)))
                     self.assertEqual(glyphs, expected)
+
+    def test_preview_keeps_hebrew_out_of_roboto_and_in_the_extra_face(self):
+        # Every preview combines the letters of all languages. Hebrew cannot be present both in Roboto's glyphs
+        # and in the Noto Sans extra, or ESPHome rejects the duplicate before generating the fonts.
+        for profile in preview_profiles.variants():
+            with self.subTest(profile=profile.key):
+                values = profile.drawn.values
+                self.assertFalse(set(HEBREW) & set(values['SCRIPT_GLYPHS']))
+                self.assertEqual(set(values['SCRIPT_GLYPHS']), set(values['SCRIPT_GLYPHS_CYRILLIC']))
+                self.assertEqual(set(values['HEBREW_GLYPHS']), set(HEBREW))
 
     def test_hebrew_glyphs_are_kept_in_logical_order_only_for_hebrew(self):
         text = 'מזגן AC 2 (24.5°C)'

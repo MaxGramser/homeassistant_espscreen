@@ -5,9 +5,9 @@ html[dir="rtl"] .side-resize::after { left: auto; right: 3px; }
 html[dir="rtl"] .brand, html[dir="rtl"] .nav-item { text-align: start; }
 html[dir="rtl"] .side .label-row { padding-right: 0; padding-left: 4px; }
 html[dir="rtl"] .row-end { right: auto; left: 4px; }
-html[dir="rtl"] .screen-item .nav-item { padding-right: 8px; padding-left: 34px; }
-html[dir="rtl"] .screen-item.update .nav-item { padding-left: 58px; }
-html[dir="rtl"] .screen-item.plugin-news-row .nav-item { padding-left: 74px; }
+html[dir="rtl"] .screen-item .nav-item { padding-right: 8px; padding-left: calc(34px + var(--mark, 0px)); }
+html[dir="rtl"] .screen-item.update .nav-item { padding-left: calc(58px + var(--mark, 0px)); }
+html[dir="rtl"] .screen-item.plugin-news-row .nav-item { padding-left: calc(74px + var(--mark, 0px)); }
 html[dir="rtl"] .drawer { border-left: 0; border-right: 1px solid var(--line); }
 html[dir="rtl"] .drawer-resize, html[dir="rtl"] .drawer-resize::after { left: auto; right: 0; }
 html[dir="rtl"] .pages, html[dir="rtl"] .device, html[dir="rtl"] .map-scroll { direction: ltr; }

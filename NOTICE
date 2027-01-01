@@ -41,6 +41,10 @@ Fonts and icons
 Pictures
   The front door in the camera pictures under docs/images is a photo by Virginia Marinova on Unsplash, used under the
   Unsplash License, which is not this project's licence.
+  The photos inside docs/images/show-* are from Unsplash too, under the same licence, by the photographers named in
+  tools/render/showcase.json. The courier at the door was generated with ElevenLabs and is nobody real. The map in them is
+  from OpenStreetMap (© OpenStreetMap contributors). The album covers in them are THNDR's own releases, shown with THNDR's permission as part of
+  a picture of a screen. They are not under this project's licence.
 
 The template tile's code field in the editor (docs/TEXT_TILE.md) is CodeMirror 6 (https://codemirror.net): the
 @codemirror and @lezer packages, style-mod, w3c-keyname, crelt and @marijn/find-cluster-break, copyright Marijn

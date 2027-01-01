@@ -5,12 +5,15 @@ import { vTooltip } from "floating-vue";
 import "floating-vue/dist/style.css";
 import { editorDir, t } from "../i18n";
 import { paneWidth, paneWidthDelta } from "../model/editor-direction";
-import { explainsItself, languageOnly, pendingText, rowStatus, screenBoardName, updateNotes } from "../model/screen-status";
+import { explainsItself, languageOnly, pendingBuilds, pendingText, type Pending, rowStatus, screenBoardName, screenPlace, updateNotes } from "../model/screen-status";
+import { linkMark, linkTrouble } from "../model/screen-link";
 import { glyph } from "../model/topbar";
+import { flashSupport } from "../flasher/logic";
 import { summaryText } from "../model/broken-tiles";
 import type { Screen } from "../types";
 import Icon from "./ui/Icon.vue";
 import TesseraMark from "./TesseraMark.vue";
+import LinkMark from "./LinkMark.vue";
 import ScreenMini from "./ScreenMini.vue";
 import BuildIndicator from "./BuildIndicator.vue";
 import BrokenList from "./BrokenList.vue";
@@ -87,6 +90,23 @@ function toggleDetails(screen: Screen) {
 const boardName = screenBoardName;
 // The overview is open: nothing chosen and no other page (the row that leads there says so).
 const isHome = computed(() => !scr.selected && ui.route === "");
+// Whether this browser can write a screen over USB.
+const support = flashSupport();
+/** What a screen on its way in waits for, and whether something is at work on it by itself. */
+const waits = (p: Pending) => {
+  const build = builds.lineOf(p.file), here = builds.writtenHere, own = installsHere(p);
+  if (own?.failed) return { text: t("editor.sidebar.pending.stopped"), busy: false };
+  return { text: pendingText(p, build, here, canResume(p)) + (own && own.percent !== null ? ` ${own.percent} %` : ""), busy: pendingBuilds(build) || here?.file === p.file || Boolean(p.seen && p.pairing !== "failed") };
+};
+/** This page installs it (New screen, behind the page that is open): the way back there, and nothing that would undo it. */
+const installsHere = (p: Pending) => (builds.installing?.file === p.file ? builds.installing : null);
+/** Its installation from a browser was broken off, or never begun: New screen goes on with it, where this browser can. */
+const canResume = (p: Pending) => support === "ok" && !p.installed && !p.seen && !installsHere(p) && builds.writtenHere?.file !== p.file && !builds.installing
+  && !(pendingBuilds(builds.lineOf(p.file)) && builds.lineOf(p.file)?.action === "install");
+function resume(p: Pending) {
+  builds.resume = { file: p.file, friendly: p.friendly || p.file };
+  ui.go("#new-screen");
+}
 const notes = (screen: Screen) => updateNotes(screen, builds.whatsNew(screen), scr.newLanguageText);
 function update(screen: Screen) {
   const u = screen.update || {};
@@ -123,7 +143,7 @@ onMounted(remeasure);
 useResizeObserver(aside, remeasure);
 const tip = (key: string, text: string | undefined, always = false) =>
   text && (sidebar.folded || always || cut.value[key]) ? { content: text, placement: editorDir() === "rtl" ? "left" as const : "right" as const, distance: 10, delay: { show: 200, hide: 0 } } : null;
-const screenTip = (screen: Screen) => [screen.name, subline(screen)?.text].filter(Boolean).join(" · ");
+const screenTip = (screen: Screen) => [screen.name, subline(screen)?.text || linkTrouble(screen)?.text].filter(Boolean).join(" · ");
 // The edge: dragged, by the arrow keys (Shift for bigger steps) or reset with a double click (stores/sidebar.ts).
 let bounds = { left: 0, right: 0 };
 let dragDir = editorDir();
@@ -209,7 +229,7 @@ const lastLog = () => {
         :title="sidebar.folded ? undefined : t('editor.nav.new_screen')" v-tooltip="tip('new', t('editor.nav.new_screen'))" @click="ui.go('#new-screen')"><Icon name="plus" /></button>
     </div>
     <div id="screens">
-      <div v-for="screen in inv.inventory.screens" :key="screen.id" class="screen-item" :class="[{ selected: isSelected(screen), open: isOpen(screen), 'plugin-news-row': status(screen) !== 'update' && typeof pluginNews(screen) === 'number' }, status(screen)]">
+      <div v-for="screen in inv.inventory.screens" :key="screen.id" class="screen-item" :class="[{ selected: isSelected(screen), open: isOpen(screen), linked: linkMark(screen), 'plugin-news-row': status(screen) !== 'update' && typeof pluginNews(screen) === 'number' }, status(screen)]">
         <button type="button" class="nav-item" :data-tip="`screen:${screen.id}`" :aria-current="isSelected(screen) ? 'true' : 'false'"
           :aria-label="screenTip(screen)" :title="tip(`screen:${screen.id}`, screenTip(screen)) ? undefined : subline(screen)?.text"
           v-tooltip="tip(`screen:${screen.id}`, screenTip(screen))" @click="choose(screen)">
@@ -217,7 +237,8 @@ const lastLog = () => {
           <span class="screen-pic"><ScreenMini :screen="screen" /></span>
           <!-- Folded, the row keeps its news as a dot on the icon: an update ready, or one that waits. -->
           <span v-if="sidebar.folded && ['update', 'waiting'].includes(status(screen))" class="fold-badge" :class="status(screen)" aria-hidden="true"></span>
-          <span class="name">{{ screen.name }}</span>
+          <span class="name"><span>{{ screen.name }}</span>
+            <small v-if="linkTrouble(screen)" class="link-trouble">{{ linkTrouble(screen)!.text }}</small><small v-else-if="screenPlace(screen)" class="place"><span v-for="(part, at) in screenPlace(screen).split(' · ')" :key="at">{{ at ? ` · ${part}` : part }}</span></small></span>
           <span v-if="screen.id === scr.selected && doc.dirty" class="unsaved" role="img" :aria-label="t('editor.common.unsaved')" :title="t('editor.common.unsaved')"></span>
           <ProgressRing v-if="status(screen) === 'running'" class="row-ring" :percent="builds.buildProgress(screen)?.percent ?? 0" :label="subline(screen)?.text || ''" />
           <Icon v-else-if="status(screen) === 'failed'" name="alert-circle-outline" class="sub-icon failed" />
@@ -230,6 +251,7 @@ const lastLog = () => {
           <button v-if="status(screen) === 'update'" type="button" class="update-pill" :title="`${t('editor.sidebar.update.button')} · ${subline(screen)?.text}`" :aria-label="`${t('editor.sidebar.update.button')}: ${screen.name}`" @click="update(screen)"><Icon name="update" /></button>
           <button v-if="status(screen) !== 'update' && typeof pluginNews(screen) === 'number'" type="button" class="update-pill plugin-pill" :title="t('editor.sidebar.plugins.updates', { n: pluginNews(screen) }, Number(pluginNews(screen)))"
             :aria-label="`${t('editor.sidebar.plugins.updates', { n: pluginNews(screen) }, Number(pluginNews(screen)))}: ${screen.name}`" @click="openPlugins(screen)"><Icon name="puzzle-outline" /><small>{{ pluginNews(screen) }}</small></button>
+          <LinkMark :screen="screen" @click="choose(screen)" />
           <button type="button" class="details-toggle" :aria-expanded="isOpen(screen) ? 'true' : 'false'"
             :aria-label="t(isOpen(screen) ? 'editor.sidebar.details.hide' : 'editor.sidebar.details.show', { name: screen.name })"
             :title="t(isOpen(screen) ? 'editor.sidebar.details.hide' : 'editor.sidebar.details.show', { name: screen.name })" @click="toggleDetails(screen)">
@@ -319,12 +341,12 @@ const lastLog = () => {
     <div id="pending">
       <!-- Folded, a screen on its way in is its icon; a click opens the sidebar for what can be done with it. -->
       <button v-for="p in sidebar.folded ? inv.inventory.pending || [] : []" :key="`folded:${p.file}`" type="button" class="nav-item pending-folded"
-        :aria-label="`${p.friendly} · ${pendingText(p)}`" v-tooltip="tip('pending', `${p.friendly} · ${pendingText(p)}`)" @click="sidebar.toggle()">
-        <span v-if="p.seen && p.pairing !== 'failed'" class="spin small"></span><span v-else class="mdi board-icon">{{ glyph("F0ECE") }}</span>
+        :aria-label="`${p.friendly} · ${waits(p).text}`" v-tooltip="tip('pending', `${p.friendly} · ${waits(p).text}`)" @click="sidebar.toggle()">
+        <span v-if="waits(p).busy" class="spin small"></span><span v-else class="mdi board-icon">{{ glyph("F0ECE") }}</span>
       </button>
       <div v-for="p in sidebar.folded ? [] : inv.inventory.pending || []" :key="p.file" class="pending">
         <strong>{{ p.friendly }}</strong>
-        <small><span v-if="p.seen && p.pairing !== 'failed'" class="spin small"></span>{{ pendingText(p) }}</small>
+        <small><span v-if="waits(p).busy" class="spin small"></span>{{ waits(p).text }}</small>
         <div v-if="removeFor === `pending:${p.file}`" class="screen-remove">
           <strong>{{ t("editor.sidebar.remove.title", { name: p.friendly }) }}</strong>
           <ul><li>{{ t("editor.sidebar.remove.profile", { file: p.file }) }}</li></ul>
@@ -335,16 +357,20 @@ const lastLog = () => {
             <button type="button" class="btn link mini" :disabled="Boolean(scr.removing)" @click="removeFor = null">{{ t("editor.common.cancel") }}</button>
           </div>
         </div>
+        <div v-else-if="installsHere(p)" class="pending-actions">
+          <button v-if="ui.route !== '#new-screen'" type="button" class="btn mini primary back-to-install" @click="ui.go('#new-screen')">{{ t("editor.installer.flow.back_to") }}</button>
+        </div>
         <div v-else class="pending-actions">
+          <button v-if="canResume(p)" type="button" class="btn mini primary resume-install" @click="resume(p)">{{ t("editor.sidebar.pending.resume") }}</button>
           <!-- Tessera adds it to Home Assistant by itself (app 0.4.73); the way by hand only when that did not work out. -->
           <button v-if="p.pairing === 'failed'" type="button" class="btn mini quiet" @click="ui.openIntegrations">{{ t("editor.common.open_integrations") }}</button>
           <button type="button" class="btn link mini danger remove-pending" @click="removeFor = `pending:${p.file}`">{{ t("editor.sidebar.remove.button") }}</button>
         </div>
-        <details v-if="p.api_key && p.pairing === 'failed'" class="key-more">
+        <details v-if="p.api_key && p.pairing === 'failed' && !installsHere(p)" class="key-more">
           <summary>{{ t("editor.installer.key_more") }}</summary>
           <button type="button" class="btn link mini copy-key" @click="ui.copyText(p.api_key!)">{{ t("editor.sidebar.copy_api_key") }}</button>
         </details>
-        <a class="btn link mini screen-files" :href="`api/firmware/profiles/${encodeURIComponent(p.file)}/files`" download :title="t('editor.sidebar.files_hint')">{{ t("editor.sidebar.files") }}</a>
+        <a v-if="!installsHere(p)" class="btn link mini screen-files" :href="`api/firmware/profiles/${encodeURIComponent(p.file)}/files`" download :title="t('editor.sidebar.files_hint')">{{ t("editor.sidebar.files") }}</a>
       </div>
     </div>
     <div class="spacer"></div>

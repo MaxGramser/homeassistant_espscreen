@@ -301,7 +301,7 @@ def plan(reach, new=frozenset(), read_base=read_now):
         done = all(built_now[key] == shared for key in existing)
         lines += [f'Shared firmware: every board. The core goes up, so the number is {shared_next}'
                   + (f' (set: every board builds it).' if done else '.'),
-                  f'- packages/core.yaml SCREEN_FIRMWARE_VERSION and screen_manager/app/core.py FIRMWARE_VERSION: "{shared_next}".']
+                  f'- packages/core.yaml SCREEN_FIRMWARE_VERSION and screen_manager/app/core/versions.py FIRMWARE_VERSION: "{shared_next}".']
         if ahead:
             lines.append('- Remove SCREEN_FIRMWARE_VERSION from the board files that went ahead, the shared release overtakes '
                          'them: ' + ', '.join(f'{key} ({version})' for key, version in sorted(ahead.items())) + '.')

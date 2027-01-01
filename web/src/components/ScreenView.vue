@@ -5,7 +5,9 @@
 import { useEventListener, useFileDialog } from "@vueuse/core";
 import { computed, provide, ref, watch } from "vue";
 import { t } from "../i18n";
-import { needsUpdate, restarting, restartingText } from "../model/screen-status";
+import { stepResult } from "../model/board-steps";
+import type { BoardStep } from "../types";
+import { needsUpdate, restarting, restartingText, sendingText } from "../model/screen-status";
 import { isEditableTarget } from "../composables/isEditableTarget";
 import { useConfirm } from "../composables/useConfirm";
 import LayoutBotKey from "./LayoutBotKey.vue";
@@ -39,6 +41,7 @@ import { removeTile } from "../editor/tiles";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
+import { copyLayoutFrom, exportLayout, importLayout } from "../editor/layout-files";
 
 const ui = useUiStore();
 // The Preview is the firmware under a finger: only a browser that runs it has one.
@@ -46,10 +49,6 @@ const who = useWhoDrawsStore();
 const bot = useLayoutbotStore();
 // The library stands in a pane of its own under the page: LayoutView.vue moves it into this view's dock.
 provide("libraryDock", true);
-// A part of the Settings tab is in the address (`?settings=<part>`): an address with one opens the tab, and leaving the
-// tab takes the part out of the address again, in place, so Back does not walk through it.
-watch(() => ui.screenSettingsPart, (part) => { if (part) ui.tab = "settings"; }, { immediate: true });
-watch(() => ui.tab, (tab) => { if (tab !== "settings" && ui.screenSettingsPart) ui.openScreenSettings(null, { replace: true }); });
 const builds = useBuildsStore();
 const plugins = usePluginsStore();
 const scr = useScreenStore();
@@ -59,11 +58,18 @@ const doc = useDocumentStore();
 const insp = useInspectorStore();
 
 const screen = computed(() => scr.currentScreen!);
+// A part of the Settings tab is in the address (`?settings=<part>`): an address with one opens the tab, and leaving the
+// tab takes the part out of the address again, in place, so Back does not walk through it. Not while another screen is
+// opened, on its layout too: its address has no part (stores/ui.ts withChat), and the one of the screen that is left,
+// put in place here, would stop the way there.
+const stays = () => ui.screenNamed === scr.selected;
+watch(() => ui.screenSettingsPart, (part) => { if (part) ui.tab = "settings"; }, { immediate: true });
+watch(() => ui.tab, (tab) => { if (tab !== "settings" && ui.screenSettingsPart && stays()) ui.openScreenSettings(null, { replace: true }); });
 // The Storage tab's parts are in the address the same way (docs/STORAGE.md). A screen without the tab shows its layout.
 watch(() => ui.storagePart, (part) => { if (part) ui.tab = "storage"; }, { immediate: true });
 watch(() => [ui.tab, Boolean(screen.value.storage)] as const, ([tab, there]) => {
   if (tab === "storage" && !there) ui.tab = "layout";
-  if (tab !== "storage" && ui.storagePart) ui.openStorage(null, { replace: true });
+  if (tab !== "storage" && ui.storagePart && stays()) ui.openStorage(null, { replace: true });
 }, { immediate: true });
 const statusText = computed(() => screen.value.virtual ? t("editor.preview.virtual") : screen.value.online
   ? `${screen.value.delivery} · ${screen.value.status}`
@@ -72,13 +78,17 @@ const statusText = computed(() => screen.value.virtual ? t("editor.preview.virtu
 // A screen away because its update restarts it says so (model/screen-status.ts restarting), not "offline".
 const away = computed(() => !screen.value.online && !restarting(screen.value, builds.building(screen.value)));
 const statusKind = computed(() => away.value ? "off" : !screen.value.online ? "update" : screen.value.in_sync ? "good" : "update");
-const statusWord = computed(() => away.value ? t("editor.common.offline") : !screen.value.online ? t("editor.update.restarting_short") : screen.value.in_sync ? t("editor.common.online") : t("editor.screen_view.sending"));
+const statusWord = computed(() => away.value ? t("editor.common.offline") : !screen.value.online ? t("editor.update.restarting_short") : screen.value.in_sync ? t("editor.common.online") : sendingText(screen.value));
 const updateReady = computed(() => needsUpdate(screen.value) && screen.value.online && screen.value.update?.profile && screen.value.update?.host);
 const others = computed(() => inv.inventory.screens.filter((s) => s.id !== screen.value.id && s.layout?.tiles?.length));
 function closeMenu() { ui.menuOpen = false; }
 // The board's own steps (docs/BOARD_STEPS.md): each in the menu, done or not, and the one that is open in its window.
 // The window keeps its step while it is open, so one that turns done under it shows its last page.
 const boardSteps = computed(() => (screen.value.steps || []).filter((step) => STEP_KINDS[step.kind]));
+function stepHint(step: BoardStep) {
+  const result = stepResult(step);
+  return typeof result === "string" ? result : t(result ? "editor.steps.is_done" : "editor.steps.not_done");
+}
 const stepOpen = ref(false), stepShown = ref<string | null>(null);
 const stepInWindow = computed(() => boardSteps.value.find((step) => step.id === stepShown.value) || null);
 function openStep(id: string) { stepShown.value = id; stepOpen.value = true; }
@@ -99,7 +109,7 @@ const { confirm, prompt, question } = useConfirm();
 async function copyFrom(id: string) {
   closeMenu();
   if (doc.dirty && !(await confirm(t("editor.screen_view.confirm.copy"), { confirm: t("editor.confirm.replace_layout"), danger: true }))) return;
-  doc.copyLayoutFrom(id);
+  copyLayoutFrom(id);
 }
 // Import: the browser's file chooser for a layout file, the same file again as often as it is chosen.
 const chooser = useFileDialog({ accept: "application/json,.json", multiple: false, reset: true });
@@ -107,7 +117,7 @@ chooser.onChange(async (files) => {
   const file = files?.[0];
   if (!file) return;
   if (doc.dirty && !(await confirm(t("editor.screen_view.confirm.import"), { confirm: t("editor.confirm.replace_layout"), danger: true }))) return;
-  doc.importLayout(await file.text());
+  importLayout(await file.text());
 });
 function pickFile() { closeMenu(); chooser.open(); }
 // The phone's menu (app 0.4.40) holds what the toolbar and the tabs hold on a wider page.
@@ -116,7 +126,7 @@ function phoneBack() {
   session.goHome();
 }
 const phoneStatus = computed(() => away.value ? t("editor.common.offline") : !screen.value.online ? t("editor.update.restarting_short")
-  : doc.dirty ? t("editor.phone.not_sent") : screen.value.in_sync ? t("editor.phone.on_screen") : t("editor.screen_view.sending"));
+  : doc.dirty ? t("editor.phone.not_sent") : screen.value.in_sync ? t("editor.phone.on_screen") : sendingText(screen.value));
 function phoneSettings() { closeMenu(); insp.closeInspector(); ui.tab = "settings"; }
 async function phoneRename() {
   closeMenu();
@@ -254,13 +264,13 @@ useEventListener(document, "keydown", onKey);
           :hint="others.length ? t('editor.screen_view.menu.copy_screens', others.length) : t('editor.screen_view.menu.copy_none')">
           <UiMenuItem v-for="other in others" :key="other.id" icon="monitor-dashboard" :hint="t('editor.screen_view.menu.copy_tiles', other.layout.tiles.length)" @select="copyFrom(other.id)">{{ other.name }}</UiMenuItem>
         </UiMenuSub>
-        <UiMenuItem id="export-layout" icon="tray-arrow-down" hint="JSON" @select="doc.exportLayout()">{{ t("editor.screen_view.menu.export") }}</UiMenuItem>
+        <UiMenuItem id="export-layout" icon="tray-arrow-down" hint="JSON" @select="exportLayout()">{{ t("editor.screen_view.menu.export") }}</UiMenuItem>
         <UiMenuItem id="import-layout" icon="tray-arrow-up" hint="JSON" @select="pickFile">{{ t("editor.screen_view.menu.import") }}</UiMenuItem>
         <UiMenuSeparator />
         <UiMenuLabel>{{ t("editor.screen_view.menu.group_advanced") }}</UiMenuLabel>
         <UiMenuItem id="open-override" icon="code-braces" :disabled="!screen.update?.profile" :title="screen.update?.profile ? '' : t('editor.screen_view.menu.override_none')" @select="openOverride">{{ t("editor.screen_view.menu.override") }}</UiMenuItem>
         <UiMenuItem icon="flash" @select="ui.go('#firmware')">{{ t("editor.nav.firmware") }}</UiMenuItem>
-        <UiMenuItem v-for="step in boardSteps" :key="step.id" :id="`board-step-${step.id}`" icon="chip" :hint="step.found || t('editor.steps.not_done')" @select="openStep(step.id)">{{ t(`editor.steps.${step.id}.menu`) }}</UiMenuItem>
+        <UiMenuItem v-for="step in boardSteps" :key="step.id" :id="`board-step-${step.id}`" icon="chip" :hint="stepHint(step)" @select="openStep(step.id)">{{ t(`editor.steps.${step.id}.menu`) }}</UiMenuItem>
         <template v-if="ui.narrowPhone">
           <UiMenuSeparator />
           <UiMenuItem v-if="ui.phone" icon="monitor-dashboard" @select="ui.setFullEditor(true)">{{ t("editor.phone.full_editor") }}</UiMenuItem>

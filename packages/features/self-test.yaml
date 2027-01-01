@@ -40,16 +40,16 @@ script:
                 for (size_t i = 0; i < runtime_tiles::grid.slots(); ++i) {
                   const auto &w = runtime_tiles::widgets[i];
                   bool visible = w.index < runtime_tiles::model.count;
-                  ok = ok && w.tile && (lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) != visible);
+                  ok = ok && w.tile && (lv_obj_is_hidden(w.tile) != visible);
                 }
                 // Sequential arrows become Back on an excluded page. Its tile
                 // area keeps the same height; hiding the footer uses top-bar Back.
-                const bool bar = paginated && (!runtime_tiles::enabled || settings_screen::page_buttons);
+                const bool bar = paginated && (!runtime_tiles::enabled || runtime_tiles::page_bar_wanted());
                 const bool detail = runtime_tiles::enabled && runtime_tiles::model.page_data.detail(id(tile_page));
-                const bool footer = runtime_tiles::enabled ? runtime_tiles::model.page_data.footer(settings_screen::page_buttons) : bar;
-                ok = ok && (lv_obj_has_flag(id(page_prev), LV_OBJ_FLAG_HIDDEN) != (bar || (detail && footer)));
+                const bool footer = runtime_tiles::enabled ? runtime_tiles::model.page_data.footer(runtime_tiles::page_bar_wanted()) : bar;
+                ok = ok && (lv_obj_is_hidden(id(page_prev)) != (bar || (detail && footer)));
                 for (lv_obj_t* control : {id(page_next), id(page_number)})
-                  ok = ok && (lv_obj_has_flag(control, LV_OBJ_FLAG_HIDDEN) != bar);
+                  ok = ok && (lv_obj_is_hidden(control) != bar);
                 lv_area_t nav, grid;
                 lv_obj_get_coords(id(page_next), &nav);
                 lv_obj_get_coords(id(tile_scroll), &grid);

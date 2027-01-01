@@ -1,4 +1,4 @@
-"""The cameras of a video call start while it rings (server.Manager.call_prepare, docs/CALLS.md "Ready before the
+"""The cameras of a video call start while it rings (Manager.call_prepare, docs/CALLS.md "Ready before the
 answer"): the app keeps both screens' video sources running from the first ring until the call is live or over."""
 import importlib.util
 import itertools
@@ -12,7 +12,7 @@ import calls  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 if HAS_AIOHTTP:
-    from server import Manager
+    from manager import Manager
 
 
 class Live:

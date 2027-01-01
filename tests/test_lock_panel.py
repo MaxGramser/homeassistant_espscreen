@@ -5,7 +5,7 @@ when a lock is active; web/wasm/test_lock_card.mjs reads the real cards (icons a
 asks per tile, lock only, the keypad and a refused code); the editor's colours and guards are in web/tests (layout.spec,
 pages.spec). Here: the app's side, and the rules that keep a code private.
 """
-from firmware_sources import firmware_domains, runtime_source
+from firmware_sources import firmware_domains, receiver_source, runtime_source
 import json
 import sys
 import unittest
@@ -17,7 +17,7 @@ import core  # noqa: E402
 import page_layout  # noqa: E402
 
 COMPONENT = ROOT / 'components/smart_display'
-RECEIVER = (COMPONENT / 'page_receiver.cpp').read_text()
+RECEIVER = receiver_source()
 TILES = runtime_source()
 
 
@@ -50,7 +50,7 @@ class TheApp(unittest.TestCase):
         self.assertEqual(lock['a']['changed_by'], 'Keypad')
         self.assertIs(lock['a']['assumed_state'], True)
         self.assertEqual(lock['a']['supported_features'], 1)
-        # assumed_state only travels for a lock, whose keys need it.
+        # assumed_state only travels for the types whose keys need it (a lock, a cover, a player).
         self.assertNotIn('assumed_state', core.state_message(0, {'entity': 'light.a', 'name': ''}, states)['a'])
         # Rule between the two sides: the firmware keeps a regular expression of up to 48 characters, which the app
         # sends whole.
@@ -94,11 +94,11 @@ class TheFirmware(unittest.TestCase):
         # A kept page's cards leave the glass and come back by swapping places (keep_page). The heartbeat of a lock or an
         # alarm panel belongs to the card, so a card whose lock settled while it was away does not keep beating (firmware
         # 0.16.0; a lock on several pages showed it). Rule: the look lives on the card's widgets, never in a table of tiles.
-        self.assertIn('uint8_t alarm_look=0; uint32_t alarm_mark=0;', TILES, "the heartbeat's look and mark are the card's widgets'")
+        self.assertIn('uint8_t alarm_look = 0;\n  uint32_t alarm_mark = 0;', TILES, "the heartbeat's look and mark are the card's widgets'")
         for table in ('alarm_tile_looks', 'alarm_tile_marks'):
             self.assertNotIn(table, TILES, f'{table}: a table per tile would stay behind when the card moves')
         look = TILES.split('inline void alarm_tile_look(', 1)[1].split('\n}\n', 1)[0]
-        self.assertIn('if(want==w.alarm_look)return;', look, "the look is read from the card it is on")
+        self.assertIn('if (want == w.alarm_look) return;', look, "the look is read from the card it is on")
         self.assertIn('std::swap(widgets[i], (*set)[i]);', TILES, 'a kept page swaps whole widgets, the look with them')
 
 
