@@ -6,7 +6,7 @@ name: Drawing tools
 
 on:
   push:
-    branches: [dev, teken-knop]
+    branches: [dev]
     paths:
       - "tools/draw_tools.py"
       - "web/wasm/toolchain.py"

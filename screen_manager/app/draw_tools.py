@@ -18,6 +18,8 @@ from pinned_tool import PinnedTool
 VERSION = '6.0.10-9.6.0-7.4.3'
 # What platform.machine() says, and the SHA-256 and size in bytes of its package (what the workflow prints).
 BUILDS = {
+    'aarch64': ('fe993577b2e9048d2134b041403ac1f0df1772ec3b6130e7180165a47f6539ed', 64454600),
+    'x86_64': ('636791fc557620262a81f686199a57a0ccf76a5a66e1bab37d88e72aaa56d99d', 71237012),
 }
 URL = os.environ.get('ESP_SCREENS_DRAW_TOOLS') or f'{REPO}/releases/download/draw-tools'
 FOLDER = 'draw_tools'
