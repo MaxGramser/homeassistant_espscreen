@@ -4,6 +4,7 @@
 - **A board of your own of 4.2 inches or more can be added again.** Since 0.4.139 the app stopped at a missing font, whatever the board file said. Updating the app is enough.
 - **A plugin's tile can have up to 32 settings.** It was 24, and a printer with all its sensors and keys already used every one of them (plugin API 0.41). The Bambu Lab plugin uses it for the smart plug your printer is on: choose it in the tile's settings and its window gets a power key. Updating the app and your screen is enough.
 - **A window's name no longer runs under its keys.** With three keys in the top bar of a plugin's window, on a narrow screen, the name went on behind them. It now ends before them and rolls by. Update your screens to get this.
+- **A build that takes too long says so.** A build that was stopped after two hours ended with an empty line in its log. The log now says that it took longer than two hours, and that a build server on a faster computer can do it instead. Updating the app is enough.
 
 ## 0.4.140 (firmware 0.88.0)
 - **The Dock always marks the page you are looking at.** With the Dock always under your tiles, it could mark another page, or two or three at once, after the page changed by itself, from an automation or with a swipe. It happened on screens with a page that is drawn to the edges of the glass, such as a media player over the whole page. Update your screens to get this.

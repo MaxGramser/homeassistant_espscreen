@@ -30,6 +30,7 @@ ACTIONS = ('validate', 'build', 'install', 'download', 'widen', 'upload')
 # of its last build (a build made ahead while another screen was checked, docs/BUILDS.md "Building ahead").
 SENDS = ('widen', 'upload')
 BUILD_SECONDS = 7200
+TOO_SLOW = ' This machine may be too slow to build this screen: a build server on a faster computer can do it instead.'
 DROPPED_HOTSPOT = ('{}: the Wi-Fi fallback hotspot and captive portal are left out on this board (no room in its update slot); a '
                    'screen whose Wi-Fi changed is installed again over USB.')
 
@@ -306,13 +307,18 @@ class Jobs:
         self.process = await asyncio.create_subprocess_exec(
             *cmd, cwd=self.root, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             limit=1024 * 1024, start_new_session=True)
-        async with asyncio.timeout(BUILD_SECONDS):
-            async for line in self.process.stdout:
-                text = self.redact(terminal_line(line.decode(errors='replace')))
-                killed = killed or (stage == 'compile' and build_memory.killed(text))
-                self.logs.append(text)
-            code = await self.process.wait()
-            return code, killed or (stage == 'compile' and build_memory.killed_exit(code))
+        try:
+            async with asyncio.timeout(BUILD_SECONDS):
+                async for line in self.process.stdout:
+                    text = self.redact(terminal_line(line.decode(errors='replace')))
+                    killed = killed or (stage == 'compile' and build_memory.killed(text))
+                    self.logs.append(text)
+                code = await self.process.wait()
+                return code, killed or (stage == 'compile' and build_memory.killed_exit(code))
+        except TimeoutError:
+            # A TimeoutError has no words of its own: without these the log would end in an empty line.
+            raise RuntimeError(f'ESPHome {stage} took longer than {BUILD_SECONDS // 3600} hours and was stopped.'
+                               + (TOO_SLOW if stage == 'compile' else '')) from None
 
     async def stop_process(self):
         """End ESPHome with everything it started, when a job ends before it."""
