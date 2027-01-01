@@ -4,6 +4,7 @@
 // pools (docs/ARCHITECTURE.md, "What is a file of its own").
 // What proves it: tests/test_kit.py, tools/compare_glass.py.
 #include "kit.h"
+#include "screen_text_direction.h"
 #include <algorithm>
 #include <cstring>
 #include "detail_bar.h"
@@ -77,6 +78,7 @@ static lv_obj_t *letters(lv_obj_t *parent, const char *text, const lv_font_t *fo
 
 lv_obj_t *words(lv_obj_t *parent, const std::string &text, const Words &props) {
   auto *l = letters(parent, text.c_str(), props.font, props.ink);
+  screen_text_direction::label(l, text);
   lv_label_set_long_mode(l, props.lines ? LV_LABEL_LONG_DOT : LV_LABEL_LONG_WRAP);
   if (props.align != LV_TEXT_ALIGN_LEFT) lv_obj_set_style_text_align(l, props.align, 0);
   if (props.x || props.y) lv_obj_set_pos(l, props.x, props.y);

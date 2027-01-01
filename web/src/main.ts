@@ -1,9 +1,11 @@
 import { createPinia } from "pinia";
-import { createApp } from "vue";
+import { createApp, h } from "vue";
+import { ConfigProvider } from "reka-ui";
 import App from "./App.vue";
 import "./styles/tokens.css";
 import "./styles/app.css";
-import { i18n, setEditorLanguage } from "./i18n";
+import "./styles/rtl.css";
+import { editorDir, i18n, setEditorLanguage } from "./i18n";
 import { boot } from "./boot";
 import { applyGlassColours } from "./model/glass-colours";
 import { restoreKeptRoute, router } from "./router";
@@ -17,7 +19,8 @@ applyGlassColours();
 // Before any request: Home Assistant's service worker no longer stands between the editor and them (own-worker.ts).
 standApart();
 setEditorLanguage().finally(async () => {
-  const app = createApp(App).use(createPinia()).use(i18n).use(router);
+  const root = { render: () => h(ConfigProvider, { dir: editorDir() }, { default: () => h(App) }) };
+  const app = createApp(root).use(createPinia()).use(i18n).use(router);
   await router.isReady();
   await restoreKeptRoute();
   app.mount("#app");

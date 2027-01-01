@@ -124,7 +124,21 @@ What it costs:
   `SCRIPT_GLYPHS` already do this for a screen built in such a language). `tests/test_keyboard_glyphs.py` fails until
   every character of every layout is in those fonts, and every icon the keyboard draws is in the fixed icon set.
 
-There is no choice of layout on the screen yet: a caller names the one it wants.
+There is no choice of layout in Settings yet: a caller names the one it wants.
+
+The candidate layout named `hebrew` fits all 27 Hebrew letter forms into rows of 10, 10 and 7 keys. It has no
+capital letters, includes the shekel, geresh and gershayim on the number and sign pages, and replaces the shift key
+on its letter page with a sign shortcut. Its bottom row has a language key, ABC or אבג, which switches between
+Hebrew and QWERTY without changing the existing entry or its logical byte offset. The QWERTY page retains shift
+and accents; a new entry starts on the Hebrew page. The five text roles get the extra Hebrew glyphs only on a
+Hebrew firmware build. This layout remains opt-in by an explicit caller, and no shipping caller selects it yet.
+On a Hebrew build, the keyboard and the text entity's field use the pinned LVGL 9.6 BiDi paragraph position table
+to map each logical character boundary to the visual glyph advances, using the same LRM-marked display copy as
+`draw_text.h`. The inserted markers get no cursor position and are never sent. At a change of direction, a caret
+follows the trailing edge of the preceding logical character; two logical positions can share a pixel, so a
+finger chooses the first closest boundary. Plain LTR text and masked text keep the original prefix measurement.
+The candidate still needs host and real-glass validation of the actual glyph advances, clipping and mixed-direction
+caret affinity before it is selected by a caller.
 
 ## What a board pays for it
 
@@ -146,10 +160,18 @@ the same code differently; a symbol of the keyboard in its image is what says it
   caller's icon, the row of suggestions with and without its room, the accents of a letter, the whole glass.
   `accent_strip`: æ and Æ under a, a tap beside the strip and backspace close it without typing or erasing, the strip
   and its letters in the layer above with a rim, and a strip of ten inside the sheet of every board.
-- `tests/test_keyboard_glyphs.py`: every character of every layout is in the screens' fonts.
+- `tests/test_keyboard_glyphs.py`: every character of every layout is in the screens' fonts, including the
+  language-specific extra faces documented and checked by `tests/test_hebrew_fonts.py`.
+- `tests/test_keyboard.cpp` (`hebrew_layout`): all 27 letter forms, all three pages in both layouts on six board
+  shapes, Hebrew/Latin round trips, a byte-aligned cursor, backspace, byte/character limits and the language key.
+  The field's tail also drops a complete UTF-8 character when clipping instead of assuming at most three bytes.
 - `tests/test_keyboard.cpp` (`entity_field`): characters and not bytes, the faded send key under `least`, a start
   value, the cursor (typing and erasing in the middle, never two spaces side by side), the dots of a masked field and
   the keys without their field, on six boards.
+- `tests/test_screen_text_caret.cpp`: the logical-to-visual boundary map, invalid mappings, mask, the one-line field
+  and the text entity's multiline planner and hit-test. `python3 tools/probe_hebrew_caret.py /path/to/lvgl-9.6.0`
+  runs the same test with the pinned LVGL C algorithm on Hebrew and mixed Latin/numeric lines. It uses synthetic
+  glyph advances; it does not prove the actual screen rendering.
 - `tests/test_todo.cpp`: the keyboard as the to-do card uses it.
 - `tests/test_text_edit.cpp`: the keyboard as a text entity's field uses it.
 - `tools/render/run.py --only todo`: the real firmware typing on the host (the to-do card's keyboard, its accents,

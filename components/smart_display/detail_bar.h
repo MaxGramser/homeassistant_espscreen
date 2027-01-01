@@ -26,6 +26,7 @@
 #include "ui_scale.h"
 #ifndef DETAIL_BAR_TEST
 #include "lvgl.h"
+#include "screen_text_direction.h"
 #include "kit.h"
 #include "overlay_card.h"
 #include "rolling_line.h"

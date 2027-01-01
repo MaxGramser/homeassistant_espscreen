@@ -1,5 +1,6 @@
 #pragma once
 #include "header_bar.h"
+#include "screen_text_direction.h"
 #include "kit.h"
 #include "theme.h"
 #include "tile_icon.h"
@@ -138,9 +139,7 @@ class Renderer {
   // A tap on an entity's item (firmware 0.56.0+) opens its tile's card; the runtime supplies it, given the item.
   void (*item_action)(size_t item) = nullptr;
   std::array<lv_obj_t *, header_bar::MAX_ITEMS> item_taps{};
-  static void label(lv_obj_t *obj, const std::string &text) {
-    if (text != lv_label_get_text(obj)) lv_label_set_text(obj, text.c_str());
-  }
+  static void label(lv_obj_t *obj, const std::string &text) { screen_text_direction::label(obj, text); }
   static void set_font(lv_obj_t *obj, const lv_font_t *font) {
     if (lv_obj_get_style_text_font(obj, LV_PART_MAIN) != font) lv_obj_set_style_text_font(obj, font, 0);
   }

@@ -8,6 +8,11 @@ using namespace screen_text;
 
 int main() {
   assert(std::string(LANGUAGE) == "en");
+  // A screen chooses paragraph direction from its actual table, not from an untranslated requested language.
+  assert(right_to_left("he") && right_to_left("he-IL"));
+  for (const char *code : {"en", "en-GB", "ru", "nl", "h", "hello", ""})
+    assert(!right_to_left(code));
+  assert(!right_to_left(nullptr));
   assert(std::string(tr(txt::settings_title)) == "Settings");
   assert(std::string(tr(KEY_COUNT)) == "" && std::string(tr(0xFFFF)) == "");
   // A list is its first key plus a count: the month names in order.

@@ -1,4 +1,5 @@
 ## Unreleased
+- **Hebrew for the editor, the app and your screens.** Build the screen in Hebrew to show right-to-left names alongside numbers and English words. If you added Hebrew letters in a local font override, remove the duplicate letters before building.
 - **Photos from the SD card are whole again.** A photo a little larger than the place it gets, such as one of 1280 x 800 on a 10-inch screen, could miss strips of the picture, with a black band at the bottom. Update your screens to get this.
 - **A build that fails says what went wrong.** The real error could disappear behind hundreds of harmless warnings, so you only saw that the build had stopped. It now stands at the end of the log, and a fault in a plugin is named as one. Updating the app is enough.
 - **A board of your own of 4.2 inches or more can be added again.** Since 0.4.139 the app stopped at a missing font, whatever the board file said. Updating the app is enough.

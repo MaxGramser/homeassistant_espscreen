@@ -377,7 +377,74 @@ static void accent_strip() {
   }
 }
 
+// Hebrew is a candidate layout, not the default. All letters are logical UTF-8, including final forms.
+static void hebrew_layout() {
+  Spec k; k.layout = layout("hebrew");
+  assert(k.layout == &hebrew() && keys(*k.layout) == 27);
+  std::set<std::string> letters;
+  for (int i = 0; i < keys(*k.layout); ++i) {
+    letters.insert(hebrew().letters[i]);
+    assert(std::string(hebrew().letters[i]) == hebrew().capitals[i]);
+    assert(*hebrew().digits[i] && *hebrew().signs[i]);
+  }
+  assert(letters.size() == 27);
+  for (const auto *letter : {"א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "כ", "ך", "ל", "מ", "ם",
+                             "נ", "ן", "ס", "ע", "פ", "ף", "צ", "ץ", "ק", "ר", "ש", "ת"})
+    assert(letters.count(letter));
+  Entry e;
+  reset(e);
+  press(e, 10, k); press(e, 17, k); press(e, 4, k); press(e, 6, k);
+  assert(typed(e) == "שלום" && characters(e.text) == 4 && caret(e) == 8);
+  press(e, K_SPACE, k);
+  press(e, K_LANGUAGE, k);
+  assert(e.latin && &active_layout(k, e) == &qwerty());
+  press(e, K_SHIFT, k); press(e, 10, k);
+  assert(e.text == "שלום A");
+  press(e, K_SHIFT, k); press(e, 21, k);
+  assert(e.text == "שלום AC");
+  assert(hold(e, 2, k));  // the QWERTY accent strip still works
+  assert(close_accents(e));
+  press(e, K_LANGUAGE, k); press(e, K_SPACE, k);
+  press(e, K_PAGE, k); press(e, 1, k);
+  assert(e.text == "שלום AC 2");
+  press(e, K_SIGNS, k); press(e, 24, k); // geresh
+  assert(e.text == "שלום AC 2׳");
+  press(e, K_BACK, k); assert(e.text == "שלום AC 2");
+  place(e, 3); assert(caret(e) == 2);
+  press(e, K_BACK, k); assert(e.text == "לום AC 2");
+  reset(e); k.most = 3;
+  press(e, 10, k); press(e, 17, k); assert(e.text == "ש");
+  reset(e); k.most = 120; k.chars = 2;
+  press(e, 10, k); press(e, 17, k); press(e, 4, k); assert(e.text == "של");
+  k.chars = 0;
+  assert(shown_text(e.text, true) == "••");
+  assert(!hold(e, 0, k));
+  for (const auto &b : BOARDS) {
+    ui::configure(b.dpi, "standard");
+    const Measure m = measure(b);
+    reset(e, "מזגן AC 2");
+    for (bool latin : {false, true}) {
+      e.latin = latin;
+      for (int page = 0; page < 3; ++page) {
+        e.page = page;
+        Scene s;
+        plan(s, m, b.width, b.height, ui::px(120), e, k);
+        inside(s, b.width, b.height, m, "Hebrew keyboard", b.name);
+        const auto *language = find(s, KEY, K_LANGUAGE), *space = find(s, KEY, K_SPACE);
+        assert(language && space && language->x + language->w <= space->x + 1);
+        Entry tapped = e;
+        tap_at(tapped, s, *language, k);
+        assert(tapped.latin != e.latin && tapped.page == 0 && tapped.text == e.text && caret(tapped) == caret(e));
+        const auto &lay = active_layout(k, e);
+        for (int i = 0; i < keys(lay); ++i) assert(find(s, KEY, i));
+        assert(has_text(s, latin ? "אבג" : "ABC"));
+      }
+    }
+  }
+}
+
 int main() {
+  hebrew_layout();
   layouts();
   typing();
   sheets();

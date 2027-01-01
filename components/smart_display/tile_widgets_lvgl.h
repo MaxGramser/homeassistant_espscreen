@@ -341,9 +341,7 @@ inline void make_cells(const lv_font_t *icon_font, int circle_size) {
   }
 }
 
-inline void label(lv_obj_t *obj, const std::string &text) {
-  if (text != lv_label_get_text(obj)) lv_label_set_text(obj, text.c_str());
-}
+inline void label(lv_obj_t *obj, const std::string &text) { screen_text_direction::label(obj, text); }
 
 // The name in the top bar. Its own copy is the truth about what it says: the dots LVGL writes into the label are
 // not a change of name, so they neither set the text again nor pass for the name when the bar measures it.
@@ -351,7 +349,7 @@ inline void name_label(lv_obj_t *obj, const std::string &text) {
   if (!obj || (header_named && header_name == text)) return;
   header_named = true;
   header_name = text;
-  lv_label_set_text(obj, text.c_str());
+  screen_text_direction::label(obj, text, true);
 }
 
 // lv_obj_set_style_* always invalidates the object; these only do so on a real change,

@@ -61,6 +61,7 @@ namespace cc = calendar_card;
 struct Line {
   size_t from = 0, to = 0;
   int y = 0;
+  std::vector<int> positions;
 };  // a line's bytes of the shown text and where it stands
 struct Area {
   std::string shown;        // the text as it stands on the glass: the text, or its dots
@@ -96,7 +97,7 @@ inline std::vector<Line> wrap(const cc::Measure &m, cc::Face f, const std::strin
 
 // The area in (x, y, w, h): its ground, the lines in view and the cursor. Returns what a finger is held against.
 inline Area plan_area(cc::Scene &s, const cc::Measure &m, int x, int y, int w, int h, const keyboard::Entry &e,
-                      bool mask) {
+                      bool mask, const keyboard::CaretMap &map = {}) {
   Area a;
   a.x = x;
   a.y = y;
@@ -135,10 +136,13 @@ inline Area plan_area(cc::Scene &s, const cc::Measure &m, int x, int y, int w, i
     t.face = a.face;
     t.paint = {cc::INK};
     t.s = a.shown.substr(l.from, l.to - l.from);
+    l.positions = keyboard::caret_positions(a.face, t.s, map);
     if (!t.s.empty()) s.texts.push_back(std::move(t));
     a.lines.push_back(l);
     if (i == on) {
-      const int cx = x + a.pad + (at > l.from ? m.width(a.face, a.shown.substr(l.from, at - l.from)) : 0);
+      const size_t index = keyboard::characters(a.shown.substr(l.from, at - l.from));
+      const int cx =
+          x + a.pad + keyboard::caret_x(m, a.face, a.shown.substr(l.from, l.to - l.from), index, l.positions);
       cc::Box c;
       c.x = std::min(cx + ui::px(1), x + w - a.pad);
       c.y = l.y;
@@ -159,16 +163,20 @@ inline size_t caret_at(const Area &a, const cc::Measure &m, const std::string &t
   size_t row = 0;
   while (row + 1 < a.lines.size() && py >= a.lines[row + 1].y) ++row;
   const Line &l = a.lines[row];
-  size_t best = l.from, at = l.from;
+  size_t best = l.from, at = l.from, index = 0;
   int best_d = 1 << 30;
   while (true) {
-    const int cx = a.x + a.pad + (at > l.from ? m.width(a.face, a.shown.substr(l.from, at - l.from)) : 0);
+    const int cx =
+        a.x + a.pad +
+        (index < l.positions.size() ? l.positions[index]
+                                    : (at > l.from ? m.width(a.face, a.shown.substr(l.from, at - l.from)) : 0));
     const int d = std::abs(cx - px);
     if (d < best_d) {
       best_d = d;
       best = at;
     }
     if (at >= l.to) break;
+    ++index;
     ++at;
     while (at < l.to && (static_cast<unsigned char>(a.shown[at]) & 0xC0) == 0x80) ++at;
   }

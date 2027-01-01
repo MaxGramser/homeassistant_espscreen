@@ -64,7 +64,7 @@ static void area_again() {
   page.scene.clear();
   if (!lv_obj_is_hidden(page.area))
     page.plan = text_edit::plan_area(page.scene, measure(), page.plan.x, page.plan.y, page.plan.w, page.plan.h,
-                                     page.entry, page.spec.mask);
+                                     page.entry, page.spec.mask, keyboard::lvgl::caret_map(faces()));
   lv_obj_invalidate(page.area);
   // The check in the top bar is faded while the text is too short to send, as the keyboard's own check is.
   if (page.save)

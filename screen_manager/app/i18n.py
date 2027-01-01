@@ -40,6 +40,7 @@ PLURAL = {
     'one_upto_1': lambda n: 0 if abs(n) <= 1 else 1,
     'slavic_pl': lambda n: _slavic(n, n == 1),
     'east_slavic': lambda n: _slavic(n, math.fmod(n, 10) == 1 and math.fmod(n, 100) != 11),
+    'hebrew': lambda n: 0 if abs(n) == 1 else 1 if abs(n) == 2 else 2,
     'none': lambda n: 0,
 }
 

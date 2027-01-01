@@ -3,7 +3,7 @@
 Every key of every layout in components/smart_display/keyboard.h, its accents and the labels of its page keys, is a
 character of the five text fonts of packages/core.yaml, so a key never types or shows a box. The icons it draws (close,
 backspace, shift, the check) are in the fixed set of screen_manager/app/tile_icons.py, which every screen carries. A
-layout of another script fails here until its letters are in the fonts (and their flash is paid for).
+layout of another script must be covered by its language-specific extra face, not by the default fonts.
 """
 import re
 import sys
@@ -40,10 +40,15 @@ class KeyboardGlyphTests(unittest.TestCase):
         self.assertIn('€', typed)
         self.assertIn('ł', typed)
         core = (ROOT / 'packages/core.yaml').read_text(encoding='utf-8')
+        configured = profiles.substitutions_in(core)
+        hebrew = set(configured['SCRIPT_GLYPHS_HEBREW'])
+        self.assertTrue(hebrew <= typed)
+        # The candidate Hebrew layout is not selected on non-Hebrew builds. Its glyphs are covered by the
+        # conditional extra face, tested for both weights and every font role in test_hebrew_fonts.py.
         for font in TEXT_FONTS:
             glyphs = profiles.glyphs(core, font)
             self.assertIsNotNone(glyphs, font)
-            self.assertEqual(sorted(typed - glyphs), [], f'keyboard.h types characters the {font} font has not')
+            self.assertEqual(sorted(typed - glyphs - hebrew), [], f'keyboard.h types characters the {font} font has not')
 
     def test_every_icon_is_one_every_screen_carries(self):
         icons = {f'{ord(char):05X}' for text in self.found for char in text if ord(char) >= 0xF0000}

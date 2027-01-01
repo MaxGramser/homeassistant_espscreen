@@ -5,6 +5,7 @@
 // editor or a mockup needs it, and a text it doesn't have yet shows in English.
 import metas from "virtual:esp-screens-languages";
 import { createI18n } from "vue-i18n";
+import { editorDirection } from "./model/editor-direction";
 import english from "../../screen_manager/translations/en.json";
 
 export type LanguageMeta = { name: string; english: string; script?: string; plural: string; clock?: string; checked: boolean };
@@ -20,6 +21,7 @@ export const PLURAL_RULES: Record<string, (n: number) => number> = {
   one_upto_1: (n) => (Math.abs(n) <= 1 ? 0 : 1),
   slavic_pl: (n) => (n === 1 ? 0 : few(n) ? 1 : 2),
   east_slavic: (n) => (n % 10 === 1 && n % 100 !== 11 ? 0 : few(n) ? 1 : 2),
+  hebrew: (n) => (Math.abs(n) === 1 ? 0 : Math.abs(n) === 2 ? 1 : 2),
   none: () => 0,
 };
 
@@ -56,6 +58,7 @@ export const t = i18n.global.t;
 /** Whether a text exists, in English when no language is named. */
 export const te = (key: string, locale = "en"): boolean => (i18n.global.te as (key: string, locale?: string) => boolean)(key, locale);
 export const editorLanguage = () => i18n.global.locale.value;
+export const editorDir = () => editorDirection(editorLanguage());
 /** A language's `_meta`: its own name, its name in English, its plural rule, whether it is checked. */
 export const languageMeta = (code: string): LanguageMeta | undefined => META[code];
 
@@ -99,6 +102,8 @@ export function resetLanguages() {
   }
   Object.assign(META, metas);
   i18n.global.locale.value = "en";
+  document.documentElement.lang = "en";
+  document.documentElement.dir = "ltr";
 }
 /** Loads a language once; true when the editor has it. */
 export function loadLanguage(code: string): Promise<boolean> {
@@ -115,6 +120,7 @@ export async function setEditorLanguage(code = pickLanguage(requestedLanguage())
   const chosen = (await loadLanguage(code)) ? code : "en";
   i18n.global.locale.value = chosen;
   document.documentElement.lang = chosen;
+  document.documentElement.dir = editorDirection(chosen);
   return chosen;
 }
 

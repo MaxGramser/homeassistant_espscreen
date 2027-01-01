@@ -6,10 +6,11 @@ sizes, and with glyphs of its own bits a pixel (a glass of ink builds its letter
 icons at 2). A board of 4 MB runs the lite tier of the firmware, whose cards differ, and is drawn by that build.
 """
 import json
-import re
 import sys
 import unittest
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'web/wasm'))
@@ -46,12 +47,25 @@ class Profiles(unittest.TestCase):
         """One set of fonts draws the screens of every language, where a screen carries its own language's letters
         alone: a Russian screen's names stood in the editor as boxes (GitHub #465)."""
         letters = set().union(*drawn_text.SCRIPT_GLYPHS.values())
+        hebrew = drawn_text.SCRIPT_GLYPHS['hebrew']
         for profile in self.made:
-            text = '\n'.join(profile.drawn.fonts)
+            # Resolve the actual font entries. A glyph in a different role or a neighbouring YAML block cannot count.
+            fonts = {item['id']: item for text in profile.drawn.fonts
+                     for item in yaml.load(text, Loader=preview_profiles._Loader)['font'] if 'file' in item}
             for font in ('headline', 'watch_value', 'label', 'sublabel', 'sublabel_big'):
-                own = re.search(r'(?m)^    id: ' + font + r'\n(?:    .*\n)*?    glyphs: (\[(?s:.*?)\])$', text)
-                self.assertIsNotNone(own, f'{profile.key}: {font}')
-                self.assertFalse(letters - set(own[1]), f'{profile.key}: {font}')
+                with self.subTest(profile=profile.key, font=font):
+                    self.assertIn(font, fonts)
+                    own = fonts[font]
+                    primary = ''.join(own['glyphs'])
+                    extras = own.get('extras', [])
+                    noto = ''.join(''.join(face['glyphs']) for face in extras
+                                   if Path(face['file']).name.startswith('NotoSansHebrew-'))
+                    combined = primary + ''.join(''.join(face['glyphs']) for face in extras)
+                    self.assertFalse((letters - hebrew) - set(primary))
+                    self.assertFalse(hebrew & set(primary))
+                    self.assertEqual(set(noto), hebrew)
+                    self.assertFalse(letters - set(combined))
+                    self.assertCountEqual([char for char in combined if char in letters], letters)
 
     def test_a_glass_without_a_board_takes_the_one_tried_furthest(self):
         # The first profile of a density is the one a hand-sized preview screen gets (model/preview.ts profileOf).

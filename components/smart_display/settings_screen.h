@@ -1214,16 +1214,16 @@ inline void refresh() {
       const Facts facts = summary(row.opens);
       if (d.sub) {
         const std::string line = summary_line(facts, d.room, measure);
-        if (line != lv_label_get_text(d.sub)) lv_label_set_text(d.sub, line.c_str());
+        screen_text_direction::label(d.sub, line);
       } else if (d.value) {
         const std::string brief = facts.empty() ? std::string() : facts.front().brief;
-        if (brief != lv_label_get_text(d.value)) lv_label_set_text(d.value, brief.c_str());
+        screen_text_direction::label(d.value, brief);
       }
       continue;
     }
     if (d.value) {
       const std::string text = value_text(row);
-      if (text != lv_label_get_text(d.value)) lv_label_set_text(d.value, text.c_str());
+      screen_text_direction::label(d.value, text);
     }
     if (d.knob) move_knob(d, row);
     if (d.segs[0] && readable(row))
