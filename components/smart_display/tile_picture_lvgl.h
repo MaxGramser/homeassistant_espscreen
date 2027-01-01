@@ -244,11 +244,16 @@ inline bool tile_picture_marquee_ready(const Widgets &w, const Tile &t) {
 // go is fetched again. The card then draws itself again, on the glass now and on a kept page when that page comes back
 // (its change number).
 inline void tile_picture_done(size_t index, picture_loader::Outcome outcome) {
-  if (!shows(outcome))
+  if (!shows(outcome)) {
     ESP_LOGI("camera", "tile %u: %s", (unsigned) index,
              outcome == picture_loader::Outcome::NONE ? "no picture" : "the picture failed");
-  else if (outcome == picture_loader::Outcome::LOADED) ESP_LOGI("camera", "tile %u: picture loaded", (unsigned) index);
-  else ESP_LOGD("picture", "tile %u: shows the picture the store kept", (unsigned) index);
+  } else {
+    if (outcome == picture_loader::Outcome::LOADED) {
+      ESP_LOGI("camera", "tile %u: picture loaded", (unsigned) index);
+    } else {
+      ESP_LOGD("picture", "tile %u: shows the picture the store kept", (unsigned) index);
+    }
+  }
   // A plugin card that kept its last picture while asking lets go of it when the next one did not come: its places show
   // their blocks, not a picture of the addresses before.
   if (!shows(outcome) && index < model.count)
