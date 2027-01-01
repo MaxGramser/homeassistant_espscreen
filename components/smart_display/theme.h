@@ -758,7 +758,7 @@ namespace theme {
 // A card painted in the other look carries this flag on its root object (set and cleared where the sections module places a card), so what
 // LVGL draws later, in a draw callback, finds the card's look from its own object. Cards do not nest.
 constexpr lv_obj_flag_t OTHER_LOOK_FLAG = LV_OBJ_FLAG_USER_2;
-inline bool other_look(const lv_obj_t *obj) {
+inline bool other_look(lv_obj_t *obj) {
   for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_has_flag(obj, OTHER_LOOK_FLAG)) return true;
   return false;
 }
@@ -768,7 +768,7 @@ inline bool other_look(const lv_obj_t *obj) {
 #ifdef SD_MOD_SECTIONS
 struct LookOf {
   bool on, before;
-  explicit LookOf(const lv_obj_t *obj) : on(obj && other_look(obj)), before(Looks::now_) {
+  explicit LookOf(lv_obj_t *obj) : on(obj && other_look(obj)), before(Looks::now_) {
     if (on) { Looks::now_ = !Looks::screen_; THEME_LOOK_OPENS(); }
   }
   ~LookOf() { if (on) { Looks::now_ = before; THEME_LOOK_CLOSES(); } }

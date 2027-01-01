@@ -168,7 +168,7 @@ inline State &state_on(Widgets &w) {
 #ifdef SD_MOD_SECTIONS
 struct CardScope : theme::LookScope {
   explicit CardScope(const Widgets &w) : theme::LookScope(w.look_other) {}
-  explicit CardScope(const lv_obj_t *obj) : theme::LookScope(theme::other_look(obj)) {}
+  explicit CardScope(lv_obj_t *obj) : theme::LookScope(theme::other_look(obj)) {}
 };
 #else
 // A board without sections: every card is in the screen's look, so the door costs nothing (docs/MODULES.md).
