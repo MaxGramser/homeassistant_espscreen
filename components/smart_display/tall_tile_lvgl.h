@@ -538,7 +538,7 @@ inline void tall_body(Widgets &w, const Tile &t, const TallPlan &plan) {
 // False only for a full-page cover whose slat group cannot be drawn here (no tilt, or too little room): the caller then
 // draws the ordinary full card with the primary controls, untouched by this function.
 inline bool render_tall(Widgets &w, const Tile &t, bool selected, int width, int height) {
-  const auto plan = tall_plan(w, t, selected, width, height);
+  auto plan = tall_plan(w, t, selected, width, height);
   if ((w.full || t.row_span() == 1) && !plan.cover.fits && !tile_controls::climate_modes_selected(t) &&
       !preset_cell(w, t)) {
     if (w.drawn == Drawn::COVER_TILT) hide_extra(w);
@@ -572,7 +572,10 @@ inline bool render_tall(Widgets &w, const Tile &t, bool selected, int width, int
     if (part) lv_obj_set_hidden(part, true);
   if (panel && plan.standing > 0)
     media_standing(w, t, plan.width + plan.gap, 0, plan.whole_width - plan.width - plan.gap, plan.standing);
-  if (panel && tile_controls::thermostat(t) && w.panel_mode == "setpoint" && climate_controls(w, t, plan)) return true;
+  if (panel && tile_controls::thermostat(t) && w.panel_mode == "setpoint") {
+    if (climate_controls(w, t, plan)) return true;
+    tall_tile::free_rows(plan.l, height);  // what the room reads stands there, large
+  }
   if (panel && w.panel_mode == "toggle") {
     switch_stack(w, t, plan);
     return true;

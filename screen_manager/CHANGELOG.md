@@ -5,6 +5,7 @@
 - **A plugin's tile can have up to 32 settings.** It was 24, and a printer with all its sensors and keys already used every one of them (plugin API 0.41). The Bambu Lab plugin uses it for the smart plug your printer is on: choose it in the tile's settings and its window gets a power key. Updating the app and your screen is enough.
 - **A window's name no longer runs under its keys.** With three keys in the top bar of a plugin's window, on a narrow screen, the name went on behind them. It now ends before them and rolls by. Update your screens to get this.
 - **A button that opens a page no longer stays lit.** On a screen that keeps its pages ready, the button you tapped still looked pressed when you came back. Now it stands again. Update your screens to get this.
+- **Tiles keep their margin on a grid with many low rows.** Text and icons in a larger tile, such as the weather, stood against its edge there. On a small tile the title may now be a little smaller. Update your screens to get this.
 - **A build that takes too long says so.** A build that was stopped after two hours ended with an empty line in its log. The log now says that it took longer than two hours, and that a build server on a faster computer can do it instead. Updating the app is enough.
 
 ## 0.4.140 (firmware 0.88.0)

@@ -26,6 +26,9 @@ int main(){
       for(int j=0;j<3;++j){assert(inside(buttons[j],width,height));assert(buttons[j].w>=touch&&buttons[j].h>=touch);if(j)assert(buttons[j-1].right()<=buttons[j].x);}
     }
     if(groups)assert(end==height);
+    // Rows that hold nothing leave their height to the body, to the card's foot, and the head stays where it was.
+    auto bare=l;free_rows(bare,height);
+    assert(bare.count==0&&bare.body.y==l.body.y&&bare.body.h>=l.body.h&&(bare.body.bottom()==height||!bare.body.h)&&bare.header.h==l.header.h);
     ++checked;
   }
   // A switch always has horizontal travel and a full-height touch target.

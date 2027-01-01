@@ -54,6 +54,14 @@ inline Layout layout(const Metrics &m) {
   return out;
 }
 
+// The rows turn out to hold nothing (a thermostat's - and + need more width than the card has): their height is the
+// body's.
+inline void free_rows(Layout &l, int height) {
+  l.body.h = std::max(0, height - l.body.y);
+  l.rows = {};
+  l.count = 0;
+}
+
 // A group stays centred within hand reach. An impossible group is explicitly
 // empty, allowing the editor/renderer to keep the detail view as the fallback.
 inline std::array<Rect, 3> keys(Rect row, int count, int desired, int touch, int gap) {
