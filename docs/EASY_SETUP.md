@@ -248,6 +248,10 @@ It also stands in the room you chose in **New screen**: Tessera remembers it unt
 the area when it is a new one, and sets it once (`screen_rooms.py`). After that the area is Home Assistant's: change it
 on the device's page there and Tessera leaves it. A screen that went without a room gets one there too.
 
+On a glass of 7 inches or more a new screen starts with the Dock always under its tiles. Tessera turns that setting on
+once, when the screen is there (`screen_starts.py`, where `START` says which glass starts with what), and it is yours from
+then on. A screen you already have keeps what it has, also after an update.
+
 Tessera keeps at it until that holds. It answers Home Assistant's discovery of the screen, finds the screen by its name
 on the network when Home Assistant didn't discover it (or the discovery was dismissed or ignored), gives Home Assistant
 the new key when **New screen** made new ones for a screen it already had, and turns the actions back on when Home

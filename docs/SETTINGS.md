@@ -30,7 +30,7 @@ changes them with the entity's own action, and leaves them out of the layout mes
 | Swipe between pages | `switch.<screen>_swipe_between_pages` | `swipe_pages` |
 | Page buttons (0.2.69+) | `switch.<screen>_page_buttons` | `page_buttons` |
 | Loop pages | `switch.<screen>_loop_pages` | `loop_pages` (on by default: past the last page comes the first, by swipe and by the bar) |
-| Dock always visible (0.87.0+) | `switch.<screen>_dock_always_visible` | `dock_standing` (off by default: a swipe up brings the Dock; on: it always stands at the bottom in place of the page buttons. Only on a lit screen larger than 4 inches with the Dock, [MODULES.md](MODULES.md)) |
+| Dock always visible (0.87.0+) | `switch.<screen>_dock_always_visible` | `dock_standing` (off by default, and turned on once for a new screen of 7 inches or more, `screen_starts.py`: off, a swipe up brings the Dock; on: it always stands at the bottom in place of the page buttons. Only on a lit screen larger than 4 inches with the Dock, [MODULES.md](MODULES.md)) |
 | Show home button (0.2.100+) | `switch.<screen>_show_home_button` | `home_button` |
 | Rotation | `select.<screen>_rotation` | `rotation` (0.2.80+ on every board: a half turn on any glass, the quarter turns as well on a square one; standing up or lying down on other glass is the editor's Grid button, firmware 0.53.0+, because it changes the grid) |
 | Debug mode (This screen) | `switch.<screen>_debug_mode`, a diagnostic entity | none: the screen and Home Assistant only, and the troubleshooting report, which turns it on for its own read of the log |

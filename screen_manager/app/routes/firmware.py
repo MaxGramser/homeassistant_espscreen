@@ -118,6 +118,7 @@ class Firmware(Controller):
 
         def prepared(made):
             self.manager.rooms.ask(data['name'], area)
+            self.manager.starts.ask(data['name'], data.get('board'))
             if isinstance(chosen, dict) and core.plugins_enabled():
                 try:
                     self.manager.plugins.start_with(made['file'], data['name'], data.get('board'), chosen,

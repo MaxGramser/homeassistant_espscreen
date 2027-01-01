@@ -9,6 +9,7 @@ from aiohttp import ClientError
 
 import ha_pairing
 import screen_rooms
+import screen_starts
 from core import entity_slug, inbox_prefix, NAME_TILE_SETTINGS
 from home_assistant.answers import Refused
 from i18n import t
@@ -23,6 +24,8 @@ class Pairing:
         self._pairing_trouble = None
         # The room New screen asked for, until Home Assistant has the screen.
         self.rooms = screen_rooms.ScreenRooms(self.path.parent / 'screen-rooms.json')
+        # The settings a new screen starts with on its glass, until they are on it.
+        self.starts = screen_starts.ScreenStarts(self.path.parent / 'screen-starts.json')
         # Inbox entity ids seen this run with their Home Assistant device, and old inbox ids that a screen
         # now reports under a new id (see follow_renamed_inboxes); the updater follows a screen through them.
         self._inbox_devices, self.aliases = {}, {}
@@ -151,6 +154,14 @@ class Pairing:
         screens = {screen['node']: screen['device_id'] for screen in self.screens() if screen.get('node') and screen.get('device_id')}
         await self.rooms.settle(self.ha, screens, nodes, Refused)
 
+    async def settle_starts(self):
+        """And its first settings: a screen that is there now gets the start of its glass (screen_starts.py)."""
+        if not self.starts.boards:
+            return
+        nodes = {meta.get('node') for meta in self.firmware.profile_names().values()}
+        screens = {screen['node']: screen for screen in self.screens() if screen.get('node')}
+        await self.starts.settle(screens, nodes, self.settings_view, self.change_settings)
+
     async def pairing_loop(self):
         """Adds the screens this app made to Home Assistant as soon as it finds them on the network, and lets them
         perform actions (ha_pairing.py, app 0.4.73)."""
@@ -167,6 +178,7 @@ class Pairing:
             try:
                 await self.pair_screens()
                 await self.settle_rooms()
+                await self.settle_starts()
                 self._pairing_trouble = None
             except (ClientError, ConnectionError, TimeoutError, OSError, ValueError) as error:
                 # Said once, not every five seconds while Home Assistant stays away.
