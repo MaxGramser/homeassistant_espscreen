@@ -30,8 +30,8 @@ inline lv_obj_t *part_bar(Widgets &w, unsigned i, int x, int y, int width, int h
       lv_obj_remove_style_all(o);
       lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
       lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
-      lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
-      lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+      lv_obj_set_clickable(o, false);
+      lv_obj_set_scrollable(o, false);
     }
     lv_obj_set_style_bg_grad_dir(lv_obj_get_child(p, 0), LV_GRAD_DIR_HOR, 0);
   }
@@ -71,10 +71,10 @@ struct WeatherParts {
   void begin(Drawn drawn, int width, int height) {
     begin_extra(w, drawn, width, height);
     for (auto *p : w.parts)
-      if (p) lv_obj_add_flag(p, LV_OBJ_FLAG_HIDDEN);
+      if (p) lv_obj_set_hidden(p, true);
   }
   static lv_obj_t *show(lv_obj_t *p) {
-    lv_obj_remove_flag(p, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p, false);
     return p;
   }
   lv_obj_t *words(unsigned i, const lv_font_t *font, int x, int y, int width, lv_text_align_t align,
@@ -316,7 +316,7 @@ inline void forecast_bar(ForecastTile &c, unsigned part, const forecast_tile::Re
   set_color(track, LV_STYLE_BG_COLOR, theme::color(theme::TRACK));
   auto *bar = lv_obj_get_child(track, 0);
   const bool known = std::isfinite(f.low) && std::isfinite(f.high) && std::isfinite(lowest);
-  lv_obj_set_flag(bar, LV_OBJ_FLAG_HIDDEN, !known);
+  lv_obj_set_hidden(bar, !known);
   if (!known) return;
   const float span = highest > lowest ? highest - lowest : 1.0f;
   const auto at = [&](float v) { return (int) std::lround((v - lowest) / span * r.w); };
@@ -433,7 +433,7 @@ inline void render_graph(Widgets &w, const Tile &t, int x, int y, int width, int
   w.fill_opa = theme::area(0).opa;
   w.fill_w = width;
   if (graph_as_picture()) {
-    if (w.parts[0]) lv_obj_add_flag(w.parts[0], LV_OBJ_FLAG_HIDDEN);
+    if (w.parts[0]) lv_obj_set_hidden(w.parts[0], true);
     auto &g = state_on<GraphPicture>(w);
     const bool same = g.n == n && g.x == x && g.y == y && g.w == width && g.h == height && g.stroke == stroke &&
                       std::equal(xs, xs + n, g.xs) && std::equal(ys, ys + n, g.ys);
@@ -458,7 +458,7 @@ inline void render_graph(Widgets &w, const Tile &t, int x, int y, int width, int
     w.points[i].y = std::clamp<lv_value_precise_t>(w.points[i].y, 0, height - 1);
   }
   auto *line = part_line(w, 0, w.points, count, stroke, x, y);
-  lv_obj_remove_flag(line, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(line, false);
   w.fill_points = w.points;
   w.fill_count = count;
 }

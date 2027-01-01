@@ -60,7 +60,7 @@ inline Show &stage(Widgets &w) {
   s.room = ::takeover::make();
 #if LV_USE_IMAGE
   s.image = lv_image_create(s.room);
-  lv_obj_add_flag(s.image, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(s.image, true);
 #endif
   for (auto *&ring : s.rings) ring = kit::room(s.room);
   s.seam = kit::room(s.room);
@@ -310,7 +310,7 @@ inline bool shows(const Tile &t) { return t.takeover && t.domain() == Domain::ME
 inline void render(Widgets &w, const Tile &t, int width, int height) {
   begin_extra(w, Drawn::MEDIA_SHOW, width, height);
   for (auto *part : w.parts)
-    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    if (part) lv_obj_set_hidden(part, true);
   Show &s = stage(w);
   lv_area_t glass, own;
   lv_obj_update_layout(s.room);
@@ -382,11 +382,11 @@ inline void key_tapped(Widgets &w) {
 
 inline void tick(Widgets &w, const Tile &t, bool second) {
   Show *s = show_of(w);
-  if (!s || !w.extra || lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) return;
+  if (!s || !w.extra || lv_obj_is_hidden(w.extra)) return;
   if (second && media_card::has_track(t.state)) {
-    const bool line = !lv_obj_has_flag(s->played, LV_OBJ_FLAG_HIDDEN);
+    const bool line = !lv_obj_is_hidden(s->played);
     auto *fill = line ? s->played : w.parts[media_part::FILL];
-    if (fill && !lv_obj_has_flag(fill, LV_OBJ_FLAG_HIDDEN))
+    if (fill && !lv_obj_is_hidden(fill))
       media_progress(t, fill, line ? nullptr : w.parts[media_part::ELAPSED], w.media_bar_w);
   }
   // A cover that stays away: counted while its page is on the glass, for only then is it asked for.

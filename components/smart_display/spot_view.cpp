@@ -121,7 +121,7 @@ static int foot_y(const View &v) { return v.cy + v.d * 43 / 100; }
 static bool cover_here(const View &v) {
   if (!v.cover) return false;
   const Widgets *w = rt::extra_owner(lv_obj_get_parent(v.obj));
-  return w && w->picture && !lv_obj_has_flag(w->picture, LV_OBJ_FLAG_HIDDEN);
+  return w && w->picture && !lv_obj_is_hidden(w->picture);
 }
 
 // A sensor's day as one line in the ink of the words, without a ground under it: it is read as a word is.
@@ -405,7 +405,7 @@ static void tick(lv_timer_t *timer) {
 static void living(Widgets &w, const std::string &glyph, const lv_font_t *f, uint32_t ink, int cx, int cy, bool runs) {
   auto *&label = w.parts[1];
   if (!label) label = kit::icon(w.extra, glyph, {.font = f});
-  lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(label, false);
   lv_obj_set_style_text_font(label, f, 0);
   lv_obj_set_style_text_color(label, lv_color_hex(ink), 0);
   lv_label_set_text(label, glyph.c_str());
@@ -505,7 +505,7 @@ static void line_under(Widgets &w, View &v, const std::string &s, const lv_font_
   }
   auto *&label = w.parts[2];
   if (!label) label = kit::words(w.extra, "", {.font = f});
-  lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(label, false);
   lv_obj_set_style_text_font(label, f, 0);
   lv_obj_set_style_text_color(label, lv_color_hex(ink), 0);
   lv_obj_t *canvas = w.parts[0];
@@ -946,7 +946,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   const bool widget = w.spot == WIDGET;
   const ColumnRoom room = column_room(w, t, width, height);
   const int left = room.left, top = room.top, wide = room.wide, tall = room.tall;
-  lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(w.extra, true);
   lv_obj_refresh_ext_draw_size(w.extra);
   kit::place(canvas, {-left, -top, wide, tall});
   View &v = rt::state_on<View>(w);
@@ -959,7 +959,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   v.entity = t.entity;
   v.ground = rt::card_ground(w);
   for (auto *part : {w.parts[1], w.parts[2]})
-    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    if (part) lv_obj_set_hidden(part, true);
   if (widget) {
     v.inset = room.x;
     v.w = room.w;
@@ -990,10 +990,9 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   if (v.cover) {
     kit::place(w.circle, {v.cx - left - v.disc / 2, v.cy - top - v.disc / 2, v.disc, v.disc});
     rt::tile_picture_place(w, t, v.disc, v.cx - left - v.disc / 2, v.cy - top - v.disc / 2);
-  } else if (w.picture) lv_obj_add_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+  } else if (w.picture) lv_obj_set_hidden(w.picture, true);
   spot_modes::follow(w.index);
-  if (v.turns || v.foot) lv_obj_add_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
-  else lv_obj_remove_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(canvas, v.turns || v.foot);
   lv_obj_invalidate(canvas);
 }
 }  // namespace spot_view

@@ -139,8 +139,7 @@ void paint_row(const Row &r, const Person &p) {
       r.letter, theme::color(p.is(zoom_people::TALKS) || waits ? theme::ON_ACCENT : theme::CAMERA_INK), 0);
   lv_obj_set_style_bg_opa(r.line, pinned ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
   lv_obj_set_style_border_opa(r.line, pinned ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-  if (hand || pinned) lv_obj_remove_flag(r.mark, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(r.mark, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(r.mark, !(hand || pinned));
   say(r.mark, hand ? HAND : PIN);
   say(kit::face(r.key), waits ? CHECK : mic ? MIC : MIC_OFF);
   auto tone = waits ? ADMIT : mic ? DARK : MUTED;
@@ -189,12 +188,12 @@ void make_rows() {
                               .tone = DARK,
                               .on_tap = meeting.host ? key_cb : nullptr,
                               .user = with(p.id)});
-    if (!meeting.host) lv_obj_remove_flag(r.key, LV_OBJ_FLAG_CLICKABLE);  // a finger on it is the row's
+    if (!meeting.host) lv_obj_set_clickable(r.key, false);  // a finger on it is the row's
     r.mark = kit::icon(
         r.line, PIN,
         {.x = w - k - in - icon - ui::px(2), .y = (h - icon) / 2, .font = mini_icon_font, .ink = theme::ACCENT});
     if (!marked) lv_obj_set_style_opa(r.mark, LV_OPA_TRANSP, 0);
-    if (!faced) lv_obj_add_flag(r.disc, LV_OBJ_FLAG_HIDDEN);
+    if (!faced) lv_obj_set_hidden(r.disc, true);
     const int x = faced ? in + disc + ui::px(10) : 2 * in + ui::px(6),
               words = std::max(20, w - x - k - in - (marked ? icon + ui::px(6) : ui::px(2)));
     const int nh = line_of(name_font()), sh = line_of(note_font());
@@ -265,7 +264,7 @@ void paint() {
   bool same = view.rows.size() == meeting.rows.size() && (view.none != nullptr) == meeting.rows.empty();
   for (size_t i = 0; same && i < view.rows.size(); ++i)
     same = view.rows[i].id == meeting.rows[i].id &&
-           lv_obj_has_flag(view.rows[i].line, LV_OBJ_FLAG_CLICKABLE) != meeting.rows[i].is(zoom_people::WAITS);
+           lv_obj_is_clickable(view.rows[i].line) != meeting.rows[i].is(zoom_people::WAITS);
   if (!same) make_rows();
   for (size_t i = 0; i < view.rows.size(); ++i) paint_row(view.rows[i], meeting.rows[i]);
 }

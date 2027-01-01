@@ -71,7 +71,7 @@ inline bool dragging_control() {
   if (captured_slider) return true;
   for (auto *o = lv_indev_get_active_obj(); o; o = lv_obj_get_parent(o)) {
     if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return true;
-    if (!lv_obj_has_flag(o, LV_OBJ_FLAG_EVENT_BUBBLE)) return false;
+    if (!lv_obj_is_event_bubble(o)) return false;
   }
   return false;
 }

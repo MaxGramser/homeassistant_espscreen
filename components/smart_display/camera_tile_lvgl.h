@@ -9,7 +9,7 @@
 namespace runtime_tiles {
 inline bool render_camera_card(Widgets &w, const Tile &t, int width, int height) {
   tile_picture_place(w, t, 0, 0, 0);
-  const bool photo = w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN),
+  const bool photo = w.picture && !lv_obj_is_hidden(w.picture),
              waiting = !photo && t.pictured() && tile_picture_waiting(w, t);
   set_loading(w, waiting, width, height);
   if (!photo && !waiting) return false;
@@ -17,12 +17,12 @@ inline bool render_camera_card(Widgets &w, const Tile &t, int width, int height)
   hide_panel(w);
   begin_extra(w, Drawn::TALL, width, height);
   for (auto *part : w.parts)
-    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(w.unit, LV_OBJ_FLAG_HIDDEN);
+    if (part) lv_obj_set_hidden(part, true);
+  lv_obj_set_hidden(w.slider, true);
+  lv_obj_set_hidden(w.unit, true);
   // A map carries its name in the picture (on a pill in the card's own colours), so the label only stands in while the
   // picture is on its way.
-  lv_obj_add_flag(w.circle, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.circle, true);
   set_hidden(w.value, true);
   set_hidden(w.title, !t.overlay || (photo && t.is_map()));
   const auto name = camera_view::name_box(width, height, lv_font_get_line_height(w.title_font));

@@ -332,8 +332,8 @@ inline void paint(lv_obj_t *k, const Preset &p) {
 inline lv_obj_t *key(lv_obj_t *parent, const Preset &p, int size, const lv_font_t *font, lv_event_cb_t tapped,
                      void *user, const std::string &text) {
   auto *k = kit::box(parent, {.at = {0, 0, size, size}, .radius = kit::ROUND});
-  lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(k, LV_OBJ_FLAG_GESTURE_BUBBLE);
+  lv_obj_set_clickable(k, true);
+  lv_obj_set_gesture_bubble(k, false);
   kit::gives(k);
   lv_obj_set_style_bg_opa(k, LV_OPA_COVER, 0);
   lv_obj_set_style_border_width(k, pale(p) ? 1 : 0, 0);
@@ -344,7 +344,7 @@ inline lv_obj_t *key(lv_obj_t *parent, const Preset &p, int size, const lv_font_
   // key's name in the ink of the look, a little stronger, as it is what the key is told by.
   if (font && !text.empty()) {
     auto *l = lv_label_create(k);
-    lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(l, false);
     lv_obj_set_style_text_font(l, font, 0);
     // Quiet: the colour is the key, its brightness a whisper on it.
     lv_obj_set_style_text_opa(l, p.neutral() ? LV_OPA_70 : LV_OPA_40, 0);

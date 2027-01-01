@@ -130,7 +130,7 @@ inline kept_pages::Visit keep_page(int page, uint32_t leaving_synced) {
   }
   for (size_t i = 0; i < CELLS_MAX; ++i) {
     std::swap(widgets[i], (*set)[i]);
-    if ((*set)[i].tile) lv_obj_add_flag((*set)[i].tile, LV_OBJ_FLAG_HIDDEN);
+    if ((*set)[i].tile) lv_obj_set_hidden((*set)[i].tile, true);
   }
   return visit;
 }
@@ -176,7 +176,7 @@ inline void forget_kept() {
              {w.picture, w.drawn == Drawn::MEDIA ? w.parts[media_part::PICTURE] : nullptr, face_picture(w)})
           if (picture) {
             lv_image_set_src(picture, nullptr);
-            lv_obj_add_flag(picture, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(picture, true);
           }
         plugin_host::picture_let_go(w, nullptr);
         w.cover_shown.clear();

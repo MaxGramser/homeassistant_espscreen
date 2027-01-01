@@ -101,7 +101,7 @@ inline Under painted(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
 
 // What a part drawn before the line paints under it: its topmost child first, then itself.
 inline Under part_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return Under::NOTHING;
+  if (lv_obj_is_hidden(o)) return Under::NOTHING;
   for (uint32_t i = lv_obj_get_child_count(o); i-- > 0;)
     if (const Under under = part_under(lv_obj_get_child(o, i), line, ground); under != Under::NOTHING) return under;
   return painted(o, line, ground);

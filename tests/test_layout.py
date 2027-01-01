@@ -166,7 +166,7 @@ class LayoutTests(unittest.TestCase):
     def test_nothing_is_placed_before_a_layout_arrives(self):
         """Until ESP Screens sends a layout the cells stay empty; place_page hides every slot the page has no card for."""
         block = SOURCE.split('  - id: show_tile_page\n', 1)[1].split('  - id: apply_screen_settings', 1)[0]
-        self.assertIn('lv_obj_add_flag(w.tile, LV_OBJ_FLAG_HIDDEN)', block)
+        self.assertIn('lv_obj_set_hidden(w.tile, true)', block)
         self.assertIn('id(page_prev), id(page_next), id(page_number)', block)
         # The glass before a layout: web/wasm/test_page_frame.mjs.
 

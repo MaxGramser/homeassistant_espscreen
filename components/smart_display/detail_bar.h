@@ -187,7 +187,7 @@ inline void place(lv_obj_t *parent, const Bar &bar) {
   if (bar.back) put(bar.back, back_slot(parent));
   int count = 0;
   for (auto *k : bar.right)
-    if (k && !lv_obj_has_flag(k, LV_OBJ_FLAG_HIDDEN)) put(k, right_slot(parent, count++));
+    if (k && !lv_obj_is_hidden(k)) put(k, right_slot(parent, count++));
   place_title(bar.title, parent, count);
 }
 
@@ -236,7 +236,7 @@ inline lv_obj_t *state_line(lv_obj_t *parent, const Bar &bar, const lv_font_t *f
 // hidden, and the name back in the capsule's middle. Any other line is only hidden.
 inline void drop_state(lv_obj_t *state) {
   if (!state) return;
-  lv_obj_add_flag(state, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(state, true);
   auto *title = static_cast<lv_obj_t *>(lv_obj_get_user_data(state));
   if (!title || !title_font) return;
   const auto m = metrics();

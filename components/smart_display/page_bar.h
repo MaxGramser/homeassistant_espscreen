@@ -78,7 +78,7 @@ inline void patch_event(lv_event_t *e) {
   auto *patch = static_cast<lv_obj_t *>(lv_event_get_user_data(e));
   const auto code = lv_event_get_code(e);
   if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
-    lv_obj_add_flag(patch, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(patch, true);
     return;
   }
   if (code != LV_EVENT_PRESSED) return;
@@ -88,7 +88,7 @@ inline void patch_event(lv_event_t *e) {
   lv_obj_get_coords(key, &k);
   for (uint32_t i = 0; i < lv_obj_get_child_count(key); ++i) {
     auto *child = lv_obj_get_child(key, i);
-    if (child == patch || lv_obj_has_flag(child, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (child == patch || lv_obj_is_hidden(child)) continue;
     const lv_area_t a = ink_area(child);
     if (!any) {
       c = a;
@@ -108,15 +108,15 @@ inline void patch_event(lv_event_t *e) {
   const int cx = (int) (c.x1 + c.x2 + 1) / 2 - (int) k.x1, cy = (int) (c.y1 + c.y2 + 1) / 2 - (int) k.y1;
   lv_obj_set_size(patch, w, h);
   lv_obj_set_pos(patch, cx - w / 2, cy - h / 2);
-  lv_obj_remove_flag(patch, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(patch, false);
 }
 
 inline void patch(lv_obj_t *key) {
   if (!key) return;
   auto *patch = kit::box(key, {.radius = kit::ROUND});
   lv_obj_set_style_bg_opa(patch, LV_OPA_COVER, 0);
-  lv_obj_add_flag(patch, LV_OBJ_FLAG_IGNORE_LAYOUT);
-  lv_obj_add_flag(patch, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_ignore_layout(patch, true);
+  lv_obj_set_hidden(patch, true);
   lv_obj_add_style(patch, theme::style(theme::Paint::page_pressed), 0);
   lv_obj_move_to_index(patch, 0);  // behind the chevron
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
@@ -170,7 +170,8 @@ inline int dots(lv_obj_t *row, int current, int total) {
   }
   if (words && !label && words_font) {
     label = lv_label_create(row);
-    lv_obj_remove_flag(label, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+    lv_obj_set_scrollable(label, false);
+    lv_obj_set_clickable(label, false);
     lv_obj_set_style_text_font(label, words_font, 0);
   }
   if (label) {
@@ -180,9 +181,9 @@ inline int dots(lv_obj_t *row, int current, int total) {
       lv_label_set_text(label, b);
       lv_obj_set_style_text_color(label, theme::color(theme::MUTED), 0);
       lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
-      lv_obj_remove_flag(label, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(label, false);
     } else {
-      lv_obj_add_flag(label, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(label, true);
     }
   }
   // The dot of the page on the glass is as wide as the glass has it (theme::pager_span: a dot like the others, or a
@@ -195,10 +196,10 @@ inline int dots(lv_obj_t *row, int current, int total) {
     if (d == label) continue;
     const int at = n++;
     if (at >= wanted) {
-      lv_obj_add_flag(d, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(d, true);
       continue;
     }
-    lv_obj_remove_flag(d, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(d, false);
     const int w = at == current ? wide : dot;
     lv_obj_set_size(d, w, dot);
     lv_obj_align(d, LV_ALIGN_CENTER, left + w / 2 - width / 2, 0);
@@ -228,7 +229,7 @@ inline void key_event(lv_event_t *e) {
 // The chevron of one half, its ink `inset` from the half's outer side.
 inline void chevron_on(lv_obj_t *key, bool left, int inset) {
   auto *chevron = lv_label_create(key);
-  lv_obj_remove_flag(chevron, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(chevron, false);
   if (icon_font) lv_obj_set_style_text_font(chevron, icon_font, 0);
   lv_obj_add_style(chevron, theme::style(theme::Paint::ink), 0);
   lv_label_set_text(chevron, left ? "\U000F0141" : "\U000F0142");
@@ -239,7 +240,7 @@ inline void chevron_on(lv_obj_t *key, bool left, int inset) {
 // One half: the whole half takes touches.
 inline lv_obj_t *half(lv_obj_t *parent, int x, int y, int w, int h, bool left, int inset, Step step) {
   auto *key = kit::room(parent, {x, y, w, h});
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(key, true);
   lv_obj_set_user_data(key, (void *) (intptr_t) (left ? -1 : 1));
   chevron_on(key, left, inset);
   patch(key);
@@ -266,7 +267,7 @@ inline Bar make(lv_obj_t *parent, Step step) {
   Bar bar = make_in(parent, overlay_card::glass_left(parent),
                     overlay_card::glass_top(parent) + overlay_card::screen_height() - h, overlay_card::screen_width(),
                     h, step, inset());
-  for (auto *part : {bar.prev, bar.dots, bar.next}) lv_obj_add_flag(part, LV_OBJ_FLAG_FLOATING);
+  for (auto *part : {bar.prev, bar.dots, bar.next}) lv_obj_set_floating(part, true);
   return bar;
 }
 
@@ -275,8 +276,7 @@ inline void show(const Bar &bar, int page, int count) {
   const bool paged = count > 1;
   for (auto *part : {bar.prev, bar.dots, bar.next}) {
     if (!part) continue;
-    if (paged) lv_obj_remove_flag(part, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(part, !paged);
   }
   if (!paged) return;
   enable(bar.prev, page > 0);

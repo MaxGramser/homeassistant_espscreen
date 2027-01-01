@@ -755,11 +755,13 @@ inline uint8_t fill_opacity() { return dark ? 25 : 34; }
 
 namespace theme {
 
+// An object of LVGL has four marks for its maker, by number (lv_obj_set_user_flag). Of a card, a key or a slider: 0 is its
+// own file's (RINGED, VIDEO_KEY), 1 its look (here), 2 and 3 its still form (still_glass_lvgl.h).
 // A card painted in the other look carries this flag on its root object (set and cleared where the sections module places a card), so what
 // LVGL draws later, in a draw callback, finds the card's look from its own object. Cards do not nest.
-constexpr lv_obj_flag_t OTHER_LOOK_FLAG = LV_OBJ_FLAG_USER_2;
+constexpr uint32_t OTHER_LOOK_FLAG = 1;
 inline bool other_look(const lv_obj_t *obj) {
-  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_has_flag(obj, OTHER_LOOK_FLAG)) return true;
+  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_get_user_flag(const_cast<lv_obj_t *>(obj), OTHER_LOOK_FLAG)) return true;  // it only reads
   return false;
 }
 // The look of the card an object stands in, for a part painted outside the card's own calls (a plugin's own moment,

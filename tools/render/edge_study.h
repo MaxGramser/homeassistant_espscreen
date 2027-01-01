@@ -25,7 +25,7 @@ struct Fonts {const lv_font_t *name,*note,*icon;};
 struct Board {const char *name,*look; int width,height,dpi,cols,rows,margin,gx,gy; Fonts f;};
 
 inline lv_obj_t *plain(lv_obj_t *parent,int x,int y,int w,int h) {
-  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);
+  auto *o=lv_obj_create(parent);lv_obj_remove_style_all(o);lv_obj_set_scrollable(o, false);
   lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);return o;
 }
 inline lv_obj_t *text(lv_obj_t *p,const char *s,int x,int y,const lv_font_t *f,lv_color_t c) {
@@ -90,7 +90,7 @@ inline void graph(lv_obj_t *card,int x,int y,int w,int h,int top_room,int stroke
   lv_obj_add_event_cb(area,fill_draw,LV_EVENT_DRAW_MAIN,g);
   auto *line=lv_line_create(area);lv_line_set_points(line,g->pts.data(),g->pts.size());
   lv_obj_set_style_line_width(line,stroke,0);lv_obj_set_style_line_color(line,color,0);lv_obj_set_style_line_rounded(line,true,0);
-  if(variant==2)lv_obj_add_flag(area,LV_OBJ_FLAG_OVERFLOW_VISIBLE),lv_obj_set_size(line,w,h);
+  if(variant==2)lv_obj_set_overflow_visible(area, true),lv_obj_set_size(line,w,h);
   if(variant>0){edges->card=card_color;lv_obj_add_event_cb(area,fade_post,LV_EVENT_DRAW_POST,edges);}
 }
 

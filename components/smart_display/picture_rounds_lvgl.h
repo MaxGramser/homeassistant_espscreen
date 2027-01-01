@@ -75,7 +75,7 @@ inline void view_done(picture_loader::Outcome outcome) {
       lv_obj_delete(camera_spinner);
       camera_spinner = nullptr;
     }  // none comes now
-    if (map_waiting) lv_obj_add_flag(map_waiting, LV_OBJ_FLAG_HIDDEN);  // no picture comes: nothing to wait for
+    if (map_waiting) lv_obj_set_hidden(map_waiting, true);  // no picture comes: nothing to wait for
     saver_follow_pending();
     return;
   }
@@ -133,7 +133,7 @@ inline void alert_done(picture_loader::Outcome outcome) {
     return;
   }
   // Only for the alert on screen: a picture that arrives after its alert was dismissed or replaced is not shown.
-  if (alert_camera.empty() || !alert_frame || lv_obj_has_flag(alert_frame, LV_OBJ_FLAG_HIDDEN)) return;
+  if (alert_camera.empty() || !alert_frame || lv_obj_is_hidden(alert_frame)) return;
   auto *source = picture_of(alert_key());
   if (!source || !source->data) return;
   // The card makes room for the picture it got, in that picture's proportions (firmware 0.2.103+): ESP Screens sized
@@ -149,7 +149,7 @@ inline void alert_done(picture_loader::Outcome outcome) {
   // The picture takes the frame's radius, the alert card's own (features/camera.yaml sets it on the frame).
   camera_show(alert_frame, alert_picture, source, outcome == picture_loader::Outcome::LOADED,
               lv_obj_get_style_radius(alert_frame, LV_PART_MAIN));
-  if (alert_picture && alert_frame_icon) lv_obj_add_flag(alert_frame_icon, LV_OBJ_FLAG_HIDDEN);
+  if (alert_picture && alert_frame_icon) lv_obj_set_hidden(alert_frame_icon, true);
   ESP_LOGI("camera", "alert picture shown");
 }
 
@@ -253,10 +253,9 @@ inline void picture_done(picture_loader::Slot slot, bool ok, bool cached) {
 // ---- What every picture wants, each round ----
 inline void camera_want() {
   if (!camera_root || !camera.open() || !pictures_awake()) return;
-  if (card_photos_want()) return;  // the screensaver's photos from the SD card: nothing to ask the app
-  if (camera.stream.live) return;  // its pictures stream (live_view.h); the loader has nothing to fetch
-  if (lv_obj_has_flag(camera_root, LV_OBJ_FLAG_HIDDEN))
-    return;  // it waits under another view (glass_owner.h): nobody sees it
+  if (card_photos_want()) return;             // the screensaver's photos from the SD card: nothing to ask the app
+  if (camera.stream.live) return;             // its pictures stream (live_view.h); the loader has nothing to fetch
+  if (lv_obj_is_hidden(camera_root)) return;  // it waits under another view (glass_owner.h): nobody sees it
   picture_loader::Want w;
   w.key = camera_key();
   w.tag = camera_tag();
@@ -272,7 +271,7 @@ inline void camera_want() {
 }
 
 inline void alert_want() {
-  if (alert_camera.empty() || !alert_frame || lv_obj_has_flag(alert_frame, LV_OBJ_FLAG_HIDDEN)) return;
+  if (alert_camera.empty() || !alert_frame || lv_obj_is_hidden(alert_frame)) return;
   picture_loader::Want w;
   w.key = alert_key();
   w.tag = "alert|" + alert_camera;
@@ -339,8 +338,7 @@ inline void card_picture_wants() {
   each_card([&](Widgets &w) {
 #if LV_USE_IMAGE
     // A hidden picture object draws nothing, so it holds no picture either (a card that shows another tile now).
-    if (w.picture && lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN) && lv_image_get_src(w.picture))
-      lv_image_set_src(w.picture, nullptr);
+    if (w.picture && lv_obj_is_hidden(w.picture) && lv_image_get_src(w.picture)) lv_image_set_src(w.picture, nullptr);
 #endif
     if (!w.tile || w.index >= model.count) return;
     const auto &t = model.tiles[w.index];
@@ -359,8 +357,7 @@ inline void card_picture_wants() {
     if (!glass && !ahead) return;
     // A slot keeps the parts of the media card it drew last while it shows another tile (hide_extra), so the card's
     // cover is only this tile's while those parts are on it: a cover or camera tile in that slot asks for its own.
-    if (w.drawn == Drawn::MEDIA && !w.cover_entity.empty() && w.extra &&
-        !lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) {
+    if (w.drawn == Drawn::MEDIA && !w.cover_entity.empty() && w.extra && !lv_obj_is_hidden(w.extra)) {
       if (t.entity != w.cover_entity || t.extra().media_picture != w.cover_mark) return;
       const size_t index = w.index;
       auto cover = cover_picture({w.cover_entity, w.cover_mark, w.cover_size, w.cover_ground},

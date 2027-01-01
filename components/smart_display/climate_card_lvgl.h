@@ -192,7 +192,7 @@ inline void humidity_ring(lv_obj_t *layer, const Tile &t, const CardPart &) {
     auto *o = lv_arc_create(layer);
     lv_obj_remove_style_all(o);
     kit::place(o, {cx - d / 2, cy - d / 2, d, d});
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(o, false);
     lv_obj_set_style_arc_width(o, w, LV_PART_MAIN);
     lv_obj_set_style_arc_rounded(o, true, LV_PART_MAIN);
     lv_obj_set_style_arc_color(o, lv_color_hex(c), LV_PART_MAIN);
@@ -207,7 +207,7 @@ inline void humidity_ring(lv_obj_t *layer, const Tile &t, const CardPart &) {
     const int x = cx + (int) std::lround(r * std::cos(a * 3.14159265f / 180)),
               y = cy + (int) std::lround(r * std::sin(a * 3.14159265f / 180));
     auto *o = kit::box(layer, {{x - size / 2, y - size / 2, size, size}, c, LV_RADIUS_CIRCLE});
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(o, false);
     lv_obj_set_style_bg_opa(o, opa, 0);
     if (knob) {
       lv_obj_set_style_shadow_width(o, ui::px(6), 0);
@@ -545,7 +545,7 @@ inline lv_obj_t *climate_scale(lv_obj_t *layer, const Tile &t, int height, int t
   lv_obj_set_style_pad_left(scale, thick / 2, LV_PART_MAIN);
   lv_obj_set_style_pad_right(scale, thick / 2, LV_PART_MAIN);
   lv_scale_set_mode(scale, LV_SCALE_MODE_HORIZONTAL_BOTTOM);
-  lv_obj_remove_flag(scale, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(scale, false);
   lv_scale_set_range(scale, 0, std::max(1, range_units(t, t.maximum)));
   // A tick a degree places the labels; only the ticks with a degree under them are drawn, every 5 or 10 degrees.
   const int degrees = std::max(1, (int) std::lround(t.maximum - t.minimum)), every = degrees > 40 ? 10 : 5;
@@ -616,7 +616,7 @@ inline void climate_band(lv_obj_t *layer, lv_obj_t *scale, const Tile &t, int th
                      theme::mix(tile_controls::mode_color(sides[i]), theme::hex(theme::CARD), 128),
                      kit::ROUND});
   }
-  if (climate_widgets.now_mark) lv_obj_set_flag(climate_widgets.now_mark, LV_OBJ_FLAG_HIDDEN, !(cold || hot));
+  if (climate_widgets.now_mark) lv_obj_set_hidden(climate_widgets.now_mark, !(cold || hot));
 }
 
 // The band with its two knobs, the number and the keys' tint, as the range stands (arg: the height of its room).

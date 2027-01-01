@@ -82,17 +82,17 @@ inline bool render_favorite_card(Widgets &w, const Tile &t, int width, int heigh
     return false;
   }
   tile_picture_place(w, t, 0, 0, 0);
-  const bool photo = w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN),
+  const bool photo = w.picture && !lv_obj_is_hidden(w.picture),
              waiting = !photo && t.pictured() && tile_picture_waiting(w, t);
   set_loading(w, waiting, width, height);
   if (!photo && !waiting) return false;
   hide_panel(w);
   begin_extra(w, Drawn::FAVORITE, width, height);
   for (auto *part : w.parts)
-    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(w.unit, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(w.circle, LV_OBJ_FLAG_HIDDEN);
+    if (part) lv_obj_set_hidden(part, true);
+  lv_obj_set_hidden(w.slider, true);
+  lv_obj_set_hidden(w.unit, true);
+  lv_obj_set_hidden(w.circle, true);
   const bool large = ui::large();
   // The key: the size of a playback key, round and white, at the bottom right.
   const int key = std::min({kit::chip(), width / 2, height});
@@ -107,13 +107,13 @@ inline bool render_favorite_card(Widgets &w, const Tile &t, int width, int heigh
                           .on_tap = favorite_key_event,
                           .user = (void *) (uintptr_t) (&w - widgets.data())});
   set_number(w.parts[0], LV_STYLE_BG_OPA, starting ? LV_OPA_60 : LV_OPA_COVER);
-  lv_obj_remove_flag(w.parts[0], LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.parts[0], false);
   // While a tap starts it, a ring turns round the key.
   if (starting) {
     if (!w.parts[1]) w.parts[1] = spinner_create(w.extra, key, ui::px(large ? 4 : 3));
     if (w.parts[1]) {
       kit::place(w.parts[1], {r.x, r.y, key, key});
-      lv_obj_remove_flag(w.parts[1], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(w.parts[1], false);
     }
   }
   // The name and its line at the bottom left, on the shade the app put in the picture.
@@ -136,9 +136,8 @@ inline bool render_favorite_card(Widgets &w, const Tile &t, int width, int heigh
 // card looked to grow. Every other card keeps its hairline under its parts.
 inline void ring_favorite(Widgets &w, const Tile &t) {
   const bool ringed = t.favorite() && t.extra().fav_playing;
-  if (lv_obj_has_flag(w.tile, LV_OBJ_FLAG_USER_1) == ringed) return;
-  if (ringed) lv_obj_add_flag(w.tile, LV_OBJ_FLAG_USER_1);
-  else lv_obj_remove_flag(w.tile, LV_OBJ_FLAG_USER_1);
+  if (lv_obj_get_user_flag(w.tile, RINGED) == ringed) return;
+  lv_obj_set_user_flag(w.tile, RINGED, ringed);
   lv_obj_invalidate(w.tile);
 }
 }  // namespace runtime_tiles

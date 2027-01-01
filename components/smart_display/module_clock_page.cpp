@@ -647,7 +647,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
 }
 
 void second(bool new_minute) {
-  if (!rt::detail_root || lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) || rt::detail_index != shown) return;
+  if (!rt::detail_root || lv_obj_is_hidden(rt::detail_root) || rt::detail_index != shown) return;
   const Tile *t = rt::detail_tile();
   if (!t || !t->is_clock()) return;
   if (new_minute) {

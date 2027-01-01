@@ -37,7 +37,7 @@ inline bool hears_finger(lv_obj_t *object) {
 inline bool takes_finger(lv_obj_t *object) {
   for (auto *o = object; o && lv_obj_get_parent(o); o = lv_obj_get_parent(o)) {
     if (hears_finger(o)) return true;
-    if (!lv_obj_has_flag(o, LV_OBJ_FLAG_EVENT_BUBBLE)) return false;
+    if (!lv_obj_is_event_bubble(o)) return false;
   }
   return false;
 }

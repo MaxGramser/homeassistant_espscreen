@@ -79,7 +79,7 @@ static void row_ground(const RowView &v) {
                      .stands = true});
   }
   if (!tappable) return;
-  lv_obj_add_flag(v.box, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(v.box, true);
   lv_obj_set_style_bg_opa(v.box, LV_OPA_COVER, LV_STATE_PRESSED);
   lv_obj_set_style_bg_color(v.box, theme::color(v.lit ? theme::ACCENT_PRESSED : theme::CARD_PRESSED), LV_STATE_PRESSED);
   lv_event_cb_t handler = s.place == Place::list ? list_event : s.place == Place::option ? option_event : row_event;
@@ -140,7 +140,7 @@ static void row_segments(RowView &v, int width) {
   auto *track = row_capsule(v, width * v.row->option_count + 2 * inset);
   for (int i = 0; i < v.row->option_count && i < (int) v.kept->segs.size(); ++i) {
     auto *segment = kit::box(track, {.at = {inset + i * width, inset, width, h}, .radius = LV_RADIUS_CIRCLE});
-    lv_obj_add_flag(segment, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(segment, true);
     lv_obj_set_ext_click_area(segment, std::max(0, (v.s.h - v.s.m.step_h) / 2));
     kit::words(segment, option_text(*v.row, i),
                {.y = (h - v.line) / 2, .w = width, .font = row_font, .align = LV_TEXT_ALIGN_CENTER});

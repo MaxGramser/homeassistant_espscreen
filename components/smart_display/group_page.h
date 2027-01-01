@@ -277,7 +277,7 @@ inline void make_panel(int index, int w, int h) {
   // finger that drags a slider out over the panel's edge was pressed inside it, so the panel stays.
   const int side = (overlay_card::screen_width() - em.width) / 2;
   catcher = kit::room(root, {-side, 0, overlay_card::screen_width(), em.height});
-  lv_obj_add_flag(catcher, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(catcher, true);
   lv_obj_add_event_cb(
       catcher, [](lv_event_t *) { lv_async_call([](void *) { close_panel(); }, nullptr); }, LV_EVENT_PRESSED, nullptr);
   // The key of the member the panel belongs to stays dark while it is open.
@@ -286,7 +286,7 @@ inline void make_panel(int index, int w, int h) {
   lv_obj_set_style_shadow_width(panel, ui::px(large ? 24 : 14), 0);
   lv_obj_set_style_shadow_opa(panel, LV_OPA_20, 0);
   lv_obj_set_style_shadow_offset_y(panel, ui::px(large ? 4 : 2), 0);
-  lv_obj_add_flag(panel, LV_OBJ_FLAG_CLICKABLE);  // a tap between the sliders stays on the panel
+  lv_obj_set_clickable(panel, true);  // a tap between the sliders stays on the panel
 }
 
 inline void open_panel(int index) {
@@ -443,7 +443,7 @@ inline void member_card(lv_obj_t *parent, int x, int y, int w, int h, const Lamp
   Card c;
   c.entity = l.entity;
   c.box = kit::card(parent, {x, y, w, h}, ui::px(large ? 18 : 10));
-  lv_obj_add_flag(c.box, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(c.box, true);
   lv_obj_set_style_bg_color(c.box, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
   kit::taps(c.box, card_event, user);
   const lv_font_t *font = effects_page::row_font;

@@ -44,7 +44,7 @@ inline void key_shape(Widgets &w, bool key) {
     for (auto prop : {LV_STYLE_PAD_LEFT, LV_STYLE_PAD_RIGHT, LV_STYLE_PAD_TOP, LV_STYLE_PAD_BOTTOM})
       set_number(w.tile, prop, 0);
   } else {
-    lv_obj_remove_flag(w.tile, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_set_ignore_layout(w.tile, false);
     for (auto prop : {LV_STYLE_RADIUS, LV_STYLE_PAD_LEFT, LV_STYLE_PAD_RIGHT, LV_STYLE_PAD_TOP, LV_STYLE_PAD_BOTTOM})
       lv_obj_remove_local_style_prop(w.tile, prop, LV_PART_MAIN);
     // Everything the key's round form set, back to the card's own: its circle, its icon and its value line.
@@ -78,11 +78,11 @@ inline void place_keys() {
     if (!w.key || !w.tile || w.index >= model.count) continue;
     const unsigned k = model.tiles[w.index].key;
     if (k >= l.keys) {
-      lv_obj_add_flag(w.tile, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(w.tile, true);
       continue;
     }
     w.key_size = l.key;
-    lv_obj_add_flag(w.tile, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_set_ignore_layout(w.tile, true);
     kit::place(w.tile, {x0 + l.key_x[k], y0 + l.key_y[k], l.key, l.key});
   }
 }
@@ -177,7 +177,7 @@ inline int place_page(int page, bool kept = false) {
     auto &w = widgets[slot];
     if (!w.tile) continue;
     if (w.key) {
-      lv_obj_remove_flag(w.tile, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(w.tile, false);
       continue;
     }  // placed by place_keys below
     if (slot < grid.slots() && w.index < model.count) {
@@ -191,9 +191,9 @@ inline int place_page(int page, bool kept = false) {
 #else
       set_cell(w.tile, column, span_x, row, span_y);
 #endif
-      lv_obj_remove_flag(w.tile, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(w.tile, false);
     } else {
-      lv_obj_add_flag(w.tile, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(w.tile, true);
       hide_extra(w);
       hide_panel(w);
     }

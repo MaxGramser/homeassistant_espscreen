@@ -36,8 +36,8 @@ substitutions:
     // The page and the tile container take no presses: the theme's pressed style would
     // otherwise repaint nearly the whole screen twice per touch in the empty edge band,
     // starving the touch polling for the whole length of a quick swipe.
-    lv_obj_remove_flag(id(home_page)->obj, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(id(tile_scroll), LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(id(home_page)->obj, false);
+    lv_obj_set_clickable(id(tile_scroll), false);
     // A stray GT911 contact at exactly (0, 0) never reaches LVGL (screen_input::GhostTouch): as the last
     // sample of a drag it sent a slider to its end on release. LVGL still reads ESPHome's callback.
     // A finger the panel let go of while LVGL still hears it, one loop late, is let go now

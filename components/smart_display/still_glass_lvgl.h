@@ -32,20 +32,18 @@
 
 namespace still_glass {
 
+// What marks a widget that has its still form (theme.h, the four marks of an object).
+constexpr uint32_t DRESSED = 2;
 // What marks a slider whose fill counts against its value (counts_down).
-constexpr lv_obj_flag_t COUNTS_DOWN = LV_OBJ_FLAG_USER_4;
+constexpr uint32_t COUNTS_DOWN = 3;
 // Said by the maker of a slider whose fill is what is left of its value: a blind's position, filled by how far it is
 // closed, as Home Assistant's slider is (`inverted`). There a step more is a step more open everywhere (its arrow keys,
 // its number), so on a level plus opens and minus closes, each at the end its step goes to.
 inline void counts_down(lv_obj_t *s, bool on) {
-  if (!s || lv_obj_has_flag(s, COUNTS_DOWN) == on) return;
-  if (on) lv_obj_add_flag(s, COUNTS_DOWN);
-  else lv_obj_remove_flag(s, COUNTS_DOWN);
-  if (lv_obj_has_flag(s, LV_OBJ_FLAG_USER_3)) lv_obj_invalidate(s);  // dressed as a level: its keys change
+  if (!s || lv_obj_get_user_flag(s, COUNTS_DOWN) == on) return;
+  lv_obj_set_user_flag(s, COUNTS_DOWN, on);
+  if (lv_obj_get_user_flag(s, DRESSED)) lv_obj_invalidate(s);  // dressed as a level: its keys change
 }
-
-// What marks a widget that has its still form.
-constexpr lv_obj_flag_t DRESSED = LV_OBJ_FLAG_USER_3;
 
 // ---- a level ----
 struct Level {
@@ -211,7 +209,7 @@ inline void level_draw(lv_event_t *e) {
     lv_draw_rect(layer, &bar, &down);
   };
   // A level that counts down (counts_down) has its plus at the end that takes fill away.
-  const bool down = lv_obj_has_flag(s, COUNTS_DOWN);
+  const bool down = lv_obj_get_user_flag(s, COUNTS_DOWN);
   key(l.minus, down);
   key(l.plus, !down);
 }
@@ -235,7 +233,7 @@ inline void dress_level(lv_obj_t *s) {
 
 // ---- the pass ----
 inline void dress(lv_obj_t *o) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;  // dressed when it shows
+  if (lv_obj_is_hidden(o)) return;  // dressed when it shows
   // A dark see-through ground of some size, in its own state at rest: solid black.
   if (lv_obj_get_state(o) == LV_STATE_DEFAULT && !lv_obj_check_type(o, &lv_slider_class)) {
     const lv_opa_t opa = lv_obj_get_style_bg_opa(o, LV_PART_MAIN);
@@ -261,11 +259,11 @@ inline void dress(lv_obj_t *o) {
     }
   }
   // A list that is let go stops where the finger left it: gliding on and springing back are a row of prints.
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLL_MOMENTUM) || lv_obj_has_flag(o, LV_OBJ_FLAG_SCROLL_ELASTIC))
-    lv_obj_remove_flag(o, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLL_MOMENTUM | LV_OBJ_FLAG_SCROLL_ELASTIC));
+  if (lv_obj_is_scroll_momentum(o) || lv_obj_is_scroll_elastic(o)) lv_obj_set_scroll_momentum(o, false);
+  lv_obj_set_scroll_elastic(o, false);
   if (lv_obj_check_type(o, &lv_slider_class)) {
-    if (!lv_obj_has_flag(o, DRESSED)) {
-      lv_obj_add_flag(o, DRESSED);
+    if (!lv_obj_get_user_flag(o, DRESSED)) {
+      lv_obj_set_user_flag(o, DRESSED, true);
       dress_level(o);
     }
   }

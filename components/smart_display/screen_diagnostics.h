@@ -16,11 +16,11 @@
 // during normal use. The RGB display signal itself still needs a physical visual check.
 namespace screen_diagnostics {
 inline bool check_geometry(lv_obj_t *obj) {
-  if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)) return true;
+  if (lv_obj_is_hidden(obj)) return true;
   bool ok = true;
   lv_area_t area;
   lv_obj_get_coords(obj, &area);
-  if (lv_obj_has_flag(obj, LV_OBJ_FLAG_CLICKABLE) &&
+  if (lv_obj_is_clickable(obj) &&
       (area.x1 < 0 || area.y1 < 0 || area.x2 >= lv_display_get_horizontal_resolution(lv_display_get_default()) ||
        area.y2 >= lv_display_get_vertical_resolution(lv_display_get_default()))) {
     ESP_LOGE("ui_test", "GEOMETRY FAIL clickable=(%d,%d)-(%d,%d)", (int) area.x1, (int) area.y1, (int) area.x2,
@@ -195,7 +195,7 @@ inline void snapshot_begin() {
     return;
   }
   for (uint32_t i = 0; i < lv_obj_get_child_count(lv_layer_top()); ++i)
-    if (!lv_obj_has_flag(lv_obj_get_child(lv_layer_top(), i), LV_OBJ_FLAG_HIDDEN)) {
+    if (!lv_obj_is_hidden(lv_obj_get_child(lv_layer_top(), i))) {
       overlay = lv_snapshot_take(lv_layer_top(), LV_COLOR_FORMAT_ARGB8888);
       if (overlay && ((int) overlay->header.w != width || (int) overlay->header.h != height)) {
         lv_draw_buf_destroy(overlay);

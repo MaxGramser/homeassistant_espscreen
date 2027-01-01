@@ -121,7 +121,7 @@ static bool may_read() { return static_cast<int32_t>(until - seen.bytes) > 0; }
 void layout() { until = seen.bytes + ring.size() / 4 * 3; }
 
 void ahead(lv_obj_t *part) {
-  if (!part || !ring.ready() || !may_read() || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return;
+  if (!part || !ring.ready() || !may_read() || lv_obj_is_hidden(part)) return;
   if (lv_obj_check_type(part, &lv_label_class)) {
     const lv_font_t *font = lv_obj_get_style_text_font(part, LV_PART_MAIN);
     const char *text = lv_label_get_text(part);

@@ -68,8 +68,8 @@ struct Open {
 static Open shown;
 
 static bool visible() {
-  return rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) &&
-         rt::detail_index == rt::SENSOR_DETAIL && rt::detail_sensor.entity == ENTITY;
+  return rt::detail_root && !lv_obj_is_hidden(rt::detail_root) && rt::detail_index == rt::SENSOR_DETAIL &&
+         rt::detail_sensor.entity == ENTITY;
 }
 
 static const Kept *kept_for(const eh::Ask &a) {
@@ -145,7 +145,7 @@ static void walk_layout(lv_obj_t *o, int parent) {
   const uint32_t count = lv_obj_get_child_count(o);
   for (uint32_t i = 0; i < count; ++i) {
     lv_obj_t *c = lv_obj_get_child(o, int32_t(i));
-    if (lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN)) continue;
+    if (lv_obj_is_hidden(c)) continue;
     const int id = ++next;
     lv_area_t a;
     lv_obj_get_coords(c, &a);
@@ -165,7 +165,7 @@ static void walk_layout(lv_obj_t *o, int parent) {
       // `B` a box that shows (a ground or a rim), `K` a place a finger can tap that shows nothing of its own.
       const bool shows = lv_obj_get_style_bg_opa(c, LV_PART_MAIN) > LV_OPA_TRANSP ||
                          lv_obj_get_style_border_width(c, LV_PART_MAIN) > 0;
-      const char *kind = shows ? "B" : lv_obj_has_flag(c, LV_OBJ_FLAG_CLICKABLE) ? "K" : nullptr;
+      const char *kind = shows ? "B" : lv_obj_is_clickable(c) ? "K" : nullptr;
       if (kind)
         ESP_LOGI("energy", "energy-layout: %s %d %d %d,%d,%d,%d", kind, id, parent, int(a.x1), int(a.y1), int(a.x2),
                  int(a.y2));
@@ -578,8 +578,7 @@ static void show_finger(int finger) {
     lv_label_set_text(shown.legend_values[i], text.c_str());
   }
   for (auto *o : shown.period_only) {
-    if (finger >= 0) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(o, finger >= 0);
   }
   if (shown.chart) lv_obj_invalidate(shown.chart);
 }
@@ -641,7 +640,7 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
     lv_obj_set_style_bg_opa(hit, LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(hit, LV_OPA_COVER, LV_STATE_PRESSED);
     lv_obj_set_style_bg_color(hit, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
-    lv_obj_add_flag(hit, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(hit, true);
     kit::taps(hit, row_key, const_cast<eh::Row *>(&r));
     tell("row-" + r.entity, hit);
     int tx = x;
@@ -1002,7 +1001,7 @@ static void tab(const Sheet &s, const TabRow &row, size_t i, const kit::Rect &at
   kit::gives(key);
   // On a glass of ink the key's grey is no shape: the chosen tab gets the rim a key has there (docs/PAPER.md).
   theme::rim(key, on);
-  lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(key, true);
   if (!on) kit::taps(key, tab_key, reinterpret_cast<void *>(uintptr_t(what)));
   tell(std::string("tab-") + eh::WHAT_WORDS[what], key);
   overlay_card::touchable(key, at.h);
@@ -1065,7 +1064,7 @@ static void span_keys(const Sheet &s, const kit::Rect &at) {
     lv_obj_set_style_bg_opa(key, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     lv_obj_set_style_bg_opa(key, LV_OPA_COVER, LV_STATE_PRESSED);
     kit::gives(key);
-    lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(key, true);
     if (!on) {
       lv_obj_set_style_bg_color(key, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
       kit::taps(key, span_key, reinterpret_cast<void *>(uintptr_t(i)));
@@ -1316,7 +1315,7 @@ static void graph(const Sheet &s, const kit::Rect &inside) {
   const int gutter = width_of(line_text, s.small) + ui::px(10), plot_h = inside.h - line - margin;
   shown.chart = kit::box(s.root, {{inside.x, inside.y, inside.w, plot_h}, theme::CARD});
   lv_obj_set_style_bg_opa(shown.chart, LV_OPA_TRANSP, 0);
-  lv_obj_add_flag(shown.chart, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(shown.chart, true);
   lv_obj_add_event_cb(shown.chart, draw, LV_EVENT_DRAW_MAIN, nullptr);
   for (const auto event : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(shown.chart, touch, event, nullptr);
@@ -1536,7 +1535,7 @@ void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const int text_w = wide ? std::max(width * 2 / 5, width_of(value, big) + unit_w + ui::px(10)) : width;
   if (!big || width_of(value, big) + unit_w + ui::px(8) > text_w || name_h + line_h(big) > height) big = w.value_font;
   const int big_h = line_h(big);
-  for (auto *o : {name, number, unit}) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+  for (auto *o : {name, number, unit}) lv_obj_set_hidden(o, false);
   lv_obj_set_style_text_font(name, name_font, 0);
   lv_obj_set_style_text_color(name, theme::color(theme::INK), 0);
   lv_label_set_text(name, t.name.c_str());
@@ -1564,12 +1563,12 @@ void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   }
   const bool shows = bw > ui::px(40) && bh > ui::px(10);
   if (shows) {
-    lv_obj_remove_flag(bars, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(bars, false);
     kit::place(bars, {bx, by, bw, bh});
     today_of[bars] = data;
     lv_obj_invalidate(bars);
   } else {
-    lv_obj_add_flag(bars, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(bars, true);
   }
 }
 

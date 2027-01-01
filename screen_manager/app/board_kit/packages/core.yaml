@@ -342,7 +342,7 @@ esphome:
             glass.away = []() {
               return settings_screen::visible() || screen_hooks::is_away() || runtime_tiles::colour_shown() ||
                      id(tile_page) != runtime_tiles::home_page() ||
-                     (runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN));
+                     (runtime_tiles::detail_root && !lv_obj_is_hidden(runtime_tiles::detail_root));
             };
             glass.home_after = []() -> uint32_t { return runtime_tiles::auto_home ? (uint32_t) runtime_tiles::auto_home_seconds : 0; };
             glass.standby_level = []() { return runtime_tiles::standby_level(); };
@@ -362,8 +362,8 @@ esphome:
             // that wakes the screen (saver_lvgl.h, saver_cover).
             runtime_tiles::saver_wake_sheet = id(dim_wake_overlay);
             glass.overlay = [](bool shown) {
-              if (!shown) { lv_obj_add_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN); return; }
-              lv_obj_clear_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN);
+              if (!shown) { lv_obj_set_hidden(id(dim_wake_overlay), true); return; }
+              lv_obj_set_hidden(id(dim_wake_overlay), false);
               lv_obj_move_foreground(id(dim_wake_overlay));
             };
             // The screensaver lies over everything on the top layer without a tap of its own: the overlay takes the touch.
@@ -421,7 +421,7 @@ esphome:
               else screen_motion::hide(id(alert_overlay), runtime_tiles::alert_pile_room());
             };
             // Another view came over it: gone at once, without the page coming back bright in between.
-            alert.glass.cover = []() { lv_obj_add_flag(id(alert_overlay), LV_OBJ_FLAG_HIDDEN); };
+            alert.glass.cover = []() { lv_obj_set_hidden(id(alert_overlay), true); };
             alert.glass.pile = [](size_t behind, uint32_t next, uint32_t last) { runtime_tiles::alert_pile(behind, next, last); };
             alert.glass.clear = []() { runtime_tiles::alert_clear(); };
             alert.glass.gone = [](const screen_alert::Alert &card) { runtime_tiles::alert_gone(card); };
@@ -572,7 +572,7 @@ esphome:
             screen_standby::the().lit(millis());
             plugin_host::before_update();
             runtime_tiles::saver_wake();
-            lv_obj_add_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(dim_wake_overlay), true);
             ${OTA_BACKLIGHT}
           };
           runtime_tiles::open_this_screen = []() {
@@ -682,7 +682,7 @@ api:
               (int) cfg.show_clock, (int) cfg.clock_24h, (int) cfg.home_on_standby,
               (unsigned)(screen_standby::the().since_touch(millis())), (unsigned)(screen_standby::the().since_use(millis())), (int) screen_standby::the().in_standby());
             ESP_LOGI("ui_diag", "navigation page=%d runtime_detail=%d", id(tile_page),
-              runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN));
+              runtime_tiles::detail_root && !lv_obj_is_hidden(runtime_tiles::detail_root));
             ${UI_STATE_HOOK}
             lv_area_t nav, grid;
             lv_obj_update_layout(id(home_page)->obj);
@@ -2817,8 +2817,8 @@ script:
           }
           // Before ESP Screens has sent a layout there is nothing to place: the grid's cells stay empty and the
           // page keys stay away. Every card is placed by runtime_tiles::place_page once the first layout arrives.
-          for (auto &w : runtime_tiles::widgets) if (w.tile) lv_obj_add_flag(w.tile, LV_OBJ_FLAG_HIDDEN);
-          for (lv_obj_t *control : {id(page_prev), id(page_next), id(page_number)}) lv_obj_add_flag(control, LV_OBJ_FLAG_HIDDEN);
+          for (auto &w : runtime_tiles::widgets) if (w.tile) lv_obj_set_hidden(w.tile, true);
+          for (lv_obj_t *control : {id(page_prev), id(page_next), id(page_number)}) lv_obj_set_hidden(control, true);
 
   # Runtime changes do not count as touches and do not reset the idle timer.
   # `minute`: it runs because the minute turned or Home Assistant set the clock, not because a setting changed.

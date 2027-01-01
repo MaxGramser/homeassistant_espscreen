@@ -16,7 +16,8 @@ namespace kit {
 lv_obj_t *box(lv_obj_t *parent, const Box &props) {
   auto *o = lv_obj_create(parent);
   lv_obj_remove_style_all(o);
-  lv_obj_remove_flag(o, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+  lv_obj_set_scrollable(o, false);
+  lv_obj_set_clickable(o, false);
   lv_obj_set_pos(o, props.at.x, props.at.y);
   lv_obj_set_size(o, props.at.w, props.at.h);
   if (props.ground) {
@@ -40,7 +41,8 @@ lv_obj_t *canvas(lv_obj_t *parent, lv_event_cb_t draw, const Rect &at, void *use
 
 lv_obj_t *scroller(lv_obj_t *parent, const Rect &at) {
   auto *o = room(parent, at);
-  lv_obj_add_flag(o, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+  lv_obj_set_scrollable(o, true);
+  lv_obj_set_clickable(o, true);
   lv_obj_set_scroll_dir(o, LV_DIR_VER);
   lv_obj_set_scrollbar_mode(o, LV_SCROLLBAR_MODE_ACTIVE);
   lv_obj_set_style_width(o, ui::px(4), LV_PART_SCROLLBAR);
@@ -53,7 +55,7 @@ lv_obj_t *scroller(lv_obj_t *parent, const Rect &at) {
 lv_obj_t *page(lv_obj_t *parent, Colour ground, lv_opa_t strength) {
   auto *o = box(parent, {.at = {0, 0, lv_pct(100), lv_pct(100)}, .ground = ground});
   if (strength != LV_OPA_COVER) lv_obj_set_style_bg_opa(o, strength, 0);
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(o, true);
   return o;
 }
 
@@ -66,7 +68,7 @@ static int width_of(const std::string &text, const lv_font_t *font) {
 // The one label words, icons and the faces of keys are.
 static lv_obj_t *letters(lv_obj_t *parent, const char *text, const lv_font_t *font, const Colour &ink) {
   auto *l = lv_label_create(parent);
-  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(l, false);
   if (font) lv_obj_set_style_text_font(l, font, 0);
   lv_obj_set_style_text_color(l, ink.color(), 0);
   lv_label_set_text(l, text);
@@ -139,7 +141,7 @@ void tap(lv_obj_t *part) {
 
 lv_obj_t *key(lv_obj_t *parent, const Key &props) {
   auto *k = room(parent, props.at);
-  lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(k, true);
   lv_obj_set_style_radius(k, props.radius, 0);
   if (!props.row) gives(k);
   if (props.reach) lv_obj_set_ext_click_area(k, props.reach);
@@ -176,8 +178,7 @@ void say(lv_obj_t *key, const std::string &words) {
   const int gap = std::max(6, h / 7);
   const bool fits = icon_w + gap + words_w <= w - 2 * margin;
   const int left = (w - icon_w - (fits ? gap + words_w : 0)) / 2;
-  if (fits) lv_obj_remove_flag(text, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_add_flag(text, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(text, !fits);
   if (words != lv_label_get_text(text)) lv_label_set_text(text, words.c_str());
   lv_obj_set_width(text, words_w + 2);
   lv_obj_align(icon, LV_ALIGN_LEFT_MID, left, 0);
@@ -379,7 +380,8 @@ lv_obj_t *slider(lv_obj_t *parent, const Slider &props) {
   }
   auto *s = lv_slider_create(parent);
   lv_obj_remove_style_all(s);
-  lv_obj_remove_flag(s, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE));
+  lv_obj_set_scrollable(s, false);
+  lv_obj_set_gesture_bubble(s, false);
   lv_slider_set_orientation(s, props.standing ? LV_SLIDER_ORIENTATION_VERTICAL : LV_SLIDER_ORIENTATION_HORIZONTAL);
   if (filled) {
     lv_obj_set_style_bg_opa(s, LV_OPA_COVER, LV_PART_MAIN);

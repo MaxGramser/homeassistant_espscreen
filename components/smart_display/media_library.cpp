@@ -114,13 +114,13 @@ static void art_show(lv_image_dsc_t *src) {
     lv_image_set_offset_x(c.image, -fx);
     lv_image_set_offset_y(c.image, -fy);
     kit::place(c.image, {(c.at.w - fw) / 2, (c.at.h - fh) / 2, fw, fh});
-    lv_obj_remove_flag(c.image, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(c.image, false);
     // The placeholder goes under its picture: a picture over the cap comes smaller (picture_store) and would stand in
     // a rim of it.
     if (auto *frame = lv_obj_get_parent(c.image)) {
       lv_obj_set_style_bg_opa(frame, LV_OPA_TRANSP, 0);
       if (auto *icon = lv_obj_get_child(frame, 0))
-        if (icon != c.image) lv_obj_add_flag(icon, LV_OBJ_FLAG_HIDDEN);
+        if (icon != c.image) lv_obj_set_hidden(icon, true);
     }
     lv_obj_invalidate(c.image);
   }
@@ -336,9 +336,9 @@ static void cell(size_t index, const Rect &at, const Rect &cover_at) {
   const Item &item = folder.items[index];
   auto *holder = kit::room(root, {at.x, at.y, at.w, at.h});
   // The ring round a cover lies outside it.
-  lv_obj_add_flag(holder, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(holder, true);
   cell_objs.push_back(holder);
-  lv_obj_add_flag(holder, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(holder, true);
   kit::taps_and_holds(holder, item_event, reinterpret_cast<void *>(static_cast<intptr_t>(index)));
   if (grid.covers) {
     // The cover's place: its placeholder with the item's icon, the picture over it once the page's covers came.
@@ -362,13 +362,13 @@ static void cell(size_t index, const Rect &at, const Rect &cover_at) {
       c.index = static_cast<int>(index);
       c.at = cover_at;
       c.image = lv_image_create(frame);
-      lv_obj_remove_flag(c.image, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_clickable(c.image, false);
       lv_image_set_inner_align(c.image, LV_IMAGE_ALIGN_TOP_LEFT);
-      lv_obj_add_flag(c.image, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(c.image, true);
       covers.push_back(c);
     }
 #endif
-    lv_obj_add_flag(frame, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_set_overflow_visible(frame, true);
     lv_obj_set_style_transform_width(frame, -ui::px(3), LV_STATE_PRESSED);
     lv_obj_set_style_transform_height(frame, -ui::px(3), LV_STATE_PRESSED);
     lv_obj_add_event_cb(holder, press_event, LV_EVENT_PRESSED, nullptr);
@@ -408,7 +408,7 @@ static void cell(size_t index, const Rect &at, const Rect &cover_at) {
     from = to + 1;
   }
   if (longest > text_w) {
-    lv_obj_add_flag(circle, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(circle, true);
     text_x = inset;
     text_w = at.w - 2 * inset;
   }
@@ -529,7 +529,7 @@ void close() {
   folder = Folder{};
   starting = 0;
   // The player's card under it shows what changed meanwhile.
-  if (rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) && rt::detail_index < rt::model.count)
+  if (rt::detail_root && !lv_obj_is_hidden(rt::detail_root) && rt::detail_index < rt::model.count)
     rt::refresh_detail(rt::detail_index);
 }
 
@@ -598,8 +598,7 @@ static void menu_close() {
   menu_then = 0;
   menu_tile = -1;
   menu_inputs = false;
-  if (was_card && rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) &&
-      rt::detail_index < rt::model.count)
+  if (was_card && rt::detail_root && !lv_obj_is_hidden(rt::detail_root) && rt::detail_index < rt::model.count)
     rt::refresh_detail(rt::detail_index);
 }
 
@@ -724,7 +723,7 @@ static lv_obj_t *menu_panel(const MenuShape &s, int height) {
   auto *panel = kit::box(menu_root, {.at = {(overlay_card::screen_width() - s.w) / 2, s.y, s.w, height},
                                      .ground = theme::RAISED,
                                      .radius = s.m.radius});
-  lv_obj_add_flag(panel, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(panel, true);
   lv_obj_set_style_clip_corner(panel, true, 0);
   // An outline, not a border: a border moves every row inside by its width.
   lv_obj_set_style_outline_width(panel, 1, 0);
@@ -756,7 +755,7 @@ static void menu_row(lv_obj_t *panel, const MenuShape &s, const Tile *t, size_t 
              on = groups ? (flags & SPEAKER_ON)
                          : name == (menu_inputs ? t->extra().media_input : t->extra().media_source);
   auto *row = kit::room(panel, {0, y, s.w, height});
-  lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(row, true);
   // The speakers that play together share one pale ground; a chosen input or speaker has it too.
   if (on) {
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
@@ -922,7 +921,7 @@ std::string describe() {
   };
   int shown = 0;
   for (auto &c : covers)
-    if (c.image && !lv_obj_has_flag(c.image, LV_OBJ_FLAG_HIDDEN)) ++shown;
+    if (c.image && !lv_obj_is_hidden(c.image)) ++shown;
   const unsigned pages = folder.complete ? page_count(folder.items.size(), grid.per_page) : 0;
   return "library=" + std::to_string(root != nullptr) + " menu=" + std::to_string(menu_root != nullptr) +
          " folder=" + std::to_string(folder.token) + " items=" + std::to_string(folder.items.size()) +

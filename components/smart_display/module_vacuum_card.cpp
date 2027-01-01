@@ -298,7 +298,7 @@ inline std::string map_key(const MapAsk &a) { return "vmap|" + a.mark + "|" + ma
 inline void map_robot_paint(lv_obj_t *o, const Tile &t, const CardPart &) {
   const Data *d = data_of(t);
   const bool shown =
-      map_picture && !lv_obj_has_flag(map_picture, LV_OBJ_FLAG_HIDDEN) &&
+      map_picture && !lv_obj_is_hidden(map_picture) &&
       vacuum_floor::map(map_robot_scene, o,
                         {t.entity, t.state, d ? d->progress : -1, vacuum_live::starting(t.state), d && d->own_map()},
                         true);
@@ -387,12 +387,12 @@ inline void hero(const Tile &t, int x, int y, int w, int h, const Metrics &m, bo
   map_spinner = spinner_create(card, size, ui::px(m.large ? 4 : 3));
   if (map_spinner) lv_obj_set_pos(map_spinner, mx + (mw - size) / 2, my + (mh - size) / 2);
   map_picture = lv_image_create(card);
-  lv_obj_remove_flag(map_picture, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(map_picture, false);
   lv_obj_set_pos(map_picture, mx, my);
-  lv_obj_add_flag(map_picture, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(map_picture, true);
   card_bind(map_picture, t, map_paint);
   map_robot_canvas = kit::room(card, {mx, my, mw, mh});
-  lv_obj_add_flag(map_robot_canvas, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(map_robot_canvas, true);
   lv_obj_add_event_cb(map_robot_canvas, draw_map_robot, LV_EVENT_DRAW_MAIN, nullptr);
   lv_obj_add_event_cb(
       map_robot_canvas,
@@ -1393,7 +1393,7 @@ void forget_pictures() {
 #if LV_USE_IMAGE
   if (map_picture) {
     lv_image_set_src(map_picture, nullptr);
-    lv_obj_add_flag(map_picture, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(map_picture, true);
   }
 #endif
   map_shown.clear();

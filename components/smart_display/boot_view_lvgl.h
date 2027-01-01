@@ -26,7 +26,7 @@ inline lv_obj_t *boot_brand_create(lv_obj_t *parent) {
     image = lv_image_create(box);
     lv_image_set_src(image, brand_mark);
     theme::as_sign(image);  // the brand's mark is a sign, as the top bar's
-    lv_obj_remove_flag(image, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(image, false);
     mark = static_cast<const lv_image_dsc_t *>(brand_mark)->header.w;
     width = mark;
     height = static_cast<const lv_image_dsc_t *>(brand_mark)->header.h;
@@ -178,13 +178,13 @@ inline void boot_make(lv_obj_t *page, const BootLook &k) {
 // leave stale tiles underneath the text or let an invisible control take the user's tap.
 inline void boot_cover(bool covers) {
   if (covers) {
-    lv_obj_add_flag(boot_panel, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(boot_panel, true);
     lv_obj_set_style_bg_color(boot_panel, theme::color(theme::PAGE), 0);
     lv_obj_set_style_bg_opa(boot_panel, LV_OPA_COVER, 0);
     lv_obj_move_foreground(boot_panel);
     return;
   }
-  lv_obj_remove_flag(boot_panel, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(boot_panel, false);
   lv_obj_set_style_bg_opa(boot_panel, LV_OPA_TRANSP, 0);
   // Back under the tiles after a cover (a layout that stopped on its way): a see-through panel over them would lay its
   // words across the cards.

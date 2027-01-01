@@ -29,8 +29,8 @@ inline void swipe_glow(Edge edge) {
   if (width <= 0 || height <= 0) return;
   if (!swipe_glow_obj) {
     swipe_glow_obj = kit::room(page);
-    lv_obj_add_flag(swipe_glow_obj, LV_OBJ_FLAG_IGNORE_LAYOUT);
-    lv_obj_add_flag(swipe_glow_obj, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_ignore_layout(swipe_glow_obj, true);
+    lv_obj_set_hidden(swipe_glow_obj, true);
     // An oval of white that thins out towards the middle of the glass: the soft edge is the gradient, not a blur,
     // which the software renderer would pay for by the pixel.
     lv_obj_set_style_radius(swipe_glow_obj, LV_RADIUS_CIRCLE, 0);
@@ -55,7 +55,7 @@ inline void swipe_glow(Edge edge) {
   }
   const int peak = glow_peak();
   lv_obj_set_style_bg_opa(swipe_glow_obj, static_cast<lv_opa_t>(peak), 0);
-  lv_obj_remove_flag(swipe_glow_obj, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(swipe_glow_obj, false);
   lv_obj_move_foreground(swipe_glow_obj);
   lv_anim_t fade;
   lv_anim_init(&fade);
@@ -69,7 +69,7 @@ inline void swipe_glow(Edge edge) {
     lv_obj_set_style_bg_opa(static_cast<lv_obj_t *>(object), static_cast<lv_opa_t>(value), 0);
   });
   lv_anim_set_completed_cb(&fade, [](lv_anim_t *) {
-    if (swipe_glow_obj) lv_obj_add_flag(swipe_glow_obj, LV_OBJ_FLAG_HIDDEN);
+    if (swipe_glow_obj) lv_obj_set_hidden(swipe_glow_obj, true);
   });
   // Started as this glass starts an animation (a still glass never gets here: it shows no glow).
   screen_motion::start(&fade);

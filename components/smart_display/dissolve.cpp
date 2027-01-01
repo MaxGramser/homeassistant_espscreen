@@ -85,7 +85,7 @@ static uint32_t laid_over(lv_obj_t *part) {
   const auto all = [&add](lv_obj_t *parent, uint32_t from) {
     for (uint32_t i = from; i < lv_obj_get_child_count(parent); ++i) {
       lv_obj_t *o = lv_obj_get_child(parent, static_cast<int32_t>(i));
-      if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) continue;
+      if (lv_obj_is_hidden(o)) continue;
       lv_area_t a;
       lv_obj_get_coords(o, &a);
       add(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(o)));
@@ -104,7 +104,7 @@ static uint32_t laid_over(lv_obj_t *part) {
 // Whether `o`, or anything in it, paints within `area`. An object without a ground, a rim or words paints nothing
 // itself.
 static bool paints(lv_obj_t *o, const lv_area_t &area) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) || lv_obj_get_style_opa(o, LV_PART_MAIN) <= LV_OPA_MIN) return false;
+  if (lv_obj_is_hidden(o) || lv_obj_get_style_opa(o, LV_PART_MAIN) <= LV_OPA_MIN) return false;
   lv_area_t a;
   lv_obj_get_coords(o, &a);
   const bool over = a.x1 <= area.x2 && a.x2 >= area.x1 && a.y1 <= area.y2 && a.y2 >= area.y1;
@@ -112,7 +112,7 @@ static bool paints(lv_obj_t *o, const lv_area_t &area) {
                (lv_obj_get_style_border_width(o, LV_PART_MAIN) > 0 &&
                 lv_obj_get_style_border_opa(o, LV_PART_MAIN) > LV_OPA_MIN)))
     return true;
-  if (!over && !lv_obj_has_flag(o, LV_OBJ_FLAG_OVERFLOW_VISIBLE)) return false;
+  if (!over && !lv_obj_is_overflow_visible(o)) return false;
   for (uint32_t i = 0; i < lv_obj_get_child_count(o); ++i)
     if (paints(lv_obj_get_child(o, static_cast<int32_t>(i)), area)) return true;
   return false;

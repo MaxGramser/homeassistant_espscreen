@@ -81,8 +81,8 @@ inline void update(uint32_t now) {
     const int d = camera_dot::size();
     dot = lv_obj_create(lv_layer_sys());
     lv_obj_remove_style_all(dot);
-    lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_remove_flag(dot, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(dot, false);
+    lv_obj_set_scrollable(dot, false);
     lv_obj_set_size(dot, d, d);
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);

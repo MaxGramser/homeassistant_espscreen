@@ -200,7 +200,7 @@ inline void render_light_detail(const CardPage &page) {
     auto *glyph = kit::words(
         detail_root, icon_for(t),
         {.x = l.icon.x, .y = l.icon.y, .w = l.icon.w, .font = icons, .ink = ink, .align = LV_TEXT_ALIGN_CENTER});
-    lv_obj_remove_flag(glyph, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(glyph, false);
     card_bind(glyph, t, light_icon_paint, "", dims);
   }
   light_value = card_bind(kit::words(detail_root, light_value_text(t),

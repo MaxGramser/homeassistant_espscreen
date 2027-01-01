@@ -184,7 +184,7 @@ inline void lock_card_ring(const Tile &t, int cx, int cy, int size, int width) {
   auto *arc = lv_arc_create(detail_root);
   lv_obj_remove_style_all(arc);
   kit::place(arc, {cx - size / 2, cy - size / 2, size, size});
-  lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(arc, false);
   lv_obj_set_style_arc_width(arc, width, LV_PART_MAIN);
   lv_obj_set_style_arc_width(arc, width, LV_PART_INDICATOR);
   lv_obj_set_style_arc_rounded(arc, true, LV_PART_INDICATOR);
@@ -203,8 +203,7 @@ inline void lock_card_ring(const Tile &t, int cx, int cy, int size, int width) {
     lv_anim_set_duration(&a, 500);
     lv_anim_set_exec_cb(&a, alarm_ring_close);
     lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
-    lv_anim_set_completed_cb(
-        &a, [](lv_anim_t *done) { lv_obj_add_flag(static_cast<lv_obj_t *>(done->var), LV_OBJ_FLAG_HIDDEN); });
+    lv_anim_set_completed_cb(&a, [](lv_anim_t *done) { lv_obj_set_hidden(static_cast<lv_obj_t *>(done->var), true); });
     screen_motion::start(&a);
     return;
   }

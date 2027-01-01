@@ -296,7 +296,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   }
   kit::place(canvas, {0, 0, width, height});
   // A row's round box may reach a little into the card's own padding.
-  lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(w.extra, true);
   View &v = rt::state_on<View>(w);
   const auto data = shown(t);
   const std::string name = t.name.empty() ? t.entity : t.name, note = note_of(t);
@@ -340,8 +340,7 @@ static struct {
 } full;
 
 static bool is_open() {
-  return rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) && rt::detail_index == full.index &&
-         full.fixed;
+  return rt::detail_root && !lv_obj_is_hidden(rt::detail_root) && rt::detail_index == full.index && full.fixed;
 }
 
 static const Tile *tile_open() {
@@ -474,7 +473,7 @@ static void list_move(lv_event_t *) {
     lv_anim_delete(&full, swipe_step);
     full.swiping = full.swallow = true;
     full.swipe_from = full.swipe_dx - dx;
-    lv_obj_remove_flag(full.scroller, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(full.scroller, false);
   }
   const int to = std::clamp(full.swipe_from + dx, -full.swipe.reveal, 0);
   if (to == full.swipe_dx) return;
@@ -486,7 +485,7 @@ static void list_move(lv_event_t *) {
 static void list_up(lv_event_t *) {
   if (!full.swiping) return;
   full.swiping = false;
-  if (full.scroller) lv_obj_add_flag(full.scroller, LV_OBJ_FLAG_SCROLLABLE);
+  if (full.scroller) lv_obj_set_scrollable(full.scroller, true);
   full.swipe_open = full.swipe_dx < -full.swipe.reveal / 3;
   swipe_to(full.swipe_open ? -full.swipe.reveal : 0);
 }
@@ -618,7 +617,7 @@ static void pressed(lv_event_t *e) {
 
 static lv_obj_t *layer(lv_obj_t *parent, void (*draw_cb)(lv_event_t *)) {
   auto *o = kit::canvas(parent, draw_cb);
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(o, true);
   kit::taps_and_holds(o, pressed);
   return o;
 }
@@ -665,9 +664,9 @@ static void apply(bool keep_scroll) {
   // item's sheet or the question before what is done goes.
   const bool typing = td::is_typing(*full.data, full.state);
   const bool overlay = !typing && !pl.overlay.boxes.empty();
-  if (!overlay) lv_obj_add_flag(full.overlay, LV_OBJ_FLAG_HIDDEN);
+  if (!overlay) lv_obj_set_hidden(full.overlay, true);
   else {
-    lv_obj_remove_flag(full.overlay, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(full.overlay, false);
     lv_obj_move_foreground(full.overlay);
     lv_obj_invalidate(full.overlay);
   }

@@ -16,7 +16,7 @@ inline void full_plain(Widgets &w, const Tile &t, const std::string &value, int 
   const bool big = ui::large();
   hide_extra(w);
   hide_panel(w);
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, true);
   const lv_font_t *name_font = room_label ? lv_obj_get_style_text_font(room_label, LV_PART_MAIN) : w.title_font;
   const int name_h = lv_font_get_line_height(name_font), circle = ui::px(big ? 128 : 64), gap = ui::px(big ? 12 : 6);
   const int block = circle + gap + name_h + head_gap() + value_h;
@@ -69,7 +69,7 @@ inline void full_slider(Widgets &w, const Tile &t, int content_w) {
   const int strip = ui::px(ui::large() ? 64 : 40);
   kit::shape(w.slider, {.at = {0, 0, content_w, strip}});
   lv_obj_set_ext_click_area(w.slider, slider_zone(w, strip));
-  lv_obj_remove_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, false);
   travel_look(w.slider, t, false, true);
   slider_follow(w.slider, t);
 }
@@ -94,13 +94,13 @@ inline void full_middle(Widgets &w, const Tile &t, int content_w, int top, int h
   set_text_align(w.unit, LV_TEXT_ALIGN_CENTER);
   label(w.unit, words);
   kit::place(w.unit, {0, top + (height - font_h) / 2, content_w, font_h});
-  lv_obj_remove_flag(w.unit, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.unit, false);
 }
 
 inline void render_full(Widgets &w, const Tile &t, bool graph, bool slider, bool with_panel, const std::string &value,
                         int content_w, int content_h) {
   const int gap = ui::px(ui::large() ? 12 : 6);  // the look's class, never the cell's height
-  lv_obj_add_flag(w.unit, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.unit, true);
   const int value_h = lv_font_get_line_height(lv_obj_get_style_text_font(w.value, LV_PART_MAIN));
   // A media player that answers gets the media card under its head (firmware 0.2.64+); unavailable, it is the plain
   // card.
@@ -114,7 +114,7 @@ inline void render_full(Widgets &w, const Tile &t, bool graph, bool slider, bool
     full_slider(w, t, content_w);
     return;
   }
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, true);
   if (media) {
     hide_panel(w);
     render_media_full(w, t, content_w, content_h, head_h);

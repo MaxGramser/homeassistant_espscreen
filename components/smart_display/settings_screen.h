@@ -1423,7 +1423,7 @@ void draw_sheet(const Metrics &m, const Page &page, uint8_t page_index, const Vi
 inline void hide_hold_bar() {
   if (!hold_bar) return;
   lv_anim_delete(hold_bar, nullptr);
-  lv_obj_add_flag(hold_bar, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(hold_bar, true);
 }
 
 inline void open(uint8_t page = 0) {
@@ -1467,7 +1467,7 @@ inline void hold_step(void *object, int32_t value) {
   }
   // The first quarter second stays invisible: a tap must not flash a line across the screen.
   if (value < 250) return;
-  lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(bar, false);
   lv_obj_set_width(bar, std::max<int32_t>(1, (int32_t) width * (value - 250) / (int32_t) (hold_ms - 250)));
 }
 
@@ -1506,7 +1506,7 @@ inline void hold_event(lv_event_t *event) {
 inline void attach_hold(lv_obj_t *page, int x, int y, int width, int height, lv_obj_t *below = nullptr) {
   const bool large = ui::large();
   hold_area = kit::room(page, {x, y, width, height});
-  lv_obj_add_flag(hold_area, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(hold_area, true);
   // No pressed style at all: a repaint of a strip this wide costs a frame that the touch polling on a
   // resistive panel needs (the lesson of firmware 0.2.35).
   lv_obj_add_event_cb(hold_area, hold_event, LV_EVENT_PRESSED, nullptr);
@@ -1514,7 +1514,7 @@ inline void attach_hold(lv_obj_t *page, int x, int y, int width, int height, lv_
   lv_obj_add_event_cb(hold_area, hold_event, LV_EVENT_PRESS_LOST, nullptr);
   hold_bar = kit::room(page, {0, 0, 1, ui::px(large ? 5 : 3)});
   lv_obj_set_style_bg_opa(hold_bar, LV_OPA_COVER, 0);
-  lv_obj_add_flag(hold_bar, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(hold_bar, true);
   lv_obj_move_foreground(hold_bar);
   if (below && lv_obj_get_parent(below) == page) {
     lv_obj_move_to_index(hold_area, lv_obj_get_index(below));

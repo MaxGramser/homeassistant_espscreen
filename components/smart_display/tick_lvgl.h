@@ -209,7 +209,7 @@ inline bool tile_moved_on(Widgets &w, const Tile &t, const Beat &beat) {
   return t.favorite() && w.index < TILES_MAX && favorite_started_at[w.index] && !favorite_starting(w.index, t);
 }
 
-inline bool shown_part(const lv_obj_t *part) { return part && !lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN); }
+inline bool shown_part(const lv_obj_t *part) { return part && !lv_obj_is_hidden(part); }
 // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).
 inline void tick_media_tile(Widgets &w, const Tile &t, const Beat &beat) {
 #ifdef SD_MOD_TAKEOVER

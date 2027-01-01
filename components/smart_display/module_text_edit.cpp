@@ -62,7 +62,7 @@ static Tile *tile_open() {
 static void area_again() {
   if (!page.area) return;
   page.scene.clear();
-  if (!lv_obj_has_flag(page.area, LV_OBJ_FLAG_HIDDEN))
+  if (!lv_obj_is_hidden(page.area))
     page.plan = text_edit::plan_area(page.scene, measure(), page.plan.x, page.plan.y, page.plan.w, page.plan.h,
                                      page.entry, page.spec.mask);
   lv_obj_invalidate(page.area);
@@ -83,8 +83,8 @@ static void show() {
   if (place.whole || place.top - gap - page.top < line + 2 * ui::px(16)) {
     page.spec.field = true;
     place = page.keys.show(page.root, m, faces(), page.width, page.height, page.top, page.entry, page.spec);
-    if (page.area) lv_obj_add_flag(page.area, LV_OBJ_FLAG_HIDDEN);
-    if (page.save) lv_obj_add_flag(page.save, LV_OBJ_FLAG_HIDDEN);
+    if (page.area) lv_obj_set_hidden(page.area, true);
+    if (page.save) lv_obj_set_hidden(page.save, true);
     return;
   }
   // As wide as the keys stand, so the text and the keys line up.
@@ -95,8 +95,8 @@ static void show() {
   page.plan.w = kw;
   page.plan.h = place.top - gap - page.top;
   kit::place(page.area, {page.plan.x, page.plan.y, page.plan.w, page.plan.h});
-  lv_obj_remove_flag(page.area, LV_OBJ_FLAG_HIDDEN);
-  if (page.save) lv_obj_remove_flag(page.save, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(page.area, false);
+  if (page.save) lv_obj_set_hidden(page.save, false);
   area_again();
 }
 
@@ -168,7 +168,7 @@ void open(lv_obj_t *root, const Tile &t, unsigned index) {
                                      }});
   page.save = bar.right[0];
   page.area = kit::canvas(root, area_draw);
-  lv_obj_add_flag(page.area, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(page.area, true);
   lv_obj_add_event_cb(page.area, area_finger, LV_EVENT_PRESSED, nullptr);
   lv_obj_add_event_cb(page.area, area_finger, LV_EVENT_PRESSING, nullptr);
   auto &k = page.keys.on;

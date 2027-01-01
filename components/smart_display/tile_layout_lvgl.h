@@ -93,7 +93,7 @@ inline std::string key_value(const Tile &t) {
 // A key of a bedside clock: the card is the key, round, with the tile's icon in the middle, or its value where the
 // value is what it is for (a temperature). Its name stands under it, drawn by its clock (render_bedside).
 inline void layout_key(Widgets &w, const Tile &t, CardRoom room) {
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, true);
   hide_panel(w);
   hide_extra(w);
   for (auto *o : {w.title, w.unit}) set_hidden(o, true);
@@ -124,10 +124,10 @@ inline bool stacks(const Widgets &w, const CardForm &form) {
 }
 
 inline void layout_stacked(Widgets &w, const Tile &t, const TileLine &line, CardRoom room) {
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, true);
   hide_panel(w);
   hide_extra(w);
-  lv_obj_add_flag(w.unit, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.unit, true);
   set_font(w.title, w.title_font);
   const int title_h = lv_font_get_line_height(w.title_font), value_h = line_height(w.value);
   lv_obj_set_height(w.title, title_h);
@@ -155,7 +155,7 @@ inline void layout_value(Widgets &w, const Tile &t, const TileLine &line, CardRo
   const std::string &value = line.text;
   // Home Assistant's own words for the value (a duration in hours and minutes, firmware 0.56.0+) carry their units.
   const std::string unit = t.extra().state_word.empty() ? t.unit : "";
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, true);
   hide_panel(w);
   hide_extra(w);
   const lv_font_t *title_face = name_font(w, room.width);

@@ -10,7 +10,7 @@ namespace runtime_tiles {
 using ui::Rect;
 // Small shared native-LVGL detail cards. No images, canvas buffers or free scrolling.
 inline lv_obj_t *detail_root = nullptr, *detail_backdrop = nullptr;
-inline bool detail_shown() { return detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN); }
+inline bool detail_shown() { return detail_root && !lv_obj_is_hidden(detail_root); }
 // What every card has: its name in the top bar and the line that says its state. A card built again starts without.
 struct OpenedCard {
   lv_obj_t *heading = nullptr;

@@ -52,9 +52,8 @@ inline bool slider_bar_shown(const Tile &t, bool on) {
 }
 
 inline void set_hidden(lv_obj_t *obj, bool hidden) {
-  if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN) == hidden) return;  // only a change touches the object
-  if (hidden) lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
+  if (lv_obj_is_hidden(obj) == hidden) return;  // only a change touches the object
+  lv_obj_set_hidden(obj, hidden);
 }
 
 // A card's size as its styles request it. LVGL's own getters only follow after a layout pass, and
@@ -212,11 +211,13 @@ inline void climate_circle_event(lv_event_t *e) {
   refresh_tile(w.index, redraw_log::TileWhy::finger);
 }
 
-// The ring of a favourite that plays (ring_favorite marks the card with LV_OBJ_FLAG_USER_1): the accent along the
-// card's own edge and corners, over everything the card holds, inside the card's box. Nothing of the card moves.
+// What marks the card of a favourite that plays (ring_favorite; theme.h, the four marks of an object).
+constexpr uint32_t RINGED = 0;
+// Its ring: the accent along the card's own edge and corners, over everything the card holds, inside the card's box.
+// Nothing of the card moves.
 inline void ring_draw(lv_event_t *e) {
   auto *tile = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
-  if (!lv_obj_has_flag(tile, LV_OBJ_FLAG_USER_1)) return;
+  if (!lv_obj_get_user_flag(tile, RINGED)) return;
   CardScope look(tile);  // LVGL draws it later, outside render_slot: in the card's look
   lv_draw_rect_dsc_t ring;
   lv_draw_rect_dsc_init(&ring);
@@ -269,8 +270,8 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   w.icon_font = lv_obj_get_style_text_font(icon, LV_PART_MAIN);
   w.unit = lv_label_create(tile);
   lv_obj_set_style_text_font(w.unit, w.value_font, 0);
-  lv_obj_remove_flag(w.unit, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_flag(w.unit, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_clickable(w.unit, false);
+  lv_obj_set_hidden(w.unit, true);
   lv_label_set_long_mode(w.unit, LV_LABEL_LONG_DOT);
   // Fixed one-line boxes prevent wrapped names from overlapping the state on both boards.
   lv_obj_set_height(title, lv_font_get_line_height(lv_obj_get_style_text_font(title, LV_PART_MAIN)));
@@ -284,7 +285,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
                                 .on_move = slider_event,
                                 .user = (void *) (uintptr_t) index});
   lv_obj_set_align(w.slider, LV_ALIGN_BOTTOM_MID);
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, true);
   kit::taps_and_holds(tile, event, &widgets[index]);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(tile, press_shown, code, &widgets[index]);
@@ -300,7 +301,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
 // and only hidden after that, as LVGL's grid gives a hidden card no size.
 inline void build_card(Widgets &into, size_t index, int circle_size, const lv_font_t *icon_font, const Widgets *like) {
   auto *tile = lv_obj_create(tile_grid);
-  if (like) lv_obj_add_flag(tile, LV_OBJ_FLAG_HIDDEN);  // out of the grid's layout from the start
+  if (like) lv_obj_set_hidden(tile, true);  // out of the grid's layout from the start
   lv_obj_add_style(tile, card_look.tile, 0);
   lv_obj_set_size(tile, 1, 1);
   auto *circle = lv_obj_create(tile);
@@ -314,12 +315,12 @@ inline void build_card(Widgets &into, size_t index, int circle_size, const lv_fo
   auto *value = lv_label_create(tile);
   lv_obj_add_style(value, card_look.value, 0);
   for (auto *o : {tile, circle}) {
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(o, false);
     lv_obj_set_scrollbar_mode(o, LV_SCROLLBAR_MODE_OFF);
   }
-  for (auto *o : {circle, icon, title, value}) lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  for (auto *o : {circle, icon, title, value}) lv_obj_set_clickable(o, false);
   bind_card(into, index, tile, title, value, circle, icon, like);
-  if (!like) lv_obj_add_flag(tile, LV_OBJ_FLAG_HIDDEN);
+  if (!like) lv_obj_set_hidden(tile, true);
 }
 
 // A card like the first of the board's set, whose measurements it takes over: the cards of a kept page.
@@ -467,7 +468,7 @@ inline void graph_picture_draw(const Widgets &w, GraphPicture &g, lv_layer_t *la
 // graph in that slot reuses its objects instead of creating them again (tens of ms per card).
 inline void hide_extra(Widgets &w) {
   if (!w.extra) return;
-  if (!lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) lv_obj_add_flag(w.extra, LV_OBJ_FLAG_HIDDEN);
+  if (!lv_obj_is_hidden(w.extra)) lv_obj_set_hidden(w.extra, true);
   w.fill_points = nullptr;
   w.fill_count = 0;
   w.fill_w = 0;
@@ -589,7 +590,7 @@ inline void begin_extra(Widgets &w, Drawn mode, int width, int height, int top =
         [](lv_event_t *e) {
           auto *extra = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
           auto *tile = extra ? lv_obj_get_parent(extra) : nullptr;
-          if (tile && lv_obj_has_flag(extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE))
+          if (tile && lv_obj_is_overflow_visible(extra))
             lv_event_set_ext_draw_size(e, std::max({lv_obj_get_style_space_left(tile, LV_PART_MAIN),
                                                     lv_obj_get_style_space_top(tile, LV_PART_MAIN),
                                                     lv_obj_get_style_space_right(tile, LV_PART_MAIN),
@@ -608,9 +609,9 @@ inline void begin_extra(Widgets &w, Drawn mode, int width, int height, int top =
   w.fill_count = 0;
   w.fill_w = 0;
   // Parts that were hidden kept the colours of the card they last showed.
-  if (lv_obj_has_flag(w.extra, LV_OBJ_FLAG_HIDDEN)) {
+  if (lv_obj_is_hidden(w.extra)) {
     w.paint_again();
-    lv_obj_remove_flag(w.extra, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(w.extra, false);
   }
   kit::place(w.extra, {0, top, width, height});
   // A clock face may use the card's padding (firmware 0.3.6+): a dial or flip blocks reach nearer the card's edge
@@ -618,9 +619,8 @@ inline void begin_extra(Widgets &w, Drawn mode, int width, int height, int top =
   const bool face = w.drawn == Drawn::CALM || w.drawn == Drawn::FLIP || w.drawn == Drawn::DIGITAL ||
                     w.drawn == Drawn::BEDSIDE || w.drawn == Drawn::LIBRARY || w.drawn == Drawn::SCENE ||
                     w.drawn == Drawn::PLUGIN;
-  if (face != lv_obj_has_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE)) {
-    if (face) lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-    else lv_obj_remove_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  if (face != lv_obj_is_overflow_visible(w.extra)) {
+    lv_obj_set_overflow_visible(w.extra, face);
   }
   // The padding can change with the card (a short cell keeps less of it), so the draw size is asked for every time.
   lv_obj_refresh_ext_draw_size(w.extra);
@@ -647,7 +647,7 @@ inline lv_obj_t *part_label(Widgets &w, unsigned i, const lv_font_t *font, int x
   if (!p) {
     p = lv_label_create(w.extra);
     lv_label_set_long_mode(p, LV_LABEL_LONG_CLIP);
-    lv_obj_remove_flag(p, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(p, false);
   }
   set_font(p, font);
   set_text_align(p, align);
@@ -672,7 +672,7 @@ inline lv_obj_t *part_line(Widgets &w, unsigned i, lv_point_precise_t *points, u
   auto *&p = w.parts[i];
   if (!p) {
     p = lv_line_create(w.extra);
-    lv_obj_remove_flag(p, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(p, false);
     lv_obj_set_style_line_rounded(p, true, 0);
   }
   set_line_width(p, width);

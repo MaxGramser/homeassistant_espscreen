@@ -108,7 +108,7 @@ inline bool render_choice_list(const Tile &t, const std::vector<std::string> &va
                              .w = col_w - 2 * side - (chosen ? check + side / 2 : 0),
                              .font = text});
     lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
-    lv_obj_remove_flag(name, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(name, false);
     // Every row has its tick, shown on the chosen one, so choosing another is a paint and not a new card.
     auto *mark = kit::words(row, "\U000F012C",
                             {.x = col_w - side - check,
@@ -117,7 +117,7 @@ inline bool render_choice_list(const Tile &t, const std::vector<std::string> &va
                              .font = glyphs,
                              .ink = theme::ACCENT_ICON,
                              .align = LV_TEXT_ALIGN_RIGHT});
-    lv_obj_remove_flag(mark, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(mark, false);
     card_bind(row, t, paint, values[i], arg);
   }
   // The pager every page shares (page_bar.h), across the foot of the glass.

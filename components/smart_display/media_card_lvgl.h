@@ -138,10 +138,10 @@ inline lv_obj_t *media_slider(lv_obj_t *parent, lv_obj_t *existing, const media_
   slider_follow(s, t);
   if (enabled) {
     lv_obj_remove_state(s, LV_STATE_DISABLED);
-    lv_obj_add_flag(s, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(s, true);
   } else {
     lv_obj_add_state(s, LV_STATE_DISABLED);
-    lv_obj_remove_flag(s, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(s, false);
   }
   return s;
 }
@@ -154,7 +154,7 @@ inline lv_obj_t *media_picture_show(lv_obj_t *parent, lv_obj_t *existing, const 
   auto *p = existing;
   if (!p) {
     p = lv_image_create(parent);
-    lv_obj_remove_flag(p, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(p, false);
   }
   lv_image_set_src(p, src);
   kit::place(p, r);
@@ -183,7 +183,7 @@ inline bool on_picture(lv_obj_t *label) {
   lv_obj_get_coords(label, &r);
   bool on = false;
   each_card([&](Widgets &w) {
-    if (on || !w.tile || !w.picture || lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN)) return;
+    if (on || !w.tile || !w.picture || lv_obj_is_hidden(w.picture)) return;
     bool inside = false;
     for (lv_obj_t *o = lv_obj_get_parent(label); o && !inside; o = lv_obj_get_parent(o)) inside = o == w.tile;
     if (!inside) return;
@@ -520,7 +520,7 @@ inline void media_top_bar(const Tile &t, lv_obj_t *capsule, lv_obj_t *back, lv_o
   // Two keys at the right: the name keeps clear of both.
   detail_bar::place_title(heading, detail_root, right);
   if (x.media_sources.empty()) return;
-  lv_obj_add_flag(heading, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(heading, true);
   // The pill: the speaker icon, the speaker's name (or "Choose a speaker"), the arrow of a menu.
   const lv_font_t *font = control_font ? control_font : detail_font;
   const std::string name = x.media_source.empty() ? std::string(tr(txt::media_choose_speaker)) : x.media_source;
@@ -555,7 +555,7 @@ inline void media_top_bar(const Tile &t, lv_obj_t *capsule, lv_obj_t *back, lv_o
                             .font = font,
                             .ink = media_ink(),
                             .align = LV_TEXT_ALIGN_CENTER});
-  lv_obj_remove_flag(words, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(words, false);
 }
 
 // The card: everything under the top bar, from `top` down.
@@ -881,8 +881,8 @@ inline void media_card_square(const MediaCard &c) {
 #if LV_USE_IMAGE
   if (camera_supported()) {
     media_widgets.picture = lv_image_create(detail_root);
-    lv_obj_remove_flag(media_widgets.picture, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(media_widgets.picture, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(media_widgets.picture, false);
+    lv_obj_set_hidden(media_widgets.picture, true);
     card_bind(media_widgets.picture, c.t, media_picture_paint);
   }
 #endif
@@ -901,8 +901,8 @@ inline void media_card_title(const MediaCard &c) {
 // The room a finger moves the track in, over the bar and around it.
 inline void media_card_seek(const MediaCard &c) {
   auto *area = kit::room(detail_root, {c.l.seek.x, c.l.seek.y + c.top, c.l.seek.w, c.l.seek.h});
-  lv_obj_add_flag(area, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(area, LV_OBJ_FLAG_GESTURE_BUBBLE);
+  lv_obj_set_clickable(area, true);
+  lv_obj_set_gesture_bubble(area, false);
   overlay_card::touchable(area, c.l.seek.h);
   lv_obj_add_event_cb(area, media_seek_event, LV_EVENT_ALL, nullptr);
 }

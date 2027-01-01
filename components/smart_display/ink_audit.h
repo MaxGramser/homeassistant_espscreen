@@ -61,10 +61,10 @@ inline void text(const lv_area_t &room, const lv_area_t &clip, const lv_draw_lab
 
 // A key is what a finger taps: an object that takes a tap, or one that holds such objects (a rail of choices).
 inline bool key(lv_obj_t *o) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_CLICKABLE)) return true;
+  if (lv_obj_is_clickable(o)) return true;
   for (uint32_t i = 0, n = lv_obj_get_child_count(o); i < n; ++i) {
     lv_obj_t *c = lv_obj_get_child(o, i);
-    if (!lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN) && lv_obj_has_flag(c, LV_OBJ_FLAG_CLICKABLE)) return true;
+    if (!lv_obj_is_hidden(c) && lv_obj_is_clickable(c)) return true;
   }
   return false;
 }
@@ -101,7 +101,7 @@ inline bool bare(lv_obj_t *o, lv_color_t fill) {
     lv_area_t held{0, 0, -1, -1};
     for (uint32_t i = 0, n = lv_obj_get_child_count(row); i < n; ++i) {
       lv_obj_t *c = lv_obj_get_child(row, i);
-      if (lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN) || !lv_obj_has_flag(c, LV_OBJ_FLAG_CLICKABLE)) continue;
+      if (lv_obj_is_hidden(c) || !lv_obj_is_clickable(c)) continue;
       lv_area_t a;
       lv_obj_get_coords(c, &a);
       held = held.x2 < held.x1 ? a
@@ -168,7 +168,7 @@ inline void watch(lv_obj_t *root) {
   for (uint32_t i = 0, n = lv_obj_get_event_count(root); i < n && !heard; ++i)
     heard = lv_event_dsc_get_cb(lv_obj_get_event_dsc(root, i)) == task;
   if (!heard) {
-    lv_obj_add_flag(root, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
+    lv_obj_set_send_draw_task_events(root, true);
     lv_obj_add_event_cb(root, task, LV_EVENT_DRAW_TASK_ADDED, nullptr);
   }
   for (uint32_t i = 0, n = lv_obj_get_child_count(root); i < n; ++i) watch(lv_obj_get_child(root, i));

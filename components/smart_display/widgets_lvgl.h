@@ -272,9 +272,7 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
 // it is dark, as around a picture full screen, so the white name over it stays readable (firmware 0.9.0+).
 inline bool letterboxed(const Widgets &w) {
 #if LV_USE_IMAGE
-  if (w.spot || !w.picture || !w.tile || lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN) ||
-      lv_obj_get_index(w.picture) != 0)
-    return false;
+  if (w.spot || !w.picture || !w.tile || lv_obj_is_hidden(w.picture) || lv_obj_get_index(w.picture) != 0) return false;
   return lv_obj_get_style_width(w.picture, LV_PART_MAIN) < lv_obj_get_width(w.tile) ||
          lv_obj_get_style_height(w.picture, LV_PART_MAIN) < lv_obj_get_height(w.tile);
 #else

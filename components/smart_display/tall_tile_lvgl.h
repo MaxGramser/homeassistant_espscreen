@@ -25,7 +25,7 @@ inline void media_standing(Widgets &w, const Tile &t, int x, int y, int width, i
   set_color(s, LV_STYLE_BG_COLOR, lv_color_mix(fill, card, 51), LV_PART_MAIN);
   set_color(s, LV_STYLE_BG_COLOR, fill, LV_PART_INDICATOR);
   slider_follow(s, t);
-  lv_obj_remove_flag(s, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(s, false);
 }
 
 // A light's presets on a card of one cell (module light_presets): its heading over a row of the keys, as a taller card
@@ -358,7 +358,7 @@ inline bool place_panel(Widgets &w, const Tile &t, const TallPlan &plan) {
 inline void climate_now_line(Widgets &w, const Tile &t, bool shown, const climate_tile::Rect &at) {
   if (lv_obj_get_child_count(w.pill) < 4) {
     auto *made = lv_label_create(w.pill);
-    lv_obj_remove_flag(made, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(made, false);
     lv_label_set_long_mode(made, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(made, LV_TEXT_ALIGN_CENTER, 0);
   }
@@ -426,7 +426,7 @@ inline bool tall_words(Widgets &w, const Tile &t, int i, const std::string &valu
   auto *line = part_label(w, i, font, at.x, at.y, at.w, align, value);
   if (t.domain() == Domain::MEDIA_PLAYER && i == 0) marquee(line, true, tile_picture_marquee_ready(w, t));
   else if (lv_label_get_long_mode(line) != LV_LABEL_LONG_DOT) lv_label_set_long_mode(line, LV_LABEL_LONG_DOT);
-  lv_obj_remove_flag(line, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(line, false);
   return true;
 }
 
@@ -447,7 +447,7 @@ inline void name_alone(Widgets &w, const TallPlan &plan) {
 // A card that shows its value large does not repeat it in small type under the name. A second line of the user's own
 // (other words, another value) differs from the headline and stays.
 inline void drop_repeat(Widgets &w, const TallPlan &plan, const std::string &headline) {
-  if (headline.empty() || lv_obj_has_flag(w.value, LV_OBJ_FLAG_HIDDEN)) return;
+  if (headline.empty() || lv_obj_is_hidden(w.value)) return;
   const std::string state = lv_label_get_text(w.value);
   if (state == headline || state.rfind(headline + " ", 0) == 0) name_alone(w, plan);
 }
@@ -544,8 +544,8 @@ inline bool render_tall(Widgets &w, const Tile &t, bool selected, int width, int
     if (w.drawn == Drawn::COVER_TILT) hide_extra(w);
     return false;
   }
-  lv_obj_add_flag(w.slider, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_add_flag(w.unit, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(w.slider, true);
+  lv_obj_set_hidden(w.unit, true);
   if (!plan.l.fits) {
     hide_extra(w);
     hide_panel(w);
@@ -569,7 +569,7 @@ inline bool render_tall(Widgets &w, const Tile &t, bool selected, int width, int
   if (!panel) hide_panel(w);
   begin_extra(w, Drawn::TALL, plan.whole_width, height);
   for (auto *part : w.parts)
-    if (part) lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    if (part) lv_obj_set_hidden(part, true);
   if (panel && plan.standing > 0)
     media_standing(w, t, plan.width + plan.gap, 0, plan.whole_width - plan.width - plan.gap, plan.standing);
   if (panel && tile_controls::thermostat(t) && w.panel_mode == "setpoint" && climate_controls(w, t, plan)) return true;
@@ -641,7 +641,7 @@ inline void style_tall(Widgets &w, const Tile &t) {
   // A favourite over its picture (firmware 0.24.0+): light words on the dimmed picture, a white key with a dark glyph;
   // while the picture is on its way, the card's own words and the accent key.
   if (w.drawn == Drawn::FAVORITE) {
-    const bool photo = w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+    const bool photo = w.picture && !lv_obj_is_hidden(w.picture);
     set_color(w.title, LV_STYLE_TEXT_COLOR, theme::color(photo ? theme::CAMERA_INK : theme::INK));
     set_color(w.value, LV_STYLE_TEXT_COLOR, theme::color(photo ? theme::CAMERA_INK : theme::MUTED));
     if (w.parts[0]) {
@@ -653,7 +653,7 @@ inline void style_tall(Widgets &w, const Tile &t) {
     }
     return;
   }
-  const bool photo = card_art(t) && w.picture && !lv_obj_has_flag(w.picture, LV_OBJ_FLAG_HIDDEN);
+  const bool photo = card_art(t) && w.picture && !lv_obj_is_hidden(w.picture);
   volume_on_cover(w, t, photo);
   // An album cover over a card of one row (card_art): light words on the dimmed picture and the icon in a dark circle,
   // as on a taller card; while the picture is on its way, or for a player without one, the card's own colours.

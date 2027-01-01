@@ -731,7 +731,7 @@ void set_badge(lv_obj_t *o, uint32_t icon, Hue h) {
 lv_obj_t *value(lv_obj_t *parent, Font f) {
   auto *part = new ValuePart(f);
   auto *o = put(parent, part);
-  lv_obj_add_flag(o, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(o, true);
   part->number = label(o, f);
   part->unit = label(o, unit_font(f), theme::MUTED);
   lv_obj_set_size(o, 0, cap_height(f));

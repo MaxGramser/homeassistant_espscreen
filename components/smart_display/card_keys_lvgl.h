@@ -75,7 +75,7 @@ inline void card_key_repeat(lv_event_t *e) {
 // Makes any part of the card a key. One that is disabled from the start stays so until its card says otherwise.
 inline lv_obj_t *answers(lv_obj_t *obj, Does does) {
   does.waits = does.waits && !lv_obj_has_state(obj, LV_STATE_DISABLED);
-  lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(obj, true);
   auto *user = reinterpret_cast<void *>(card_keys.size());
   if (does.repeat) kit::repeats(obj, card_key_event, user, card_key_repeat);
   else kit::taps(obj, card_key_event, user);
@@ -137,7 +137,7 @@ inline void reach_down(lv_obj_t *key, int bottom) {
   const int top = a.y2 + 1 - root.y1;
   if (bottom <= top) return;
   auto *catcher = kit::room(detail_root, {a.x1 - root.x1, top, a.x2 - a.x1 + 1, bottom - top});
-  lv_obj_add_flag(catcher, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(catcher, true);
   lv_obj_set_user_data(catcher, key);
   lv_obj_add_event_cb(
       catcher,

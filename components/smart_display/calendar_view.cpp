@@ -180,7 +180,7 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   v.edge.right = lv_obj_get_style_space_right(w.tile, LV_PART_MAIN);
   v.edge.bottom = lv_obj_get_style_space_bottom(w.tile, LV_PART_MAIN);
   v.edge.radius = lv_obj_get_style_radius(w.tile, LV_PART_MAIN);
-  lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+  lv_obj_set_overflow_visible(w.extra, true);
   lv_obj_refresh_ext_draw_size(w.extra);
   kit::place(canvas,
              {-v.edge.left, -v.edge.top, width + v.edge.left + v.edge.right, height + v.edge.top + v.edge.bottom});
@@ -390,7 +390,7 @@ static void tapped(lv_event_t *e) {
 
 static lv_obj_t *layer(lv_obj_t *parent, void (*draw_cb)(lv_event_t *)) {
   auto *o = kit::canvas(parent, draw_cb);
-  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(o, true);
   kit::taps(o, tapped);
   return o;
 }
@@ -400,13 +400,12 @@ static void apply(bool keep_scroll) {
   if (!t || !full.fixed) return;
   full.data = data_of(*t);
   const int w = full.width, h = full.height;
-  const int was =
-      full.scroller && !lv_obj_has_flag(full.scroller, LV_OBJ_FLAG_HIDDEN) ? lv_obj_get_scroll_y(full.scroller) : -1;
+  const int was = full.scroller && !lv_obj_is_hidden(full.scroller) ? lv_obj_get_scroll_y(full.scroller) : -1;
   cc::plan_full(full.plan, measure(), w, h, margin(), *full.data, moment(*full.data), options(*t), words(), t->name,
                 full.state);
   const auto &pl = full.plan;
   if (pl.sh > 0) {
-    lv_obj_remove_flag(full.scroller, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(full.scroller, false);
     kit::place(full.scroller, {pl.sx, pl.sy, pl.sw, pl.sh});
     lv_obj_set_size(full.content, pl.sw, pl.scroll.height);
     lv_obj_update_layout(full.scroller);
@@ -415,10 +414,10 @@ static void apply(bool keep_scroll) {
         keep_scroll && was >= 0 ? std::min(was, std::max<int>(0, pl.scroll.height - pl.sh)) : pl.scroll_to,
         LV_ANIM_OFF);
     lv_obj_invalidate(full.content);
-  } else lv_obj_add_flag(full.scroller, LV_OBJ_FLAG_HIDDEN);
-  if (pl.overlay.boxes.empty()) lv_obj_add_flag(full.overlay, LV_OBJ_FLAG_HIDDEN);
+  } else lv_obj_set_hidden(full.scroller, true);
+  if (pl.overlay.boxes.empty()) lv_obj_set_hidden(full.overlay, true);
   else {
-    lv_obj_remove_flag(full.overlay, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(full.overlay, false);
     lv_obj_move_foreground(full.overlay);
     lv_obj_invalidate(full.overlay);
   }
@@ -476,14 +475,11 @@ void detail(unsigned view, int cal, int start, int end, std::string title, std::
   d.answered = true;
   ESP_LOGI("calendar", "The rest of the event at %d of calendar %d came (%u bytes of notes)", start, cal,
            (unsigned) d.notes.size());
-  if (rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) && rt::detail_index == full.index)
-    apply(true);
+  if (rt::detail_root && !lv_obj_is_hidden(rt::detail_root) && rt::detail_index == full.index) apply(true);
 }
 
 void minute() {
-  if (!rt::detail_root || lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) || rt::detail_index != full.index ||
-      !tile_open())
-    return;
+  if (!rt::detail_root || lv_obj_is_hidden(rt::detail_root) || rt::detail_index != full.index || !tile_open()) return;
   apply(true);
 }
 }  // namespace calendar_view

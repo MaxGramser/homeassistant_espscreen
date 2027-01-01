@@ -42,7 +42,7 @@ inline bool saver_wanted() {
 inline lv_obj_t *saver_text(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const media_card::Rect &r,
                             const std::string &text, lv_text_align_t align = LV_TEXT_ALIGN_CENTER) {
   auto *label = lv_label_create(parent);
-  lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_clickable(label, false);
   if (font) lv_obj_set_style_text_font(label, font, 0);
   lv_obj_set_style_text_color(label, theme::rgb(color), 0);
   lv_obj_set_style_text_align(label, align, 0);

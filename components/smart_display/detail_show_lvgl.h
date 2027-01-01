@@ -16,7 +16,7 @@ inline void card_stage() {
   if (!detail_root) {
     detail_backdrop = kit::page(lv_screen_active(), theme::PAGE);
     detail_root = kit::room(lv_screen_active(), {0, 0, lv_pct(100), lv_pct(100)});
-    lv_obj_add_flag(detail_root, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(detail_root, true);
   }
   // What pointed into the card of before goes before its objects do.
   ++card_builds;
@@ -31,7 +31,7 @@ inline void card_stage() {
   for (auto *o : {detail_backdrop, detail_root}) {
     lv_obj_set_style_bg_color(o, theme::color(theme::PAGE), 0);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(o, false);
     lv_obj_move_foreground(o);
   }
   lv_obj_set_style_bg_grad_dir(detail_root, LV_GRAD_DIR_NONE, 0);
@@ -129,7 +129,7 @@ inline void hide_detail() {
   colour_close();
   plugin_host::close_card();
   for (auto *o : {detail_backdrop, detail_root})
-    if (o) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    if (o) lv_obj_set_hidden(o, true);
   // What each card kept for itself goes with it: a code half typed on an alarm's keypad never waits in memory for the
   // next person at the screen, a player's library and speaker menu close (after the card, which stays as it was).
   for (const auto &kind : CARD_KINDS)

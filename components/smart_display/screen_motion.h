@@ -150,10 +150,10 @@ inline void draw_only(lv_display_t *display) { lv_display_refr_timer(lv_display_
 // what will be dim, and then the glass dims around it: the dim takes longer than a frame and a card drawn after it
 // comes in pieces of it.
 inline void show(lv_obj_t *over, lv_obj_t *card) {
-  if (!lv_obj_has_flag(over, LV_OBJ_FLAG_HIDDEN)) return;
+  if (!lv_obj_is_hidden(over)) return;
   dissolve::finish();  // a picture on its way into the next stands before the card comes over it
   if (!dims()) {
-    lv_obj_remove_flag(over, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(over, false);
     return;
   }
   // What LVGL still has to draw is drawn first, with the overlay still hidden. A wake from standby leaves it the whole
@@ -164,7 +164,7 @@ inline void show(lv_obj_t *over, lv_obj_t *card) {
   lv_refr_now(lv_obj_get_display(over));
   lv_obj_update_layout(
       over);  // what it holds has its place, so LVGL has nothing of it to draw over the whole glass later
-  quietly(over, [&] { lv_obj_remove_flag(over, LV_OBJ_FLAG_HIDDEN); });
+  quietly(over, [&] { lv_obj_set_hidden(over, false); });
   lv_obj_invalidate(card);
   draw_only(lv_obj_get_display(over));
   if (!dim(over, lv_obj_get_style_bg_opa(over, LV_PART_MAIN), room_of(card), true)) lv_obj_invalidate(over);
@@ -174,15 +174,15 @@ inline void show(lv_obj_t *over, lv_obj_t *card) {
 // LVGL's redraw of the whole glass that follows puts the last bits of each colour right, and the eye has nothing to see
 // in it.
 inline void hide(lv_obj_t *over, lv_obj_t *card) {
-  if (lv_obj_has_flag(over, LV_OBJ_FLAG_HIDDEN)) return;
+  if (lv_obj_is_hidden(over)) return;
   if (!dims()) {
-    lv_obj_add_flag(over, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(over, true);
     return;
   }
   const glass::Rect room = room_of(card);
   const lv_opa_t opa = lv_obj_get_style_bg_opa(over, LV_PART_MAIN);
   auto *display = lv_obj_get_display(over);
-  quietly(over, [&] { lv_obj_add_flag(over, LV_OBJ_FLAG_HIDDEN); });
+  quietly(over, [&] { lv_obj_set_hidden(over, true); });
   lv_area_t area = {room.x, room.y, room.x + room.w - 1, room.y + room.h - 1};
   lv_obj_invalidate_area(lv_display_get_screen_active(display), &area);
   draw_only(display);

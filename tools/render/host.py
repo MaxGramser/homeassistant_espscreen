@@ -608,7 +608,7 @@ ACTIONS = '''    - action: render_live_reset
             if (control < 0) id(close_cards).execute();
             ESP_LOGI("render", "appearance tiles=%p pages=%p detail=%p active=%d visible=%d title=[%s] name=[%s] blue=%d",
                      runtime_tiles::model.tiles.begin(), runtime_tiles::model.page_data.records.begin(), runtime_tiles::detail_root,
-                     runtime_tiles::active_index, runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN),
+                     runtime_tiles::active_index, runtime_tiles::detail_root && !lv_obj_is_hidden(runtime_tiles::detail_root),
                      runtime_tiles::model.title.c_str(), runtime_tiles::model.tiles[0].name.c_str(),
                      runtime_tiles::model.tiles[0].background == tile_palette::color("blue"));
     - action: render_probe
@@ -616,7 +616,7 @@ ACTIONS = '''    - action: render_live_reset
         - lambda: |-
             int shown = 0;
             for (auto &w : runtime_tiles::widgets)
-              if (w.tile && !lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) ++shown;
+              if (w.tile && !lv_obj_is_hidden(w.tile)) ++shown;
             ESP_LOGI("render", "probe page=%d applied=%d shown=%d tiles=%u alert=%d pages=%d", (int) id(tile_page),
                      runtime_tiles::applied_page, shown, (unsigned) runtime_tiles::model.count, (int) alert_life::the().up(),
                      (int) runtime_tiles::page_count());
@@ -702,7 +702,7 @@ PROBES = '''    - action: render_finger
             lv_obj_update_layout(lv_screen_active());
             lv_area_t a{0, 0, -2, -2};
             for (auto &w : runtime_tiles::widgets)
-              if (w.tile && w.index == (size_t) index && !lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN)) lv_obj_get_coords(w.tile, &a);
+              if (w.tile && w.index == (size_t) index && !lv_obj_is_hidden(w.tile)) lv_obj_get_coords(w.tile, &a);
             ESP_LOGI("render", "tile_center index=%d x=%d y=%d", index, (int) ((a.x1 + a.x2) / 2), (int) ((a.y1 + a.y2) / 2));
     - action: render_offline_swipe
       variables:
@@ -746,7 +746,7 @@ PROBES = '''    - action: render_finger
             lv_obj_update_layout(lv_screen_active());
             auto center = [](lv_obj_t *o) {
               lv_area_t a{0, 0, -2, -2};
-              if (o && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) lv_obj_get_coords(o, &a);
+              if (o && !lv_obj_is_hidden(o)) lv_obj_get_coords(o, &a);
               return lv_point_t{(lv_coord_t)((a.x1+a.x2)/2), (lv_coord_t)((a.y1+a.y2)/2)};
             };
             const auto tile = center(runtime_tiles::widgets[0].tile), prev = center(id(page_prev)),
@@ -766,7 +766,7 @@ PROBES = '''    - action: render_finger
             std::string out;
             for (size_t slot = 0; slot < runtime_tiles::widgets.size(); ++slot) {
               auto &w = runtime_tiles::widgets[slot];
-              if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+              if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
               lv_area_t a; lv_obj_get_coords(w.tile, &a);
               out += runtime_tiles::model.tiles[w.index].entity + "@" + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2) + ";";
             }
@@ -816,7 +816,7 @@ PROBES = '''    - action: render_finger
             std::string out;
             for (size_t slot = 0; slot < runtime_tiles::widgets.size(); ++slot) {
               auto &w = runtime_tiles::widgets[slot];
-              if (!w.tile || lv_obj_has_flag(w.tile, LV_OBJ_FLAG_HIDDEN) || w.index >= runtime_tiles::model.count) continue;
+              if (!w.tile || lv_obj_is_hidden(w.tile) || w.index >= runtime_tiles::model.count) continue;
               const char *value = w.value ? lv_label_get_text(w.value) : "";
               const std::string icon = w.icon ? lv_label_get_text(w.icon) : "";
               size_t i = 0;
@@ -840,22 +840,22 @@ PROBES = '''    - action: render_finger
               lv_area_t a, b; lv_obj_get_coords(panel, &a); lv_obj_get_coords(lv_obj_get_parent(panel), &b);
               covers = a.x1 <= b.x1 && a.y1 <= b.y1 && a.x2 >= b.x2 && a.y2 >= b.y2
                        && lv_obj_get_style_bg_opa(panel, LV_PART_MAIN) == LV_OPA_COVER
-                       && lv_obj_has_flag(panel, LV_OBJ_FLAG_CLICKABLE)
+                       && lv_obj_is_clickable(panel)
                        && lv_obj_get_index(panel) == lv_obj_get_child_count(lv_obj_get_parent(panel)) - 1;
               ESP_LOGI("render", "problem bounds=%d,%d,%d,%d parent=%d,%d,%d,%d opaque=%u index=%ld children=%u clickable=%d",
                        (int)a.x1, (int)a.y1, (int)a.x2, (int)a.y2, (int)b.x1, (int)b.y1, (int)b.x2, (int)b.y2,
                        (unsigned)lv_obj_get_style_bg_opa(panel, LV_PART_MAIN), (long)lv_obj_get_index(panel),
-                       (unsigned)lv_obj_get_child_count(lv_obj_get_parent(panel)), (int)lv_obj_has_flag(panel, LV_OBJ_FLAG_CLICKABLE));
+                       (unsigned)lv_obj_get_child_count(lv_obj_get_parent(panel)), (int)lv_obj_is_clickable(panel));
             }
             ESP_LOGI("render", "problem=%u covers=%d spinner=%d", (unsigned) runtime_tiles::protocol_problem,
-                     (int) covers, (int) (runtime_tiles::boot_spinner && !lv_obj_has_flag(runtime_tiles::boot_spinner, LV_OBJ_FLAG_HIDDEN)));
+                     (int) covers, (int) (runtime_tiles::boot_spinner && !lv_obj_is_hidden(runtime_tiles::boot_spinner)));
     - action: render_state
       then:
         - lambda: |-
             lv_obj_update_layout(lv_screen_active());
             auto box = [](lv_obj_t *o) {
               lv_area_t a{0, 0, -1, -1};
-              if (o && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) lv_obj_get_coords(o, &a);
+              if (o && !lv_obj_is_hidden(o)) lv_obj_get_coords(o, &a);
               return a;
             };
             auto *room = runtime_tiles::room_label;
@@ -864,7 +864,7 @@ PROBES = '''    - action: render_finger
                      runtime_tiles::header_name.c_str(), room ? lv_label_get_text(room) : "", (int) name.x1, (int) name.y1,
                      (int) name.x2, (int) name.y2);
             const auto &p = runtime_tiles::alert_parts;
-            const bool on = alert_life::the().up() && p.card && !lv_obj_has_flag(lv_obj_get_parent(runtime_tiles::alert_pile_room()), LV_OBJ_FLAG_HIDDEN);
+            const bool on = alert_life::the().up() && p.card && !lv_obj_is_hidden(lv_obj_get_parent(runtime_tiles::alert_pile_room()));
             // The words of the card as its labels hold them (LVGL ends a DOT label's text in dots where it is cut), before
             // the boxes: the harness reads both once the boxes' line is in.
             const auto words = [](lv_obj_t *label) { return label ? lv_label_get_text(label) : ""; };
@@ -887,7 +887,7 @@ PROBES = '''    - action: render_finger
             lv_obj_update_layout(lv_screen_active());
             int count = 0;
             std::function<void(lv_obj_t *)> walk = [&](lv_obj_t *o) {
-              if (!o || lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return;
+              if (!o || lv_obj_is_hidden(o)) return;
               if (lv_obj_check_type(o, &lv_label_class)) {
                 const std::string text(lv_label_get_text(o));
                 size_t at = 0;
@@ -1022,7 +1022,7 @@ SAVER_PROBE = '''    - action: render_standby
               const std::pair<unsigned, const char *> parts[] = {{8, "0"}, {9, "1"}, {10, "2"}, {11, "minus"}, {13, "plus"}};
               for (const auto &part : parts) {
                 auto *key = w.parts[part.first];
-                if (!key || lv_obj_has_flag(key, LV_OBJ_FLAG_HIDDEN)) continue;
+                if (!key || lv_obj_is_hidden(key)) continue;
                 lv_area_t a; lv_obj_get_coords(key, &a);
                 keys += std::string(keys.empty() ? "" : ";") + part.second + "," + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2);
               }
