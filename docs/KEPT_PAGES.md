@@ -62,6 +62,15 @@ layout was quick on one page and slow on the next), none without PSRAM, and no n
 which prepares every page (below).
 A set of six empty cards takes about 17 KB of PSRAM; eight pages of the stress layout below left 5.5 MB of 8 MB free.
 
+A card that goes onto the shelf takes the size the grid gave it as its own (`keep_page`). LVGL forgets a size a grid gave
+as soon as a picture is made in the card or put there (`lv_obj_refresh_self_size`), and the grid passes over a hidden
+card, so a kept card that got its cover fell back to the 1 x 1 it is made with. The next round asked for a cover of that
+size and the store let the right one go; once the card was brought up to date it had its size back and asked for the right
+one again. On a CrowPanel Advanced 5 with eight pages of players that was 26 questions after every start where eight do,
+every cover loaded twice, and 19 to 21 tries at a 1 x 1 that each hung a P4's decoder for 200 ms (2026-12-15,
+docs/PICTURES.md "Formats"). A card without a size asks for nothing (`tile_picture::placed`). The host render's media round
+with `KEPT_PAGES_HOST=1` holds it: the pictures of a kept page are asked for once each.
+
 ## Prepared pages
 
 `warm_page` builds a page off the glass in one pass: with LVGL's invalidation off

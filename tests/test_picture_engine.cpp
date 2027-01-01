@@ -13,7 +13,7 @@ using namespace picture_engine;
 int main() {
   // The software engine: nothing whole, nothing decoded, nothing blitted.
   static_assert(!JPEG, "a PC build has no hardware decoder");
-  assert(whole_formats().empty());
+  assert(whole_formats(378, 239).empty());
   assert(!start() && !ready());
   size_t got = 1;
   assert(input(100, &got) == nullptr && got == 0);

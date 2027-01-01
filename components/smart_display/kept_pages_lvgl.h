@@ -130,7 +130,13 @@ inline kept_pages::Visit keep_page(int page, uint32_t leaving_synced) {
   }
   for (size_t i = 0; i < CELLS_MAX; ++i) {
     std::swap(widgets[i], (*set)[i]);
-    if ((*set)[i].tile) lv_obj_add_flag((*set)[i].tile, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *card = (*set)[i].tile;
+    if (!card) continue;
+    // A card on the shelf keeps the size the grid gave it, as its own: LVGL forgets a grid's size when a picture is
+    // made or put in the card (lv_obj_refresh_self_size), and the grid passes over a hidden card, so one that got its
+    // cover there fell back to its own 1 x 1 and the next round asked for a cover of that size (docs/KEPT_PAGES.md).
+    lv_obj_set_size(card, lv_obj_get_width(card), lv_obj_get_height(card));
+    lv_obj_add_flag(card, LV_OBJ_FLAG_HIDDEN);
   }
   return visit;
 }
