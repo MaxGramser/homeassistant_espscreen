@@ -6,6 +6,7 @@
 # names its chip (`esp32: board:`, `variant:`) and what else it needs; packages/core.yaml has no esp32: block, so the
 # shared tree also builds for ESPHome's host platform (tools/render_topbar.py).
 esp32:
+  toolchain: platformio
   framework:
     type: esp-idf
     version: recommended

@@ -11,7 +11,7 @@
 #include <esp_memory_utils.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
-#include <esp_private/freertos_debug.h>
+#include <freertos/freertos_debug.h>
 
 namespace loop_record {
 
