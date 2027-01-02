@@ -367,3 +367,16 @@ wavesharep443:
   # microphones are the Waveshare P4 86 panel's audio (docs/WAVESHAREP443.md).
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
+
+waveshare7cbox:
+  file: waveshare-esp32s3-7c-box.yaml
+  name: Waveshare
+  model: ESP32-S3-Touch-LCD-7C-BOX
+  status: experimental
+  settings:
+  - media_player
+  - microphone
+  - call_ringtone
+  - do_not_disturb
+  - call_voice_switching
+  - echo_cancellation

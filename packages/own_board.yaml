@@ -14,4 +14,4 @@ external_components:
       ref: ${GITHUB_REF}
       path: components
     refresh: 0s
-    components: [chip_link, es7210_extended, esp_aec, flash_layout, gsl3680_v3, no_touch, paper_glass, sd_card, smart_display, xpt2046]
+    components: [chip_link, es7210_extended, esp_aec, flash_layout, gsl3680_v3, no_touch, paper_glass, sd_card, smart_display, waveshare_7c_io, xpt2046]

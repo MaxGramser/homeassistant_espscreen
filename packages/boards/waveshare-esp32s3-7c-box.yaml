@@ -1,0 +1,32 @@
+# Waveshare ESP32-S3-Touch-LCD-7C-BOX; hardware values from OrigoPanel V0.13.
+packages:
+  board_hardware: !include ../hardware/waveshare-7c-box.yaml
+  audio_wiring: !include ../hardware/parts/7c-box-audio-wiring.yaml
+  audio_transport: !include ../hardware/parts/7c-box-audio-transport.yaml
+  sd_card: !include ../hardware/parts/7c-box-sdmmc.yaml
+  rtc: !include ../hardware/parts/pcf85063.yaml
+  hardware: !include ../hardware/esp32s3-rgb.yaml
+  flash: !include ../hardware/flash-32mb.yaml
+  touch_panel: !include ../hardware/parts/gt911.yaml
+  look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+
+substitutions:
+  BOARD_ID: "waveshare7cbox"
+  DEVICE_NAME: "waveshare7cbox-new"
+  DEVICE_FRIENDLY_NAME: "My Waveshare 7C BOX"
+  PANEL_W: "800"
+  PANEL_H: "480"
+  DISPLAY_DPI: "133.28"
+  GRID_COLS: "4"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "2"
+  GRID_ROWS_PORTRAIT: "5"
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+  LVGL_BUFFER_SIZE: "50%"  # V0.37: force large draw buffer out of internal SRAM (Tessera board guide)
