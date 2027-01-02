@@ -148,12 +148,14 @@ inline std::string date_text(int day_of_week, int day_of_month, int month) {
 // itself, so they also show, and matter most, while Home Assistant is gone and every other item has left the bar.
 constexpr uint32_t WIFI_OFF_GLYPH = 0xF092E;                                               // wifi-strength-off-outline
 constexpr uint32_t WIFI_GLYPHS[5] = {WIFI_OFF_GLYPH, 0xF091F, 0xF0922, 0xF0925, 0xF0928};  // wifi-strength-1 .. 4
-constexpr uint32_t LINK_GLYPH = 0xF0319;  // lan-disconnect, one of the tile icons
+constexpr uint32_t CABLE_GLYPH = 0xF0200;  // ethernet: the item while the cable carries the screen (network_way.h)
+constexpr uint32_t LINK_GLYPH = 0xF0319;   // lan-disconnect, one of the tile icons
 struct Device {
   bool wifi = false;   // holds its network
   int rssi = 0;        // dBm
   bool linked = true;  // Home Assistant and Tessera both there
   battery_status::Reading battery{};
+  bool cable = false;  // on its Ethernet cable
 };
 
 struct Shown {
@@ -177,6 +179,9 @@ inline Shown device_item(const Item &item, const Device &device) {
   if (item.kind == Kind::link) {
     s.shown = !device.linked;
     s.icon = LINK_GLYPH;
+  } else if (item.kind == Kind::wifi && device.cable) {
+    s.icon = CABLE_GLYPH;  // a cable has no signal to show, and is never weak
+    s.shown = !item.only_weak;
   } else if (item.kind == Kind::wifi) {
     const int strength = device.wifi ? wifi_status::bars(device.rssi) : 0;
     s.icon = WIFI_GLYPHS[strength];

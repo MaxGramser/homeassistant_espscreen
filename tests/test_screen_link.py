@@ -97,13 +97,28 @@ class Screens(unittest.TestCase):
                   'sensor.a_last_boot': {'state': datetime(2026, 12, 29, tzinfo=timezone.utc).isoformat()}}
         links = ScreenLinks()
         links.look(0, [{'device_id': 'a', 'online': True}, {'device_id': 'b', 'online': True}, {'online': True}], registry, states)
-        self.assertEqual(links.told('a', 0), {'signal': -62, 'bars': 3, 'falls': 0, 'trouble': None})
-        self.assertEqual(links.told('b', 0), {'signal': None, 'bars': 0, 'falls': 0, 'trouble': None})
+        self.assertEqual(links.told('a', 0), {'signal': -62, 'bars': 3, 'falls': 0, 'trouble': None, 'cable': None})
+        self.assertEqual(links.told('b', 0), {'signal': None, 'bars': 0, 'falls': 0, 'trouble': None, 'cable': None})
         self.assertIsNone(links.told('c', 0))
         for word in ('unavailable', 'unknown', 'nan', 'inf', None):
             states['sensor.a_wifi_signal'] = {'state': word}
             links.look(5, [{'device_id': 'a', 'online': True}], registry, states)
             self.assertIsNone(links.told('a', 5)['signal'], word)
+
+    def test_a_screen_on_its_cable_says_so_and_has_no_signal(self):
+        package = (ROOT / 'packages/features/ethernet.yaml').read_text()
+        self.assertIn('name: "Connection"', package)
+        self.assertIn('"Ethernet, " + wifi_status::speed_text(link) : std::string("Wi-Fi")', package)
+        registry = [{'entity_id': 'sensor.a_signal', 'original_name': 'Wifi Signal', 'platform': 'esphome', 'device_id': 'a'},
+                    {'entity_id': 'sensor.a_way', 'original_name': 'Connection', 'platform': 'esphome', 'device_id': 'a'}]
+        links, told = ScreenLinks(), []
+        for now, way in enumerate(('Ethernet, 100 Mbit/s', 'Ethernet, ', 'Wi-Fi', 'unavailable')):
+            states = {'sensor.a_signal': {'state': '-84'}, 'sensor.a_way': {'state': way}}
+            links.look(now, [{'device_id': 'a', 'online': True}], registry, states)
+            told.append((links.told('a', now)['cable'], links.told('a', now)['signal']))
+        self.assertEqual(told, [('100 Mbit/s', None), ('', None), (None, -84), (None, -84)])
+        links.look(9, [{'device_id': 'a', 'online': False}], registry, {'sensor.a_way': {'state': 'Ethernet, 100 Mbit/s'}})
+        self.assertIsNone(links.told('a', 9)['cable'])
 
     def test_home_assistant_away_counts_for_nothing(self):
         links, registry = ScreenLinks(), []

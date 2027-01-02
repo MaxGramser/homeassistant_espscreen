@@ -1,0 +1,44 @@
+# ESP Screens - Ethernet beside Wi-Fi (docs/ETHERNET.md), for a board with a network port. The cable carries the screen
+# whenever it works, Wi-Fi does when it does not, and the screen goes back to the cable by itself; there is nothing to
+# set. network_way.h holds the rules, and "This screen" on the glass says which of the two it is on.
+#
+# The board file says which chip its port has, with the mapping ESPHome's `ethernet:` takes for it:
+#
+#   packages:
+#     ethernet: !include ../features/ethernet.yaml
+#   ethernet:
+#     type: IP101
+#     mdc_pin: GPIO31
+#     ...
+#
+# A board whose BOOT key shares its pin with the port also takes ethernet-key.yaml instead of standby-key.yaml.
+network:
+  priority: [ethernet, wifi]
+
+ethernet:
+  id: the_cable
+
+# The sensor "IP address" is ESPHome's Wi-Fi one on every board. On the cable it says the cable's address: the app and
+# people read it to find the screen.
+interval:
+  - interval: 2s
+    then:
+      - lambda: |-
+          const auto link = wifi_status::link();
+          if (link.connected && !link.address.empty() && id(wifi_ip).state != link.address)
+            id(wifi_ip).publish_state(link.address);
+
+text_sensor:
+  - platform: template
+    id: connection_way
+    name: "Connection"
+    icon: "mdi:ethernet"
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      const auto link = wifi_status::link();
+      if (!link.connected) return {};
+      // The app reads these words (screen_link.py).
+      const std::string now = link.cable ? "Ethernet, " + wifi_status::speed_text(link) : std::string("Wi-Fi");
+      if (now == id(connection_way).state) return {};
+      return now;

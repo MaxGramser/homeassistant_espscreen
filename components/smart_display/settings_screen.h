@@ -15,6 +15,7 @@
 #include "screen_text.h"
 #include "text_icons.h"
 #include "ui_scale.h"
+#include "wifi_status.h"
 
 // The settings page on the screen itself (firmware 0.2.44+). It changes the same values ESP Screen
 // Manager writes, for the moments you stand in front of the panel instead of behind a browser.
@@ -298,11 +299,12 @@ inline const char *confirm_text(const Row &row) {
   return row.own && row.own->confirm ? row.own->confirm : screen_text::tr(row.confirm);
 }
 
-constexpr Row info(uint16_t label, Text text) {
+constexpr Row info(uint16_t label, Text text, Shown shown = nullptr) {
   Row r{};
   r.kind = Kind::info;
   r.label = label;
   r.text = text;
+  r.shown = shown;
   return r;
 }
 
@@ -768,8 +770,43 @@ inline void (*restart_device)() = nullptr;
 // builds a wizard binds this, every other board leaves it null, and the row shows exactly where there is something
 // to run. It closes this page first: the wizard loads a screen of its own and leaves the home page behind it.
 inline void (*calibrate_touch)() = nullptr;
+// How a board with Ethernet and Wi-Fi is connected (network_way.h): which of the two, the cable's speed, since when,
+// and why a cable that is there is not used. A board with Wi-Fi alone has none of these rows.
+inline bool has_both() { return wifi_status::link().both; }
+inline bool on_cable() { return wifi_status::link().cable; }
+inline bool cable_unused() {
+  const auto link = wifi_status::link();
+  return link.both && !link.cable;
+}
+
+inline std::string connection_text() {
+  const auto link = wifi_status::link();
+  return link.cable       ? "Ethernet"
+         : link.connected ? std::string(screen_text::tr(screen_text::txt::settings_wifi))
+                          : std::string(screen_text::tr(screen_text::txt::status_no_network));
+}
+
+inline std::string connected_for_text() {
+  const auto link = wifi_status::link();
+  return link.connected ? duration_text(link.way_ms / 1000) : std::string("-");
+}
+
+inline std::string cable_text() {
+  using network_way::Why;
+  using namespace screen_text;
+  const Why why = wifi_status::link().why;
+  return tr(why == Why::silent     ? txt::settings_cable_silent
+            : why == Why::stranger ? txt::settings_cable_stranger
+                                   : txt::settings_cable_out);
+}
+
 inline constexpr Row about_rows[] = {
     info(screen_text::txt::settings_screen, [] { return name_text ? name_text() : std::string(); }),
+    info(screen_text::txt::settings_connection, connection_text, has_both),
+    info(
+        screen_text::txt::settings_speed, [] { return wifi_status::speed_text(wifi_status::link()); }, on_cable),
+    info(screen_text::txt::settings_connected_for, connected_for_text, has_both),
+    info(screen_text::txt::settings_cable, cable_text, cable_unused),
     info(screen_text::txt::settings_address, [] { return address_text ? address_text() : std::string(); }),
     info(screen_text::txt::settings_wifi, [] { return wifi_text ? wifi_text() : std::string(); }),
     info(screen_text::txt::settings_firmware, [] { return firmware_text ? firmware_text() : std::string(); }),
@@ -1205,6 +1242,11 @@ inline void refresh() {
     const Page &page = page_at(d.page);
     if (d.row >= page.count) continue;
     const Row &row = page.rows[d.row];
+    // A row that no longer belongs here, and others in its place: the cable went out while the page is open.
+    if (row.shown && !row.shown()) {
+      draw();
+      return;
+    }
     // An action that started or stopped running draws the page again, lit or not (a handful of rows).
     if (row.kind == Kind::action && row.own && row.own->active && d.lit != (busy_row(row) || confirm_row == d.row)) {
       draw();

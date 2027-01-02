@@ -29,6 +29,7 @@
 #endif
 #if defined(USE_ESP32) && defined(USE_WIFI)
 #include <esp_wifi.h>
+#include "esphome/components/wifi/wifi_component.h"
 #endif
 
 namespace screen_power {
@@ -56,6 +57,12 @@ inline void doze_wifi(bool doze) {
   static bool dozing = false;
   static wifi_ps_type_t own = WIFI_PS_NONE;
   wifi_ps_type_t now;
+  // On the cable Wi-Fi is off (network_way.h), and ESPHome gives it its own mode when it starts again.
+  auto *wifi = esphome::wifi::global_wifi_component;
+  if (wifi != nullptr && wifi->is_disabled()) {
+    dozing = false;
+    return;
+  }
   if (esp_wifi_get_ps(&now) != ESP_OK) return;
   if (doze) {
     if (!dozing) own = now;

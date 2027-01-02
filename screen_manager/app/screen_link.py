@@ -1,14 +1,17 @@
-"""How good the Wi-Fi of each screen is, for the editor: its signal, how often it fell away, and whether that is trouble.
+"""How each screen is connected, for the editor: its Wi-Fi signal or its network cable, how often it fell away, and whether
+that is trouble.
 
 The signal is what the screen says itself ("Wifi Signal", every ten minutes; every firmware has it). A screen that falls
 away and is back with the same "Last boot" lost its connection; one with another boot restarted (an update, the power),
 which says nothing about the Wi-Fi. At home a week of screens with an excellent signal still fell away dozens of times,
-for less than a minute and nearly always for an update: so neither one weak reading nor one fall is news.
+for less than a minute and nearly always for an update: so neither one weak reading nor one fall is news. A screen on its cable says so
+("Connection", docs/ETHERNET.md); its last Wi-Fi reading then counts for nothing.
 
 Trouble is what lasts: a weak signal for most of a day (`weak`), or a connection that keeps falling away (`falls`). What
 was seen is kept in memory only: an app that just started says the signal and no more. tests/test_screen_link.py"""
 from collections import deque
 from datetime import datetime
+import re
 
 INTERVAL = 5                  # seconds between two looks
 DAY = 24 * 3600
@@ -18,6 +21,7 @@ SEEN_ENOUGH = 6 * 3600        # of signal, before it is judged
 WEAK_SHARE = 0.75             # of that time
 MANY_FALLS = 8                # in a day
 SETTLE = 60                   # after its return, for the screen's new "Last boot" to come in
+ON_CABLE = re.compile(r'Ethernet, (\d+ Mbit/s)?')  # what "Connection" says on the cable (packages/features/ethernet.yaml)
 SAME_BOOT = 30                # seconds two readings of one boot may differ (the clock is set after the start)
 
 
@@ -40,18 +44,20 @@ class Link:
 
     def __init__(self):
         self.signal = None        # the last reading
+        self.cable = None         # on its network cable: the speed, "" when it does not say one
         self.spans = deque()      # [from, to, weak]: the time the signal was seen, in pieces of one kind
         self.falls = deque()      # when it fell away and came back without a restart
         self.boot = None
         self.away = self.back = None
 
-    def look(self, now, online, signal, boot):
+    def look(self, now, online, signal, boot, cable=None):
+        self.cable = cable if online else None
         if not online:
             self.away, self.back = self.away or now, None
             self.signal = None
         else:
             self._judge_return(now, boot)
-            self._see(now, signal)
+            self._see(now, None if cable is not None else signal)
         while self.falls and self.falls[0] <= now - DAY:
             self.falls.popleft()
         while self.spans and self.spans[0][1] <= now - DAY:
@@ -86,7 +92,8 @@ class Link:
 
     def told(self, now):
         """What the editor shows of it."""
-        return {'signal': self.signal, 'bars': bars(self.signal), 'falls': len(self.falls), 'trouble': self.trouble(now)}
+        return {'signal': self.signal, 'bars': bars(self.signal), 'falls': len(self.falls), 'trouble': self.trouble(now),
+                'cable': self.cable}
 
 
 class ScreenLinks:
@@ -96,9 +103,9 @@ class ScreenLinks:
         self.links, self._source, self._sensors = {}, None, {}
 
     def sensors(self, registry):
-        """{device: {'signal': entity, 'boot': entity}}, rebuilt when Home Assistant delivers another registry."""
+        """{device: {'signal': entity, 'boot': entity, 'way': entity}}, rebuilt when Home Assistant delivers another registry."""
         if self._source is not registry:
-            kinds = {'wifi signal': 'signal', 'last boot': 'boot'}
+            kinds = {'wifi signal': 'signal', 'last boot': 'boot', 'connection': 'way'}
             self._source, self._sensors = registry, {}
             for item in registry:
                 kind = kinds.get(str(item.get('original_name') or '').lower())
@@ -119,7 +126,8 @@ class ScreenLinks:
             except (TypeError, ValueError, OverflowError):
                 signal = None
             here[device] = link = self.links.get(device) or Link()
-            link.look(now, bool(screen.get('online')), signal, boot_time(word('boot')))
+            cable = ON_CABLE.fullmatch(word('way') or '')
+            link.look(now, bool(screen.get('online')), signal, boot_time(word('boot')), cable and (cable[1] or ''))
         self.links = here
 
     def pause(self):

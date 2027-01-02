@@ -72,7 +72,7 @@ inline void find_battery() {
 // there, and its battery (firmware 0.41.0).
 inline header_bar::Device header_device() {
   const auto link = wifi_status::link();
-  return {link.connected, link.rssi, ha_connected() && feed_alive(), battery_status::read()};
+  return {link.connected, link.rssi, ha_connected() && feed_alive(), battery_status::read(), link.cable};
 }
 
 inline const header_bar::Bar *shown_bar() {

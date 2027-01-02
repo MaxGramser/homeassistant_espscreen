@@ -215,7 +215,15 @@
       "call_voice_switching": "Call voice switching",
       "echo_cancellation": "Echo cancellation",
       "loop_pages": "Loop pages",
-      "dock_standing": "Dock always visible"
+      "dock_standing": "Dock always visible",
+      "connection": "Connection",
+      "speed": "Speed",
+      "connected_for": "Connected for",
+      "cable": "Ethernet cable",
+      "cable_out": "Not connected",
+      "cable_silent": "Router does not answer",
+      "cable_stranger": "Home Assistant not reachable",
+      "wifi_ready": "Ready to take over"
     },
     "doorbell": {
       "sound_on": "Sound on",

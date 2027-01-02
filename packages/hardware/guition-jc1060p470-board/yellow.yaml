@@ -1,0 +1,7 @@
+# ESP Screens - the Guition JC1060P470 on a yellow board without a case: no network port on its schematic, so its BOOT key
+# is the standby key as on any board.
+packages:
+  standby_key: !include ../../features/standby-key.yaml
+
+substitutions:
+  STANDBY_KEY_PIN: GPIO35

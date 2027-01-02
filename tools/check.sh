@@ -518,7 +518,17 @@ name = sys.argv[1]; print(max((b for b in profiles.BOARDS if name.startswith(b +
       continue
     fi
     profile="$config/override-$(basename "$fixture")"
-    cp "$fixture" "$config/overrides/" || return 1
+    # As the app hands it to a build (Firmware.prepare): a board with Ethernet built in orders its networks itself.
+    "$PYTHON" - "$ROOT" "$board" "$fixture" "$config/overrides/$(basename "$fixture")" <<'PY' || return 1
+import json, sys
+root, board, source, target = sys.argv[1:]
+sys.path.insert(0, root + '/screen_manager/app')
+from firmware.sidecars import without_network_order
+text = open(source).read()
+if json.load(open(root + '/screen_manager/app/boards.json'))[board].get('ethernet'):
+    text = without_network_order(text)
+open(target, 'w').write(text)
+PY
     # The board's check profile with the override as the last package, as a screen's own YAML has it.
     "$PYTHON" - "$config/check-$board.yaml" "$profile" "overrides/$(basename "$fixture")" <<'PY' || return 1
 import re, sys

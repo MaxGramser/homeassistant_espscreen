@@ -351,6 +351,10 @@ def shape_of(board):
         for side in both.values():
             side['camera'] = camera_of(values, side)
         shape['camera'] = dict(both['landscape']['camera'])
+    # A network port beside its Wi-Fi (features/ethernet.yaml, docs/ETHERNET.md): the board's files carry the `ethernet:`
+    # an owner once had to add to the Override YAML (firmware/sidecars.py).
+    if 'ethernet.yaml' in [path.name for path in profiles.chain(profiles.BOARDS[board])]:
+        shape['ethernet'] = True
     # The inks with the board's setting Greys on (features/paper-greys.yaml, PAPER_GREYS); only on a board whose
     # panel has that choice.
     greys = int(str(values.get('PAPER_GREYS', '0')).strip('"') or 0)

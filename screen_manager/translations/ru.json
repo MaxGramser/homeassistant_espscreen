@@ -215,7 +215,15 @@
       "call_voice_switching": "Переключение голоса",
       "echo_cancellation": "Подавление эха",
       "loop_pages": "Листать по кругу",
-      "dock_standing": "Dock всегда виден"
+      "dock_standing": "Dock всегда виден",
+      "connection": "Подключение",
+      "speed": "Скорость",
+      "connected_for": "Подключён",
+      "cable": "Сетевой кабель",
+      "cable_out": "Не подключён",
+      "cable_silent": "Роутер не отвечает",
+      "cable_stranger": "Home Assistant недоступен",
+      "wifi_ready": "Готов подхватить"
     },
     "doorbell": {
       "sound_on": "Звук вкл.",

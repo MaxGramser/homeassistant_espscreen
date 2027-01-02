@@ -388,10 +388,11 @@ inline void prepare_status() {
 
 // The network as a line of facts: its name, the signal and the address, as far as the screen has them.
 inline std::string network_facts(const wifi_status::Link &link) {
-  std::string facts = link.ssid;
+  std::string facts = link.cable ? "Ethernet" : link.ssid;
   auto add = [&](const std::string &part) {
     if (!part.empty()) facts += (facts.empty() ? "" : " \u00B7 ") + part;
   };
+  if (link.cable) add(wifi_status::speed_text(link));
   if (link.connected && link.rssi < 0) add(std::to_string(link.rssi) + " dBm");
   add(link.address);
   return facts;
@@ -497,7 +498,7 @@ inline BootView boot_view(uint32_t now) {
     return view;
   }
   std::vector<std::string> lines;
-  if (link.wifi) lines.push_back(network_facts(link));
+  if (link.wifi || link.cable) lines.push_back(network_facts(link));
   std::string status;
   switch (step) {
     case BootStep::wifi:

@@ -11,6 +11,7 @@ export const BUILTIN_ICONS: Record<string, string> = { clock: "clock-outline", a
 // The screen's own items (firmware 0.38.0, header_bar.h): Wi-Fi in four bars down to one and struck through without a
 // network, and the link mark while Home Assistant or Tessera is away.
 export const WIFI_GLYPHS = ["F092E", "F091F", "F0922", "F0925", "F0928"];
+export const CABLE_GLYPH = "F0200";   // ethernet: the item on a screen on its network cable (header_bar.h)
 export const LINK_GLYPH = "F0319";
 // The battery (firmware 0.41.0, battery_status.h): Home Assistant's battery icons (frontend battery_icon.ts,
 // batteryLevelIcon), the level in tens, the charging set from 10 % up, the alert outline at 5 % or less, and charging

@@ -85,4 +85,11 @@ class Guard {
 // Every turn of the main loop.
 void tick(uint32_t now);
 
+// The same question over the cable of a board that has one, once a second (network_way.cpp). `carries`: the screen is
+// on the cable; `home`: Home Assistant is connected, so there is no reason to ask; `ask`: the cable is looked at again
+// and its router has to answer before it carries the screen. A silent cable makes way for Wi-Fi, so nothing is joined
+// anew and nothing restarts.
+enum class Said : uint8_t { nothing, silent, good, bad };
+Said cable(uint32_t now, bool carries, bool home, bool ask);
+
 }  // namespace link_guard

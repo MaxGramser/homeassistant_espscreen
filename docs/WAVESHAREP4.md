@@ -93,11 +93,11 @@ credentials. See ESPHome's [coprocessor update documentation](https://esphome.io
 
 ## Scope and follow-up work
 
-This board file uses **Wi-Fi only**. The board has Ethernet hardware, but this version does not
-configure Ethernet. Ethernet support is planned as a separate contribution.
+The network port works by itself, with Wi-Fi as its safety net ([ETHERNET.md](ETHERNET.md)). Its socket is on the
+bottom board; a panel sold without that one uses Wi-Fi. The port is wired as on the Guition JC1060P470, where it was
+tried; it has not been tried on this board yet.
 
-RS485 and microSD remain unconfigured. **Ethernet is not included in this change**;
-Ethernet configuration and testing will be a separate contribution. Wi-Fi is used for these tests.
+RS485 and microSD remain unconfigured.
 
 ## Relays
 

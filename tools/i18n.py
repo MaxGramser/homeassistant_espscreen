@@ -221,6 +221,9 @@ LINT_KEEP = {
     'ring buffer', 'took a long time',
     # The rate limiter's reason for a tap on the top bar's doorbell item (runtime_tiles.h, allowed()).
     'header doorbell',
+    # How the screen is connected: the name every language has for it, and the words of the "Connection" sensor the app reads
+    # (packages/features/ethernet.yaml, screen_manager/app/screen_link.py).
+    'Ethernet', 'Ethernet, ', 'Wi-Fi',
     # Who woke the screen or sent it to standby, in the log (packages/core.yaml, wake_from's and standby_by_hand's source),
     # and the log lines the standby writes with them (screen_standby.h, through the glass's say()).
     'Home Assistant', "Home Assistant's Sleep", "the board's key", 'the home key held', "Home Assistant's Motion", 'the board moved',

@@ -6,6 +6,7 @@
 #include "heap_watch.h"
 #include "closed_connections.h"
 #include "link_guard.h"
+#include "network_way.h"
 #include "abort_record.h"
 #include "hw.h"
 #include "hw_hello.h"
@@ -33,6 +34,7 @@ class DashboardInbox : public text::Text, public Component {
     heap_watch::tick(millis());
     closed_connections::tick(millis());  // what the network still holds of clients that are gone
     link_guard::tick(millis());          // whether a joined network still carries anything
+    network_way::tick(millis());         // the cable or Wi-Fi, on a board that has both
   }
   // Every log subscriber asks for the config dump: the records of the previous boot go to each of them.
   void dump_config() override {

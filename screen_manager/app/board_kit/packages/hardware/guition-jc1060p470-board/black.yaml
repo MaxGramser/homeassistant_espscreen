@@ -1,0 +1,9 @@
+# ESP Screens - the Guition JC1060P470 in its black case, V1 and V2: the JC-ESP32P4-M3 module with a network port, whose
+# TXD1 is the BOOT key's pin. So the key (in a window on the back of the case) is the standby key while no cable is in
+# (docs/JC1060P470.md, "Ethernet").
+packages:
+  port: !include ../parts/esp32p4-ip101.yaml
+  standby_key: !include ../../features/ethernet-key.yaml
+
+substitutions:
+  STANDBY_KEY_PIN: "35"

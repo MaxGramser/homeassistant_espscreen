@@ -16,6 +16,10 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
+#include "network_way.h"
+#if defined(USE_ETHERNET) && !defined(ESP_SCREEN_HOST)
+#include "esphome/components/ethernet/ethernet_component.h"
+#endif
 #if defined(USE_WIFI) && !defined(ESP_SCREEN_HOST)
 #include "esphome/components/wifi/wifi_component.h"
 #include "esphome/core/hal.h"
@@ -64,6 +68,13 @@ inline bool weak(int rssi) { return rssi < WEAK_DBM; }
 inline bool measured(int rssi) { return rssi < 0 && rssi > -127; }
 
 struct Link {
+  // A board with Ethernet and Wi-Fi uses one at a time (network_way.h). On the cable `connected` and `address` are the
+  // cable's and `wifi` is off.
+  bool both = false;   // the board has both
+  bool cable = false;  // the cable carries the screen
+  uint16_t mbit = 0;   // its speed
+  network_way::Why why = network_way::Why::start;
+  uint32_t way_ms = 0;     // how long it has been on this one
   bool wifi = false;       // the board has Wi-Fi and it is switched on
   bool connected = false;  // ESPHome holds the network: joined and an address
   bool joined = false;     // the access point took the screen, the address may still be on its way
@@ -79,6 +90,8 @@ struct Link {
   int reason_rssi = 0;
   uint16_t failures = 0;
 };
+
+inline std::string speed_text(const Link &l) { return l.mbit ? std::to_string(l.mbit) + " Mbit/s" : std::string(); }
 
 // What keeps the screen off its network, said in words a person can act on.
 enum class Trouble : uint8_t { none, not_found, password, weak, failed };
@@ -202,11 +215,34 @@ inline Link host_link = [] {
 inline Problem host_problem;
 #endif
 
+#if defined(USE_WIFI) && !defined(ESP_SCREEN_HOST)
+inline std::string first_address(const esphome::network::IPAddresses &all) {
+  for (const auto &ip : all) {
+    if (!ip.is_set()) continue;
+    char text[esphome::network::IP_ADDRESS_BUFFER_SIZE];
+    ip.str_to(text);
+    return text;
+  }
+  return {};
+}
+#endif
+
 inline Link link() {
 #ifdef SCREEN_HOST_LINK
   return host_link;
 #else
   Link l;
+#if defined(USE_ETHERNET) && defined(USE_WIFI)
+  l.both = !esphome::ethernet::global_eth_component->is_failed();
+  l.why = network_way::choice().why();
+  l.way_ms = esphome::millis() - network_way::choice().since();
+  if (const auto cable = network_way::cable(); cable.carries) {
+    l.cable = l.connected = l.joined = true;
+    l.mbit = cable.mbit;
+    l.address = first_address(esphome::ethernet::global_eth_component->get_ip_addresses());
+    return l;
+  }
+#endif
 #if defined(USE_WIFI)
   auto *wifi = esphome::wifi::global_wifi_component;
   if (wifi == nullptr || wifi->is_disabled()) return l;
@@ -220,13 +256,7 @@ inline Link link() {
 #endif
   if (l.connected) {
     l.rssi = signal.read(esphome::millis(), [wifi] { return static_cast<int>(wifi->wifi_rssi()); });
-    for (const auto &ip : wifi->wifi_sta_ip_addresses()) {
-      if (!ip.is_set()) continue;
-      char text[esphome::network::IP_ADDRESS_BUFFER_SIZE];
-      ip.str_to(text);
-      l.address = text;
-      break;
-    }
+    l.address = first_address(wifi->wifi_sta_ip_addresses());
     // A new start of the story for the next time the network goes.
     heard.scanned = heard.seen = false;
     heard.reason = 0;
@@ -254,7 +284,10 @@ inline Problem problem() {
 #if defined(USE_WIFI) && !defined(ESP_SCREEN_HOST)
   static uint32_t lost_at = 0;
   auto *wifi = esphome::wifi::global_wifi_component;
-  if (wifi == nullptr || wifi->is_disabled()) return p;
+  if (wifi == nullptr || wifi->is_disabled()) {
+    lost_at = 0;  // on the cable, or off on purpose: once it is on again its time starts anew
+    return p;
+  }
   const uint32_t now = esphome::millis();
   if (wifi->is_connected()) {
     lost_at = 0;

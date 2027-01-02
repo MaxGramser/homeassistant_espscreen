@@ -132,6 +132,30 @@ class OverrideTests(unittest.TestCase):
             self.assertFalse(f.restore_override('kitchen.yaml'))
             self.assertEqual(path.read_text(), 'logger:\n  level: DEBUG\n')
 
+    def test_the_order_of_networks_leaves_the_override_of_a_board_with_its_own_ethernet(self):
+        # GitHub #497 told owners to add Ethernet themselves; ESPHome refuses a network named twice.
+        import yaml
+        from firmware.profile_yaml import read_yaml
+        shared = Path(__file__).resolve().parent / 'fixtures/overrides/jc1060p470v2-ethernet.yaml'
+        with tempfile.TemporaryDirectory() as tmp:
+            f = self.make_firmware(tmp)
+            path = f.root / 'kitchen.local.yaml'
+            path.write_text(shared.read_text())
+            self.assertTrue(f.drop_network_order('kitchen.yaml'))
+            before, after = read_yaml(shared.read_text()), read_yaml(path.read_text())
+            before.pop('network')
+            self.assertEqual(yaml.safe_dump(after, default_flow_style=False), yaml.safe_dump(before, default_flow_style=False))
+            self.assertIn('#     - ethernet', path.read_text(), 'what was there can still be read')
+            self.assertFalse(f.drop_network_order('kitchen.yaml'), 'once')
+            # What else `network:` holds stays, and so does an override without an order.
+            path.write_text('network:\n  enable_ipv6: true\n  priority: [ethernet, wifi]\nlogger:\n  level: DEBUG\n')
+            self.assertTrue(f.drop_network_order('kitchen.yaml'))
+            self.assertEqual(read_yaml(path.read_text()), {'network': {'enable_ipv6': True}, 'logger': {'level': 'DEBUG'}})
+            self.assertFalse(f.drop_network_order('kitchen.yaml'))
+            path.write_text('network:\n  priority:\n  - ethernet\n  - wifi\n')
+            self.assertTrue(f.drop_network_order('kitchen.yaml'))
+            self.assertEqual(read_yaml(path.read_text()), {})
+
     def test_a_profile_without_the_include_gets_no_override(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / 'esphome'

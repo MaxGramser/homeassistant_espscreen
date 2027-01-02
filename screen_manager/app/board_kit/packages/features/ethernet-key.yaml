@@ -1,0 +1,12 @@
+# ESP Screens - the BOOT key as the standby key on a board whose Ethernet port shares its pin (GPIO35 is the chip's TXD1
+# on an ESP32-P4). The same key as features/standby-key.yaml, on the pin the port does not need without a cable: while a
+# cable is in, the pin is the port's and the key does nothing (network_way.cpp).
+binary_sensor:
+  - platform: template
+    id: board_button
+    name: "Button"
+    lambda: 'return network_way::key_pressed(${STANDBY_KEY_PIN});'
+    filters:
+      - delayed_on_off: 20ms
+    on_press:
+      - script.execute: standby_key

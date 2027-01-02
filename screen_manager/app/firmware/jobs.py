@@ -169,6 +169,9 @@ class Jobs:
             self.attempt('rename the Wi-Fi hotspot of', name, lambda: self.rename_hotspot(name))
         # A board whose flash takes the wide table lets its table be replaced over Wi-Fi (app 0.4.56).
         self.attempt('let a partition table over Wi-Fi into', name, lambda: self.allow_table_update(name))
+        # A board that brings its own Ethernet says the order of its networks itself.
+        if self.board_shape(name).get('ethernet'):
+            self.attempt('take the order of the networks out of the Override YAML of', name, lambda: self.drop_network_order(name))
         return [DROPPED_HOTSPOT.format(name)] if dropped else []
 
     def revision_for(self, name, data):

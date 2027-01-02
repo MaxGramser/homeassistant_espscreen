@@ -215,7 +215,15 @@
       "call_voice_switching": "Hangváltás",
       "echo_cancellation": "Visszhangszűrés",
       "loop_pages": "Körbelapozás",
-      "dock_standing": "Dock mindig látható"
+      "dock_standing": "Dock mindig látható",
+      "connection": "Kapcsolat",
+      "speed": "Sebesség",
+      "connected_for": "Kapcsolódva",
+      "cable": "Hálózati kábel",
+      "cable_out": "Nincs csatlakoztatva",
+      "cable_silent": "A router nem válaszol",
+      "cable_stranger": "A Home Assistant nem érhető el",
+      "wifi_ready": "Készen áll az átvételre"
     },
     "doorbell": {
       "sound_on": "Hang be",

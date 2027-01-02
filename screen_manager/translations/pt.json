@@ -215,7 +215,15 @@
       "call_voice_switching": "Alternância de voz",
       "echo_cancellation": "Cancelamento eco",
       "loop_pages": "Páginas em ciclo",
-      "dock_standing": "Dock sempre visível"
+      "dock_standing": "Dock sempre visível",
+      "connection": "Ligação",
+      "speed": "Velocidade",
+      "connected_for": "Ligado há",
+      "cable": "Cabo de rede",
+      "cable_out": "Não ligado",
+      "cable_silent": "O router não responde",
+      "cable_stranger": "Home Assistant inacessível",
+      "wifi_ready": "Pronto para assumir"
     },
     "doorbell": {
       "sound_on": "Som ligado",

@@ -551,13 +551,14 @@ esphome:
           };
           settings_screen::report = [](const char *key, int32_t value) { runtime_tiles::setting_event(key, value); };
           settings_screen::name_text = []() { return esphome::App.get_friendly_name().str(); };
-          settings_screen::address_text = []() { return id(wifi_ip).state.empty() ? std::string(screen_text::tr(screen_text::txt::status_no_network)) : id(wifi_ip).state; };
+          settings_screen::address_text = []() { const auto address = wifi_status::link().address; return address.empty() ? std::string(screen_text::tr(screen_text::txt::status_no_network)) : address; };
           settings_screen::firmware_text = []() { return std::string("${SCREEN_FIRMWARE_VERSION}"); };
           settings_screen::link_text = []() {
             return std::string(screen_text::tr(esphome::api_is_connected() ? screen_text::txt::settings_connected : screen_text::txt::settings_not_connected));
           };
           settings_screen::wifi_text = []() {
             const auto link = wifi_status::link();
+            if (link.cable) return std::string(screen_text::tr(screen_text::txt::settings_wifi_ready));
             if (!link.connected) return std::string(screen_text::tr(screen_text::txt::status_no_network));
             return link.ssid + " \u00B7 " + std::to_string(link.rssi) + " dBm";
           };
@@ -1766,14 +1767,15 @@ font:
   # A font of their own, so the three fonts of the tile icons carry none of them. And the battery item's icons that the
   # tile icons lack (firmware 0.41.0, battery_status::icon): the charging ones per ten percent, the charging outline and
   # the alert outline. Its level icons, battery-unknown and the full charging one are tile icons already. And the mark of
-  # a squeezed live tile (speedometer-slow, runtime_tiles live_badge).
+  # a squeezed live tile (speedometer-slow, runtime_tiles live_badge), and the plug of a screen on its cable (ethernet).
   - file: "${FONT_DIR}/materialdesignicons-webfont.ttf"
     id: materialdesign_icons_status
     size: ${FONT_ICON_MINI_SIZE}
     bpp: ${FONT_ICON_BPP}
     glyphs: ["\U000F092E", "\U000F091F", "\U000F0922", "\U000F0925", "\U000F0928",
              "\U000F089C", "\U000F0086", "\U000F0087", "\U000F0088", "\U000F089D",
-             "\U000F0089", "\U000F089E", "\U000F008A", "\U000F008B", "\U000F089F", "\U000F10CD", "\U000F0F86"]
+             "\U000F0089", "\U000F089E", "\U000F008A", "\U000F008B", "\U000F089F", "\U000F10CD", "\U000F0F86",
+             "\U000F0200"]
 
   # The large icon of a card that takes the whole page (firmware 0.2.62+): the domain icons only,
   # so the flash stays free for other things; a chosen icon outside this set keeps its usual size.

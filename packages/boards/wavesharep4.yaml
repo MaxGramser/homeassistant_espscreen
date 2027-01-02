@@ -11,7 +11,7 @@
 # member ran this file on a 4B as well. The first build came from pull request #142, tried on a panel with a pre-v3
 # ESP32-P4 ("chip revision: v1.3" in the boot log); ESP Screen Manager reads the chip and builds for the revision it finds (CHIP_REVISION, docs/CHIP_REVISIONS.md). The speaker and microphone share one I2S bus. The AEC transport permits simultaneous
 # capture/playback, and the original half-duplex transport remains selectable. The two relays are HA switches.
-# RS485, Ethernet and the microSD slot are not configured here.
+# RS485 and the microSD slot are not configured here.
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
@@ -32,6 +32,8 @@ packages:
   # The speaker and the microphones as on the Waveshare P4 86 panel, declared once for the boards wired the same way
   # (hardware/wavesharep4-audio.yaml): the codecs, the transport, the microphone settings and the amplifier.
   audio: !include ../hardware/wavesharep4-audio.yaml
+  # The network port, whose socket is on the bottom board. A panel sold without that one simply never sees a cable.
+  port: !include ../hardware/parts/esp32p4-ip101.yaml
   # The LCD, by DISPLAY_MODEL below: ST7703.yaml or JD9365.yaml.
   lcd: !include ../hardware/wavesharep4-lcd/${DISPLAY_MODEL}.yaml
 

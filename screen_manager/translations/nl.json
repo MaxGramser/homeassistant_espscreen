@@ -215,7 +215,15 @@
       "call_voice_switching": "Stemschakeling",
       "echo_cancellation": "Echo-onderdrukking",
       "loop_pages": "Pagina's rondlopen",
-      "dock_standing": "Dock altijd zichtbaar"
+      "dock_standing": "Dock altijd zichtbaar",
+      "connection": "Verbinding",
+      "speed": "Snelheid",
+      "connected_for": "Al verbonden",
+      "cable": "Netwerkkabel",
+      "cable_out": "Niet aangesloten",
+      "cable_silent": "Router antwoordt niet",
+      "cable_stranger": "Home Assistant niet bereikbaar",
+      "wifi_ready": "Klaar om over te nemen"
     },
     "doorbell": {
       "sound_on": "Geluid aan",

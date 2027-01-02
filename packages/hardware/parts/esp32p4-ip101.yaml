@@ -1,0 +1,13 @@
+# ESP Screens - the network port of an ESP32-P4 board: an IP101 on the chip's own RMII pins, with its clock from a crystal.
+# The Guition JC1060P470 in its case and the Waveshare P4 86 panel have it wired the same, pin for pin, on their
+# schematics (docs/ETHERNET.md). The RMII data pins are the chip's defaults: 28, 29, 30, 34, 35 and 49.
+packages:
+  ethernet: !include ../../features/ethernet.yaml
+
+ethernet:
+  type: IP101
+  mdc_pin: GPIO31
+  mdio_pin: GPIO52
+  clk: {pin: GPIO50, mode: CLK_EXT_IN}
+  phy_addr: 1
+  power_pin: GPIO51                               # the chip's reset

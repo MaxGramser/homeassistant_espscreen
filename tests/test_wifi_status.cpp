@@ -125,6 +125,22 @@ int main() {
   clock.kind = Kind::clock;
   assert(!header_bar::device_item(clock, good).shown);
 
+  // On the cable the item is a plug: it has no signal to lose, so "only when weak" never shows it.
+  Device plugged = good;
+  plugged.cable = true;
+  Item signal;
+  signal.kind = Kind::wifi;
+  assert(header_bar::device_item(signal, plugged).shown);
+  assert(header_bar::device_item(signal, plugged).icon == header_bar::CABLE_GLYPH);
+  assert(header_bar::device_item(signal, good).icon != header_bar::CABLE_GLYPH);
+  signal.only_weak = true;
+  assert(!header_bar::device_item(signal, plugged).shown);
+  // Its speed as it is said; a port that has not said one leaves the word out.
+  Link cable;
+  assert(speed_text(cable).empty());
+  cable.mbit = 1000;
+  assert(speed_text(cable) == "1000 Mbit/s");
+
   // The signal is asked of the radio at most every RSSI_MS and remembered in between; a lost network forgets it, so the
   // first look after joining asks at once (Signal: on an ESP32-P4 every question is an RPC to the Wi-Fi chip).
   Signal s;

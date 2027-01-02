@@ -12,6 +12,7 @@ from firmware.profile_yaml import mapping, read_yaml
 from i18n import t
 
 LOG = logging.getLogger('screen_manager')
+ORDER_NOTE = '# Tessera: this board has Ethernet built in now and orders its networks itself (docs/ETHERNET.md).'
 PROTECTED_KEYS = frozenset({'esphome', 'api', 'ota', 'wifi', 'packages', 'external_components', 'captive_portal'})
 # LANGUAGE follows Settings -> Language & region (app 0.2.90), which writes it into the profile itself.
 # LVGL_ROTATION follows the orientation chosen when the screen is made (app 0.2.107), written into the profile
@@ -62,6 +63,39 @@ def valid_override(content, most):
     return content if content.endswith('\n') else content + '\n'
 
 
+def without_network_order(text):
+    """An Override YAML with its `network: priority:` turned into a comment, for a board that has Ethernet built in. Its
+    owner had to add Ethernet there before (GitHub #497), and ESPHome adds a list to a list: both orders together name
+    every network twice, which stops the build. The `ethernet:` beside it says the same as the board and stays.
+    ValueError for one written another way than in lines of their own."""
+    network = (read_yaml(text) or {}).get('network')
+    if not isinstance(network, dict) or 'priority' not in network:
+        return text
+    out, inside, order = [], False, None
+    for line in text.splitlines():
+        indent = len(line) - len(line.lstrip())
+        words = line.strip()
+        if words and not indent and not words.startswith('#'):
+            inside, order = words.startswith('network:'), None
+            if inside:
+                # `network:` itself stays only where it holds something else.
+                out += [ORDER_NOTE, line if set(network) - {'priority'} else f'# {line}']
+                continue
+        elif inside and words:
+            if words.startswith('priority:'):
+                order = indent
+            elif order is not None and not (indent > order or indent == order and words.startswith('-')):
+                order = None
+            if order is not None:
+                line = f'# {line}'
+        out.append(line)
+    changed = '\n'.join(out) + '\n'
+    now = read_yaml(changed) or {}
+    if 'priority' in (now.get('network') or {}):
+        raise ValueError('`network: priority:` is not in lines of its own')
+    return changed if now else '{}\n' + changed
+
+
 class Sidecars:
     """A trait of Firmware."""
 
@@ -105,6 +139,20 @@ class Sidecars:
             return False
         atomic.write_text(path, '{}\n')
         LOG.info('%s included %s, which was gone: wrote it again, empty', profile.name, path.name)
+        return True
+
+    def drop_network_order(self, name):
+        """Take `network: priority:` out of the Override YAML of a board that has Ethernet built in (without_network_order).
+        True when it changed the file."""
+        profile, path = self.sidecar(name, self.OVERRIDE_SUFFIX)
+        if not path.is_file() or not attaches(profile.read_text(), 'local_overrides', path.name):
+            return False
+        text = path.read_text()
+        changed = without_network_order(text)
+        if changed == text:
+            return False
+        atomic.write_text(path, changed)
+        LOG.info("%s: its order of networks is the board's now, and a comment here", path.name)
         return True
 
     def has_override(self, name):
