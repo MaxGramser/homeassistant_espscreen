@@ -5107,6 +5107,8 @@
         "here": "Op dit scherm",
         "add": "Toevoegen",
         "misfits": "Past niet op dit scherm ({n}) | Passen niet op dit scherm ({n})",
+        "fitting_only": "Alleen wat op dit scherm past",
+        "none_more": "Niets meer van deze soort om toe te voegen.",
         "updates_rights": "{names} vraagt om andere rechten dan eerst. | {names} vragen om andere rechten dan eerst.",
         "update_all": "Alles bijwerken op dit scherm"
       },

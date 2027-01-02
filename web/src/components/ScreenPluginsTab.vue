@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// A screen's Plugins tab, beside Layout and Screen settings: what this screen runs, what it can add, and, folded away,
-// what does not fit its board. The same cards and details as the Plugins page, with one button for this screen.
+// A screen's Plugins tab, beside Layout and Screen settings: what this screen runs, and under it everything else there is,
+// in the same index as the Plugins page (PluginIndex.vue: search, tabs, filter, order), for this screen alone.
 import { computed, ref, watch } from "vue";
 import { t } from "../i18n";
 import type { Plugin } from "../model/plugins";
 import PluginCard from "./PluginCard.vue";
 import PluginDetail from "./PluginDetail.vue";
+import PluginIndex from "./PluginIndex.vue";
 import PluginLink from "./PluginLink.vue";
 import PluginTray from "./PluginTray.vue";
 import BuildLog from "./BuildLog.vue";
@@ -24,8 +25,7 @@ const scr = useScreenStore();
 plugins.loadPlugins();
 const screen = computed(() => scr.currentScreen!);
 const here = computed(() => [...plugins.index.filter((p) => plugins.installedOn(screen.value, p.id) || plugins.buildingOn(screen.value, p.id)), ...plugins.testsOn(screen.value)]);
-const addable = computed(() => plugins.index.filter((p) => !here.value.includes(p) && plugins.fits(p, screen.value).ok));
-const misfits = computed(() => plugins.index.filter((p) => !here.value.includes(p) && !plugins.fits(p, screen.value).ok));
+const others = computed(() => plugins.index.filter((p) => !here.value.includes(p)));
 
 const panel = ref<"plugin" | "link" | null>(null);
 const openId = ref<string | null>(null);
@@ -75,20 +75,10 @@ watch(() => plugins.focus, (id) => {
         </div>
       </section>
 
-      <section v-if="addable.length" class="sp-group">
+      <section v-if="others.length" class="sp-group" id="screen-plugin-add">
         <h3>{{ t("editor.plugins.tab.add") }}</h3>
-        <div class="plugin-grid" role="list">
-          <PluginCard v-for="plugin in addable" :key="plugin.id" :plugin="plugin" :status="plugins.statusOn(plugin, screen)" :chosen="openId === plugin.id"
-            :staged="plugins.isSetAside(screen, plugin.id)" @open="show(plugin)" @add="plugins.toggleSetAside(screen, plugin)" />
-        </div>
+        <PluginIndex :list="others" :searched="here" :screen="screen" :chosen="openId" @open="show" />
       </section>
-
-      <details v-if="misfits.length" class="sp-group sp-misfits" id="screen-plugin-misfits">
-        <summary><Icon name="chevron-right" />{{ t("editor.plugins.tab.misfits", { n: misfits.length }, misfits.length) }}</summary>
-        <div class="plugin-grid" role="list">
-          <PluginCard v-for="plugin in misfits" :key="plugin.id" :plugin="plugin" :status="plugins.statusOn(plugin, screen)" :chosen="openId === plugin.id" @open="show(plugin)" />
-        </div>
-      </details>
 
       <!-- What happened to this screen's builds, each with its log. -->
       <BuildHistory :screen="screen" />

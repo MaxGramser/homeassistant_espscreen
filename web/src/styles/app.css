@@ -1836,12 +1836,7 @@ section.empty p { color: var(--muted); }
 .sp-updates { display: grid; gap: 10px; justify-items: start; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .sp-updates p { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
 .sp-updates p b { display: block; color: var(--ink); font-weight: 600; font-size: 13px; margin-bottom: 2px; }
-.sp-group h3, .sp-misfits summary { font-size: 12px; font-weight: 600; color: var(--muted); }
-.sp-misfits summary { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; width: fit-content; }
-.sp-misfits summary::-webkit-details-marker { display: none; }
-.sp-misfits summary .ui-icon { font-size: 16px; transition: transform 0.15s; }
-.sp-misfits[open] summary .ui-icon { transform: rotate(90deg); }
-.sp-misfits[open] summary { margin-bottom: 10px; }
+.sp-group h3 { font-size: 12px; font-weight: 600; color: var(--muted); }
 /* On the grey of a screen's tabs a card that does not fit keeps its outline, only quieter. */
 .screen-plugins .plugin-card.misfit:not(.chosen) { background: color-mix(in srgb, var(--surface) 50%, transparent); border-color: var(--line); }
 .sp-empty { color: var(--muted); font-size: 12.5px; padding: 4px 0; }
@@ -2027,6 +2022,7 @@ section.empty p { color: var(--muted); }
 #screen-plugin-risk { margin: 12px 0 0; }
 .plugin-counting > .ui-icon { font-size: 18px; color: var(--accent); flex: none; }
 .plugin-counting strong { display: block; color: var(--ink); }
+.plugin-index { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .plugin-misfits { display: grid; gap: 10px; margin-top: 6px; }
 .plugin-misfits-head { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 4px 6px 4px 0; }
 .plugin-misfits-head:hover { color: var(--ink-2); }

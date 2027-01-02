@@ -2623,6 +2623,8 @@
         "here": "Na tym ekranie",
         "add": "Dodaj",
         "misfits": "Nie pasuje do tego ekranu ({n}) | Nie pasują do tego ekranu ({n}) | Nie pasują do tego ekranu ({n})",
+        "fitting_only": "Tylko to, co pasuje do tego ekranu",
+        "none_more": "Nie ma nic więcej tego rodzaju do dodania.",
         "updates_rights": "{names} prosi o inne uprawnienia niż wcześniej. | {names} proszą o inne uprawnienia niż wcześniej. | {names} proszą o inne uprawnienia niż wcześniej.",
         "update_all": "Zaktualizuj wszystko na tym ekranie"
       },

@@ -2623,6 +2623,8 @@
         "here": "Neste ecrã",
         "add": "Adicionar",
         "misfits": "Não é compatível com este ecrã ({n}) | Não são compatíveis com este ecrã ({n})",
+        "fitting_only": "Só o que é compatível com este ecrã",
+        "none_more": "Não há mais nada deste tipo para adicionar.",
         "updates_rights": "{names} pede outras permissões do que antes. | {names} pedem outras permissões do que antes.",
         "update_all": "Atualizar tudo neste ecrã"
       },

@@ -2623,6 +2623,8 @@
         "here": "Ezen a kijelzőn",
         "add": "Hozzáadás",
         "misfits": "Nem jó ehhez a kijelzőhöz ({n}) | Nem jók ehhez a kijelzőhöz ({n})",
+        "fitting_only": "Csak ami ehhez a kijelzőhöz jó",
+        "none_more": "Ebből a fajtából nincs több hozzáadható.",
         "updates_rights": "{names} más jogosultságot kér, mint korábban. | {names} más jogosultságot kérnek, mint korábban.",
         "update_all": "Minden frissítése ezen a kijelzőn"
       },

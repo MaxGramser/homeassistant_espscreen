@@ -2623,6 +2623,8 @@
         "here": "Sur cet écran",
         "add": "Ajouter",
         "misfits": "Ne convient pas à cet écran ({n}) | Ne conviennent pas à cet écran ({n})",
+        "fitting_only": "Seulement ce qui convient à cet écran",
+        "none_more": "Rien d’autre de ce type à ajouter.",
         "updates_rights": "{names} demande d'autres droits qu'avant. | {names} demandent d'autres droits qu'avant.",
         "update_all": "Tout mettre à jour sur cet écran"
       },

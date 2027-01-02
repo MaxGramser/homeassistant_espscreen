@@ -16,7 +16,8 @@ const plugins = usePluginsStore();
 const ui = useUiStore();
 const pictureFailed = ref(false);
 
-const props = defineProps<{ plugin: Plugin; status: Status; chosen: boolean; staged?: boolean | null }>();
+// Without `staged` the card has no Add: Vue makes a boolean that is left out false, which would show a key that does nothing.
+const props = withDefaults(defineProps<{ plugin: Plugin; status: Status; chosen: boolean; staged?: boolean | null }>(), { staged: null });
 const emit = defineEmits<{ open: []; add: [] }>();
 // A heart on the card: once this app said yes to a public count it goes at once, else the details open and ask.
 async function heart() {

@@ -5107,6 +5107,8 @@
         "here": "On this screen",
         "add": "Add",
         "misfits": "Does not fit this screen ({n}) | Do not fit this screen ({n})",
+        "fitting_only": "Only what fits this screen",
+        "none_more": "Nothing more of this kind to add.",
         "updates_rights": "{names} asks for other rights than before. | {names} ask for other rights than before.",
         "update_all": "Update all on this screen"
       },

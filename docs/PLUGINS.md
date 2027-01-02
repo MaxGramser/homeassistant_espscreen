@@ -575,6 +575,11 @@ One bar holds the search (what narrows the list shows in it as pills), the tabs,
 what fits) and the order: most liked by default, `featured.yaml` in the plugins repository breaking a tie, or best
 rated, most used, newest, or by name.
 
+The bar, the cards and the fold under them are one component, `PluginIndex.vue`. A screen's Plugins tab shows it too,
+under what the screen runs: handed the `screen`, its cards say how a plugin stands on that screen, Add sets it aside for
+that screen, and what folds away is what does not fit that one. There is no In use tab there, and a plugin the screen
+already runs comes up in the index only when a search finds it. Change how plugins are found in that one file.
+
 ## Likes, ratings and counting
 
 What a person shares about plugins, so others find the good ones and a maker sees that the work is used
