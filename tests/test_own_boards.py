@@ -71,6 +71,20 @@ class TheTwoFiles(unittest.TestCase):
                 with self.subTest(path.name):
                     board_file.check(path.read_text())
 
+    def test_a_board_may_choose_its_framework_version(self):
+        # A chip newer than ESPHome's recommended ESP-IDF (the ESP32-S31 needs 6.1) names its release in the board file.
+        before = """esp32:
+  flash_size: 16MB
+"""
+        after = """esp32:
+  flash_size: 16MB
+  framework:
+    version: "6.1.1"
+"""
+        text = BOARD.replace(before, after)
+        self.assertNotEqual(text, BOARD)
+        self.assertEqual(board_file.check(text)['esp32']['framework']['version'], '6.1.1')
+
     def test_what_reaches_past_the_screen_is_refused(self):
         for more, word in (('external_components:\n  - source: github://x/y\n', 'external_components'),
                            ('wifi:\n  ssid: x\n', 'wifi'), ('text_sensor:\n  - platform: template\n    name: !secret wifi_password\n', '!secret'),

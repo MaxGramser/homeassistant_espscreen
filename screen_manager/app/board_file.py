@@ -44,7 +44,8 @@ LINES_OF = {'esphome': {'min_version', 'on_boot', 'on_loop', 'on_shutdown'},
             'esp32': {'board', 'variant', 'flash_size', 'cpu_frequency', 'framework'}}
 # Lines that name a file or an address, at any depth: what is built holds nothing of the machine that builds it.
 OUTSIDE = {'file', 'files', 'path', 'includes', 'libraries', 'url', 'source', 'username', 'password'}
-FRAMEWORK_LINES = {'type', 'sdkconfig_options', 'advanced'}
+# `version` is part of the board: a chip newer than ESPHome's recommended ESP-IDF (the ESP32-S31 needs 6.1) names its release.
+FRAMEWORK_LINES = {'type', 'version', 'sdkconfig_options', 'advanced'}
 # C++ that reaches past the firmware into the machine that builds it (a file taken along by the compiler or the assembler).
 # A guard against carelessness, no proof: whoever builds a board trusts its maker, and the editor says so.
 BUILDER = re.compile(r'(?m)\b(?:__)?asm(?:__)?\b|^[ \t]*(?:#|%:)[ \t]*[a-z]')
