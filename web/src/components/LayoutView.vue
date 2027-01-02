@@ -298,7 +298,7 @@ function onCanvasClick(e: MouseEvent) {
   <!-- Layoutbot (docs/LAYOUTBOT.md): on every page width; on a phone its key stands in the dock (ScreenView.vue). -->
   <LayoutBot v-if="doc.layout" />
   <PreviewDialog v-if="ui.previewOpen && doc.document" :key="scr.selected || ''" />
-  <AutoLayoutDialog v-if="ui.autoLayoutOpen && doc.document" :key="scr.selected || ''" @close="ui.autoLayoutOpen = false" />
+  <AutoLayoutDialog v-if="ui.autoLayoutOpen && doc.document" :key="scr.selected || ''" @close="ui.autoLayoutOpen = false" @own="ui.autoLayoutOpen = false; skipOffer()" />
   <PageWizard v-if="ui.pageWizardOpen" :key="scr.selected || ''" @close="ui.pageWizardOpen = false" />
   <PhonePages v-if="ui.phone && ui.pagesSheet && doc.document" @add="ui.pagesSheet = false; ui.pageWizardOpen = true" />
   <GridReview v-if="doc.gridReview" />

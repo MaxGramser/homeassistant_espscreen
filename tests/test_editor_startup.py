@@ -34,10 +34,15 @@ class Startup(unittest.TestCase):
         # New screen opens the screen it just installed (install.made) only under the person's tap on "To your pages" at
         # its end (components/install/Progress.vue, toPages), never when the install finishes by itself.
         self.assertEqual(set(re.findall(r'(?<![\w.])(?<!function )(?:session\.)?select\(([^),]*)[,)]', SCRIPT)),
-                         {'screen.id', 'null', 'other.id', 'home', 'id', 'install.made.id'},
+                         {'screen.id', 'null', 'other.id', 'home', 'id', 'made.id'},
                          'a screen opens only when the person chooses it: a new select() needs a person\'s tap behind it')
         progress = editor_sources.source('components/install/Progress.vue')
-        self.assertRegex(progress, r'function toPages\(\) \{ if \(install\.made\) session\.select\(install\.made\.id\)')
+        body = progress[progress.index('async function toPages() {'):]
+        body = body[:body.index('\n}\n')]
+        self.assertIn('const made = install.made;', body)
+        self.assertIn('await session.select(made.id);', body)
+        self.assertEqual(progress.count('select('), 1, 'nothing else in New screen opens a screen')
+        self.assertIn('if (scr.selected === made.id && ', body, 'the first layout opens on the new screen alone')
         self.assertRegex(progress, r'id="install-pages" @click="toPages"', 'New screen opens its screen only on the tap on To your pages')
         self.assertEqual(progress.count('toPages'), 2, 'toPages is the button\'s alone')
         session = editor_sources.source('stores/session.ts')

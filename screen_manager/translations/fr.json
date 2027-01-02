@@ -6034,7 +6034,8 @@
       "offer_text": "Tessera peut organiser cet écran à partir de vos pièces et appareils Home Assistant. Vous pourrez tout modifier ensuite.",
       "offer_room": "Tessera commence par {room}, où se trouve cet écran, puis passe au reste de votre maison. Vous pourrez tout modifier ensuite.",
       "offer_make": "Créer une première disposition",
-      "offer_empty": "Commencer vide"
+      "offer_empty": "Choisir moi-même",
+      "send": "Mettre sur l’écran"
     },
     "layoutbot": {
       "name": "Layoutbot",

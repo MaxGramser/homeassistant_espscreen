@@ -7,6 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import InstallerView from "../src/components/InstallerView.vue";
 import { t } from "../src/i18n";
 import { useInventoryStore } from "../src/stores/inventory";
+import { useScreenStore } from "../src/stores/screen";
+import { useSessionStore } from "../src/stores/session";
+import { useUiStore } from "../src/stores/ui";
 import type { Unfinished } from "../src/model/unfinished";
 import type { Inventory } from "../src/types";
 
@@ -499,6 +502,22 @@ describe("New screen, until the screen works", () => {
       await flush();
       expect(view.find("#ready-recap [data-step=buzzer]").text()).toContain(t("editor.steps.buzzer.done_title"));
     } finally { vi.useRealTimers(); }
+  });
+
+  it("opens the first layout on the new screen, and nowhere when the person stays with another screen's changes", async () => {
+    for (const goes of [true, false]) {
+      useUiStore().autoLayoutOpen = false;
+      const { view } = await installed();
+      useInventoryStore().inventory.screens = [{ id: "hall", name: "Hall", node: "hall", online: true, layout: { tiles: [] } } as any];
+      await flush();
+      const select = vi.spyOn(useSessionStore(), "select").mockImplementation(async (id) => { if (goes) useScreenStore().selected = id; });
+      useScreenStore().selected = "kitchen";
+      await view.find("#install-pages").trigger("click");
+      await flush();
+      expect(select).toHaveBeenCalledWith("hall");
+      expect(useUiStore().autoLayoutOpen).toBe(goes);
+      view.unmount();
+    }
   });
 
   it("asks the screen on after its chip has its firmware, and shows the step that brings", async () => {

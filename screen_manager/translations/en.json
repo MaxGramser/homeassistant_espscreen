@@ -6034,7 +6034,8 @@
       "offer_text": "Tessera can lay out this screen from your Home Assistant rooms and devices. You can change everything afterwards.",
       "offer_room": "Tessera starts with {room}, where this screen is, and then takes the rest of your home. You can change everything afterwards.",
       "offer_make": "Make a first layout",
-      "offer_empty": "Start empty"
+      "offer_empty": "Choose it yourself",
+      "send": "Put it on the screen"
     },
     "layoutbot": {
       "name": "Layoutbot",

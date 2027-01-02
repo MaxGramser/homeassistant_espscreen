@@ -6034,7 +6034,8 @@
       "offer_text": "Tessera può organizzare questo schermo con le tue aree e i tuoi dispositivi di Home Assistant. Dopo puoi cambiare tutto.",
       "offer_room": "Tessera inizia da {room}, dove si trova questo schermo, e poi passa al resto della casa. Dopo puoi cambiare tutto.",
       "offer_make": "Crea un primo layout",
-      "offer_empty": "Inizia vuoto"
+      "offer_empty": "Scelgo io",
+      "send": "Metti sullo schermo"
     },
     "layoutbot": {
       "name": "Layoutbot",

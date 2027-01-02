@@ -21,13 +21,15 @@ import { injectInstaller } from "../../composables/useInstaller";
 import { useStepAsk } from "../../composables/useStepAsk";
 import { useStickToBottom } from "../../composables/useStickToBottom";
 import { t } from "../../i18n";
+import { useScreenStore } from "../../stores/screen";
 import { useSessionStore } from "../../stores/session";
 import { useUiStore } from "../../stores/ui";
 import BrowserFlash from "../BrowserFlash.vue";
 import DeviceArt from "../DeviceArt.vue";
+import FillTile from "./FillTile.vue";
 import Icon from "../ui/Icon.vue";
 
-const ui = useUiStore(), session = useSessionStore();
+const ui = useUiStore(), session = useSessionStore(), scr = useScreenStore();
 const install = injectInstaller();
 const keyBox = ref<HTMLElement | null>(null);
 const logBox = ref<HTMLElement | null>(null);
@@ -68,8 +70,9 @@ const lead = computed(() => {
   return t(`editor.installer.flow.lead.${now.value === "write" && install.download ? "write_self" : now.value === "build" && quick.value ? "build_quick" : install.installer.browser && now.value === "build" ? "build_browser" : now.value || "build"}`);
 });
 const stepName = (key: string) => t(`editor.installer.flow.steps.${key === "write" && install.download ? "write_self" : key === "build" && quick.value ? "build_quick" : key}`);
-// The page's own check stands beside the screen once it is ready, so the drawing itself keeps quiet then.
-const artState = computed(() => (ready.value ? "idle" : failed.value ? "failed" : paused.value ? "idle" : "working"));
+// The tile breathes only while work goes on that says nothing of how far it is; one that waits for a person stands still.
+const tileState = computed(() => ready.value ? "done" : failed.value ? "failed" : paused.value || (install.ok && install.download && now.value === "write") ? "still" : "busy");
+const counted = computed(() => install.journey.steps.some((step) => step.state === "running" && step.percent !== null));
 // The board's own steps, one page each, between "it works" and the last page. The page of a step stays until someone
 // goes on from it (it shows what was done), so the steps that were passed are kept here, not read from their state.
 const inv = useInventoryStore();
@@ -112,8 +115,14 @@ async function stepLater() {
     ui.toast((error as Error).message);
   }
 }
-// Pages next: the screen's own page in the editor, where its tiles are chosen.
-function toPages() { if (install.made) session.select(install.made.id); else ui.go(""); }
+// Pages next: the screen's own page in the editor, with a first layout ready to go onto a screen that has no tiles.
+// A person asked about another screen's unsaved changes may stay there, and then nothing opens.
+async function toPages() {
+  const made = install.made;
+  if (!made) return ui.go("");
+  await session.select(made.id);
+  if (scr.selected === made.id && !made.layout?.tiles?.length) ui.autoLayoutOpen = true;
+}
 </script>
 
 <template>
@@ -121,14 +130,17 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
     <BoardStepView :step="boardStep" :screen="install.made" @later="stepLater" @next="stepPassed" />
   </div>
   <div v-else id="install-progress" class="ob-body follow" :class="{ ready, failed }">
-    <div class="ob-hero" aria-hidden="true">
+    <!-- Kept without an installation: the screen as it will be. Anything else is one large tile that fills. -->
+    <div v-if="saved" class="ob-hero" aria-hidden="true">
       <div class="ob-frame" :style="{ '--art-ratio': install.art.width / install.art.height }">
-        <DeviceArt v-bind="install.art" :name="name" :lit="saved ? 0 : install.journey.percent / 100" :state="artState" />
-        <span v-if="ready" class="ob-done-mark"><Icon name="check" /></span>
+        <DeviceArt v-bind="install.art" :name="name" :lit="0" state="idle" />
       </div>
     </div>
     <div class="ob-step-words">
-      <h1 id="progress-title">{{ title }}</h1>
+      <h1 v-if="saved" id="progress-title">{{ title }}</h1>
+      <FillTile v-else :label="install.chosen?.name" :percent="install.journey.percent" :counted="counted" :state="tileState">
+        <h1 id="progress-title">{{ title }}</h1>
+      </FillTile>
       <p v-if="lead" id="progress-detail" class="ob-lead">{{ lead }}</p>
     </div>
     <!-- Ready: what is now true of it, each checked by Home Assistant, not assumed. -->
@@ -154,11 +166,8 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
       </ol>
       <small>{{ t("editor.installer.download_keep") }}</small>
     </div>
-    <!-- On its way: one bar, and the four steps with the one it is at. -->
+    <!-- On its way: the four steps with the one it is at. -->
     <template v-if="!saved && !ready">
-      <div class="ob-bar" role="progressbar" :aria-valuenow="install.journey.percent" aria-valuemin="0" aria-valuemax="100" :class="{ bad: failed }">
-        <i :style="{ width: `${install.journey.percent}%` }"></i>
-      </div>
       <ol class="ob-journey" id="follow-steps">
         <li v-for="step in install.journey.steps" :key="step.key" :class="step.state" :data-step="step.key">
           <span class="ob-journey-dot"><span v-if="step.state === 'running'" class="spin small"></span><Icon v-else-if="step.state === 'done'" name="check" /><Icon v-else-if="step.state === 'failed'" name="close" /></span>

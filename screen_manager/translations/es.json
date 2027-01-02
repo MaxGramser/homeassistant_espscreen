@@ -6034,7 +6034,8 @@
       "offer_text": "Tessera puede organizar esta pantalla con tus áreas y dispositivos de Home Assistant. Después puedes cambiarlo todo.",
       "offer_room": "Tessera empieza por {room}, donde está esta pantalla, y sigue con el resto de tu casa. Después puedes cambiarlo todo.",
       "offer_make": "Crear un primer diseño",
-      "offer_empty": "Empezar vacío"
+      "offer_empty": "Elegir yo",
+      "send": "Poner en la pantalla"
     },
     "layoutbot": {
       "name": "Layoutbot",

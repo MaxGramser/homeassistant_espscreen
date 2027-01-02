@@ -6034,7 +6034,8 @@
       "offer_text": "Tessera może ułożyć ten ekran na podstawie obszarów i urządzeń z Home Assistant. Potem możesz wszystko zmienić.",
       "offer_room": "Tessera zaczyna od: {room}, gdzie jest ten ekran, a potem układa resztę domu. Potem możesz wszystko zmienić.",
       "offer_make": "Utwórz pierwszy układ",
-      "offer_empty": "Zacznij od pustego"
+      "offer_empty": "Wybiorę samodzielnie",
+      "send": "Umieść na ekranie"
     },
     "layoutbot": {
       "name": "Layoutbot",

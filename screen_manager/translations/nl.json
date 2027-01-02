@@ -6034,7 +6034,8 @@
       "offer_text": "Tessera kan dit scherm indelen met je ruimtes en apparaten uit Home Assistant. Daarna kun je alles aanpassen.",
       "offer_room": "Tessera begint met {room}, waar dit scherm staat, en neemt daarna de rest van je huis. Daarna kun je alles aanpassen.",
       "offer_make": "Eerste indeling maken",
-      "offer_empty": "Leeg beginnen"
+      "offer_empty": "Zelf kiezen",
+      "send": "Zet op het scherm"
     },
     "layoutbot": {
       "name": "Layoutbot",

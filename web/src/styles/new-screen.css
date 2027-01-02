@@ -225,11 +225,22 @@
 .ob-body.follow { padding-top: 8px; text-align: center; }
 .ob-body.follow .ob-frame { --frame-h: clamp(130px, 22vh, 210px); }
 .ob-step-words { display: grid; justify-items: center; }
-.ob-done-mark { position: absolute; right: -16px; bottom: -12px; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--good); color: var(--surface); font-size: 32px; box-shadow: 0 0 0 6px var(--surface); animation: ob-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
-.ob-bar { width: min(100%, 460px); height: 6px; margin-top: 32px; border-radius: 3px; background: var(--seg); overflow: hidden; }
-.ob-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.ob-bar.bad i { background: var(--danger); }
+/* The large tile that fills (install/FillTile.vue), in the green a screen's own start fills in. */
+.fill-tile { position: relative; overflow: hidden; width: 100%; min-height: clamp(210px, 34vh, 300px); box-sizing: border-box; padding: 26px 28px; border-radius: 28px;
+  display: grid; grid-template: auto 1fr / 1fr auto; text-align: left; background: var(--fill-ground); color: var(--fill-ink); isolation: isolate; }
+.ob-step-words:has(> .fill-tile) { width: min(100%, 620px); }
+.fill-tile-bar, .fill-tile-bar i { position: absolute; inset: 0; z-index: -1; }
+.fill-tile-bar i { background: var(--fill); transform-origin: 0 50%; transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s ease; }
+.fill-tile-label, .fill-tile-percent { font-size: 17px; font-weight: 500; line-height: 1.3; }
+.fill-tile-percent { font-variant-numeric: tabular-nums; }
+.fill-tile h1 { grid-column: 1 / -1; align-self: end; margin: 28px 0 0; color: inherit; font-size: clamp(30px, 5.4vw, 50px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+.fill-tile-check { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.fill-tile.done { color: var(--fill-full-ink); }
+.fill-tile.done .fill-tile-bar i { background: var(--fill-full); }
+.fill-tile.failed { background: var(--danger-soft); color: var(--danger); }
+.fill-tile.failed .fill-tile-bar i { background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.fill-tile.breathing::after { content: ""; position: absolute; inset: 0; z-index: -1; background: currentColor; opacity: 0; animation: fill-breathe 2.4s ease-in-out infinite; }
+@keyframes fill-breathe { 50% { opacity: 0.16; } }
 .ob-journey { width: min(100%, 460px); margin: 24px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; text-align: left; }
 .ob-journey li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: 12px; color: var(--muted); font-size: 16px;
   transition: background 0.25s ease, color 0.25s ease; }
@@ -273,7 +284,7 @@
   .ob-lead { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ob-step-enter-active, .ob-step-leave-active, .ob-card, .ob-tick, .ob-bar i, .ob-status-mark, .ob-done-mark, .ob-journey li .ob-journey-dot { transition: none; animation: none; }
+  .ob-step-enter-active, .ob-step-leave-active, .ob-card, .ob-tick, .fill-tile::after, .fill-tile-bar i, .ob-status-mark, .ob-journey li .ob-journey-dot { transition: none; animation: none; }
 }
 /* A label of an ordinary field keeps its own case here, and a drawing in a large card takes the room it is given. */
 .ob .f-label { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }

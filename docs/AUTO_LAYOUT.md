@@ -5,7 +5,9 @@ entity can do. It is offered at once on a screen that has no tiles yet ("Shall I
 **Auto layout** under **Add** in the toolbar makes one for any screen. The dialog draws every proposed page small, as the screen will show
 it, before anything changes. On a screen that has tiles it asks whether the new pages replace its pages or come after
 them (then only with what is not on the screen yet, in the pages and tiles it has left). The layout goes into the draft
-as one edit: Undo takes it back, and nothing reaches the screen until Save.
+as one edit: Undo takes it back, and nothing reaches the screen until Save. A screen without tiles has nothing to lose,
+so there the key is **Put it on the screen**: it saves the layout in the same step. **Choose it yourself** beside it
+puts the offer away. New screen opens the dialog by itself once the installation is done.
 
 The layout is worked out in the editor, by a pure model: `web/src/model/auto-layout.ts` (tests:
 `web/tests/auto-layout.spec.ts`, with fake homes in `web/tests/auto-layout.fixture.ts`). The add-on gives it the facts

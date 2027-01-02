@@ -9,17 +9,21 @@ import { allTiles, titleOf } from "../model/pages";
 import { applyLayout, draftEmpty, proposeLayout, type AutoMode } from "../editor/auto-layout";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
+import { useScreenStore } from "../stores/screen";
 import type { Page } from "../types";
 import CanvasPicture from "./CanvasPicture.vue";
 import LayoutPictures from "./LayoutPictures.vue";
 import Icon from "./ui/Icon.vue";
 import UiChoiceCards from "./ui/UiChoiceCards.vue";
 
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; own: [] }>();
 const doc = useDocumentStore();
 const entities = useEntitiesStore();
 const dialog = ref<HTMLDialogElement>();
 const empty = draftEmpty();
+// The first layout of a screen that hangs on the wall goes onto it with the same key; on one with tiles, or one that is
+// only tried out here, it stays a draft until Save.
+const sends = empty && !useScreenStore().currentScreen?.virtual;
 const mode = ref<AutoMode>("replace");
 const result = ref<AutoResult | null>(null), error = ref(""), busy = ref(false);
 // Pages and tiles left for more after the ones the screen has.
@@ -45,7 +49,9 @@ watch(mode, () => { if (mode.value !== "append" || pagesLeft.value > 0) propose(
 const ready = computed(() => !busy.value && Boolean(result.value?.tiles) && (mode.value === "replace" || pagesLeft.value > 0));
 function make() {
   if (!ready.value || !result.value) return;
-  if (applyLayout(result.value, mode.value)) emit("close");
+  if (!applyLayout(result.value, mode.value)) return;
+  if (sends) void doc.save();
+  emit("close");
 }
 // What stands on a page, for who hears it.
 const pageWords = (page: Page) => allTiles(page).map((tile) => tile.appearance.label || (tile.content.kind === "entity" ? entities.entityName(tile.content.entityId) : "")).filter(Boolean).join(", ");
@@ -88,8 +94,9 @@ onMounted(() => { dialog.value?.showModal(); propose(); });
       </template>
     </template>
     <footer>
-      <button type="button" class="btn quiet" @click="emit('close')">{{ t("editor.common.cancel") }}</button>
-      <button type="button" id="auto-layout-make" class="btn primary" :disabled="!ready" @click="make"><Icon name="auto-fix" />{{ t("editor.auto.make") }}</button>
+      <button v-if="empty" type="button" id="auto-layout-own" class="btn quiet" @click="emit('own')">{{ t("editor.auto.offer_empty") }}</button>
+      <button v-else type="button" class="btn quiet" @click="emit('close')">{{ t("editor.common.cancel") }}</button>
+      <button type="button" id="auto-layout-make" class="btn primary" :disabled="!ready" @click="make"><Icon :name="sends ? 'tray-arrow-up' : 'auto-fix'" />{{ t(sends ? "editor.auto.send" : "editor.auto.make") }}</button>
     </footer>
   </dialog>
 </template>
@@ -116,6 +123,7 @@ header h2 { margin: 0; font-size: 18px; flex: 1; }
 .thumb-page { display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--glass-page, var(--surface-2)); box-shadow: 0 0 0 1px var(--line); }
 .thumb-page canvas { display: block; width: 100%; height: auto; }
 .help { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+/* The way on stays in sight below however many pages. */
+footer { position: sticky; bottom: -22px; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 18px -24px -22px; padding: 14px 24px; border-top: 1px solid var(--line); background: var(--surface); }
 @media (max-width: 560px) { .modes { grid-template-columns: 1fr; } }
 </style>

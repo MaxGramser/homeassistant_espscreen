@@ -6034,7 +6034,8 @@
       "offer_text": "Tessera kann diesen Bildschirm aus deinen Home-Assistant-Bereichen und -Geräten einrichten. Danach kannst du alles ändern.",
       "offer_room": "Tessera beginnt mit {room}, wo dieser Bildschirm ist, und nimmt dann den Rest deines Zuhauses. Danach kannst du alles ändern.",
       "offer_make": "Erstes Layout erstellen",
-      "offer_empty": "Leer beginnen"
+      "offer_empty": "Selbst auswählen",
+      "send": "Auf den Bildschirm bringen"
     },
     "layoutbot": {
       "name": "Layoutbot",

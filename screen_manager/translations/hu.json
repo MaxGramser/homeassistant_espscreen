@@ -6034,7 +6034,8 @@
       "offer_text": "A Tessera elrendezheti ezt a kijelzőt a Home Assistant területeid és eszközeid alapján. Utána mindent módosíthatsz.",
       "offer_room": "A Tessera ezzel kezdi: {room}, ahol ez a kijelző van, majd az otthonod többi részével folytatja. Utána mindent módosíthatsz.",
       "offer_make": "Első elrendezés készítése",
-      "offer_empty": "Üres kezdés"
+      "offer_empty": "Magam választok",
+      "send": "Mehet a képernyőre"
     },
     "layoutbot": {
       "name": "Layoutbot",

@@ -45,6 +45,8 @@
   --tile-blue: #0a96d6;
   --tile-purple: #8e63c4;
   --tile-green: #43a047;
+  /* A tile that fills: its ground, how far it is, its words; and full, when it is done. */
+  --fill-ground: #cbe7cc; --fill: #98d09b; --fill-ink: #08280b; --fill-full: #4caf50; --fill-full-ink: #08280b;
   /* A plugin's stars (plugin ratings): the warm yellow of a store's stars, readable on white and on the dark ground. */
   --star: #e39b0b;
   /* The ground a plugin's picture stands on in the store. */
@@ -108,6 +110,7 @@
     --mini-frame: #34363b;
     --mini-off: #17181a;
     --star: #f2b84b;
+    --fill-ground: #152e17; --fill: #1e4924; --fill-ink: #8fd492;
     --cover-1: #2a2c31; --cover-2: #212327;
     --kind-tile: #000000;
     --kind-page: #3f6fe0;
