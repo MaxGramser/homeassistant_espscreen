@@ -397,6 +397,13 @@ inline void console_place(int page) {
   look_to_bar(other, other && s->column == 0);  // beside a column the title stands on the page
 }
 
+// No page's decorations on the glass: the page that came asks its code first (lock_view.h).
+inline void away() {
+  if (shown >= 0) hide(shown, true);
+  shown = -1;
+  if (header_other_look) look_to_bar(false, false);
+}
+
 // The page's decorations on the glass, every other page's off it. Called by place_page once its cards are placed.
 inline void show(int page) {
   if (!tile_grid || page < 0 || size_t(page) >= drawn.size()) return;

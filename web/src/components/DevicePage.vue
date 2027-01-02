@@ -16,6 +16,7 @@ import { useDragStore } from "../stores/drag";
 import { useFacesStore } from "../stores/faces";
 import { useFirstDrawingStore } from "../stores/first-drawing";
 import { useInspectorStore } from "../stores/inspector";
+import { useLockStore } from "../stores/lock";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 import type { Tile } from "../types";
@@ -32,6 +33,7 @@ import UiContextMenu from "./ui/UiContextMenu.vue";
 
 const ui = useUiStore();
 const faces = useFacesStore();
+const lock = useLockStore();
 const scr = useScreenStore();
 const dragging = useDragStore();
 const first = useFirstDrawingStore();
@@ -129,6 +131,7 @@ async function onKey(e: KeyboardEvent) {
         @pointerdown.stop><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
       <span v-if="homeLands" class="home-chip landing" aria-hidden="true"><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
       <span v-if="owned?.navigation.excludeFromPagination" class="detail-chip" :title="t('editor.pages.include_navigation_hint')"><Icon name="link-variant" />{{ t('editor.pages.detail_chip') }}</span>
+      <span v-if="owned && lock.locked(owned.id)" class="detail-chip lock-chip" :title="t('editor.pages.lock.hint')"><Icon name="lock" />{{ t('editor.pages.lock.locked') }}</span>
       <span class="page-side">
         <span class="page-count" :title="t('editor.pages.cells_used')">{{ filled }}/{{ grid.slots }}</span>
         <slot name="actions" />

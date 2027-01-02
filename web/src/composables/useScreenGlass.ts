@@ -7,6 +7,7 @@ import { previewShapeOf } from "../model/preview";
 import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
 import { drawsPictures, inksOf, useScreenStore } from "../stores/screen";
+import { lockedPages } from "../model/locked-pages";
 import type { PageGrid, Screen, ScreenShape } from "../types";
 
 export type Glass = Pick<ScreenShape, "width" | "height" | "columns" | "rows" | "board" | "look"> & {
@@ -16,7 +17,7 @@ export type Glass = Pick<ScreenShape, "width" | "height" | "columns" | "rows" | 
 export function glassOf(screen: Screen, grid: PageGrid | null | undefined, shape: Screen["shape"] = screen.shape): Glass | null {
   const live = previewShapeOf({ shape }, grid);
   if (!live?.dpi) return null;
-  const values = screen.settings?.values ?? {};
+  const values: Record<string, unknown> = { ...screen.settings?.values, locked_pages: lockedPages(screen) };
   return { ...live, dpi: live.dpi, pictures: drawsPictures(screen), inks: inksOf(screen), dark: values.dark_mode === true, pluginsOf: screen, values };
 }
 

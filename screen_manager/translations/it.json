@@ -1273,6 +1273,11 @@
         "blocked": "Questa scheda è stata fermata: {why}",
         "waits": "Il nuovo Tessera non si compila ancora per questa scheda. {maker}, che se ne occupa, è stato avvisato. Il tuo schermo continua a funzionare, e l'aggiornamento comparirà qui quando la scheda sarà pronta.",
         "together": "Questo Tessera va con la versione {version} della tua scheda. Aggiorna la scheda e arrivano insieme."
+      },
+      "lock": {
+        "digits": "Il codice è di quattro cifre.",
+        "no_code": "Imposta prima un codice per questo schermo.",
+        "unreachable": "Lo schermo non era raggiungibile, quindi il codice non è cambiato. Riprova quando è online."
       }
     },
     "status": {
@@ -4202,6 +4207,9 @@
           "off": "Nessuno standby",
           "night": "Notte dalle {start} alle {end}"
         },
+        "lock": {
+          "title": "Codice e blocco"
+        },
         "navigation": {
           "title": "Navigazione",
           "home_after": "Torna a Home dopo {time}"
@@ -4220,6 +4228,33 @@
         "night": "Notte",
         "pages": "Da una pagina all'altra",
         "home": "Torna a Home"
+      },
+      "lock": {
+        "off": "Disattivato",
+        "set_idle": "Codice impostato, niente bloccato",
+        "code": "Codice",
+        "intro": "Scegli un codice di 4 cifre. Poi blocca lo schermo, o solo le pagine che scegli.",
+        "new_code": "Scegli un nuovo codice di 4 cifre.",
+        "digit": "Cifra {n}",
+        "set_up": "Imposta",
+        "set": "Impostato",
+        "change": "Cambia",
+        "forgot": "Hai dimenticato il codice? Impostane uno nuovo qui. Lo schermo conserva il codice e non lo mostra da nessuna parte.",
+        "update_first": "Aggiorna prima questo schermo. Poi potrai impostare un codice qui.",
+        "offline": "Questo schermo è offline. Un nuovo codice va direttamente allo schermo, quindi bisogna aspettare che torni online.",
+        "screen_title": "Tutto lo schermo",
+        "screen_label": "Blocca dopo lo standby",
+        "after": "Dopo {time} senza tocchi e dopo un riavvio. La pagina si vede, ma per usarla serve il codice.",
+        "after_standby": "Dopo il tempo di standby senza tocchi e dopo un riavvio. La pagina si vede, ma per usarla serve il codice.",
+        "above": "Il campanello, le chiamate, gli avvisi e l'allarme appaiono sempre sopra.",
+        "pages_title": "Singole pagine",
+        "pages_hint": "Una pagina così chiede il codice quando la apri, e si blocca di nuovo appena la lasci.",
+        "choose_now": "Ora scegli che cosa si blocca: tutto lo schermo, o solo alcune pagine.",
+        "cable": "Il blocco ferma chi vive in casa e gli ospiti, non chi collega lo schermo con un cavo USB.",
+        "remove_title": "Rimuovere il codice?",
+        "remove_detail": "Questo non chiederà più il codice: {names}. Chiunque potrà usare tutto.",
+        "remove_idle": "Ora non è bloccato niente. Puoi impostarne uno nuovo in qualsiasi momento.",
+        "standby_note": "Con un codice questi due non sono più sullo schermo stesso: decidono quando si blocca."
       }
     },
     "update": {
@@ -5217,7 +5252,17 @@
       "allow_actions": "Consenti azioni",
       "actions_allowed": "{name} ora può comandare i tuoi dispositivi.",
       "home_control_hint": "Mette il pulsante Home a sinistra nella barra in alto di questa pagina. Porta alla pagina iniziale.",
-      "place_on_new_page": "In una nuova pagina"
+      "place_on_new_page": "In una nuova pagina",
+      "lock": {
+        "title": "Blocco",
+        "locked": "Bloccata",
+        "hint": "Lo schermo chiede il codice quando apri questa pagina, e la blocca di nuovo appena la lasci.",
+        "page": "Blocca questa pagina",
+        "first": "Imposta prima un codice",
+        "put_on": "Blocca pagina",
+        "take_off": "Sblocca pagina",
+        "copied_open": "Layout copiato da {name}. Le pagine bloccate lì sono aperte qui: bloccale nelle impostazioni di ogni pagina."
+      }
     },
     "feedback": {
       "question": "Il tuo schermo funziona come ti aspetti?",

@@ -1273,6 +1273,11 @@
         "blocked": "Ta płytka została wstrzymana: {why}",
         "waits": "Nowa Tessera nie buduje się jeszcze dla tej płytki. {maker}, kto o nią dba, już o tym wie. Twój ekran działa dalej, a aktualizacja pojawi się tutaj, gdy płytka będzie gotowa.",
         "together": "Ta Tessera wymaga wersji {version} twojej płytki. Zaktualizuj płytkę, a obie przyjdą razem."
+      },
+      "lock": {
+        "digits": "Kod ma cztery cyfry.",
+        "no_code": "Najpierw ustaw kod dla tego ekranu.",
+        "unreachable": "Nie udało się połączyć z ekranem, więc kod się nie zmienił. Spróbuj ponownie, gdy będzie online."
       }
     },
     "status": {
@@ -4202,6 +4207,9 @@
           "off": "Bez czuwania",
           "night": "Noc od {start} do {end}"
         },
+        "lock": {
+          "title": "Kod i blokada"
+        },
         "navigation": {
           "title": "Nawigacja",
           "home_after": "Powrót do ekranu głównego po {time}"
@@ -4220,6 +4228,33 @@
         "night": "Noc",
         "pages": "Ze strony na stronę",
         "home": "Powrót do strony głównej"
+      },
+      "lock": {
+        "off": "Wył.",
+        "set_idle": "Kod ustawiony, nic nie jest zablokowane",
+        "code": "Kod",
+        "intro": "Wybierz kod z 4 cyfr. Potem zablokuj ekran albo tylko wybrane strony.",
+        "new_code": "Wybierz nowy kod z 4 cyfr.",
+        "digit": "Cyfra {n}",
+        "set_up": "Ustaw",
+        "set": "Ustawiony",
+        "change": "Zmień",
+        "forgot": "Nie pamiętasz kodu? Ustaw tu nowy. Ekran przechowuje kod i nigdzie go nie pokazuje.",
+        "update_first": "Najpierw zaktualizuj ten ekran. Potem ustawisz tu kod.",
+        "offline": "Ten ekran jest offline. Nowy kod trafia prosto do ekranu, więc trzeba poczekać, aż znów będzie online.",
+        "screen_title": "Cały ekran",
+        "screen_label": "Blokuj po czuwaniu",
+        "after": "Po {time} bez dotyku i po restarcie. Stronę widać, ale żeby jej użyć, trzeba podać kod.",
+        "after_standby": "Po czasie czuwania bez dotyku i po restarcie. Stronę widać, ale żeby jej użyć, trzeba podać kod.",
+        "above": "Dzwonek, połączenia, powiadomienia i alarm zawsze pojawiają się na wierzchu.",
+        "pages_title": "Pojedyncze strony",
+        "pages_hint": "Taka strona pyta o kod przy otwarciu i blokuje się ponownie, gdy tylko ją opuścisz.",
+        "choose_now": "Teraz wybierz, co ma być zablokowane: cały ekran czy tylko kilka stron.",
+        "cable": "Blokada zatrzymuje domowników i gości, ale nie kogoś, kto podłączy ekran kablem USB.",
+        "remove_title": "Usunąć kod?",
+        "remove_detail": "To nie będzie już pytać o kod: {names}. Każdy będzie mógł używać wszystkiego.",
+        "remove_idle": "Teraz nic nie jest zablokowane. Nowy kod możesz ustawić w każdej chwili.",
+        "standby_note": "Gdy jest kod, tych dwóch ustawień nie ma już na samym ekranie: decydują, kiedy się blokuje."
       }
     },
     "update": {
@@ -5217,7 +5252,17 @@
       "allow_actions": "Zezwól na akcje",
       "actions_allowed": "{name} może teraz sterować twoimi urządzeniami.",
       "home_control_hint": "Umieszcza przycisk Home po lewej stronie górnego paska tej strony. Prowadzi do strony głównej.",
-      "place_on_new_page": "Na nowej stronie"
+      "place_on_new_page": "Na nowej stronie",
+      "lock": {
+        "title": "Blokada",
+        "locked": "Zablokowana",
+        "hint": "Ekran pyta o kod, gdy otwierasz tę stronę, i blokuje ją ponownie, gdy tylko ją opuścisz.",
+        "page": "Zablokuj tę stronę",
+        "first": "Najpierw ustaw kod",
+        "put_on": "Zablokuj stronę",
+        "take_off": "Odblokuj stronę",
+        "copied_open": "Układ skopiowany z {name}. Zablokowane tam strony są tu otwarte: zablokuj je w ustawieniach każdej strony."
+      }
     },
     "feedback": {
       "question": "Czy ekran działa tak, jak oczekujesz?",

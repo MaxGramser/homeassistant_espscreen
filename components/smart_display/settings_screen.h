@@ -13,6 +13,7 @@
 #include "screen_hooks.h"
 #include "screen_settings.h"
 #include "screen_text.h"
+#include "setting_places.h"
 #include "text_icons.h"
 #include "ui_scale.h"
 #include "wifi_status.h"
@@ -121,6 +122,10 @@ inline std::string features() {
 // from DISPLAY_W == DISPLAY_H at boot.
 inline bool quarter_turns = false;
 
+// Whether the screen has a code (docs/LOCK.md): a setting that says when it locks is then not on the glass. Set by
+// lock_view::start().
+inline bool (*has_code)() = []() { return false; };
+
 // ------------------------------------------------------------------ the table
 // A row is one of these. `group` is no row of its own: it starts the next card of a page, with the words of its label
 // above the card when the page has more than one (Standby and Night on Standby & night), and none for a card that only
@@ -171,6 +176,7 @@ struct Row {
   uint8_t opens = 0;           // page rows: the page they open
   Tone tone = Tone::none;      // page rows: the colour of their disc
   const Own *own = nullptr;    // a plugin's row: its own words and functions
+  setting_places::Place place = setting_places::Place::BOTH;  // where the setting is seen: here, in Tessera, or both
 };
 
 // Every reader of a row asks through these, so Tessera's rows and a plugin's are drawn and tapped the same way.
@@ -188,6 +194,12 @@ inline void put(const Row &row, int32_t value) {
 inline void act(const Row &row) {
   if (row.run) row.run();
   else if (row.own && row.own->run) row.own->run(row.own->ctx);
+}
+
+// A setting's row, with where it is seen: every row that writes a setting says it by the setting's own name.
+constexpr Row placed(setting_places::Place place, Row r) {
+  r.place = place;
+  return r;
 }
 
 constexpr Row page_row(uint16_t label, const char *icon, uint8_t opens, Tone tone, Shown shown = nullptr) {
@@ -459,7 +471,10 @@ inline std::string value_text(const Row &row) {
   }
 }
 
-inline bool visible_row(const Row &row) { return !row.shown || row.shown(); }
+inline bool visible_row(const Row &row) {
+  return setting_places::on_glass(row.place, has_code()) && (!row.shown || row.shown());
+}
+
 // A plugin's action that is running (plugin API 0.3): lit in the accent, as a row that asks is, until it stops.
 inline bool busy_row(const Row &row) {
   return row.kind == Kind::action && row.own && row.own->active && row.own->active(row.own->ctx);
@@ -659,98 +674,122 @@ inline bool has_night() { return can_standby && lit; }
 // every board the half turn, a square one the quarter turns as well; one of the two rows shows.
 inline constexpr Row display_rows[] = {
     // Brightness only where the glass has a light to set: a glass of ink has none (docs/PAPER.md).
-    number(
-        screen_text::txt::settings_brightness, []() -> int32_t { return screen_settings::current.brightness; },
-        [](int32_t value) { set("brightness", value); }, 5, 100, 5, "%", nullptr, [] { return dimmable && lit; }),
-    toggle(
-        screen_text::txt::settings_dark_mode, []() -> int32_t { return dark_mode; },
-        [](int32_t value) { set("dark_mode", value); }),
-    choice(
-        screen_text::txt::settings_rotation, []() -> int32_t { return rotation >= 180 ? 1 : 0; },
-        [](int32_t value) { set("rotation", value ? 180 : 0); }, half_turn_options, 2, [] { return !quarter_turns; }),
-    choice(
-        screen_text::txt::settings_rotation, []() -> int32_t { return rotation / 90; },
-        [](int32_t value) { set("rotation", std::clamp<int32_t>(value, 0, 3) * 90); }, rotation_options, 4,
-        [] { return quarter_turns; }),
+    placed(
+        setting_places::brightness,
+        number(
+            screen_text::txt::settings_brightness, []() -> int32_t { return screen_settings::current.brightness; },
+            [](int32_t value) { set("brightness", value); }, 5, 100, 5, "%", nullptr, [] { return dimmable && lit; })),
+    placed(setting_places::dark_mode, toggle(
+                                          screen_text::txt::settings_dark_mode, []() -> int32_t { return dark_mode; },
+                                          [](int32_t value) { set("dark_mode", value); })),
+    placed(setting_places::rotation,
+           choice(
+               screen_text::txt::settings_rotation, []() -> int32_t { return rotation >= 180 ? 1 : 0; },
+               [](int32_t value) { set("rotation", value ? 180 : 0); }, half_turn_options, 2,
+               [] { return !quarter_turns; })),
+    placed(setting_places::rotation, choice(
+                                         screen_text::txt::settings_rotation, []() -> int32_t { return rotation / 90; },
+                                         [](int32_t value) { set("rotation", std::clamp<int32_t>(value, 0, 3) * 90); },
+                                         rotation_options, 4, [] { return quarter_turns; })),
 };
 
 // Standby & night: when the screen dims by itself, and darker between two times so a panel in a hallway does not light
 // up the bedroom. Only on a board whose screen can go dark (can_standby); the night only where the glass is lit.
 inline constexpr Row standby_rows[] = {
     group(screen_text::txt::settings_standby),
-    toggle(
-        screen_text::txt::settings_auto_standby, []() -> int32_t { return screen_settings::current.standby_enabled; },
-        [](int32_t value) { set("standby_enabled", value); }, [] { return can_standby; }),
+    placed(setting_places::standby_enabled,
+           toggle(
+               screen_text::txt::settings_auto_standby,
+               []() -> int32_t { return screen_settings::current.standby_enabled; },
+               [](int32_t value) { set("standby_enabled", value); }, [] { return can_standby; })),
     // "After", as under Back to Home automatically: the row stands right under Auto standby, and the longer "Standby
     // after" was cut to "Stan..." beside its keys on every narrow glass.
-    duration(
-        screen_text::txt::settings_after, []() -> int32_t { return screen_settings::current.standby_seconds; },
-        [](int32_t value) { set("standby_seconds", value); }, 60, 86400,
-        [] { return screen_settings::current.standby_enabled != 0; }, [] { return can_standby; }),
-    number(
-        screen_text::txt::settings_standby_brightness,
-        []() -> int32_t { return screen_settings::current.standby_brightness; },
-        [](int32_t value) { set("standby_brightness", value); }, 0, 100, 5, "%",
-        [] { return screen_settings::current.standby_enabled != 0; }, [] { return dimmable && can_standby; }),
+    placed(setting_places::standby_seconds,
+           duration(
+               screen_text::txt::settings_after, []() -> int32_t { return screen_settings::current.standby_seconds; },
+               [](int32_t value) { set("standby_seconds", value); }, 60, 86400,
+               [] { return screen_settings::current.standby_enabled != 0; }, [] { return can_standby; })),
+    placed(setting_places::standby_brightness,
+           number(
+               screen_text::txt::settings_standby_brightness,
+               []() -> int32_t { return screen_settings::current.standby_brightness; },
+               [](int32_t value) { set("standby_brightness", value); }, 0, 100, 5, "%",
+               [] { return screen_settings::current.standby_enabled != 0; }, [] { return dimmable && can_standby; })),
     // The same setting on a backlight without levels: lit or dark. It writes the same key, so Home Assistant, the
     // app and the screen keep one number between them and a board that can dim shows it as the percentage it is.
-    toggle(
-        screen_text::txt::settings_standby_lit,
-        []() -> int32_t { return screen_settings::current.standby_brightness > 0; },
-        [](int32_t value) { set("standby_brightness", value ? 100 : 0); },
-        [] { return !dimmable && can_standby && lit; }, [] { return screen_settings::current.standby_enabled != 0; }),
+    placed(setting_places::standby_brightness,
+           toggle(
+               screen_text::txt::settings_standby_lit,
+               []() -> int32_t { return screen_settings::current.standby_brightness > 0; },
+               [](int32_t value) { set("standby_brightness", value ? 100 : 0); },
+               [] { return !dimmable && can_standby && lit; },
+               [] { return screen_settings::current.standby_enabled != 0; })),
     group(screen_text::txt::settings_night),
-    toggle(
-        screen_text::txt::settings_night_mode, []() -> int32_t { return screen_settings::current.night_enabled; },
-        [](int32_t value) { set("night_enabled", value); }, has_night),
-    moment(
-        screen_text::txt::settings_starts, []() -> int32_t { return screen_settings::current.night_start; },
-        [](int32_t value) { set("night_start", value); }, [] { return screen_settings::current.night_enabled != 0; },
-        has_night),
-    moment(
-        screen_text::txt::settings_ends, []() -> int32_t { return screen_settings::current.night_end; },
-        [](int32_t value) { set("night_end", value); }, [] { return screen_settings::current.night_enabled != 0; },
-        has_night),
-    number(
-        screen_text::txt::settings_night_brightness,
-        []() -> int32_t { return screen_settings::current.night_brightness; },
-        [](int32_t value) { set("night_brightness", value); }, 0, 100, 5, "%",
-        [] { return screen_settings::current.night_enabled != 0; }, [] { return dimmable && has_night(); }),
-    toggle(
-        screen_text::txt::settings_night_lit, []() -> int32_t { return screen_settings::current.night_brightness > 0; },
-        [](int32_t value) { set("night_brightness", value ? 100 : 0); }, [] { return !dimmable && has_night(); },
-        [] { return screen_settings::current.night_enabled != 0; }),
+    placed(setting_places::night_enabled, toggle(
+                                              screen_text::txt::settings_night_mode,
+                                              []() -> int32_t { return screen_settings::current.night_enabled; },
+                                              [](int32_t value) { set("night_enabled", value); }, has_night)),
+    placed(setting_places::night_start,
+           moment(
+               screen_text::txt::settings_starts, []() -> int32_t { return screen_settings::current.night_start; },
+               [](int32_t value) { set("night_start", value); },
+               [] { return screen_settings::current.night_enabled != 0; }, has_night)),
+    placed(setting_places::night_end,
+           moment(
+               screen_text::txt::settings_ends, []() -> int32_t { return screen_settings::current.night_end; },
+               [](int32_t value) { set("night_end", value); },
+               [] { return screen_settings::current.night_enabled != 0; }, has_night)),
+    placed(setting_places::night_brightness,
+           number(
+               screen_text::txt::settings_night_brightness,
+               []() -> int32_t { return screen_settings::current.night_brightness; },
+               [](int32_t value) { set("night_brightness", value); }, 0, 100, 5, "%",
+               [] { return screen_settings::current.night_enabled != 0; }, [] { return dimmable && has_night(); })),
+    placed(setting_places::night_brightness,
+           toggle(
+               screen_text::txt::settings_night_lit,
+               []() -> int32_t { return screen_settings::current.night_brightness > 0; },
+               [](int32_t value) { set("night_brightness", value ? 100 : 0); }, [] { return !dimmable && has_night(); },
+               [] { return screen_settings::current.night_enabled != 0; })),
 };
 
 // Navigation: how the screen behaves under your finger. Going back to the first page, swiping, the page buttons. The
 // clock's 12 or 24 hours is no setting of a screen (app 0.2.90): ESP Screens sends it with the number format, from
 // Settings -> Language & region, the one place for every screen.
 inline constexpr Row navigation_rows[] = {
-    toggle(
-        screen_text::txt::settings_back_to_page_1, []() -> int32_t { return auto_home; },
-        [](int32_t value) { set("auto_home", value); }),
-    duration(
-        screen_text::txt::settings_after, []() -> int32_t { return auto_home_seconds; },
-        [](int32_t value) { set("auto_home_seconds", value); }, 30, 3600, [] { return auto_home != 0; }),
-    toggle(
-        screen_text::txt::settings_also_on_standby,
-        []() -> int32_t { return screen_settings::current.home_on_standby; },
-        [](int32_t value) { set("home_on_standby", value); }, [] { return can_standby; }),
-    toggle(
-        screen_text::txt::settings_swipe_between_pages, []() -> int32_t { return swipe_pages; },
-        [](int32_t value) { set("swipe_pages", value); }),
-    toggle(
-        screen_text::txt::settings_dock_standing, []() -> int32_t { return dock_standing; },
-        [](int32_t value) { set("dock_standing", value); }, [] { return dock_can_stand; }),
-    toggle(
-        screen_text::txt::settings_page_buttons, []() -> int32_t { return page_buttons; },
-        [](int32_t value) { set("page_buttons", value); }, [] { return !dock_can_stand || !dock_standing; }),
-    toggle(
-        screen_text::txt::settings_loop_pages, []() -> int32_t { return loop_pages; },
-        [](int32_t value) { set("loop_pages", value); }),
-    toggle(
-        screen_text::txt::settings_home_button, []() -> int32_t { return home_button; },
-        [](int32_t value) { set("home_button", value); }),
+    placed(setting_places::auto_home,
+           toggle(
+               screen_text::txt::settings_back_to_page_1, []() -> int32_t { return auto_home; },
+               [](int32_t value) { set("auto_home", value); })),
+    placed(setting_places::auto_home_seconds,
+           duration(
+               screen_text::txt::settings_after, []() -> int32_t { return auto_home_seconds; },
+               [](int32_t value) { set("auto_home_seconds", value); }, 30, 3600, [] { return auto_home != 0; })),
+    placed(setting_places::home_on_standby,
+           toggle(
+               screen_text::txt::settings_also_on_standby,
+               []() -> int32_t { return screen_settings::current.home_on_standby; },
+               [](int32_t value) { set("home_on_standby", value); }, [] { return can_standby; })),
+    placed(setting_places::swipe_pages,
+           toggle(
+               screen_text::txt::settings_swipe_between_pages, []() -> int32_t { return swipe_pages; },
+               [](int32_t value) { set("swipe_pages", value); })),
+    placed(setting_places::dock_standing,
+           toggle(
+               screen_text::txt::settings_dock_standing, []() -> int32_t { return dock_standing; },
+               [](int32_t value) { set("dock_standing", value); }, [] { return dock_can_stand; })),
+    placed(setting_places::page_buttons,
+           toggle(
+               screen_text::txt::settings_page_buttons, []() -> int32_t { return page_buttons; },
+               [](int32_t value) { set("page_buttons", value); }, [] { return !dock_can_stand || !dock_standing; })),
+    placed(setting_places::loop_pages,
+           toggle(
+               screen_text::txt::settings_loop_pages, []() -> int32_t { return loop_pages; },
+               [](int32_t value) { set("loop_pages", value); })),
+    placed(setting_places::home_button,
+           toggle(
+               screen_text::txt::settings_home_button, []() -> int32_t { return home_button; },
+               [](int32_t value) { set("home_button", value); })),
 };
 
 // This screen: read-only facts, then the screen's own switches and actions, what you want when something is stuck.
@@ -813,9 +852,10 @@ inline constexpr Row about_rows[] = {
     info(screen_text::txt::settings_home_assistant, [] { return link_text ? link_text() : std::string(); }),
     info(screen_text::txt::settings_tessera, [] { return tessera_text ? tessera_text() : std::string(); }),
     group(),
-    toggle(
-        screen_text::txt::settings_debug_mode, []() -> int32_t { return debug_mode; },
-        [](int32_t value) { set_debug_mode(value); }),
+    placed(setting_places::debug_mode,
+           toggle(
+               screen_text::txt::settings_debug_mode, []() -> int32_t { return debug_mode; },
+               [](int32_t value) { set_debug_mode(value); })),
     action(
         screen_text::txt::settings_calibrate_touch, "\U000F01A3",
         [] {

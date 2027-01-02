@@ -259,6 +259,8 @@ inline void alarm_choose(Tile &t, unsigned mode) {
     redraw_detail();
     return;
   }
+  // The panel asks no code of its own: on a locked screen its lock's code comes first.
+  if (lock_view::code_first()) return;
   alarm_attempt.begin(mode, false, esphome::millis());
   alarm_attempt_entity = t.entity;
   action(MODES[mode].service, t.entity);
@@ -467,38 +469,22 @@ inline void alarm_card_ring(const Tile &t, int cx, int cy, int size, int width) 
 #endif
 }
 
-// The dots of the keypad: one filled per digit typed, and empty ones up to four, like a PIN field.
-inline void alarm_draw_dots(const alarm_panel::KeypadLayout &l) {
-  if (!alarm_dots) return;
-  lv_obj_clean(alarm_dots);
-  const unsigned n = alarm_pad.code.size(), shown = alarm_panel::dots_shown(alarm_send_after(), n);
-  alarm_dots_shown = shown;
-  const int gap = alarm_panel::dot_gap(l.dot), row = (int) shown * l.dot + ((int) shown - 1) * gap;
-  lv_obj_set_size(alarm_dots, std::max(row, l.dots.w), l.dot);
-  lv_obj_set_x(alarm_dots, l.dots.x + (l.dots.w - row) / 2 - (std::max(row, l.dots.w) - l.dots.w) / 2);
-  const bool bad = alarm_pad.note == txt::alarm_wrong_code || alarm_pad.note == txt::alarm_nothing_changed;
-  for (unsigned i = 0; i < shown; ++i) {
-    // On red the dots are white: filled for a digit, a ring for one still to come.
-    const uint32_t empty = alarm_red ? theme::state(alarm_panel::RED) : theme::hex(theme::CARD);
-    const uint32_t full = alarm_red ? theme::hex(theme::ON_ACCENT)
-                          : bad     ? theme::state(alarm_panel::RED)
-                                    : theme::hex(theme::INK);
-    auto *dot = kit::box(alarm_dots, {{(std::max(row, l.dots.w) - row) / 2 + (int) i * (l.dot + gap), 0, l.dot, l.dot},
-                                      i < n ? full : empty,
-                                      l.dot / 2});
-    if (i >= n) {
-      lv_obj_set_style_border_width(dot, std::max(1, l.dot / 7), 0);
-      lv_obj_set_style_border_color(dot, theme::color(alarm_red ? theme::ON_ACCENT : theme::TICK), 0);
-    }
-  }
-}
-
 inline alarm_panel::KeypadLayout alarm_keypad_layout;
-inline void alarm_shake_exec(void *o, int32_t v) {
-  const int reach = alarm_keypad_layout.dot;
-  lv_obj_set_style_translate_x(
-      static_cast<lv_obj_t *>(o),
-      v < 320 ? (int32_t) lv_trigo_sin((int16_t) (v * 1080 / 320)) * reach * (320 - v) / 320 / 32767 : 0, 0);
+// The keypad's dots (code_pad_lvgl.h), empty ones up to four, like a PIN field. On red they are white: filled for a
+// digit, a ring for one still to come.
+inline void alarm_draw_dots(const alarm_panel::KeypadLayout &l) {
+  const unsigned typed = alarm_pad.code.size(), shown = alarm_panel::dots_shown(alarm_send_after(), typed);
+  alarm_dots_shown = shown;
+  const bool bad = alarm_pad.note == txt::alarm_wrong_code || alarm_pad.note == txt::alarm_nothing_changed;
+  const kit::Colour red = theme::state(alarm_panel::RED);
+  code_pad::Dots dots{l.dots, l.dot, typed, shown};
+  if (alarm_red) {
+    dots.empty = red;
+    dots.full = dots.ring = theme::ON_ACCENT;
+  } else if (bad) {
+    dots.full = red;
+  }
+  code_pad::draw_dots(alarm_dots, dots);
 }
 
 inline std::string alarm_line_text() {
@@ -536,7 +522,6 @@ inline void alarm_keys_state() {
   }
 }
 
-inline const lv_font_t *largest_digits(const char *text, int width, int height);
 // The dark key on the red of a panel that goes off.
 inline constexpr kit::Tone ALARM_DARK{theme::BUTTON_DARK, theme::BUTTON_DARK_PRESSED, theme::ON_ACCENT};
 // ---- What its keys do. The keypad is a lock's too (firmware 0.5.0+) ----
@@ -588,13 +573,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m, int width, int top, i
   alarm_draw_dots(l);
   if (alarm_pad.shake_at && esphome::millis() - alarm_pad.shake_at < 400) {
     alarm_pad.shake_at = 0;
-    lv_anim_t a;
-    lv_anim_init(&a);
-    lv_anim_set_var(&a, alarm_dots);
-    lv_anim_set_values(&a, 0, 320);
-    lv_anim_set_duration(&a, 320);
-    lv_anim_set_exec_cb(&a, alarm_shake_exec);
-    screen_motion::start(&a);
+    code_pad::shake(alarm_dots, l.dot);
   }
   alarm_line = kit::words(
       detail_root, alarm_line_text(),
@@ -602,10 +581,8 @@ inline void render_code_pad(const alarm_panel::Metrics &m, int width, int top, i
   // The words wrap within their room instead of ending in dots after the first one (keypad_layout gives it the lines).
   lv_label_set_long_mode(alarm_line, LV_LABEL_LONG_WRAP);
   lv_obj_set_height(alarm_line, l.line.h);
-  // The digits take the largest digit step that fits a key (looks/shared/digits.yaml), else the card's own.
   const Rect &cell = l.keys[0];
-  const lv_font_t *digits = largest_digits("8", cell.w * 6 / 10, cell.h * 55 / 100);
-  if (!digits) digits = watch_font ? watch_font : detail_font;
+  const lv_font_t *digits = code_pad::digits(cell);
   const lv_font_t *glyphs = icons && lv_font_get_line_height(icons) <= cell.h - ui::px(6) ? icons : mini;
   const int radius = std::min(m.radius(), cell.h / 3);
   for (int i = 0; i < 12; ++i) {
@@ -615,9 +592,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m, int width, int top, i
     const bool ok = side == Side::OK, erase = side == Side::DELETE;
     const std::string digit = std::to_string(i < 9 ? i + 1 : 0);
     // On red the OK key is the dark key of the card's Disarm, as blue on red would clash, and no key has a line.
-    const kit::Tone tone = ok ? (red ? ALARM_DARK : kit::ACCENT)
-                              : kit::Tone{theme::CARD,      theme::KEY,   theme::INK,
-                                          kit::Tone::NEVER, LV_OPA_COVER, red ? kit::NONE : kit::Colour(theme::LINE)};
+    const kit::Tone tone = ok ? (red ? ALARM_DARK : kit::ACCENT) : code_pad::key_tone(!red);
     // The keypad keeps its own states (alarm_keys_state), not the card's "wait for Home Assistant" ones.
     alarm_keys[i] = card_key({.at = l.keys[i],
                               .icon = ok      ? glyph::CHECK
@@ -857,6 +832,7 @@ inline void alarm_state_arrived(unsigned index, const std::string &before) {
 // exit delay's ring and the tiles' heartbeats follow the screen's clock and whether it is awake.
 inline void alarm_tick() {
   const uint32_t now = esphome::millis();
+  alarm_lock.tick(now);
   alarm_claim();
   if (alarm_attempt.active) {
     std::string state;

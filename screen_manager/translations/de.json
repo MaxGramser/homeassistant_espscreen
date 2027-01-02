@@ -1273,6 +1273,11 @@
         "blocked": "Dieses Board wurde gestoppt: {why}",
         "waits": "Das neue Tessera lässt sich für dieses Board noch nicht bauen. {maker} kümmert sich darum und weiß Bescheid. Dein Bildschirm funktioniert weiter, und das Update erscheint hier, sobald das Board so weit ist.",
         "together": "Dieses Tessera gehört zu Version {version} deines Boards. Aktualisiere das Board, dann kommt beides zusammen."
+      },
+      "lock": {
+        "digits": "Der Code hat vier Ziffern.",
+        "no_code": "Lege zuerst einen Code für diesen Bildschirm fest.",
+        "unreachable": "Der Bildschirm war nicht erreichbar, der Code ist unverändert. Versuche es erneut, wenn er online ist."
       }
     },
     "status": {
@@ -4202,6 +4207,9 @@
           "off": "Kein Standby",
           "night": "Nacht {start} bis {end}"
         },
+        "lock": {
+          "title": "Code und Sperre"
+        },
         "navigation": {
           "title": "Navigation",
           "home_after": "Zurück zu Start nach {time}"
@@ -4220,6 +4228,33 @@
         "night": "Nacht",
         "pages": "Von Seite zu Seite",
         "home": "Zurück zur Startseite"
+      },
+      "lock": {
+        "off": "Aus",
+        "set_idle": "Code festgelegt, nichts gesperrt",
+        "code": "Code",
+        "intro": "Wähle einen Code mit 4 Ziffern. Danach sperrst du den Bildschirm oder nur die Seiten, die du auswählst.",
+        "new_code": "Wähle einen neuen Code mit 4 Ziffern.",
+        "digit": "Ziffer {n}",
+        "set_up": "Festlegen",
+        "set": "Festgelegt",
+        "change": "Ändern",
+        "forgot": "Code vergessen? Lege hier einen neuen fest. Der Bildschirm behält den Code und zeigt ihn nirgends an.",
+        "update_first": "Aktualisiere zuerst diesen Bildschirm. Danach kannst du hier einen Code festlegen.",
+        "offline": "Dieser Bildschirm ist offline. Ein neuer Code geht direkt an den Bildschirm, das geht also erst, wenn er wieder online ist.",
+        "screen_title": "Ganzer Bildschirm",
+        "screen_label": "Nach Standby sperren",
+        "after": "Nach {time} ohne Berührung und nach einem Neustart. Du siehst die Seite, bedienen kannst du sie erst mit dem Code.",
+        "after_standby": "Nach der Standby-Zeit ohne Berührung und nach einem Neustart. Du siehst die Seite, bedienen kannst du sie erst mit dem Code.",
+        "above": "Türklingel, Anrufe, Meldungen und der Alarm erscheinen immer darüber.",
+        "pages_title": "Einzelne Seiten",
+        "pages_hint": "So eine Seite fragt beim Öffnen nach dem Code und sperrt sich wieder, sobald du sie verlässt.",
+        "choose_now": "Wähle jetzt, was gesperrt wird: der ganze Bildschirm oder nur einige Seiten.",
+        "cable": "Die Sperre hält Mitbewohner und Besuch ab, nicht jemanden, der den Bildschirm per USB-Kabel anschließt.",
+        "remove_title": "Code entfernen?",
+        "remove_detail": "Das fragt dann nicht mehr nach einem Code: {names}. Jeder kann dann alles bedienen.",
+        "remove_idle": "Gerade ist nichts gesperrt. Du kannst jederzeit einen neuen festlegen.",
+        "standby_note": "Mit einem Code stehen diese beiden nicht mehr auf dem Bildschirm selbst: Sie bestimmen, wann er sich sperrt."
       }
     },
     "update": {
@@ -5217,7 +5252,17 @@
       "allow_actions": "Aktionen erlauben",
       "actions_allowed": "{name} darf deine Geräte jetzt steuern.",
       "home_control_hint": "Setzt die Home-Taste links in die obere Leiste dieser Seite. Sie führt zur Startseite.",
-      "place_on_new_page": "Auf eine neue Seite"
+      "place_on_new_page": "Auf eine neue Seite",
+      "lock": {
+        "title": "Sperre",
+        "locked": "Gesperrt",
+        "hint": "Der Bildschirm fragt nach dem Code, wenn du diese Seite öffnest, und sperrt sie wieder, sobald du sie verlässt.",
+        "page": "Diese Seite sperren",
+        "first": "Lege zuerst einen Code fest",
+        "put_on": "Seite sperren",
+        "take_off": "Sperre aufheben",
+        "copied_open": "Layout von {name} übernommen. Die dort gesperrten Seiten sind hier offen: Sperre sie in den Einstellungen jeder Seite."
+      }
     },
     "feedback": {
       "question": "Funktioniert dein Bildschirm wie erwartet?",

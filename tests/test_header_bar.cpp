@@ -4,6 +4,43 @@
 #include <cstdio>
 using namespace header_bar;
 int main() {
+  // A locked screen (docs/LOCK.md): its lock stands right before the time, and a page that asks its code keeps only what
+  // the screen knows of itself.
+  {
+    const auto bar_of = [](std::initializer_list<Kind> kinds) {
+      Bar bar;
+      for (const auto kind : kinds) bar.items[bar.count++].kind = kind;
+      return bar;
+    };
+    const auto order = [](const Bar &bar) {
+      std::vector<Kind> out;
+      for (size_t i = 0; i < bar.count; ++i) out.push_back(bar.items[i].kind);
+      return out;
+    };
+    using Order = std::vector<Kind>;
+    auto bar = bar_of({Kind::text, Kind::clock});
+    add_lock(bar);
+    assert((order(bar) == Order{Kind::text, Kind::lock, Kind::clock}) && bar.items[1].icon == LOCK_ICON);
+    bar = bar_of({Kind::text});
+    add_lock(bar);
+    assert((order(bar) == Order{Kind::text, Kind::lock}));
+    bar = bar_of({});
+    add_lock(bar);
+    assert((order(bar) == Order{Kind::lock}));
+    // A full bar gives its first item up, never the time.
+    for (size_t clock = 0; clock < MAX_ITEMS; ++clock) {
+      bar = {};
+      for (; bar.count < MAX_ITEMS; ++bar.count) bar.items[bar.count].kind = bar.count == clock ? Kind::clock : Kind::text;
+      add_lock(bar);
+      const auto now = order(bar);
+      const auto lock = std::find(now.begin(), now.end(), Kind::lock), time = std::find(now.begin(), now.end(), Kind::clock);
+      assert(now.size() == MAX_ITEMS && lock != now.end() && time == lock + 1);
+    }
+    bar = bar_of({Kind::text, Kind::date, Kind::ago, Kind::plugin, Kind::clock});
+    own_only(bar);
+    assert((order(bar) == Order{Kind::date, Kind::clock}));
+  }
+
   assert(kind("clock") == Kind::clock && kind("analog") == Kind::analog && kind("date") == Kind::date);
   assert(kind("text") == Kind::text && kind("ago") == Kind::ago);
   for (const char *bad : {"", "Clock", "time", "state"}) assert(kind(bad) == Kind::none);

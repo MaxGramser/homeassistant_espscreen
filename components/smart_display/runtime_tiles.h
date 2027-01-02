@@ -59,6 +59,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "alert_overlay.h"
 #include "glass_owner.h"
 #include "alert_life.h"
+#include "lock_view.h"
 #include "screen_motion.h"
 #include "still_glass.h"
 #include "still_glass_lvgl.h"
@@ -167,6 +168,7 @@ struct Widgets;
 namespace sections {
 inline void place(runtime_tiles::Widgets &w, int page, int32_t column, int32_t span_x, int32_t row, int32_t span_y);
 inline void show(int page);
+inline void away();
 inline void summaries(int page);
 inline void forget();
 inline void restyle();
@@ -235,6 +237,7 @@ inline void key_tapped(Widgets &w);
 #include "remote_card_lvgl.h"
 #include "light_card_lvgl.h"
 #include "climate_card_lvgl.h"
+#include "code_pad_lvgl.h"
 #include "alarm_panel_lvgl.h"
 #include "lock_panel_lvgl.h"
 #include "run_card_lvgl.h"

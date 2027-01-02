@@ -39,6 +39,8 @@ dots and one line of words stand above the keys, or beside them on glass at leas
 - **Up to a large phone keypad's size.** A key stops growing at 24 mm wide and 18 mm tall (`KEY_W_MAX_MM`,
   `KEY_H_MAX_MM`), so a 7 or 10 inch screen shows a keypad of a hand's size in its middle instead of keys of a hand's
   width each. On the CYD and the 4 inch boards the room runs out first.
+- **One keypad.** Its drawing is `code_pad_lvgl.h`, shared with a lock's tile and the screen's own lock
+  ([LOCK.md](LOCK.md)). Each brings its own code and its own waits.
 - **The keys beside 0.** Delete on the left takes back the last digit, and OK on the right sends the code. When the code
   sends itself, the left one is empty and Delete moves to the right, where a phone has it.
 

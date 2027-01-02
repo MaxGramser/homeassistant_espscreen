@@ -10,6 +10,7 @@ import energy_history
 import feedback
 import i18n
 import picture_question
+import screen_lock
 import screen_saver
 import text_tile
 import todo_feed
@@ -130,6 +131,11 @@ class ScreenView:
             'photos_step': screen_saver.PHOTOS_FEATURE in said,
             # And the album on its SD card, where the firmware shows that too.
             'card_photos': screen_saver.CARD_FEATURE in said}
+
+        # The lock (docs/LOCK.md): whether its firmware has one, whether it has a code, and what asks it.
+        sender = self.manager.page_senders.get(screen['id'])
+        known = sender.known_features() if sender else None
+        screen['lock'] = {**self.manager.locks.get(screen.get('device_id')), 'ready': screen_lock.FEATURE in (known or ())}
 
     def delivery(self, screen):
         """Where its tiles are: our own word for the way there, and what the screen says itself."""

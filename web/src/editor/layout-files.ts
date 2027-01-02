@@ -21,7 +21,9 @@ export function copyLayoutFrom(id: string) {
   if (other?.page_document?.format !== "pages-v2") { toast(t("editor.layout.copy_needs_migration")); return; }
   const copy = pages.clone(other.page_document);
   copy.layout.title = useDocumentStore().document?.title || copy.layout.title;
-  takeLayout(copy, t("editor.layout.copied", { name: other.name }), label("layout_copied", { name: other.name }));
+  // The lock is the other screen's, not its layout's: its pages come along open, and that is said.
+  const open = other.lock?.code && copy.layout.pages.some((page) => other.lock!.pages.includes(page.id));
+  takeLayout(copy, t(open ? "editor.pages.lock.copied_open" : "editor.layout.copied", { name: other.name }), label("layout_copied", { name: other.name }));
 }
 
 /** The draft as the file holds it; empty while no draft is open. */

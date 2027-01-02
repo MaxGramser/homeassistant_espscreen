@@ -1273,6 +1273,11 @@
         "blocked": "Esta placa se ha detenido: {why}",
         "waits": "El nuevo Tessera aún no se compila para esta placa. {maker}, que se ocupa de ella, ya está al tanto. Tu pantalla sigue funcionando, y la actualización aparecerá aquí cuando la placa esté lista.",
         "together": "Este Tessera va con la versión {version} de tu placa. Actualiza la placa y llegarán las dos cosas juntas."
+      },
+      "lock": {
+        "digits": "El código tiene cuatro cifras.",
+        "no_code": "Primero pon un código a esta pantalla.",
+        "unreachable": "No se pudo contactar con la pantalla, así que su código no ha cambiado. Inténtalo de nuevo cuando esté en línea."
       }
     },
     "status": {
@@ -4202,6 +4207,9 @@
           "off": "Sin reposo",
           "night": "Noche de {start} a {end}"
         },
+        "lock": {
+          "title": "Código y bloqueo"
+        },
         "navigation": {
           "title": "Navegación",
           "home_after": "Volver a Inicio tras {time}"
@@ -4220,6 +4228,33 @@
         "night": "Noche",
         "pages": "De página en página",
         "home": "Volver a Inicio"
+      },
+      "lock": {
+        "off": "Desactivado",
+        "set_idle": "Código definido, nada bloqueado",
+        "code": "Código",
+        "intro": "Elige un código de 4 cifras. Después bloquea la pantalla, o solo las páginas que elijas.",
+        "new_code": "Elige un código nuevo de 4 cifras.",
+        "digit": "Cifra {n}",
+        "set_up": "Definir",
+        "set": "Definido",
+        "change": "Cambiar",
+        "forgot": "¿Olvidaste el código? Define uno nuevo aquí. La pantalla guarda el código y no lo muestra en ningún sitio.",
+        "update_first": "Actualiza primero esta pantalla. Después podrás definir un código aquí.",
+        "offline": "Esta pantalla está sin conexión. Un código nuevo va directo a la pantalla, así que habrá que esperar a que vuelva a estar en línea.",
+        "screen_title": "Toda la pantalla",
+        "screen_label": "Bloquear tras el reposo",
+        "after": "Tras {time} sin tocarla, y tras un reinicio. Ves la página, pero para usarla hace falta el código.",
+        "after_standby": "Tras el tiempo de reposo sin tocarla, y tras un reinicio. Ves la página, pero para usarla hace falta el código.",
+        "above": "El timbre, las llamadas, los avisos y la alarma siempre aparecen por encima.",
+        "pages_title": "Páginas sueltas",
+        "pages_hint": "Una página así pide el código al abrirla, y se bloquea de nuevo en cuanto sales de ella.",
+        "choose_now": "Elige ahora qué se bloquea: toda la pantalla, o solo algunas páginas.",
+        "cable": "El bloqueo frena a la gente de casa y a las visitas, no a quien conecte la pantalla con un cable USB.",
+        "remove_title": "¿Quitar el código?",
+        "remove_detail": "Esto ya no pedirá código: {names}. Cualquiera podrá usarlo todo.",
+        "remove_idle": "Ahora no hay nada bloqueado. Puedes definir uno nuevo cuando quieras.",
+        "standby_note": "Con un código, estos dos ya no están en la propia pantalla: deciden cuándo se bloquea."
       }
     },
     "update": {
@@ -5217,7 +5252,17 @@
       "allow_actions": "Permitir acciones",
       "actions_allowed": "{name} ya puede controlar tus dispositivos.",
       "home_control_hint": "Pone el botón de inicio a la izquierda de la barra superior de esta página. Lleva a la página de inicio.",
-      "place_on_new_page": "En una página nueva"
+      "place_on_new_page": "En una página nueva",
+      "lock": {
+        "title": "Bloqueo",
+        "locked": "Bloqueada",
+        "hint": "La pantalla pide el código al abrir esta página, y la bloquea de nuevo en cuanto sales de ella.",
+        "page": "Bloquear esta página",
+        "first": "Primero define un código",
+        "put_on": "Bloquear página",
+        "take_off": "Desbloquear página",
+        "copied_open": "Diseño copiado de {name}. Sus páginas bloqueadas están abiertas aquí: bloquéalas en los ajustes de cada página."
+      }
     },
     "feedback": {
       "question": "¿Tu pantalla funciona como esperas?",

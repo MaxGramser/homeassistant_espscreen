@@ -8,11 +8,14 @@ import { automaticPageIcon, dockName, inDock } from "../model/page-icon";
 import { glyph } from "../model/topbar";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
+import { useLockStore } from "../stores/lock";
+import Icon from "./ui/Icon.vue";
 
 const props = defineProps<{ id: string }>();
 const emit = defineEmits<{ page: [id: string]; icon: [] }>();
 const doc = useDocumentStore();
 const entities = useEntitiesStore();
+const lock = useLockStore();
 const items = computed(() => (doc.document?.pages ?? []).flatMap((page, index) => {
   if (!inDock(page)) return [];
   const cp = (entities.iconNamed(page.icon) ?? entities.iconNamed(automaticPageIcon(page, page.id === doc.document!.homePageId)))?.cp;
@@ -33,7 +36,7 @@ const pick = (id: string) => (id === props.id ? emit("icon") : emit("page", id))
     <div v-if="items.length > 1" ref="shelf" class="mini-shelf">
       <button v-for="item in items" :key="item.id" type="button" class="mini-page" :aria-current="item.id === id ? 'page' : undefined"
         :title="item.id === id ? t('editor.pages.dock_change_icon') : t('editor.pages.dock_go_to', { page: item.name })" @click="pick(item.id)">
-        <span class="mdi" aria-hidden="true">{{ item.glyph }}</span><span class="mini-name">{{ item.name }}</span>
+        <span class="mdi" aria-hidden="true">{{ item.glyph }}</span><Icon v-if="lock.locked(item.id)" name="lock" class="mini-lock" /><span class="mini-name">{{ item.name }}</span>
       </button>
     </div>
     <small v-else>{{ t("editor.pages.dock_needs_two") }}</small>
@@ -45,11 +48,12 @@ const pick = (id: string) => (id === props.id ? emit("icon") : emit("page", id))
 .mini-shelf { position: relative; display: flex; max-width: 100%; padding: 5px; overflow-x: auto; scrollbar-width: none; border-radius: 17px; background: var(--glass-dock); border: 1px solid var(--glass-line);
   box-shadow: 0 3px 10px rgb(20 24 40 / 0.12); }
 .mini-shelf::-webkit-scrollbar { display: none; }
-.mini-page { flex: 0 1 84px; min-width: 62px; display: grid; justify-items: center; gap: 3px; padding: 7px 4px 6px; border-radius: 12px; color: var(--glass-muted); cursor: pointer; transition: background 0.12s, color 0.12s; }
+.mini-page { position: relative; flex: 0 1 84px; min-width: 62px; display: grid; justify-items: center; gap: 3px; padding: 7px 4px 6px; border-radius: 12px; color: var(--glass-muted); cursor: pointer; transition: background 0.12s, color 0.12s; }
+.mini-lock { position: absolute; top: 5px; left: calc(50% + 10px); font-size: 12px; }
 .mini-page:hover { color: var(--glass-ink-soft); }
 .mini-page[aria-current] { background: var(--glass-dock-on); color: var(--glass-ink); }
 .mini-page:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.mini-page .mdi { font-family: "Tile Icons"; font-size: 23px; line-height: 1; }
+.mini-page .mdi:not(.mini-lock) { font-family: "Tile Icons"; font-size: 23px; line-height: 1; }
 .mini-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; line-height: 1.25; }
 .mini-page[aria-current] .mini-name { font-weight: 600; }
 .mini-dock small { font-size: 12px; text-align: center; }

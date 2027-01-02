@@ -20,6 +20,7 @@ from manager.entries import Entries
 from manager.grids import Grids
 from manager.histories import Histories
 from manager.layouts import Layouts
+from manager.locks import Locks
 from manager.maps import Maps
 from manager.media import Media
 from manager.pairing import Pairing
@@ -35,7 +36,7 @@ from manager.vacuums import Vacuums
 
 class Manager(Builds, Previews, Grids, Screens, Pairing, Registry, Settings, Layouts, Delivery, Tiles, Calendars, Todos,
               Media, Energy, Histories, Vacuums, Maps, Cameras, Savers, Cards, Actions, Alerts, Doorbells, Calls,
-              Entries):
+              Entries, Locks):
     def __init__(self, ha, path):
         self.ha, self.path = ha, Path(path)
         self.listeners = set()  # asyncio.Event per open /api/events stream
@@ -59,6 +60,7 @@ class Manager(Builds, Previews, Grids, Screens, Pairing, Registry, Settings, Lay
         self.boot_cards()
         self.boot_cameras()
         self.boot_savers()
+        self.boot_locks()
         self.boot_alerts()
         self.boot_doorbells()
         self.boot_calls()

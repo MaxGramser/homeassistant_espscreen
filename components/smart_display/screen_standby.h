@@ -36,6 +36,11 @@
 // (since_touch). Back to page 1 counts from the last touch or page Home Assistant opened (since_use), so a wake on
 // every motion holds no card or second page up.
 //
+// The lock (glass_lock.h) closes with every standby, before anything else of it, so no wake finds the glass open. It
+// also has a clock of its own, which only a finger starts again (since_finger): a room where something moves keeps a
+// screen lit all day, and a screen whose Auto standby is off never rests, and both must lock after the standby time all
+// the same.
+//
 // Free of LVGL and ESPHome. packages/core.yaml binds the glass at boot (`the().glass`), its scripts and entities call
 // in, and one script of it is the timer (`later`, due()). tests/test_screen_standby.cpp runs every rule above.
 #include <cstdint>
@@ -87,18 +92,19 @@ struct Glass {
 
   bool (*keeps)() = []() { return false; };  // the glass shows its picture without a light (paper)
 
-  void (*light)(int, int) = [](int, int) {};        // the backlight to a level (percent), over so many ms
-  void (*overlay)(bool) = [](bool) {};              // the sheet over a screen in standby that takes the waking tap
-  void (*calm)(bool) = [](bool) {};                 // the page's calm look: at rest on a glass that keeps its picture
-  void (*saver)(bool) = [](bool) {};                // the screensaver follows: in standby with the backlight lit
-  bool (*saver_wake)() = []() { return false; };    // the screensaver goes; true when one was up
-  void (*close_settings)() = []() {};               // the settings page closes
-  void (*close_cards)() = []() {};                  // every card closes
-  void (*page_1)() = []() {};                       // page 1 of the tiles comes
-  void (*alert_close)() = []() {};                  // what came by itself ends, as closed from Home Assistant: the
-                                                    // alerts that stand, a doorbell's ring
-  void (*apply)() = []() {};                        // the glass follows the settings and this state; it calls show()
-  void (*later)(uint32_t) = [](uint32_t) {};        // due() after so many ms; a new ask replaces the last
+  void (*light)(int, int) = [](int, int) {};      // the backlight to a level (percent), over so many ms
+  void (*overlay)(bool) = [](bool) {};            // the sheet over a screen in standby that takes the waking tap
+  void (*calm)(bool) = [](bool) {};               // the page's calm look: at rest on a glass that keeps its picture
+  void (*saver)(bool) = [](bool) {};              // the screensaver follows: in standby with the backlight lit
+  bool (*saver_wake)() = []() { return false; };  // the screensaver goes; true when one was up
+  bool (*lock)() = []() { return false; };        // what has a lock closes (glass_lock.h); true when something was open
+  void (*close_settings)() = []() {};             // the settings page closes
+  void (*close_cards)() = []() {};                // every card closes
+  void (*page_1)() = []() {};                     // page 1 of the tiles comes
+  void (*alert_close)() = []() {};                // what came by itself ends, as closed from Home Assistant: the
+                                                  // alerts that stand, a doorbell's ring
+  void (*apply)() = []() {};                      // the glass follows the settings and this state; it calls show()
+  void (*later)(uint32_t) = [](uint32_t) {};      // due() after so many ms; a new ask replaces the last
   void (*say)(const char *) = [](const char *) {};  // one line for the log
 };
 
@@ -110,12 +116,18 @@ class Standby {
   bool in_standby() const { return dimmed_; }  // the backlight at its standby level, which may be 0
   bool by_hand() const { return hand_; }       // that standby was asked for by hand
   bool touched() const { return finger_; }     // a finger is on the glass
-  uint32_t since_touch(uint32_t now) const { return now - last_touch_; }  // the standby clock
-  uint32_t since_use(uint32_t now) const { return now - last_use_; }      // the page clock
+  uint32_t since_touch(uint32_t now) const { return now - last_touch_; }    // the standby clock
+  uint32_t since_use(uint32_t now) const { return now - last_use_; }        // the page clock
+  uint32_t since_finger(uint32_t now) const { return now - last_finger_; }  // the lock's: nothing but a finger
+  // Nobody is at the glass: it is in standby, or no finger touched it for the standby time.
+  bool left_alone() const { return dimmed_ || unused_; }
 
   // ---- the clocks ----
   // A finger on the glass, or one that just left: both clocks start again.
-  void touch(uint32_t now) { last_touch_ = last_use_ = now; }
+  void touch(uint32_t now) {
+    last_touch_ = last_use_ = last_finger_ = now;
+    unused_ = false;
+  }
   void contact(bool down, uint32_t now) {
     touch(now);
     finger_ = down;
@@ -275,6 +287,10 @@ class Standby {
   // or alarm's keypad holds the screen lit), and Back to page 1.
   void tick(uint32_t now) {
     const auto &settings = screen_settings::current;
+    if (!unused_ && !finger_ && now - last_finger_ > static_cast<uint32_t>(settings.standby_seconds) * 1000UL) {
+      unused_ = true;
+      lock_up();
+    }
     if (settings.standby_enabled && !dimmed_ && !finger_ && !glass.owned() &&
         now - last_touch_ > static_cast<uint32_t>(settings.standby_seconds) * 1000UL) {
       enter(false, now);
@@ -302,7 +318,8 @@ class Standby {
 
  private:
   bool dimmed_ = false, hand_ = false, finger_ = false;
-  uint32_t last_touch_ = 0, last_use_ = 0;
+  bool unused_ = false;  // no finger for the standby time; the lock closed then
+  uint32_t last_touch_ = 0, last_use_ = 0, last_finger_ = 0;
   uint32_t sensed_at_ = 0;   // the standby by hand, or the last sensed wake it held
   bool landing_ = false;     // a standby waits one pass for page 1, then shows itself
   bool going_home_ = false;  // page 1 was asked for, from the loop's next pass
@@ -322,6 +339,14 @@ class Standby {
   void stop(Wait which) { waits_.stop(which); }
   bool reached(Wait which, uint32_t now) { return waits_.reached(which, now); }
 
+  // No finger for the standby time, whatever keeps the screen lit: the lock closes, and what was open under it with it.
+  // Not the keypad of an alarm that is going off.
+  void lock_up() {
+    if (!glass.lock()) return;
+    glass.close_settings();
+    if (!(glass.owned() & ALARM)) glass.close_cards();
+  }
+
   // The settings page and every card close and page 1 comes: Back to page 1, the way home, a standby that goes home.
   void home() {
     glass.close_settings();
@@ -333,6 +358,7 @@ class Standby {
   // (the head of this file), and only then shows itself. A board whose screen cannot go dark has no standby at all.
   void enter(bool hand, uint32_t now) {
     if (!glass.can_standby()) return;
+    glass.lock();
     dimmed_ = true;
     if (hand) {
       hand_ = true;

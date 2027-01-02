@@ -327,6 +327,7 @@ esphome:
             if (screen_standby::the().in_standby()) return "screen dimmed";
             if (id(calibration_active)) return "calibration";
             if (glass_owner::the().on(glass_owner::View::ALERT)) return "alert showing";
+            if (lock_view::screen_closed()) return "screen locked";
             return nullptr;
           };
           // The screen's standby (screen_standby.h): what only this file can answer or do for it. The state, its rules
@@ -363,6 +364,7 @@ esphome:
             // that wakes the screen (saver_lvgl.h, saver_cover).
             runtime_tiles::saver_wake_sheet = id(dim_wake_overlay);
             glass.overlay = [](bool shown) {
+              lock_view::arrange();  // the lock's own sheet makes way for this one, and comes back after the waking tap
               if (!shown) { lv_obj_set_hidden(id(dim_wake_overlay), true); return; }
               lv_obj_set_hidden(id(dim_wake_overlay), false);
               lv_obj_move_foreground(id(dim_wake_overlay));
@@ -377,6 +379,7 @@ esphome:
               if (lit && !was && runtime_tiles::saver_on()) glass_moment::whole(millis());
             };
             glass.saver_wake = []() { const bool was = runtime_tiles::saver_on(); runtime_tiles::saver_wake(); return was; };
+            glass.lock = []() { return lock_view::lock(); };
             glass.close_settings = []() { settings_screen::close(); };
             glass.close_cards = []() { id(close_cards).execute(); };
             glass.page_1 = []() {
@@ -393,6 +396,8 @@ esphome:
           // Who has the glass (glass_owner.h): the alarm's keypad, a doorbell's ring, a call, an alert, a popup. Its rules
           // are there, and what hides and shows each of them is glass_views_lvgl.h's.
           runtime_tiles::glass_owner_bind();
+          // The screen's lock (docs/LOCK.md), before the first page: a screen that locks starts locked.
+          lock_view::start();
           // An alert's life (alert_life.h): what only this file can do for it. When it is up, what ends it and what
           // Home Assistant hears is decided there; the actions, the card's keys and the scripts below call in.
           {
@@ -588,7 +593,7 @@ esphome:
           settings_screen::restart_device = []() { ESP_LOGI("settings", "restart from the screen"); App.safe_reboot(); };
           // A dimmed screen, a calibration or an alert owns the glass; the page waits.
           settings_screen::may_open = []() {
-            return runtime_tiles::enabled && !screen_standby::the().in_standby() && !id(calibration_active) && !alert_life::the().up() && !screen_hooks::settings_kept_closed();
+            return runtime_tiles::enabled && !screen_standby::the().in_standby() && !id(calibration_active) && !alert_life::the().up() && !lock_view::screen_closed() && !screen_hooks::settings_kept_closed();
           };
           settings_screen::drift = []() { return screen_input::touch_guard.distance(); };
           settings_screen::before_open = []() { id(close_cards).execute(); };
@@ -602,6 +607,7 @@ esphome:
             effects_page::restyle();
             group_page::restyle();
             settings_screen::restyle();
+            lock_view::restyle();
             if (alert_life::the().up()) lv_obj_set_style_bg_color(id(alert_card), lv_color_hex(theme::surface(alert_life::the().color())), LV_PART_MAIN);
             runtime_tiles::alert_pile_paint();
           };
@@ -702,7 +708,8 @@ api:
             if (index < 0) { runtime_tiles::hide_detail(); if (runtime_tiles::dismiss) runtime_tiles::dismiss(); return; }
             // Whatever a hold on the tile itself opens (runtime_tiles::hold_card): the runtime card for almost everything,
             // the colour card for a light with a colour.
-            if (index >= 0) runtime_tiles::hold_card(index);
+            // Not from a locked screen or a page that asks its code: its card would show what the lock keeps.
+            if (index >= 0 && !lock_view::tile_closed(index)) runtime_tiles::hold_card(index);
     # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a part straight away
     # (Display, Standby & night, Navigation, This screen) and a negative page closes it and goes back to page 1.
     # Handy for support ("look at Screen -> Rotation") and for the render tests.
@@ -715,6 +722,7 @@ api:
             // Opened for someone to look at: Back to page 1 counts from now, as after a touch.
             screen_standby::the().use(millis());
             screen_standby::the().wake(millis());
+            if (lock_view::screen_closed()) { ESP_LOGW("settings", "the screen is locked: its settings stay closed"); return; }
             settings_screen::open((uint8_t) page);
             if (settings_screen::offered((uint8_t) page)) ESP_LOGI("settings", "page %d open from Home Assistant", (int) page);
             else ESP_LOGI("settings", "no page %d on this screen: its first page open from Home Assistant", (int) page);
@@ -750,6 +758,20 @@ api:
             }
             runtime_tiles::wanted_page = {};
             id(open_page).execute(runtime_tiles::asked_page(ask));
+
+    # The code of the screen's lock (docs/LOCK.md), from Tessera over its own connection to the screen, never through
+    # Home Assistant: a salt and the slow hash of the code, in hex. Both empty: no code any more. The code itself never
+    # comes here, and nothing says what it is. The answer says whether the screen has one now.
+    - action: set_lock_code
+      variables:
+        salt: string
+        hash: string
+      supports_response: only
+      then:
+        - api.respond:
+            data: !lambda |-
+              root["ok"] = lock_view::set_code(salt, hash);
+              root["set"] = lock_view::has_code();
 
     # Diagnostics: a tile that waits, without touching the glass or Home Assistant.
     - action: preview_busy
@@ -912,6 +934,10 @@ api:
                     // option adds its name here. climate_range: a thermostat's range on its -/+, with the chip for its end.
                     auto features = root["features"].to<JsonArray>();
                     features.add("climate_range");
+                    // lock (docs/LOCK.md): a code of four digits for the whole screen after standby, and for pages (the op
+                    // "lock", the action set_lock_code). `lock_code`: whether the screen has one. Never which.
+                    features.add("lock");
+                    root["lock_code"] = lock_view::has_code() ? 1 : 0;
                     // media_library (firmware 0.24.0+, app 0.4.42+): a player's speaker menu, shuffle, repeat, seek, its
                     // cover's colours as the card's ground, and its library with covers and a tap that plays.
                     features.add("media_library");
@@ -1149,6 +1175,7 @@ interval:
           runtime_tiles::tick();
           plugin_host::tick(millis(), screen_standby::the().in_standby());
           screen_hooks::run_tick(millis());
+          lock_view::tick(millis());
   - interval: 1s
     then:
       # The standby time and Back to page 1 (screen_standby.h).
@@ -2438,7 +2465,7 @@ lvgl:
                       on_click:
                         - if:
                             condition:
-                              lambda: 'return screen_input::touch_guard.accept(millis(), 13);'
+                              lambda: 'return screen_input::touch_guard.accept(millis(), 13) && (alert_life::the().only_tells() || !lock_view::code_first());'
                             then:
                               - script.execute:
                                   id: alert_dismiss
@@ -2472,7 +2499,7 @@ lvgl:
                       on_click:
                         - if:
                             condition:
-                              lambda: 'return screen_input::touch_guard.accept(millis(), 13);'
+                              lambda: 'return screen_input::touch_guard.accept(millis(), 13) && (alert_life::the().only_tells() || !lock_view::code_first());'
                             then:
                               - script.execute:
                                   id: alert_dismiss

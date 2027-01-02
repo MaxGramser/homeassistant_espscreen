@@ -10,6 +10,7 @@
 #include "../../components/smart_display/runtime_tiles.h"
 #include "../../components/smart_display/renderer_host_api.h"
 #include "../../components/smart_display/plugin_host.h"
+#include "../../components/smart_display/screen_standby.h"
 #include "../../components/smart_display/still_glass_lvgl.h"
 #include "../../components/paper_glass/paper.h"
 #include "../../components/paper_glass/paper_ink.h"
@@ -164,6 +165,35 @@ void hold_lines(lv_obj_t *part) {
 }
 
 void show_page() { runtime_tiles::show_page(page, firmware.prev, firmware.next, firmware.number); dirty = true; came = 3; }
+// The lock and the standby it follows, bound as packages/core.yaml binds them. Without a code the standby stays away: a
+// preview never goes dark by itself.
+void bind_lock() {
+  runtime_tiles::glass_owner_bind();
+  auto &glass = screen_standby::the().glass;
+  glass.owned = []() -> uint8_t {
+    return glass_owner::the().held(glass_owner::View::ALARM) ? screen_standby::ALARM : 0;
+  };
+  glass.lock = [] { return lock_view::lock(); };
+  glass.overlay = [](bool) { lock_view::arrange(); };
+  glass.close_settings = [] { settings_screen::close(); };
+  glass.close_cards = [] { runtime_tiles::dismiss(); };
+  glass.page_1 = [] { runtime_tiles::back_home(); };
+  glass.apply = [] { screen_standby::the().show(); };
+  runtime_tiles::touch_input::swipe_blocked = []() -> const char * {
+    return lock_view::screen_closed() ? "screen locked" : nullptr;
+  };
+  settings_screen::may_open = [] { return !lock_view::screen_closed(); };
+  lock_view::start();
+}
+void lock_step() {
+  static uint32_t at = 0;
+  if (!lock_view::has_code() || esphome::millis() - at < 250) return;
+  at = esphome::millis();
+  lock_view::tick(at);
+  screen_standby::the().tick(at);
+  screen_standby::the().due(at);
+  dirty = true;
+}
 void nav(lv_event_t *event) {
   int step = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (screen_input::touch_guard.accept_repeat(esphome::millis(), step < 0 ? 11 : 12)) {
@@ -246,6 +276,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
     effects_page::restyle();
     group_page::restyle();
     settings_screen::restyle();
+    lock_view::restyle();
     dirty = true;
   };
   runtime_tiles::screen_awake = [] { return true; };
@@ -264,10 +295,27 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   lv_indev_set_display(pointer, display);
   lv_indev_set_read_cb(pointer, read_pointer);
   runtime_tiles::touch_input::listen();
+  bind_lock();
   show_page();
   return 1;
 }
 
+// The code of the screen's lock (docs/LOCK.md), as the action set_lock_code hands it over: a salt and the hash, or both
+// empty for none. The editor never gives one, so nothing ever locks there; the tests do. 1 while the screen has a code.
+int preview_lock_code(const char *salt, const char *hash) {
+  lock_view::set_code(salt ? salt : "", hash ? hash : "");
+  return lock_view::has_code() ? 1 : 0;
+}
+// 1: the screen goes to standby, as by Home Assistant's Sleep; 0: a finger wakes it.
+void preview_standby(int on) {
+  auto &standby = screen_standby::the();
+  if (on) standby.standby_by_hand("the preview", esphome::millis());
+  else { standby.touch(esphome::millis()); standby.wake(esphome::millis()); }
+  dirty = true;
+}
+// The way out of a view that ranks above the lock, as the key of it asks (a doorbell's door, an alert's choice): 1 when
+// the code comes first.
+int preview_code_first() { return lock_view::code_first() ? 1 : 0; }
 const char *preview_receive(const char *message) {
   last_result = runtime_tiles::receive(message ? message : "");
   // A browser has no HA inbox entity, but firmware image events need an address.
@@ -344,6 +392,7 @@ void preview_touch(int x, int y, int down) {
   const bool was_pressed = pressed;
   position = {std::clamp(x, 0, width - 1), std::clamp(y, 0, height - 1)};
   pressed = down != 0;
+  screen_standby::the().contact(pressed, esphome::millis());
   if (pressed && !was_pressed) runtime_tiles::touch_input::pressed(position.x, position.y, 0, false);
   else if (was_pressed) runtime_tiles::touch_input::moved(position.x, position.y, 0, 1);
   lv_indev_read(pointer);
@@ -401,6 +450,7 @@ int preview_render() {
     plugin_tick = esphome::millis(); plugin_host::tick(esphome::millis(), false);
   }
   runtime_tiles::tick();
+  lock_step();
   static uint32_t image_tick = 0;
   if (esphome::millis() - image_tick >= 250) {
     image_tick = esphome::millis(); runtime_tiles::camera_tick();
@@ -599,6 +649,7 @@ const char *preview_layout() {
     for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) walk(lv_obj_get_child(object, i), id, card);
   };
   walk(lv_screen_active(), -1, -1);
+  walk(lv_layer_top(), -1, -1);  // what stands over the page: a locked screen's keypad (lock_view.cpp)
   diagnostics.clear(); serializeJson(doc, diagnostics);
   return diagnostics.c_str();
 }

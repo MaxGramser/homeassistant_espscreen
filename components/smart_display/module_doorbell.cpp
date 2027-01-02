@@ -415,6 +415,7 @@ void close_tapped(lv_event_t *) {
 // Two taps open the door (doorbell_door.h); the second says "door", and ESP Screens performs it.
 void door_tapped(lv_event_t *) {
   touch();
+  if (lock_view::code_first()) return;  // a visitor is answered from a locked screen, the door is not opened from it
   const uint32_t now = esphome::millis();
   if (door.tap(now)) say("door");
   paint_door(now);

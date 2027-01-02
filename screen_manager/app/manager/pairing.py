@@ -300,6 +300,7 @@ class Pairing:
         self.labels.forget(screen.get('device_id'))
         self.hangs.forget(screen.get('device_id'))
         self.savers.forget(screen.get('device_id'))
+        self.locks.forget(screen.get('device_id'))
         # The registry again at once, so the screen leaves the page now instead of when Home Assistant's own
         # event arrives; the editor opens another screen as soon as it does.
         with contextlib.suppress(ConnectionError, TimeoutError, OSError, ValueError):

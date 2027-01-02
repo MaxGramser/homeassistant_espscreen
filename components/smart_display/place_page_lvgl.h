@@ -156,7 +156,10 @@ inline int place_page(int page, bool kept = false) {
   }
   std::array<size_t, CELLS_MAX> shown;
   shown.fill(grid.max_tiles());
-  for (size_t i = 0; model.configured && i < model.count; ++i)
+  // A page with a lock has no tiles until its code is given: none is drawn, and nothing of them is fetched.
+  if (!warming) lock_view::turned(page);
+  const bool closed = lock_view::page_closed(page);
+  for (size_t i = 0; model.configured && !closed && i < model.count; ++i)
     if (placement[i].page == page && placement[i].slot < shown.size()) shown[placement[i].slot] = i;
   // A bedside clock takes the whole page; its keys take the cards of the cells it covers (firmware 0.8.0+).
   if (model.configured && shown[0] < model.count && model.tiles[shown[0]].is_bedside() && model.tiles[shown[0]].full)
@@ -200,7 +203,8 @@ inline int place_page(int page, bool kept = false) {
   }
   show_page_bar(page);
 #ifdef SD_MOD_SECTIONS
-  ::sections::show(page);
+  if (closed) ::sections::away();
+  else ::sections::show(page);
 #endif
 #ifdef SD_MOD_TAKEOVER
   ::takeover::show(page, true);
@@ -212,6 +216,7 @@ inline int place_page(int page, bool kept = false) {
     place_keys();
     if (tile_grid) lv_obj_update_layout(tile_grid);
   }
+  if (!warming) lock_view::page_placed(page);
   lap(swipe_profile::PLACE);
   return page;
 }

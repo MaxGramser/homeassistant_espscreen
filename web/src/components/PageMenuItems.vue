@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Everything you do to a page as a whole: behind its ··· (app 0.3.19) and on the right mouse button anywhere on the page
 // that is not a tile or an empty cell (docs/PAGES.md, "Menus"): its settings, its top bar, a new section where the screen
-// draws them, making it Home, a copy, and removing it.
+// draws them, making it Home, its lock where the screen has one, a copy, and removing it.
 import { computed } from "vue";
 import { t } from "../i18n";
 import UiMenuItem from "./ui/UiMenuItem.vue";
@@ -11,11 +11,13 @@ import { duplicateEditorPage, pageCopyable, removePage, setHomePage } from "../e
 import { addSection, sectionsOffered } from "../editor/sections";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
+import { useLockStore } from "../stores/lock";
 import { allTiles } from "../model/page-tiles";
 
 const scr = useScreenStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
+const lock = useLockStore();
 
 const props = defineProps<{ id: string }>();
 const index = computed(() => doc.document?.pages.findIndex((page) => page.id === props.id) ?? -1);
@@ -34,6 +36,8 @@ const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
     <UiMenuItem v-if="sectionsOffered()" class="page-add-section" icon="view-grid-outline" @select="addSection(index)">{{ t("editor.sections.add") }}</UiMenuItem>
     <UiMenuSeparator />
     <UiMenuItem icon="home-outline" :disabled="home || !scr.pageReady" @select="setHomePage(id)">{{ t(home ? "editor.pages.is_home" : "editor.pages.set_home") }}</UiMenuItem>
+    <UiMenuItem v-if="lock.ready" class="page-lock" :icon="lock.locked(id) ? 'lock-open-variant-outline' : 'lock-outline'" :disabled="!lock.code"
+      :hint="lock.code ? undefined : t('editor.pages.lock.first')" @select="lock.setPage(id, !lock.locked(id))">{{ t(lock.locked(id) ? "editor.pages.lock.take_off" : "editor.pages.lock.put_on") }}</UiMenuItem>
     <UiMenuItem v-if="canCopy" icon="content-duplicate" @select="duplicateEditorPage(id, false)">{{ t("editor.pages.duplicate") }}</UiMenuItem>
     <UiMenuItem icon="file-plus-outline" @select="duplicateEditorPage(id, true)">{{ t("editor.pages.empty_copy") }}</UiMenuItem>
     <UiMenuSeparator />

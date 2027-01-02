@@ -1273,6 +1273,11 @@
         "blocked": "Esta placa foi suspensa: {why}",
         "waits": "O novo Tessera ainda não compila para esta placa. {maker}, que cuida dela, já foi avisado. O seu ecrã continua a funcionar, e a atualização aparece aqui quando a placa estiver pronta.",
         "together": "Este Tessera vai com a versão {version} da sua placa. Atualize a placa e chegam os dois juntos."
+      },
+      "lock": {
+        "digits": "O código tem quatro algarismos.",
+        "no_code": "Define primeiro um código para este ecrã.",
+        "unreachable": "Não foi possível contactar o ecrã, por isso o código não mudou. Tenta de novo quando estiver online."
       }
     },
     "status": {
@@ -4202,6 +4207,9 @@
           "off": "Sem repouso",
           "night": "Noite das {start} às {end}"
         },
+        "lock": {
+          "title": "Código e bloqueio"
+        },
         "navigation": {
           "title": "Navegação",
           "home_after": "Voltar ao Início após {time}"
@@ -4220,6 +4228,33 @@
         "night": "Noite",
         "pages": "De página em página",
         "home": "Voltar ao início"
+      },
+      "lock": {
+        "off": "Desligado",
+        "set_idle": "Código definido, nada bloqueado",
+        "code": "Código",
+        "intro": "Escolhe um código de 4 algarismos. Depois bloqueia o ecrã, ou só as páginas que escolheres.",
+        "new_code": "Escolhe um novo código de 4 algarismos.",
+        "digit": "Algarismo {n}",
+        "set_up": "Definir",
+        "set": "Definido",
+        "change": "Alterar",
+        "forgot": "Esqueceste o código? Define um novo aqui. O ecrã guarda o código e não o mostra em lado nenhum.",
+        "update_first": "Atualiza primeiro este ecrã. Depois podes definir um código aqui.",
+        "offline": "Este ecrã está offline. Um novo código vai diretamente para o ecrã, por isso tens de esperar que volte a estar online.",
+        "screen_title": "Ecrã inteiro",
+        "screen_label": "Bloquear após a suspensão",
+        "after": "Após {time} sem toque, e após um reinício. Vês a página, mas para a usar é preciso o código.",
+        "after_standby": "Após o tempo de suspensão sem toque, e após um reinício. Vês a página, mas para a usar é preciso o código.",
+        "above": "A campainha, as chamadas, os alertas e o alarme aparecem sempre por cima.",
+        "pages_title": "Páginas soltas",
+        "pages_hint": "Uma página assim pede o código quando a abres, e volta a bloquear assim que sais dela.",
+        "choose_now": "Escolhe agora o que fica bloqueado: o ecrã inteiro, ou só algumas páginas.",
+        "cable": "O bloqueio trava quem vive em casa e as visitas, não alguém que ligue o ecrã com um cabo USB.",
+        "remove_title": "Remover o código?",
+        "remove_detail": "Isto deixa de pedir código: {names}. Qualquer pessoa pode então usar tudo.",
+        "remove_idle": "Agora não há nada bloqueado. Podes definir um novo a qualquer momento.",
+        "standby_note": "Com um código, estes dois deixam de estar no próprio ecrã: decidem quando ele bloqueia."
       }
     },
     "update": {
@@ -5217,7 +5252,17 @@
       "allow_actions": "Permitir ações",
       "actions_allowed": "{name} já pode controlar os seus dispositivos.",
       "home_control_hint": "Coloca o botão Início à esquerda da barra superior desta página. Leva à página inicial.",
-      "place_on_new_page": "Numa página nova"
+      "place_on_new_page": "Numa página nova",
+      "lock": {
+        "title": "Bloqueio",
+        "locked": "Bloqueada",
+        "hint": "O ecrã pede o código quando abres esta página, e volta a bloqueá-la assim que sais dela.",
+        "page": "Bloquear esta página",
+        "first": "Define primeiro um código",
+        "put_on": "Bloquear página",
+        "take_off": "Desbloquear página",
+        "copied_open": "Disposição copiada de {name}. As páginas bloqueadas lá estão abertas aqui: bloqueia-as nas definições de cada página."
+      }
     },
     "feedback": {
       "question": "O seu ecrã funciona como espera?",

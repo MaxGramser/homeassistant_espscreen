@@ -68,6 +68,20 @@ OWN_STACK bool on_hello(Message &msg) {
   return msg.answer("Session:" + protocol_key(transfer.grant(request, random)));
 }
 
+// What locks (docs/LOCK.md): `on` the whole screen after standby, `pages` the ids of the pages that ask the code. The
+// code itself never comes this way (the action set_lock_code).
+OWN_STACK bool on_lock(Message &msg) {
+  if (!msg["on"].is<unsigned>() || !msg["pages"].is<JsonArray>()) return false;
+  std::vector<uint64_t> pages;
+  for (JsonVariant value : items(msg["pages"])) {
+    uint64_t id;
+    if (!page_protocol::key(string(value), id)) return false;
+    pages.push_back(id);
+  }
+  lock_view::choose(is_one(msg["on"]), std::move(pages));
+  return msg.taken();
+}
+
 // A new layout starts: how the glass hangs, its grid, how many pages and tiles come, and how the house writes numbers.
 // The way the glass is to hang and the grid the layout is counted on (firmware 0.53.0+, the hello's "grids"): an app
 // that sends neither means the way and the grid the screen has. Glass that is not square stands up or lies down with

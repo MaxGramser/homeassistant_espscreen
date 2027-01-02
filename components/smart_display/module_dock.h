@@ -220,6 +220,10 @@ inline lv_point_t point() {
 inline void pick(lv_event_t *e);
 inline void on_drag(lv_event_t *e);
 
+// Whether a page's item says that it locks: the screen's own lock. The editor's preview, which locks nothing, says it
+// of the pages it was told (web/wasm/settings_transport.h).
+inline bool (*says_lock)(int page) = lock_view::page_locks;
+
 inline void make_item(Shelf &s, int index, const lv_font_t *icons) {
   const auto &l = s.l;
   const int page = s.pages[index];
@@ -230,6 +234,12 @@ inline void make_item(Shelf &s, int index, const lv_font_t *icons) {
   lv_obj_add_event_cb(item, pick, LV_EVENT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(page)));
   auto *icon = kit::icon(item, icon_of(page, icons), {.font = icons, .ink = theme::MUTED});
   lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, l.icon_y - l.pad);
+  // A page that asks the code (docs/LOCK.md) says so before a finger goes there: a small lock at the icon's shoulder.
+  if (says_lock(page)) {
+    auto *lock = kit::icon(item, tile_icon::utf8(header_bar::LOCK_ICON),
+                           {.font = mini_icon_font ? mini_icon_font : icons, .ink = theme::MUTED});
+    lv_obj_align_to(lock, icon, LV_ALIGN_OUT_RIGHT_TOP, -ui::px(6), -ui::px(4));
+  }
   const int air = std::max(2, l.pad / 2);
   kit::words(item, name_of(page),
              {.x = air,
@@ -639,7 +649,7 @@ inline std::string made_from(const std::vector<int> &pages, const dock_layout::G
   std::string out = std::to_string(g.w) + ',' + std::to_string(g.h) + ',' + std::to_string(g.columns) +
                     (theme::screen_dark != other_look ? ",dark" : ",light");
   for (int page : pages) {
-    out += '\n' + std::to_string(page) + name_of(page) + '\t';
+    out += '\n' + std::to_string(page) + name_of(page) + (says_lock(page) ? "\tlock" : "\t");
     if (static_cast<size_t>(page) < model.page_data.records.size())
       out += std::to_string(model.page_data.records[page].icon);
     if (!page || model.page_data.records[page].icon) continue;

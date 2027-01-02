@@ -101,6 +101,7 @@ class Life {
       if (e.number() == number) return true;
     return false;
   }
+  bool only_tells() const { return !front() || screen_alert::only_tells(front()->alert); }
   const std::string &title() const { return front() ? front()->alert.title : none(); }  // the one on the card
   uint32_t color() const {
     return front() ? front()->alert.color : 0;

@@ -1,5 +1,5 @@
 // Who has the glass, run: components/smart_display/glass_owner.h. First the moments a person meets, by name; then every
-// order in which the seven views can come and go, six steps deep, against the one rule: of what stands the highest is on
+// order in which the eight views can come and go, six steps deep, against the one rule: of what stands the highest is on
 // the glass, the newest of its rank, and everything else that stands is hidden and knows it.
 #include "components/smart_display/glass_owner.h"
 #include <cassert>
@@ -25,7 +25,7 @@ static void fresh() {
   turns.clear();
   rests = 0;
   o.turn[0] = turn<0>; o.turn[1] = turn<1>; o.turn[2] = turn<2>; o.turn[3] = turn<3>;
-  o.turn[4] = turn<4>; o.turn[5] = turn<5>; o.turn[6] = turn<6>;
+  o.turn[4] = turn<4>; o.turn[5] = turn<5>; o.turn[6] = turn<6>; o.turn[7] = turn<7>;
   o.came = [](uint32_t ms) { assert(ms == REST_MS); ++rests; };
 }
 static bool claim(View v, Rank r) {
@@ -48,7 +48,7 @@ static void the_alarm_over_everything() {
   release(View::ALARM);
   assert(turns == (Turns{"-an alert", "+an alert"}) && o.on(View::ALERT));
   // Every other view the same, and whatever comes while the keypad stands waits.
-  for (View v : {View::POPUP, View::LIST, View::CAMERA, View::CALL, View::DOORBELL}) {
+  for (View v : {View::POPUP, View::LIST, View::CAMERA, View::LOCK, View::CALL, View::DOORBELL}) {
     fresh();
     claim(v);
     assert(claim(View::ALARM) && o.waits(v));
@@ -58,6 +58,42 @@ static void the_alarm_over_everything() {
     claim(View::ALARM);
     assert(!claim(v) && turns.empty());
     release(View::ALARM);
+    assert(o.on(v));
+  }
+}
+
+static void a_locked_screen() {
+  // What matters comes over the lock, and the lock is there again when it goes.
+  for (View v : {View::ALERT, View::CALL, View::DOORBELL, View::ALARM}) {
+    fresh();
+    claim(View::LOCK);
+    assert(claim(v) && o.waits(View::LOCK));
+    release(v);
+    assert(o.on(View::LOCK));
+  }
+  // What someone opened, or an automation opens, waits under it until the code is given.
+  for (View v : {View::POPUP, View::LIST, View::CAMERA}) {
+    fresh();
+    claim(View::LOCK);
+    assert(!claim(v) && o.on(View::LOCK));
+    release(View::LOCK);
+    assert(o.on(v));
+  }
+  // The picture behind an alert opens over the alert, but not on a locked screen: the alert covers no way in.
+  fresh();
+  claim(View::ALERT);
+  assert(o.beside() == Rank::ALERT);
+  claim(View::LOCK);
+  assert(o.beside() == Rank::POPUP);
+  // A key of a view above it asks the code: the lock takes that view's rank, its keypad comes over, and goes back.
+  for (View v : {View::ALERT, View::CALL, View::DOORBELL, View::ALARM}) {
+    fresh();
+    claim(View::LOCK);
+    claim(v);
+    assert(claim(View::LOCK, o.rank(v)) && o.waits(v) && o.top() == View::LOCK);
+    assert(!claim(View::LOCK, Rank::LOCK) && o.on(v));
+    claim(View::LOCK, o.rank(v));
+    release(View::LOCK);
     assert(o.on(v));
   }
 }
@@ -218,6 +254,7 @@ static void every_order(int deep, Stood (&stood)[VIEWS], int when) {
 
 int main() {
   the_alarm_over_everything();
+  a_locked_screen();
   a_pile_comes_back_in_order();
   the_newest_of_a_rank();
   a_finger_rests();

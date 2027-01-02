@@ -1273,6 +1273,11 @@
         "blocked": "Ezt a panelt leállították: {why}",
         "waits": "Az új Tessera még nem készíthető el ehhez a panelhez. {maker}, aki gondozza, már tud róla. A kijelződ tovább működik, és a frissítés itt jelenik meg, amikor a panel elkészült.",
         "together": "Ez a Tessera a paneled {version} verziójához való. Frissítsd a panelt, és a kettő együtt érkezik."
+      },
+      "lock": {
+        "digits": "A kód négy számjegy.",
+        "no_code": "Először állíts be kódot ehhez a képernyőhöz.",
+        "unreachable": "A képernyő nem volt elérhető, ezért a kódja nem változott. Próbáld újra, amikor online."
       }
     },
     "status": {
@@ -4202,6 +4207,9 @@
           "off": "Nincs készenlét",
           "night": "Éjszaka {start} és {end} között"
         },
+        "lock": {
+          "title": "Kód és zár"
+        },
         "navigation": {
           "title": "Navigáció",
           "home_after": "Vissza a kezdőlapra {time} után"
@@ -4220,6 +4228,33 @@
         "night": "Éjszaka",
         "pages": "Oldalról oldalra",
         "home": "Vissza a kezdőlapra"
+      },
+      "lock": {
+        "off": "Ki",
+        "set_idle": "Kód beállítva, semmi sincs zárolva",
+        "code": "Kód",
+        "intro": "Válassz 4 számjegyű kódot. Utána zárold a képernyőt, vagy csak a kiválasztott oldalakat.",
+        "new_code": "Válassz új, 4 számjegyű kódot.",
+        "digit": "{n}. számjegy",
+        "set_up": "Beállítás",
+        "set": "Beállítva",
+        "change": "Módosítás",
+        "forgot": "Elfelejtetted a kódot? Állíts be itt egy újat. A képernyő megőrzi a kódot, és sehol sem mutatja meg.",
+        "update_first": "Először frissítsd ezt a képernyőt. Utána itt állíthatsz be kódot.",
+        "offline": "Ez a képernyő offline. Az új kód közvetlenül a képernyőre megy, ezért ezzel várni kell, amíg újra online lesz.",
+        "screen_title": "Teljes képernyő",
+        "screen_label": "Zárolás készenlét után",
+        "after": "{time} érintés nélküli idő és újraindítás után. Az oldal látszik, de a használatához kell a kód.",
+        "after_standby": "A készenléti idő érintés nélkül és újraindítás után. Az oldal látszik, de a használatához kell a kód.",
+        "above": "A kapucsengő, a hívások, az értesítések és a riasztó mindig megjelennek fölötte.",
+        "pages_title": "Egyes oldalak",
+        "pages_hint": "Az ilyen oldal megnyitáskor kéri a kódot, és újra zárolódik, amint elhagyod.",
+        "choose_now": "Most válaszd ki, mi legyen zárolva: a teljes képernyő, vagy csak néhány oldal.",
+        "cable": "A zár a lakótársakat és a vendégeket tartja távol, nem azt, aki USB-kábellel csatlakoztatja a képernyőt.",
+        "remove_title": "Eltávolítod a kódot?",
+        "remove_detail": "Ez többé nem kér kódot: {names}. Ezután bárki mindent használhat.",
+        "remove_idle": "Most semmi sincs zárolva. Bármikor beállíthatsz újat.",
+        "standby_note": "Kóddal ez a kettő már nincs magán a képernyőn: ezek döntik el, mikor zárolódik."
       }
     },
     "update": {
@@ -5217,7 +5252,17 @@
       "allow_actions": "Műveletek engedélyezése",
       "actions_allowed": "{name} mostantól vezérelheti az eszközeidet.",
       "home_control_hint": "A Kezdőlap gombot az oldal felső sávjának bal szélére teszi. A kezdőlapra visz.",
-      "place_on_new_page": "Új oldalra"
+      "place_on_new_page": "Új oldalra",
+      "lock": {
+        "title": "Zár",
+        "locked": "Zárolva",
+        "hint": "A képernyő kéri a kódot, amikor megnyitod ezt az oldalt, és újra zárolja, amint elhagyod.",
+        "page": "Oldal zárolása",
+        "first": "Először állíts be kódot",
+        "put_on": "Oldal zárolása",
+        "take_off": "Zárolás feloldása",
+        "copied_open": "Elrendezés átvéve innen: {name}. Az ott zárolt oldalak itt nyitva vannak: zárold őket az egyes oldalak beállításainál."
+      }
     },
     "feedback": {
       "question": "Úgy működik a kijelződ, ahogy várod?",

@@ -10,6 +10,7 @@ import { usePageFoot } from "../composables/usePageFoot";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
 import Section from "./ui/Section.vue";
+import SwitchRow from "./ui/SwitchRow.vue";
 import HelpTip from "./HelpTip.vue";
 import PageDock from "./PageDock.vue";
 import PagePlace from "./PagePlace.vue";
@@ -18,6 +19,7 @@ import { useScreenStore } from "../stores/screen";
 import { duplicateEditorPage, pageCopyable, removePage, setHomePage } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
+import { useLockStore } from "../stores/lock";
 import { useUiStore } from "../stores/ui";
 import { allTiles } from "../model/page-tiles";
 
@@ -25,6 +27,7 @@ const scr = useScreenStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
 const ui = useUiStore();
+const lock = useLockStore();
 const foot = usePageFoot();
 // The page's id as text on the page: what a copy selects where the clipboard is not offered (plain http).
 const idText = ref<HTMLElement | null>(null);
@@ -68,6 +71,16 @@ const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
         <!-- What stands at the bottom is the screen's, for every page: said here, and set where it is. -->
         <button v-if="foot.offered.value" type="button" class="nav-row" id="page-edit-foot" @click="insp.openPager(id)">
           <span class="tx"><b>{{ t('editor.pages.foot.label') }}</b><small>{{ foot.name(foot.foot.value) }}</small></span>
+          <Icon name="chevron-right" class="nav-row-chevron" />
+        </button>
+      </Section>
+
+      <!-- The screen's code asked by this page alone (docs/LOCK.md): at once and without saving, as the screen's settings are. -->
+      <Section v-if="lock.ready" :title="t('editor.pages.lock.title')" id="page-lock">
+        <SwitchRow v-if="lock.code" :label="t('editor.pages.lock.locked')" :description="t('editor.pages.lock.hint')"
+          :model-value="lock.locked(id)" @update:model-value="(on: boolean) => lock.setPage(id, on)" />
+        <button type="button" class="nav-row" id="page-lock-code" @click="ui.openScreenSettings('lock')">
+          <span class="tx"><b>{{ t(lock.code ? "editor.screen_settings.lock.code" : "editor.pages.lock.page") }}</b><small>{{ t(lock.code ? "editor.screen_settings.lock.set" : "editor.pages.lock.first") }}</small></span>
           <Icon name="chevron-right" class="nav-row-chevron" />
         </button>
       </Section>

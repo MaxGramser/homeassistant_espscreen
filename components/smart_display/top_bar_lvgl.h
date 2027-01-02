@@ -77,7 +77,8 @@ inline header_bar::Device header_device() {
 
 inline const header_bar::Bar *shown_bar() {
   const int index = shown_page ? *shown_page : 0;
-  return model.configured && index >= 0 && static_cast<size_t>(index) < model.page_data.records.size()
+  return model.configured && index >= 0 && static_cast<size_t>(index) < model.page_data.records.size() &&
+                 !lock_view::page_closed(index)
              ? &model.page_data.records[index].bar
              : nullptr;
 }
@@ -89,13 +90,19 @@ inline void draw_header(bool live) {
   const auto *record = model.configured && index >= 0 && static_cast<size_t>(index) < model.page_data.records.size()
                            ? &model.page_data.records[index]
                            : nullptr;
-  const header_bar::Bar empty;
+  // While the page asks its code its bar says nothing of the house, and while the whole screen is locked a small lock
+  // stands beside the time.
+  header_bar::Bar own;
+  const bool closed = record && lock_view::page_closed(index), locked = record && lock_view::screen_closed();
+  if (closed || locked) own = record->bar;
+  if (closed) header_bar::own_only(own);
+  if (locked) header_bar::add_lock(own);
   using page_header::Leading;
   const auto leading = !record                                                ? Leading::none
                        : header_back()                                        ? Leading::back
                        : record->home_control && settings_screen::home_button ? Leading::home
                                                                               : Leading::none;
-  page_header::View view{record ? record->bar : empty,
+  page_header::View view{record && !closed && !locked ? record->bar : own,
                          header_name,
                          now_time ? now_time() : esphome::ESPTime{},
                          now_epoch(),

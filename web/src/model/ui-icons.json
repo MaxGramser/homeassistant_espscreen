@@ -120,5 +120,8 @@
   "wifi-strength-2": "F0922",
   "wifi-strength-3": "F0925",
   "wifi-strength-4": "F0928",
-  "wifi-strength-off-outline": "F092E"
+  "wifi-strength-off-outline": "F092E",
+  "lock": "F033E",
+  "lock-outline": "F0341",
+  "lock-open-variant-outline": "F0FC7"
 }

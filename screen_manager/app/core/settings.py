@@ -39,6 +39,41 @@ SETTING_RULES = {
     'dock_standing': (False, None, None),
 }
 
+# Where each setting is seen, and so where it can be changed (docs/SETTINGS.md, "Where a setting is seen"). The one table:
+# the editor and the MCP server read it here, the screen from the header tools/setting_places.py writes of it.
+#   both            on the screen's own settings page and in Tessera
+#   screen          on the screen alone
+#   home            in Tessera alone: whoever stands at the screen cannot find it there
+#   home_with_code  both, until the screen has a code (docs/LOCK.md); then in Tessera alone, since it says when it locks
+SETTING_PLACES = {
+    'standby_enabled': 'home_with_code',
+    'standby_seconds': 'home_with_code',
+    'brightness': 'both',
+    'standby_brightness': 'both',
+    'night_enabled': 'both',
+    'night_start': 'both',
+    'night_end': 'both',
+    'night_brightness': 'both',
+    'show_clock': 'home',
+    'clock_24h': 'home',
+    'home_on_standby': 'both',
+    'swipe_pages': 'both',
+    'rotation': 'both',
+    'auto_home': 'both',
+    'auto_home_seconds': 'both',
+    'dark_mode': 'both',
+    'page_buttons': 'both',
+    'loop_pages': 'both',
+    'home_button': 'both',
+    'dock_standing': 'both',
+    # Beside the table above: no entity and no value of the layout.
+    'debug_mode': 'both',
+    'lock': 'home',
+}
+assert SETTING_RULES.keys() <= SETTING_PLACES.keys()
+# What the editor and the MCP server may offer of the table above.
+HOME_SETTINGS = tuple(key for key in SETTING_RULES if SETTING_PLACES[key] != 'screen')
+
 # The `settings` block, frozen: firmware before 0.2.44 accepts a `settings` object with exactly these eleven keys and
 # refuses any other size, and the screen keeps them in one preference record (screen_settings::Settings in
 # components/smart_display/screen_settings.h, the same names). It never grows (AGENTS.md).

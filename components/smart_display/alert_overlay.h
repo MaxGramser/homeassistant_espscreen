@@ -30,6 +30,10 @@ struct Alert {
   uint32_t number = 0;  // its own among the alerts of this start (alert_life.h), so its picture is its own too
 };
 
+// A card that only tells something: one key, with no words of its own. Any other key may do something in the house,
+// which the screen cannot know, so a locked screen asks its code first (docs/LOCK.md).
+inline bool only_tells(const Alert &alert) { return alert.button2.empty() && alert.button == FALLBACK_BUTTON; }
+
 inline bool blank(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
 inline std::string trimmed(const std::string &text) {
   size_t begin = 0, end = text.size();

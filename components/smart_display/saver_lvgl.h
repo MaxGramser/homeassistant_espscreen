@@ -81,10 +81,11 @@ inline void saver_clock_draw() {
 }
 
 // Where a player's keys stand on this glass (saver_view::keys), the sizes the media card's keys have: the play key when
-// the player can play or pause, the volume keys when it has a volume. A screensaver that is no player has none.
+// the player can play or pause, the volume keys when it has a volume. A screensaver that is no player has none, nor has
+// a locked screen: what plays is seen, and the music is not stopped without the code (docs/LOCK.md).
 inline saver_view::Keys saver_key_layout() {
   const int width = overlay_card::screen_width(), height = overlay_card::screen_height();
-  const bool large = ui::large(), media = saver_now.kind == "media";
+  const bool large = ui::large(), media = saver_now.kind == "media" && !lock_view::screen_closed();
   using namespace tile_controls;
   media_card::Metrics m;
   m.large = large;
@@ -275,6 +276,7 @@ inline void saver_key_event(lv_event_t *e) {
   const int n = (int) (intptr_t) lv_event_get_user_data(e);
   const auto code = lv_event_get_code(e);
   const uint32_t now = esphome::millis();
+  if (lock_view::screen_closed()) return;
   if (!saver_camera || saver_now.kind != "media" || !fresh() || !valid_entity(saver_now.entity)) return;
   if (code == LV_EVENT_PRESSED) {
     saver_pressed = now ? now : 1;

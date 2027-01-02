@@ -7,10 +7,15 @@
 // here, as audio_owner.h has them claim the speaker, and the highest has it.
 //
 // The ranking, highest first: ALARM (the alarm's card: someone has half a minute to type a code), DOORBELL (someone
-// stands at the door), CALL (a call between screens), ALERT (a card of an automation), POPUP (a plugin's popup, and
-// what someone opened over the whole glass: a camera, the list of screens to call). Of two in one rank the one that
+// stands at the door), CALL (a call between screens), ALERT (a card of an automation), LOCK (the screen's own lock,
+// lock_view.cpp: the page under it is seen and takes no finger), POPUP (a plugin's popup, and what someone opened over
+// the whole glass: a camera, the list of screens to call). Of two in one rank the one that
 // came last has the glass. A camera opened while an alert stands ranks with that alert (beside), so the picture tapped
 // on an alert opens over it, and the next alert comes over both.
+//
+// What stands above the lock is answered without its code, as a phone's is: a ring, a call, an alert, the alarm's own
+// keypad. What would change something in the house from there (the door, an alert's choice) asks the code first: the
+// lock then claims the rank of that view, so its keypad comes over it, and goes back to its own rank afterwards.
 //
 // Waiting is not ending. A view that loses the glass, or that comes while a higher one has it, hides (`turn` with
 // false) and stays what it was: its time runs on, it reports nothing to Home Assistant, and no other screen hears of
@@ -35,9 +40,9 @@
 
 namespace glass_owner {
 
-enum class View : uint8_t { POPUP, LIST, CAMERA, ALERT, CALL, DOORBELL, ALARM };
-constexpr int VIEWS = 7;
-enum class Rank : uint8_t { POPUP = 1, ALERT, CALL, DOORBELL, ALARM };  // lowest first
+enum class View : uint8_t { POPUP, LIST, CAMERA, LOCK, ALERT, CALL, DOORBELL, ALARM };
+constexpr int VIEWS = 8;
+enum class Rank : uint8_t { POPUP = 1, LOCK, ALERT, CALL, DOORBELL, ALARM };  // lowest first
 
 // How long the glass takes no touch after another view came on it. A person's own second tap on one key comes 150 to
 // 300 ms after the first; nobody reads a new card and taps it within 400.
@@ -48,6 +53,7 @@ inline const char *name(View v) {
     case View::POPUP: return "a popup";
     case View::LIST: return "the list to call";
     case View::CAMERA: return "a camera";
+    case View::LOCK: return "the lock";
     case View::ALERT: return "an alert";
     case View::CALL: return "a call";
     case View::DOORBELL: return "the doorbell";
@@ -63,6 +69,7 @@ constexpr Rank rank_of(View v) {
          : v == View::DOORBELL ? Rank::DOORBELL
          : v == View::CALL     ? Rank::CALL
          : v == View::ALERT    ? Rank::ALERT
+         : v == View::LOCK     ? Rank::LOCK
                                : Rank::POPUP;
 }
 
@@ -101,8 +108,11 @@ class Owner {
   bool on(View v) const { return top_ == static_cast<int>(v); }          // it has the glass
   bool waits(View v) const { return held(v) && !on(v); }
   bool any() const { return top_ >= 0; }
-  // The rank of a camera that opens now: over an alert that stands, as its picture opens from it.
-  Rank beside() const { return held(View::ALERT) ? Rank::ALERT : Rank::POPUP; }
+  Rank rank(View v) const { return claims_[static_cast<int>(v)].rank; }  // what it last claimed as
+  View top() const { return static_cast<View>(top_); }                   // what has the glass, while any()
+  // The rank of a camera that opens now: over an alert that stands, as its picture opens from it. Not on a locked
+  // screen, where the picture waits under the lock.
+  Rank beside() const { return held(View::ALERT) && !held(View::LOCK) ? Rank::ALERT : Rank::POPUP; }
   // What `v` shows on the glass changed under a finger without another view coming (the next alert on the same card).
   void changed(View v) const {
     if (on(v) && came) came(REST_MS);

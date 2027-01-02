@@ -12,7 +12,7 @@ import core
 import debug_sensors
 import screen_link
 import screen_video
-from core import (calibrate_entity, can_standby, dimmable, is_paper, PAPER_KEYS, ROTATION_MIN_FIRMWARE, setting_action,
+from core import (calibrate_entity, can_standby, dimmable, HOME_SETTINGS, is_paper, PAPER_KEYS, ROTATION_MIN_FIRMWARE, setting_action,
     SETTING_ENTITIES, setting_entities, setting_from_state, SETTING_RULES, STANDBY_KEYS, validate_layout,
     validate_settings, version_text)
 from home_assistant.answers import Refused
@@ -164,7 +164,7 @@ class Settings:
         # page has the row for, and pressing it starts the same wizard. Home Assistant says so, so a board that gets
         # the wizard later needs nothing here.
         calibrate = bool(self.calibrate_button(screen))
-        keys = [key for key in SETTING_RULES if key != 'show_clock' and (key != 'rotation' or turns)
+        keys = [key for key in HOME_SETTINGS if key != 'show_clock' and (key != 'rotation' or turns)
                 and (dims or key != 'brightness') and (dark or key not in STANDBY_KEYS)
                 and (not inked or key not in PAPER_KEYS)]
         entities = self.setting_entities(screen)

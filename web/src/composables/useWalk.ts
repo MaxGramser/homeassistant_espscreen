@@ -13,6 +13,7 @@ import type { Texts } from "../model/plugins";
 import { useInventoryStore } from "../stores/inventory";
 import type { Screen } from "../types";
 import type { FirmwarePreviewModule } from "../wasm/firmware_preview.js";
+import { lockedPages } from "../model/locked-pages";
 import { settingsOf } from "../wasm/session";
 
 /** Walked through: whether a tap may do something at home, and the page it starts on (its id; the home page without). */
@@ -112,7 +113,7 @@ export function useWalk(host: Host) {
     const module = host.module(), screen = host.screen();
     if (!module?._preview_settings || gone || !host.walk()) return;
     module.ccall("preview_settings", null, ["string"], [JSON.stringify({ name: screen.name || host.title(), firmware: screen.firmware || "", online: screen.online ?? false,
-      values: settingsOf(screen.settings?.values), dimmable: screen.settings?.keys?.includes("brightness"), standby: screen.screensaver?.standby })]);
+      values: settingsOf({ ...screen.settings?.values, locked_pages: lockedPages(screen) }), dimmable: screen.settings?.keys?.includes("brightness"), standby: screen.screensaver?.standby })]);
     module._preview_settings_controls?.(real() ? 1 : 0);
   }
   const own = () => { if (!gone) host.module()?.ccall("preview_extras", null, ["string"], [JSON.stringify(extras.map((row) => ({ ...row, label: words(row.label) })))]); };
@@ -151,7 +152,7 @@ export function useWalk(host: Host) {
 
   // Each on its own: one list of them is new at every push of the inventory, and the stream would be opened again with it.
   watch([() => host.walk()?.control, () => host.awake(), () => host.screen()?.id], () => { listen(); settings(); });
-  watch(() => [host.screen()?.settings, host.screen()?.online], settings, { deep: true });
+  watch(() => [host.screen()?.settings, host.screen()?.lock, host.screen()?.online], settings, { deep: true });
   onScopeDispose(() => { gone = true; cancel(); stream?.close(); stream = null; });
   return { contact, cancel, tapped, settings, change, start: () => { settings(); own(); listen(); } };
 }

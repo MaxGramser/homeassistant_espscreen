@@ -60,10 +60,11 @@ inline bool warm_page(int page) {
 inline int prepare_cursor = 0;
 inline int next_to_prepare(bool build_only) {
   const int pages = (int) page_count();
-  if (applied_page < 0 || pages < 2) return -1;
+  // While a page with a lock is on the glass none is built: its cards must not land on the shelf.
+  if (applied_page < 0 || pages < 2 || lock_view::page_locks(applied_page)) return -1;
   if (shelf.pages() < kept_capacity())
     for (int page = 0; page < pages; ++page)
-      if (page != applied_page && !shelf.keeps(page)) return page;
+      if (page != applied_page && !shelf.keeps(page) && !lock_view::page_locks(page)) return page;
   if (build_only) return -1;
   std::array<Placement, TILES_MAX> placement;
   place(model, placement);

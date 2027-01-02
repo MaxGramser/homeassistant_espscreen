@@ -8,6 +8,7 @@ import { computed } from "vue";
 import { t } from "../i18n";
 import FeedbackPanel from "./FeedbackPanel.vue";
 import GridSettings from "./GridSettings.vue";
+import LockCard from "./LockCard.vue";
 import ScreenBoard from "./ScreenBoard.vue";
 import ScreensaverCard from "./ScreensaverCard.vue";
 import SaverGlass from "./SaverGlass.vue";
@@ -23,6 +24,7 @@ import { PART_LOOK, SCREEN_PART_ROWS, type ScreenSettingsPart } from "../model/s
 import type { PartRow } from "../model/parts";
 import { useSettingsStore } from "../stores/settings";
 import { usePluginsStore } from "../stores/plugins";
+import { useLockStore } from "../stores/lock";
 import { useScreenStore } from "../stores/screen";
 import { useDocumentStore } from "../stores/document";
 import { pageReachWarning } from "../editor/pages";
@@ -34,6 +36,7 @@ import { useScreensaverStore } from "../stores/screensaver";
 const settings = useSettingsStore();
 const plugins = usePluginsStore();
 const scr = useScreenStore();
+const lock = useLockStore();
 const doc = useDocumentStore();
 const ui = useUiStore();
 const session = useSessionStore();
@@ -129,6 +132,7 @@ const parts = computed<Part[]>(() => [
   ...(gridShown.value || blocks("display").length ? [{ id: "display" as const, summary: displayLine.value }] : []),
   ...(blocks("standby").length ? [{ id: "standby" as const, summary: standbyLine.value }] : []),
   ...(saverHere.value ? [{ id: "screensaver" as const, summary: saverLine.value }] : []),
+  ...(lock.lock ? [{ id: "lock" as const, summary: lock.summary }] : []),
   ...(blocks("navigation").length ? [{ id: "navigation" as const, summary: navigationLine.value }] : []),
   ...(real.value && boardLine.value ? [{ id: "board" as const, summary: boardLine.value }] : []),
   ...(helpLine.value ? [{ id: "help" as const, summary: helpLine.value }] : []),
@@ -162,7 +166,7 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
       </PartList>
     </div>
 
-    <div v-else class="set-column" :class="{ dim: offline && part.id !== 'help' }">
+    <div v-else class="set-column" :class="{ dim: offline && part.id !== 'help' && part.id !== 'lock' }">
       <PartHead :back="t('editor.screen_view.tabs.settings')" :title="title(part.id)" @back="ui.openScreenSettings(null)" />
 
       <template v-if="part.id === 'display'">
@@ -180,6 +184,8 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
           <section class="set-card">
             <h4>{{ t(`editor.screen_settings.blocks.${block.block}`) }}</h4>
             <SettingRows :keys="block.keys" />
+            <!-- They say when a screen with a code locks, so its own settings page leaves them out (docs/SETTINGS.md). -->
+            <p v-if="block.block === 'standby' && lock.code" class="hint" id="standby-lock">{{ t("editor.screen_settings.lock.standby_note") }}</p>
           </section>
           <!-- The screensaver is what standby shows: its own part, one row away from the rows that turn standby on. -->
           <button v-if="block.block === 'standby' && saverHere" type="button" class="nav-row saver-link" id="standby-screensaver" @click="ui.openScreenSettings('screensaver')">
@@ -193,6 +199,8 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
         <div v-if="clockAtRest" class="saver-now" id="screensaver-now"><SaverGlass :height="170" /></div>
         <ScreensaverCard headless />
       </template>
+
+      <LockCard v-else-if="part.id === 'lock'" :key="screen?.id" />
 
       <template v-else-if="part.id === 'navigation'">
         <section v-for="block in blocks('navigation')" :key="block.block" class="set-card">

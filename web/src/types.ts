@@ -239,6 +239,9 @@ export type UpdateInfo = {
 // dark has no percentage, so standby and night are on or off there.
 // `calibrate` (app 0.2.117): this screen's panel is one you calibrate, so the panel offers Calibrate touch. The
 // add-on reads it from the screen's own button in Home Assistant, the same one its settings page has a row for.
+// The lock of a screen (docs/LOCK.md): whether it has a code (never which), whether the whole screen asks it after standby,
+// and the pages that do, by their ids. `ready`: the screen's firmware has the lock.
+export type ScreenLock = { code: boolean; screen: boolean; pages: string[]; ready: boolean };
 // The screensaver (app 0.4.48): a player, a camera and the order the screen tries them in, the clock a step of its own.
 // `ready`: the screen's firmware takes one; `pictures`: its board draws pictures, else the clock alone; `standby`: it
 // goes into standby at all.
@@ -386,6 +389,7 @@ export type Screen = {
   virtual?: boolean;
   layout: Layout; update?: UpdateInfo; settings?: SettingsView; delivery?: string; status?: string;
   screensaver?: ScreensaverView;
+  lock?: ScreenLock;
   page_document?: PageDocument | PendingMigration | null;
   source_grid?: PageGrid | null;
   // The grids it takes (firmware 0.53.0+): the editor offers its columns and rows beside the mockup. None for a screen

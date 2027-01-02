@@ -7,6 +7,7 @@ import { entriesOf } from "../model/layout";
 import pageRules from "../model/page-rules.json";
 import * as pages from "../model/pages";
 import { useDocumentStore } from "../stores/document";
+import { useLockStore } from "../stores/lock";
 import { useDragStore } from "../stores/drag";
 import { useScreenStore } from "../stores/screen";
 import { useSettingsStore } from "../stores/settings";
@@ -91,7 +92,12 @@ export function duplicateEditorPage(id: string, empty: boolean) {
   const source = empty ? undefined : document.pages.find((page) => page.id === id);
   const copied = source ? pages.allTiles(source).length : 0;
   if ((doc.layout?.tiles.length || 0) + copied > doc.tileLimit) { toast(t("addon.errors.layout.tiles_max", doc.tileLimit)); return false; }
-  try { return doc.applyDocument(pages.duplicatePage(document, doc.screenGridOf(grid), id, empty)); }
+  try {
+    const next = pages.duplicatePage(document, doc.screenGridOf(grid), id, empty);
+    const done = doc.applyDocument(next);
+    if (done && !empty) useLockStore().copied(id, next.pages[next.pages.findIndex((page) => page.id === id) + 1].id);
+    return done;
+  }
   catch (error: any) { toast(error.message); return false; }
 }
 export function setPageHomeControl(id: string, visible: boolean) {

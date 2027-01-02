@@ -156,7 +156,7 @@ lvgl:
                       on_click:
                         - if:
                             condition:
-                              lambda: 'return screen_input::touch_guard.accept(millis(), 14) && !runtime_tiles::alert_camera.empty();'
+                              lambda: 'return screen_input::touch_guard.accept(millis(), 14) && !runtime_tiles::alert_camera.empty() && !lock_view::code_first();'
                             then:
                               - lambda: 'runtime_tiles::camera_open(runtime_tiles::alert_camera, alert_life::the().title());'
                       widgets:

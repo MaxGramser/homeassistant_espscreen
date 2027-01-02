@@ -18,6 +18,7 @@ static bool keeps_picture = false, saver_set = true;  // a paper glass; a screen
 static uint32_t home_seconds = 0;
 static int level = 20;
 static int alerts_closed = 0;
+static bool open_lock = false;  // a screen with a lock that is open now
 static Standby s;  // the standby of the case that runs
 
 static void told(const std::string &what) { trail.push_back(what); }
@@ -52,6 +53,7 @@ static void fresh() {
   home_seconds = 0;
   level = 20;
   alerts_closed = 0;
+  open_lock = false;
   screen_settings::current = {};
   screen_power::saving = screen_power::touching = screen_power::settling = screen_power::was_tap = false;
   screen_power::freeze = [](bool on) { told(on ? "freeze" : "draw"); };
@@ -71,6 +73,12 @@ static void fresh() {
   s.glass.keeps = []() { return keeps_picture; };
   s.glass.calm = [](bool on) { told(on ? "calm on" : "calm off"); };
   s.glass.saver_wake = []() { const bool was = saver_up; saver_up = false; return was; };
+  s.glass.lock = []() {
+    if (!open_lock) return false;
+    open_lock = false;
+    told("lock");
+    return true;
+  };
   s.glass.close_settings = []() { told("close settings"); };
   s.glass.close_cards = []() { told("close cards"); };
   s.glass.page_1 = []() { is_away = false; told("page 1"); };
@@ -727,8 +735,69 @@ static void the_clocks() {
   assert(touch_at() == now_ms && use_at() == used);
 }
 
+// The lock (glass_lock.h): before anything else of a standby, and by a clock only a finger starts again.
+static void the_lock_closes() {
+  // With the standby, and first: no wake finds it open.
+  fresh();
+  open_lock = true;
+  after(600 * 1000 + 1);
+  s.tick(now_ms);
+  assert(s.in_standby() && !open_lock && place("lock") == 0);
+  // By hand, by Home Assistant and by the board's key as well.
+  fresh();
+  open_lock = true;
+  s.standby_by_hand("Home Assistant", now_ms);
+  assert(!open_lock && s.left_alone());
+
+  // Something in the room moves all day, so the screen stays lit: the lock closes all the same, what was open goes.
+  fresh();
+  open_lock = true;
+  for (int i = 0; i < 20; ++i) {
+    after(60 * 1000);
+    s.stir(now_ms);
+    s.tick(now_ms);
+    assert(!s.in_standby());
+  }
+  assert(!open_lock && count("lock") == 1 && has("close settings") && has("close cards") && s.left_alone());
+  // A finger is someone again, and nothing closes under it for the standby time.
+  s.touch(now_ms);
+  open_lock = true;
+  assert(!s.left_alone());
+  for (int i = 0; i < 9; ++i) { after(60 * 1000); s.stir(now_ms); s.tick(now_ms); }
+  assert(open_lock);
+
+  // Auto standby off: the screen never rests, and locks after the same time.
+  fresh();
+  screen_settings::current.standby_enabled = 0;
+  open_lock = true;
+  after(600 * 1000 + 1);
+  s.tick(now_ms);
+  assert(!s.in_standby() && !open_lock);
+
+  // Not under a finger that stays, and the keypad of an alarm that goes off is not taken away.
+  fresh();
+  open_lock = true;
+  s.contact(true, now_ms);
+  after(700 * 1000);
+  s.tick(now_ms);
+  assert(open_lock);
+  s.contact(false, now_ms);
+  owners = ALARM;
+  after(600 * 1000 + 1);
+  s.tick(now_ms);
+  assert(!open_lock && !has("close cards"));
+
+  // A screen without a lock, or one that is closed already: nothing at all happens by that clock.
+  fresh();
+  screen_settings::current.standby_enabled = 0;
+  after(600 * 1000 + 1);
+  s.tick(now_ms);
+  assert(trail.empty() && s.left_alone());
+}
+
 int main() {
   the_standby_time();
+  the_lock_closes();
   a_dark_standby_saves_power();
   a_glass_that_keeps_its_picture_rests();
   by_hand_holds_and_closes_an_alert();

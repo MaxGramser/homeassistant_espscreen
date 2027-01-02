@@ -43,6 +43,28 @@ inline void bind() {
   };
   runtime_tiles::open_this_screen = [] { settings_screen::open(4); };
 }
+// The pages that lock, by their ids (docs/LOCK.md, `locked_pages` of the values): the preview has no code and locks
+// nothing, and its Dock says it of these as the screen's does.
+inline std::vector<uint64_t> locked_pages;
+inline void mark_locks(JsonVariantConst ids) {
+#ifdef SD_MOD_DOCK
+  std::vector<uint64_t> now;
+  for (JsonVariantConst id : ids.as<JsonArrayConst>()) now.push_back(std::strtoull(id | "0", nullptr, 16));
+  if (now == locked_pages) return;
+  locked_pages = std::move(now);
+  dock::says_lock = [](int page) {
+    const auto &records = runtime_tiles::model.page_data.records;
+    return lock_view::page_locks(page) ||
+           (page >= 0 && size_t(page) < records.size() &&
+            std::find(locked_pages.begin(), locked_pages.end(), records[page].id) != locked_pages.end());
+  };
+  if (runtime_tiles::applied_page >= 0 && runtime_tiles::model.configured)
+    runtime_tiles::dock_stand(runtime_tiles::applied_page);
+#else
+  (void) ids;
+#endif
+}
+
 inline void receive(const char *message) {
   JsonDocument doc;
   if (deserializeJson(doc, message ? message : "")) return;
@@ -53,8 +75,10 @@ inline void receive(const char *message) {
   settings_screen::dimmable = doc["dimmable"] | true;
   settings_screen::can_standby = doc["standby"] | true;
   booleans.clear();
+  mark_locks(doc["values"]["locked_pages"]);
   for (JsonPairConst entry : doc["values"].as<JsonObjectConst>()) {
     if (entry.value().isNull()) continue;  // unavailable is not zero/off
+    if (entry.value().is<JsonArrayConst>()) continue;  // the pages that lock, above
     if (entry.value().is<bool>()) booleans.insert(entry.key().c_str());
     settings_screen::set(entry.key().c_str(), entry.value().as<int32_t>());
   }

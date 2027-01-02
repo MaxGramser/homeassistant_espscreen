@@ -44,6 +44,7 @@ inline void glass_owner_bind() {
   turns(View::ALERT, [](bool on) { alert_life::the().turn(on); });
   turns(View::POPUP, [](bool on) { plugin_host::popup_turn(on); });
   turns(View::CAMERA, full_view_turn);
+  turns(View::LOCK, [](bool) { lock_view::arrange(); });
 #ifdef SD_MOD_DOORBELL
   turns(View::DOORBELL, full_view_turn);
 #endif

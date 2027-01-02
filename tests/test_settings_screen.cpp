@@ -15,6 +15,22 @@ static const Row &row_named(const Page &page, const std::string &label) {
 }
 
 int main() {
+  // ---- where a setting is seen: with a code, what decides when the screen locks is Tessera's alone ----
+  {
+    const auto shown = [](const std::string &label) {
+      int count = 0;
+      for (const auto &page : pages)
+        for (uint8_t i = 0; i < page.count; ++i)
+          if (label == label_text(page.rows[i]) && page.rows[i].place == setting_places::Place::HOME_WITH_CODE)
+            count += visible_row(page.rows[i]);
+      return count;
+    };
+    const int before = shown("Auto standby");
+    assert(before == 1);
+    has_code = []() { return true; };
+    assert(shown("Auto standby") == 0);
+    has_code = []() { return false; };
+  }
   // ---- the duration ladder: seconds low down, quarters of an hour up top, and symmetric ----
   assert(ladder_step(60) == 30 && ladder_step(600) == 60 && ladder_step(1800) == 300);
   assert(ladder_step(3600) == 900 && ladder_step(36000) == 1800);

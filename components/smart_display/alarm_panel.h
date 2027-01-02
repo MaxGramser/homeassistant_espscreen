@@ -27,6 +27,7 @@
 #include <string>
 #include <vector>
 #include "climate_card.h"
+#include "code_lockout.h"
 #include "theme.h"
 #include "tile_catalogue.h"
 #include "ui_scale.h"
@@ -188,30 +189,9 @@ inline uint32_t lock_seconds(unsigned failures) {
   return seconds < MAX_LOCK_S ? seconds : MAX_LOCK_S;
 }
 
-struct Lockout {
-  uint32_t failures = 0, until = 0;  // until: millis() when the lock ends, while `closed`
-  bool closed = false;
-  bool locked(uint32_t now) const { return closed && (int32_t) (until - now) > 0; }
-  uint32_t remaining_s(uint32_t now) const { return locked(now) ? (until - now + 999) / 1000 : 0; }
-  // A wrong code; returns the seconds the keypad is now locked for (0: still open).
-  uint32_t fail(uint32_t now) {
-    ++failures;
-    const uint32_t seconds = lock_seconds(failures);
-    closed = seconds > 0;
-    until = now + seconds * 1000;
-    return seconds;
-  }
-  void success() {
-    failures = 0;
-    until = 0;
-    closed = false;
-  }
-  // After a restart: the failures and the seconds that were left when it was saved.
-  void resume(uint32_t saved_failures, uint32_t seconds_left, uint32_t now) {
-    failures = saved_failures;
-    closed = seconds_left > 0;
-    until = now + (seconds_left > MAX_LOCK_S ? MAX_LOCK_S : seconds_left) * 1000;
-  }
+// Counts on the screen's clock and outlives a restart: code_lockout.h.
+struct Lockout : code_lockout::Lockout {
+  Lockout() : code_lockout::Lockout{lock_seconds} {}
 };
 
 // Seconds left of an exit or entry delay, from the moment it ends (epoch) and the screen's clock; 0 when unknown.

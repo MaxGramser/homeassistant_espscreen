@@ -1273,6 +1273,11 @@
         "together": "This Tessera goes with version {version} of your board. Update the board, and both arrive together.",
         "in_use": "These screens still use this board: {screens}.",
         "unknown": "Tessera does not have this board (any more)."
+      },
+      "lock": {
+        "digits": "The code is four digits.",
+        "no_code": "Set a code for this screen first.",
+        "unreachable": "The screen could not be reached, so its code did not change. Try again when it is online."
       }
     },
     "status": {
@@ -3663,6 +3668,9 @@
           "off": "No standby",
           "night": "Night {start} to {end}"
         },
+        "lock": {
+          "title": "Code and lock"
+        },
         "navigation": {
           "title": "Navigation",
           "home_after": "Back to Home after {time}"
@@ -3681,6 +3689,33 @@
         "night": "Night",
         "pages": "From page to page",
         "home": "Back to Home"
+      },
+      "lock": {
+        "off": "Off",
+        "set_idle": "Code set, nothing locked",
+        "code": "Code",
+        "intro": "Choose a code of 4 digits. Then lock the screen, or only the pages you choose.",
+        "new_code": "Choose a new code of 4 digits.",
+        "digit": "Digit {n}",
+        "set_up": "Set up",
+        "set": "Set",
+        "change": "Change",
+        "forgot": "Forgot the code? Set a new one here. The screen keeps the code and shows it nowhere.",
+        "update_first": "Update this screen first. Then you can set a code here.",
+        "offline": "This screen is offline. A new code goes straight to the screen, so that has to wait until it is online again.",
+        "screen_title": "Whole screen",
+        "screen_label": "Lock after standby",
+        "after": "After {time} without a touch, and after a restart. You see the page, but using it takes the code.",
+        "after_standby": "After the standby time without a touch, and after a restart. You see the page, but using it takes the code.",
+        "above": "The doorbell, calls, alerts and the alarm always show over it.",
+        "pages_title": "Single pages",
+        "pages_hint": "Such a page asks for the code when you open it, and locks again as soon as you leave it.",
+        "choose_now": "Now choose what the code locks: the whole screen, or only some pages.",
+        "cable": "The lock keeps out housemates and visitors, not someone who connects the screen with a USB cable.",
+        "remove_title": "Remove the code?",
+        "remove_detail": "This no longer asks for a code: {names}. Anyone can then use everything.",
+        "remove_idle": "Nothing asks for it now. You can set a new one at any time.",
+        "standby_note": "With a code, these two are no longer on the screen itself: they decide when it locks."
       }
     },
     "update": {
@@ -4678,7 +4713,17 @@
       "allow_actions": "Allow actions",
       "actions_allowed": "{name} may now control your devices.",
       "home_control_hint": "Puts the Home button at the left of this page's top bar. It leads to the home page.",
-      "place_on_new_page": "On a new page"
+      "place_on_new_page": "On a new page",
+      "lock": {
+        "title": "Lock",
+        "locked": "Locked",
+        "hint": "The screen asks for its code when you open this page, and locks it again as soon as you leave it.",
+        "page": "Lock this page",
+        "first": "Set a code first",
+        "put_on": "Lock page",
+        "take_off": "Unlock page",
+        "copied_open": "Layout copied from {name}. Its locked pages are open here: lock them again in the settings of each page."
+      }
     },
     "feedback": {
       "question": "Does your screen work as you expect?",

@@ -106,6 +106,11 @@ struct Shelf {
       if (entries[i].built && entries[i].page == page) return i;
     return NONE;
   }
+  // `page` is built on the glass itself: the cards kept of it belong to no page any more.
+  void leave(int page) {
+    const size_t at = held(page);
+    if (at != NONE) entries[at].page = -1;
+  }
   // How many entries hold a page.
   size_t pages() const {
     size_t n = 0;

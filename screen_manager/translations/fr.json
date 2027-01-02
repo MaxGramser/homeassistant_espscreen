@@ -1273,6 +1273,11 @@
         "blocked": "Cette carte a été arrêtée : {why}",
         "waits": "Le nouveau Tessera ne se compile pas encore pour cette carte. {maker}, qui s'en occupe, a été prévenu. Votre écran continue de fonctionner, et la mise à jour apparaîtra ici quand la carte sera prête.",
         "together": "Ce Tessera va avec la version {version} de votre carte. Mettez la carte à jour, et les deux arrivent ensemble."
+      },
+      "lock": {
+        "digits": "Le code a quatre chiffres.",
+        "no_code": "Définissez d'abord un code pour cet écran.",
+        "unreachable": "L'écran est injoignable, son code n'a donc pas changé. Réessayez quand il sera en ligne."
       }
     },
     "status": {
@@ -4202,6 +4207,9 @@
           "off": "Pas de veille",
           "night": "Nuit de {start} à {end}"
         },
+        "lock": {
+          "title": "Code et verrou"
+        },
         "navigation": {
           "title": "Navigation",
           "home_after": "Retour à l’accueil après {time}"
@@ -4220,6 +4228,33 @@
         "night": "Nuit",
         "pages": "De page en page",
         "home": "Retour à l’accueil"
+      },
+      "lock": {
+        "off": "Désactivé",
+        "set_idle": "Code défini, rien de verrouillé",
+        "code": "Code",
+        "intro": "Choisissez un code à 4 chiffres. Verrouillez ensuite l'écran, ou seulement les pages de votre choix.",
+        "new_code": "Choisissez un nouveau code à 4 chiffres.",
+        "digit": "Chiffre {n}",
+        "set_up": "Définir",
+        "set": "Défini",
+        "change": "Modifier",
+        "forgot": "Code oublié ? Définissez-en un nouveau ici. L'écran garde le code et ne l'affiche nulle part.",
+        "update_first": "Mettez d'abord cet écran à jour. Vous pourrez ensuite définir un code ici.",
+        "offline": "Cet écran est hors ligne. Un nouveau code va directement à l'écran : il faut donc attendre qu'il soit de nouveau en ligne.",
+        "screen_title": "Tout l'écran",
+        "screen_label": "Verrouiller après la veille",
+        "after": "Après {time} sans toucher l'écran, et après un redémarrage. La page reste visible, mais il faut le code pour l'utiliser.",
+        "after_standby": "Après le délai de veille sans toucher l'écran, et après un redémarrage. La page reste visible, mais il faut le code pour l'utiliser.",
+        "above": "La sonnette, les appels, les alertes et l'alarme s'affichent toujours par-dessus.",
+        "pages_title": "Certaines pages",
+        "pages_hint": "Une telle page demande le code à l'ouverture, et se verrouille à nouveau dès que vous la quittez.",
+        "choose_now": "Choisissez maintenant ce qui se verrouille : tout l'écran, ou seulement quelques pages.",
+        "cable": "Le verrou arrête les proches et les visiteurs, pas quelqu'un qui branche l'écran avec un câble USB.",
+        "remove_title": "Supprimer le code ?",
+        "remove_detail": "Ceci ne demandera plus de code : {names}. Tout le monde pourra alors tout utiliser.",
+        "remove_idle": "Rien n'est verrouillé pour le moment. Vous pouvez en définir un nouveau à tout moment.",
+        "standby_note": "Avec un code, ces deux réglages ne sont plus sur l'écran lui-même : ils décident quand il se verrouille."
       }
     },
     "update": {
@@ -5217,7 +5252,17 @@
       "allow_actions": "Autoriser les actions",
       "actions_allowed": "{name} peut maintenant commander vos appareils.",
       "home_control_hint": "Place le bouton Accueil à gauche de la barre du haut de cette page. Il mène à la page d'accueil.",
-      "place_on_new_page": "Sur une nouvelle page"
+      "place_on_new_page": "Sur une nouvelle page",
+      "lock": {
+        "title": "Verrou",
+        "locked": "Verrouillée",
+        "hint": "L'écran demande son code quand vous ouvrez cette page, et la verrouille à nouveau dès que vous la quittez.",
+        "page": "Verrouiller cette page",
+        "first": "Définissez d'abord un code",
+        "put_on": "Verrouiller la page",
+        "take_off": "Déverrouiller la page",
+        "copied_open": "Mise en page copiée depuis {name}. Ses pages verrouillées sont ouvertes ici : verrouillez-les dans les réglages de chaque page."
+      }
     },
     "feedback": {
       "question": "Votre écran fonctionne-t-il comme prévu ?",

@@ -27,7 +27,7 @@ constexpr size_t TEXT_BYTES = 48;
 // `wifi` and `link` (firmware 0.38.0) and `battery` (firmware 0.41.0) are the screen's own: it reads them itself, so
 // they stay when Home Assistant goes. `plugin` (docs/PLUGINS.md): an item a plugin draws itself, its `text` is the
 // item's key plugin:<plugin>.<item>.
-enum class Kind : uint8_t { none, clock, analog, date, text, ago, wifi, link, battery, plugin };
+enum class Kind : uint8_t { none, clock, analog, date, text, ago, wifi, link, battery, plugin, lock };
 
 inline Kind kind(const std::string &name) {
   if (name == "clock") return Kind::clock;
@@ -78,6 +78,40 @@ struct Bar {
   size_t count = 0;
   bool received = false;  // false until the manager sent one: the clock of show_clock then
 };
+
+// Only what the screen knows by itself: its time, its network, its battery. What is said of the house goes.
+inline void own_only(Bar &bar) {
+  size_t kept = 0;
+  for (size_t i = 0; i < bar.count; ++i) {
+    const auto kind = bar.items[i].kind;
+    if (kind != Kind::text && kind != Kind::ago && kind != Kind::plugin) bar.items[kept++] = bar.items[i];
+  }
+  bar.count = kept;
+}
+
+// The screen is locked (docs/LOCK.md): a small lock just before the time, or at the end of a bar without one, where an
+// item is the last to go when the name needs room. Never sent by the app, so it has no name in `kind`.
+inline constexpr uint32_t LOCK_ICON = 0xF033E;  // mdi:lock
+inline void add_lock(Bar &bar) {
+  Item lock;
+  lock.kind = Kind::lock;
+  lock.icon = LOCK_ICON;
+  size_t at = bar.count;
+  for (size_t i = 0; i < bar.count; ++i)
+    if (bar.items[i].kind == Kind::clock || bar.items[i].kind == Kind::analog) at = i;
+  if (bar.count == MAX_ITEMS) {  // a full bar gives its first item up
+    if (at == 0) {
+      bar.items[1] = bar.items[0];
+      at = 1;
+    }
+    for (size_t i = 0; i + 1 < at; ++i) bar.items[i] = bar.items[i + 1];
+    bar.items[at - 1] = lock;
+    return;
+  }
+  for (size_t i = bar.count; i > at; --i) bar.items[i] = bar.items[i - 1];
+  bar.items[at] = lock;
+  ++bar.count;
+}
 
 // "RRGGBB" as 0xRRGGBB; false for anything else.
 inline bool color(const std::string &hex, uint32_t &out) {

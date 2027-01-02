@@ -53,6 +53,13 @@ inline void show_page(int &page, lv_obj_t *previous, lv_obj_t *next, lv_obj_t *n
   swipe_profile::FillTimer timer;
   last_turn_ms = esphome::millis();
   live_tiles_halt();  // a live tile's picture never stays where its card left
+  // A page with a lock is never kept on the shelf: it is built each time it opens, and nothing of it stays behind.
+  if (lock_view::page_locks(page) || lock_view::page_locks(applied_page)) {
+    shelf.leave(page);
+    apply_page(page);
+    swipe_profile::content_complete();
+    return;
+  }
   const auto kept = keep_page(page, glass_synced);
   applied_page = place_page(page, kept.kept);
   // A page with a title of its own carries it into the top bar with the same frame as its tiles, not a tick later.

@@ -164,7 +164,9 @@ inline void pressed(int x, int y, int id, bool calibrating) {
   int sx = x, sy = y;
   screen_point(sx, sy);
   edge_press(x, y);
-  ESP_LOGI("touch", "press x=%d y=%d id=%d test=%d screen=%d,%d", x, y, id, calibrating ? 1 : 0, sx, sy);
+  // Where a finger lands while a code is typed is the code: the log says only that it did.
+  if (lock_view::code_asked()) ESP_LOGI("touch", "press on a keypad id=%d", id);
+  else ESP_LOGI("touch", "press x=%d y=%d id=%d test=%d screen=%d,%d", x, y, id, calibrating ? 1 : 0, sx, sy);
 }
 
 // One contact of one report. Only the contact that started the touch counts.
@@ -172,7 +174,8 @@ inline void moved(int x, int y, int id, int state) {
   if (contact) contact(true);
   touched_at = esphome::millis();
   // Trace every sample of an edge touch: the log then shows how often the panel delivers.
-  if (screen_input::edge_swipe.armed()) ESP_LOGI("touch", "swipe id=%d st=%d x=%d y=%d", id, state, x, y);
+  if (screen_input::edge_swipe.armed() && !lock_view::code_asked())
+    ESP_LOGI("touch", "swipe id=%d st=%d x=%d y=%d", id, state, x, y);
   // The stray (0, 0) contact (screen_input::GhostTouch) is not where the finger went.
   if (x == 0 && y == 0) return;
   screen_input::touch_guard.update(x, y, id);

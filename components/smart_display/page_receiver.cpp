@@ -62,6 +62,7 @@ static constexpr Reader READERS[] = {
     // A layout.
     {"begin", When::SESSION, on_begin},
     {"appearance", When::SESSION, on_appearance},
+    {"lock", When::SESSION, on_lock},  // before the layout, so a page that locks never comes up open
     {"ping", When::LAYOUT, on_ping},
     {"page", When::LAYOUT, on_page},
     {"tile", When::LAYOUT, on_tile},

@@ -1273,6 +1273,11 @@
         "blocked": "Dit bord is stopgezet: {why}",
         "waits": "De nieuwe Tessera werkt nog niet met dit bord. {maker}, die het bijhoudt, weet ervan. Je scherm blijft werken, en de update verschijnt hier zodra het bord klaar is.",
         "together": "Deze Tessera hoort bij versie {version} van je bord. Werk het bord bij, dan komen ze samen."
+      },
+      "lock": {
+        "digits": "De code is vier cijfers.",
+        "no_code": "Stel eerst een pincode in voor dit scherm.",
+        "unreachable": "Het scherm was niet te bereiken, dus de pincode is niet veranderd. Probeer het opnieuw als het online is."
       }
     },
     "status": {
@@ -3663,6 +3668,9 @@
           "off": "Geen stand-by",
           "night": "Nacht {start} tot {end}"
         },
+        "lock": {
+          "title": "Pincode en slot"
+        },
         "navigation": {
           "title": "Navigatie",
           "home_after": "Terug naar Thuis na {time}"
@@ -3681,6 +3689,33 @@
         "night": "Nacht",
         "pages": "Van pagina naar pagina",
         "home": "Terug naar Thuis"
+      },
+      "lock": {
+        "off": "Uit",
+        "set_idle": "Pincode ingesteld, niets op slot",
+        "code": "Pincode",
+        "intro": "Kies een code van 4 cijfers. Daarna zet je het scherm op slot, of alleen de pagina's die je kiest.",
+        "new_code": "Kies een nieuwe code van 4 cijfers.",
+        "digit": "Cijfer {n}",
+        "set_up": "Instellen",
+        "set": "Ingesteld",
+        "change": "Wijzigen",
+        "forgot": "Code vergeten? Stel hier een nieuwe in. Het scherm bewaart de code en laat hem nergens zien.",
+        "update_first": "Werk eerst dit scherm bij. Daarna kun je hier een pincode instellen.",
+        "offline": "Dit scherm is offline. Een nieuwe pincode gaat rechtstreeks naar het scherm, dus dat kan pas als het weer online is.",
+        "screen_title": "Hele scherm",
+        "screen_label": "Op slot na stand-by",
+        "after": "Na {time} zonder aanraking, en na een herstart. Je ziet de pagina, maar bedienen kan pas na de code.",
+        "after_standby": "Na de standby-tijd zonder aanraking, en na een herstart. Je ziet de pagina, maar bedienen kan pas na de code.",
+        "above": "De deurbel, gesprekken, meldingen en het alarm komen er altijd overheen.",
+        "pages_title": "Losse pagina's",
+        "pages_hint": "Zo'n pagina vraagt de code als je hem opent, en gaat weer op slot zodra je hem verlaat.",
+        "choose_now": "Kies nu wat er op slot gaat: het hele scherm, of alleen een paar pagina's.",
+        "cable": "Het slot houdt huisgenoten en bezoek tegen, niet iemand die het scherm met een USB-kabel aansluit.",
+        "remove_title": "Pincode verwijderen?",
+        "remove_detail": "Dit gaat van het slot: {names}. Iedereen kan dan alles bedienen.",
+        "remove_idle": "Er staat nu niets op slot. Je kunt altijd een nieuwe instellen.",
+        "standby_note": "Met een pincode staan deze twee niet meer op het scherm zelf: ze bepalen wanneer het op slot gaat."
       }
     },
     "update": {
@@ -4678,7 +4713,17 @@
       "allow_actions": "Acties toestaan",
       "actions_allowed": "{name} mag je apparaten nu bedienen.",
       "home_control_hint": "Zet de thuisknop links in de bovenbalk van deze pagina. Hij gaat naar de thuispagina.",
-      "place_on_new_page": "Op een nieuwe pagina"
+      "place_on_new_page": "Op een nieuwe pagina",
+      "lock": {
+        "title": "Slot",
+        "locked": "Op slot",
+        "hint": "Het scherm vraagt de pincode als je deze pagina opent, en doet hem weer op slot zodra je hem verlaat.",
+        "page": "Pagina op slot",
+        "first": "Stel eerst een pincode in",
+        "put_on": "Op slot zetten",
+        "take_off": "Van het slot halen",
+        "copied_open": "Indeling overgenomen van {name}. De pagina's die daar op slot zijn, zijn hier open: zet ze op slot bij de instellingen van elke pagina."
+      }
     },
     "feedback": {
       "question": "Werkt je scherm zoals je verwacht?",

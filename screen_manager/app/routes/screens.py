@@ -32,6 +32,8 @@ class Screens(Controller):
             web.put('/api/screens/{inbox}/name', self.rename),
             web.put('/api/screens/{inbox}/settings', self.change_settings),
             web.put('/api/screens/{inbox}/screensaver', self.change_screensaver),
+            web.put('/api/screens/{inbox}/lock', self.choose_lock),
+            web.put('/api/screens/{inbox}/lock/code', self.set_lock_code),
             web.get('/api/screensaver/photos', self.browse_photos),
         ]
 
@@ -81,6 +83,19 @@ class Screens(Controller):
         self.manager.ha.changed.set()
         self.manager.notify()
         return web.json_response({'screensaver': choice})
+
+    async def choose_lock(self, request):
+        """What asks the screen's code (docs/LOCK.md): the whole screen after standby, and pages by their ids."""
+        data = await request.json()
+        return web.json_response({'lock': self.manager.choose_lock(request.match_info['inbox'], data.get('lock') if isinstance(data, dict) else None)})
+
+    async def set_lock_code(self, request):
+        """A new code for the screen's lock, or none: {'code': '1234'} or {'code': null}. The answer says whether the
+        screen has one, never which."""
+        data = await request.json()
+        if not isinstance(data, dict) or set(data) != {'code'}:
+            raise ValueError(t('addon.errors.pages.fields'))
+        return web.json_response({'lock': await self.manager.set_lock_code(request.match_info['inbox'], data['code'])})
 
     async def browse_photos(self, request):
         """One level of Home Assistant's media sources for the photos step's folder (app 0.4.89): the folders in it and

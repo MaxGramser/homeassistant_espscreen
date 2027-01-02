@@ -122,7 +122,9 @@ touchscreen:
           if (runtime_tiles::touch_input::to_screen) runtime_tiles::touch_input::to_screen(screen_x, screen_y);
           screen_calibration::press(touch.id, screen_x, screen_y, id(ts_touch).filtered_raw_x(), id(ts_touch).filtered_raw_y());
           runtime_tiles::touch_input::edge_press(touch.x, touch.y);
-          ESP_LOGI("touch", "press native=%u,%u screen=%d,%d raw=%d,%d pressure=%d calibration=%d", touch.x, touch.y, screen_x, screen_y, id(ts_touch).filtered_raw_x(), id(ts_touch).filtered_raw_y(), touch.z_raw, id(calibration_active));
+          // Where a finger lands while a code is typed is the code: the log says only that it did.
+          if (lock_view::code_asked()) ESP_LOGI("touch", "press on a keypad");
+          else ESP_LOGI("touch", "press native=%u,%u screen=%d,%d raw=%d,%d pressure=%d calibration=%d", touch.x, touch.y, screen_x, screen_y, id(ts_touch).filtered_raw_x(), id(ts_touch).filtered_raw_y(), touch.z_raw, id(calibration_active));
     on_update:
       - lambda: |-
           screen_standby::the().touch(millis());

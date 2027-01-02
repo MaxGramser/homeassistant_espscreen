@@ -196,7 +196,7 @@ back when the last lift comes down, and stores nothing (docs/SOUNDS.md, "Louder 
 ### 8b. Who has the glass
 
 `glass_owner.h`: one glass, and several things that fill it by themselves. Each claims it as a view and the highest has
-it: ALARM (the keypad of an alarm that counts someone in or goes off) > DOORBELL (a ring) > CALL > ALERT > POPUP (a
+it: ALARM (the keypad of an alarm that counts someone in or goes off) > DOORBELL (a ring) > CALL > ALERT > LOCK (the screen's own lock, docs/LOCK.md) > POPUP (a
 plugin's popup, and a camera or the list of screens to call that someone opened). Of two in one rank the newest has it,
 and a camera opened while an alert stands ranks with that alert, so it opens over it. It is the audio owner's twin, and
 pure as that one is.
@@ -218,6 +218,8 @@ counted down, 2026-12-13).
 | An alert | Another alert | The new one in front, the other behind it (the pile, below) |
 | A card, the settings, a camera someone opened | An alert, a ring, a call | It lies under them and is there after them |
 | The same | The alarm wants its code | The keypad takes the card's place: that one is closed |
+| The lock | An alert, a ring, a call, the alarm | It comes over the lock. A key of it that changes something asks the code first (`lock_view::code_first`) |
+| The lock | A camera, a plugin's popup, the list to call | It waits under the lock and is there after the code |
 | Anything of these | Someone sends the screen to standby | Everything ends, as closed by a person |
 
 - **A finger on its way.** When one view makes way for another, the glass takes no touch for 400 ms and the finger that is
@@ -230,7 +232,7 @@ counted down, 2026-12-13).
 - **A screen without live pictures** shows a ring as an alert. The app says so just before it (the op `alert`,
   `screen_manager/app/alert_pile.py`), and that alert claims as DOORBELL.
 
-Tests: `tests/test_glass_owner.cpp` runs every order of seven views, six steps deep; `tools/render/run.py guition --only
+Tests: `tests/test_glass_owner.cpp` runs every order of eight views, six steps deep; `tools/render/run.py guition --only
 owner` plays the morning above on the real firmware.
 
 ### 9. The top bar, the doorbell, the modules
@@ -349,8 +351,8 @@ A part that grows past about a thousand lines wants a second plain header, not a
 
 `screen_standby.h` holds whether the glass is lit or in standby, and every rule around it: the standby time running
 out, a standby someone asks for by hand (Home Assistant's Sleep, the board's key, the home key held), which wake
-lights the screen and which one waits for the room to go quiet, Back to page 1, and the order in which a standby closes
-what is open, goes to page 1 and shows its screensaver. It is free of LVGL and ESPHome, and
+lights the screen and which one waits for the room to go quiet, Back to page 1, and the order in which a standby closes the
+lock (docs/LOCK.md) and what is open, goes to page 1 and shows its screensaver. It is free of LVGL and ESPHome, and
 `tests/test_screen_standby.cpp` runs each rule on a glass that writes down what it was told, with a clock the test
 moves.
 

@@ -31,6 +31,7 @@ SD_GLOBAL std::function<void(int target)> turn_page;
 // here. An edge or excluded page neither glows nor logs a move that did not run, and nothing turns out of sight.
 inline bool step_page(int step) {
   if (!navigation_ready() || !shown_page || !turn_page) return false;
+  if (lock_view::code_first()) return false;  // a board's own key on a locked screen asks the code, as a tap does
   if (const char *what = covered()) {
     ESP_LOGI("touch", "page swipe ignored: %s", what);
     return false;

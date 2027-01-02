@@ -57,11 +57,12 @@ def rows_shown():
     for group in ('display_rows', 'standby_rows', 'navigation_rows'):
         body = re.search(rf'inline constexpr Row {group}\[\] = \{{(.*?)\n\}};', SCREEN, re.S)[1]
         body = '\n'.join(line for line in body.splitlines() if not line.strip().startswith('//')) + '\n'
-        calls = re.findall(r'\b(toggle|number|duration|moment|choice)\((.*?)\),\n', body, re.S)
+        calls = re.findall(r'\bplaced\(\s*setting_places::(\w+),\s*(toggle|number|duration|moment|choice)\((.*?)\)\),\n', body, re.S)
         assert len(calls) == body.count('set("'), f'{group}: a row the parse did not find'
-        for kind, call in calls:
+        for place, kind, call in calls:
             args = arguments(call)
             key = re.search(r'set\("(\w+)"', args[2])[1]
+            assert place == key, f'the row of {key} says where {place} is seen'
             shown = args[SHOWN_AT[kind]] if len(args) > SHOWN_AT[kind] else '[] { return true; }'
             shown = '[] { return has_night(); }' if shown == 'has_night' else shown
             # Night is standby with a clock, on a glass with a light (settings_screen::has_night).

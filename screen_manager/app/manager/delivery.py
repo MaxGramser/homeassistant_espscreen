@@ -75,6 +75,7 @@ class Delivery:
                 return await self.ha.send(inbox, message, message_action(current.get('node')), respond=True)
             self.page_senders[inbox] = page_delivery.Sender(send, screen.get('name') or inbox)
             self.page_senders[inbox].on_storage = lambda record: self.storage.heard(inbox, storage.card_of(record))
+            self.lock_sender(inbox, self.page_senders[inbox])
             self.page_capabilities.restore(inbox, screen, self.page_senders[inbox])
         sender = self.page_senders[inbox]
         marker = page_identity(screen)
@@ -523,6 +524,7 @@ class Delivery:
             force = now - self.last.get(inbox, 0) >= (FULL_REPEAT_SECONDS if pings else KEEPALIVE_SECONDS)
             if await self.sync_one(inbox, self.layouts[inbox], force, screen, dirty):
                 changed = True
+            await self.sync_lock(inbox)
             await self.sync_saver(inbox, screen)
             if pings and inbox in self.sent and now - self.pinged.get(inbox, 0) >= KEEPALIVE_SECONDS:
                 await self.ping(inbox, screen)

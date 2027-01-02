@@ -318,7 +318,7 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 | Page | Parts | Address |
 |---|---|---|
 | Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Drawing the tiles (whether the app draws them ahead, and who draws them in this browser: docs/EMULATOR_ARCHITECTURE.md, "Who draws" and "Drawn ahead"), Home Assistant | `#/settings/<part>` |
-| A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Screensaver, Navigation, This board, Help | `?settings=<part>` on the screen's address |
+| A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Screensaver, Lock, Navigation, This board, Help | `?settings=<part>` on the screen's address |
 | A screen's Storage tab (`StorageTab.vue`, docs/STORAGE.md) | Photos, one per plugin that keeps something, Other files | `?storage=<part>` on the screen's address |
 | Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Zoom and every plugin that tells or does something for automations ([SIGNALS.md](SIGNALS.md)), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 
@@ -420,6 +420,9 @@ Every page has an id of its own, sixteen hex characters made when the page is ma
 - **The editor** shows the id under a page's settings, with Copy id.
 
 The Claude skill tells an assistant to use the id (`claude_skill.py`, "Open a page on a screen"). `tests/test_page_protocol.cpp` proves that an id keeps naming its page when a page before it goes, and `tests/test_show_page.py` the action, the sensor and the events.
+
+A page can ask the screen's code before it opens ([LOCK.md](LOCK.md)). What locks goes by the page's id and is not part of
+the layout.
 
 An excluded page is a detail page:
 

@@ -16,6 +16,7 @@ from core import (BAR_CARDS_FEATURE, sections_drawn, ENTITY_REPEAT_MIN_FIRMWARE,
 from page_layout import compile_tiles, fingerprint, grid_of_record, new_id, drawn_sections, placed_tiles, sections_of
 from i18n import english
 import page_icon
+from screen_lock import FEATURE as LOCK_FEATURE
 import tile_icons
 
 PROTOCOL = 2
@@ -423,6 +424,9 @@ class Sender:
         # Told the `storage` record of every hello and ping (docs/STORAGE.md): what is in the screen's slot, None for a
         # firmware that says nothing of one. Set by the manager.
         self.on_storage = None
+        # The lock (docs/LOCK.md): what makes the op `lock` for this screen, whom its hello tells whether it has a code,
+        # and what it was last told in this session. Set by the manager.
+        self.lock_message, self.on_lock_code, self.lock_told = None, None, None
         # The features of its last hello, kept while it is offline (page_capabilities keeps them across restarts of the
         # app): what a save is judged by while the screen is away, so a template, to-do or call tile is not refused as
         # "needs newer firmware" only because the screen is off (GitHub #452). None until a hello named them.
@@ -521,6 +525,9 @@ class Sender:
             self.max_bar_items = ceiling_of(answer.get("max_bar_items"), STORE_MAX_BAR_ITEMS)
             self.last_max_tiles, self.last_max_pages, self.last_max_bar_items = self.max_tiles, self.max_pages, self.max_bar_items
             self.heard(answer)
+            self.lock_told = None
+            if self.on_lock_code and LOCK_FEATURE in self.features:
+                self.on_lock_code(answer.get("lock_code") == 1)
             return PROTOCOL
         # This is an answer from the running old firmware, not cached registry metadata.
         if isinstance(answer, dict) and answer.get("protocol") in (None, 1) and answer.get("status") == "Error: protocol version":
@@ -563,7 +570,25 @@ class Sender:
         async with self.lock:
             return await self._hello(empty)
 
-    async def _packet(self, message, revision):
+    async def _tell_lock(self, revision):
+        """What asks a code on this screen, when it was told something else in this session. The sender's lock is the
+        caller's. It goes before a layout's `begin`, so a screen that did not take it gets no page that should be
+        locked."""
+        if not self.lock_message or LOCK_FEATURE not in self.features:
+            return
+        message = self.lock_message()
+        if message != self.lock_told:
+            await self._packet(message, revision, holds=False)
+            self.lock_told = message
+
+    async def lock_changed(self):
+        """The same to a screen that holds its layout already."""
+        async with self.lock:
+            if self.session and self.confirmed:
+                await self._tell_lock(self.confirmed)
+
+    async def _packet(self, message, revision, *, holds=True):
+        """`holds`: the screen answers with this revision. Before its `begin` it still names the layout of before."""
         if not self.session:
             raise DeliveryError("No verified screen session")
         self.sequence += 1
@@ -579,7 +604,7 @@ class Sender:
             LOG.info("%s did not answer %s in time; sent once more", self.name or "A screen", message["op"])
             answer = await self.send(packet)
         if not isinstance(answer, dict) or any(answer.get(k) != v for k, v in
-                (("protocol", PROTOCOL), ("session", self.session), ("seq", self.sequence), ("rev", revision))):
+                (("protocol", PROTOCOL), ("session", self.session), ("seq", self.sequence), *([("rev", revision)] if holds else []))):
             # Rejected packets do not advance the device's sequence. Preserve its
             # useful refusal, but never treat a stale success as acknowledgment.
             status = answer.get("status", "") if isinstance(answer, dict) else ""
@@ -832,8 +857,10 @@ class Delivery:
         self.begin = {**self.begin, "grid": [source["columns"], source["rows"]]}
 
     async def transaction(self):
-        """begin, every page and tile, commit; begin alone when the screen says it still has this revision."""
+        """begin, every page and tile, commit; begin alone when the screen says it still has this revision. What is locked
+        goes first of all."""
         sender = self.sender
+        await sender._tell_lock(self.revision)
         answer = await sender._packet(self.begin, self.revision)
         sender.revision = self.revision
         self.current()

@@ -20,6 +20,8 @@
   keyboard on the larger boards and shown only on the 4 MB ones.
 - [ALARM_PANEL.md](ALARM_PANEL.md): the alarm panel's card and keypad, what the screens do when the alarm goes off,
   and the Alarm tab of Events: which screens open the keypad and a code that sends itself after its last digit.
+- [LOCK.md](LOCK.md): the screen's own code of four digits, for the whole screen after standby or for single pages, and
+  how it is built.
 - [COVERS.md](COVERS.md): how a curtain, a blind, a shutter or a gate is drawn, which side it closes from, how it moves, and how to add a kind.
 - [SCENES.md](SCENES.md): a light as its glow and the weather as its sky: what is drawn, how a finger dims, and when it rests.
 - [CLOCK_FACES.md](CLOCK_FACES.md): the library of clock faces the clock tile and the screensaver share, and how to add a face.
