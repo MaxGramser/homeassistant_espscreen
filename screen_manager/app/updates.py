@@ -574,15 +574,6 @@ class Updater:
     async def notify(self, message):
         await ha_notice.show(self.manager.ha, 'esp_screens_update', message)
 
-    def firmware_waiting(self, screen):
-        """The firmware a screen has waiting that this app can install (it has the screen's YAML), or None
-        (update_notice.py)."""
-        try:
-            state = self.state_for(screen)
-        except Exception:   # a screen half known (no profile list yet) has nothing to say
-            return None
-        return state.get('target') if state.get('available') and state.get('profile') else None
-
     def round_day(self, now):
         """The day a round at `now` counts for: the day its window began, so a window past midnight (from 23:00) is one
         round, not two."""
@@ -592,8 +583,13 @@ class Updater:
         return self.auto and (now.hour - self.hour) % 24 < WINDOW_HOURS and self.last_round != self.round_day(now)
 
     async def run(self):
+        # Up to 0.4.140 the app left a notification in Home Assistant of the updates that wait: taken away once.
+        told = True
         while True:
             await asyncio.sleep(60)
+            if told and self.manager.ha.online:
+                told = False
+                await ha_notice.dismiss(self.manager.ha, 'tessera_updates')
             try:
                 self.look()
             except Exception as error:

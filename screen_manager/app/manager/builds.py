@@ -8,7 +8,6 @@ import build_server
 import community_boards
 import own_boards
 import plugins
-import update_notice
 from build_queue import FOR_NO_SCREEN, BuildQueue
 from firmware import Firmware
 from updates import Updater
@@ -32,8 +31,6 @@ class Builds:
         self.own_boards = own_boards.OwnBoards(
             self.path.parent, self.firmware.root, self.firmware, self.plugins._github,
             community_boards.CommunityBoards(self.path.parent, self.plugins._read_repository_file, self.plugins.read_bytes))
-        # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).
-        self.update_notice = update_notice.UpdateNotice(self)
         self.updates = Updater(self, self.path.parent / 'updates.json')
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile

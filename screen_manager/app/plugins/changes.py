@@ -135,18 +135,6 @@ class Changes:
             notify()
         return build
 
-    def updates_on(self, inbox):
-        """The plugins of a screen with a newer release in the index than it runs, from the same origin:
-        [(plugin, version, name)] (update_notice.py; the editor works it out the same way, plugins.hasUpdate)."""
-        out = []
-        for record in self.store.of(inbox):
-            if record.get('state', 'active') != 'active' or record.get('source', 'index') != 'index':
-                continue
-            offer = self.index.get(record['id'])
-            if offer and offer.version != record.get('version') and offer.origin == record_origin(record):
-                out.append((record['id'], offer.version, offer.text('name')))
-        return out
-
     # ---- Back to the version before (one tap in the editor) ----
     def go_back(self, inbox, plugin):
         """Build a screen again with the version of a plugin it ran before the last update (`before`, its files kept as

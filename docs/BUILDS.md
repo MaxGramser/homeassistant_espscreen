@@ -221,9 +221,8 @@ that file; the plugins settle with that build. Without a firmware update it is a
 The sidebar names a screen's plugin updates beside its name (a key that opens its Plugins tab) and marks a plugin that
 did not build. The Updates card of the settings lists the screens with plugin updates, and lets the nightly round start
 at an hour of the owner's choosing (`hour` in `updates.json`, three hours from it; `Updater.round_day` keeps a window
-past midnight one round; the summary sends `hour` and `window`, so the editor shows the add-on's own numbers). Home Assistant hears of new updates too: one notification (`tessera_updates`) that names each
-screen and what waits, made again when that changes and taken away once nothing waits (`update_notice.py`, every
-fifteen minutes, from `Updater.firmware_waiting` and `Plugins.updates_on`).
+past midnight one round; the summary sends `hour` and `window`, so the editor shows the add-on's own numbers). That an update waits is said in Tessera
+alone: Home Assistant gets a notification only when something failed.
 
 A screen that runs another project's firmware (TECHO5 on an Echo Show) is offered no firmware update: its number only says
 which protocol it speaks. It is known by its **Screen layout** sensor without a **Screen board**, which Tessera's firmware

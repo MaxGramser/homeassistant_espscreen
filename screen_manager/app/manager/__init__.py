@@ -71,7 +71,7 @@ class Manager(Builds, Previews, Grids, Screens, Pairing, Registry, Settings, Lay
 
     def loops(self):
         """What runs beside each other for as long as the app does (server.py starts them)."""
-        return [self.run(), self.history_loop(), self.updates.run(), self.update_notice.run(), self.ahead.loop(),
+        return [self.run(), self.history_loop(), self.updates.run(), self.ahead.loop(),
                 self.alert_loop(), self.doorbell_loop(), self.call_loop(), self.zoom_tile_loop(), self.zoom_moments_loop(),
                 self.signal_loop(), self.tile_loop(), self.card_history_loop(), self.energy_loop(), self.robot_loop(),
                 self.camera_loop(), self.card_options_loop(), self.calendar_loop(), self.todo_loop(), self.saver_menu_loop(),

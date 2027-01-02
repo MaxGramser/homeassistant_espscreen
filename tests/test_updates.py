@@ -343,6 +343,24 @@ class UpdaterTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(m.ha.calls[0][1]['domain'], 'persistent_notification')
             self.assertIn('Living room', m.ha.calls[0][1]['service_data']['message'])
 
+    async def test_the_notification_an_older_app_left_is_taken_away_once(self):
+        """Up to 0.4.140 a waiting update was a notification in Home Assistant. Nothing is said of one any more."""
+        with tempfile.TemporaryDirectory() as tmp:
+            m = self.setup_manager(tmp)
+            m.ha.online, looks = False, 0
+            async def minute(seconds):
+                nonlocal looks
+                looks += 1
+                if looks == 2:
+                    self.assertEqual(m.ha.calls, [], 'nobody to tell yet')
+                    m.ha.online = True
+                if looks == 5:
+                    raise asyncio.CancelledError
+            with mock.patch('updates.asyncio.sleep', minute), self.assertRaises(asyncio.CancelledError):
+                await m.updates.run()
+            said = [(data['service'], data['service_data']) for _, data in m.ha.calls if data.get('domain') == 'persistent_notification']
+            self.assertEqual(said, [('dismiss', {'notification_id': 'tessera_updates'})])
+
     async def test_screen_that_never_returns_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             m = self.setup_manager(tmp)
