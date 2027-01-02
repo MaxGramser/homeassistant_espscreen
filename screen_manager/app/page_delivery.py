@@ -67,8 +67,9 @@ def configuration(record, region, bar=(), sections=False, alarms=None):
                         **({"alarms": alarms} if alarms else {})})
 
 
-def appearance_configuration(record, region, initial_tiles):
-    """Separate paint-only fields without keeping another document on the board."""
+def appearance_configuration(record, region, initial_tiles, bar=(), alarms=None):
+    """Separate paint-only fields without keeping another document on the board. The tiles without a cell and the alarm's
+    choices are no paint (`bar` and `alarms`, as configuration() has them): a change of either sends the layout."""
     layout = deepcopy(record['layout'])
     appearance = {'title': layout.pop('title'), 'pages': [], 'tiles': []}
     index = 0
@@ -89,7 +90,9 @@ def appearance_configuration(record, region, initial_tiles):
                 index += 1
     # A title may give its page another automatic icon in the Dock. The paint has no place for it, so the pages go again.
     icons = [dock_icon(page, page['id'] == layout['homePageId']) for page in record['layout']['pages']]
-    return fingerprint({'layout': layout, 'grid': record['sourceGrid'], 'region': region, 'dock': icons}), appearance
+    structure = {'layout': layout, 'grid': record['sourceGrid'], 'region': region, 'dock': icons,
+                 'bar': [tile['entity'] for tile in bar], 'alarms': alarms}
+    return fingerprint(structure), appearance
 
 
 def section_wire(page, sums=None, sections=2):
@@ -747,7 +750,7 @@ class Delivery:
         self.current()
         structure, appearance = sender.structure, sender.appearance
         if sender.confirmed != self.revision or not sender.session:
-            structure, appearance = appearance_configuration(self.record, self.region, self.initial_tiles)
+            structure, appearance = appearance_configuration(self.record, self.region, self.initial_tiles, self.bar, self.alarms)
             if not (sender.session and sender.confirmed and sender.appearance_updates and structure == sender.structure
                     and await self.repaint(appearance)):
                 await self.send_layout()

@@ -2,9 +2,11 @@ import asyncio
 from copy import deepcopy
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "screen_manager/app"))
+from alarm_screens import AlarmScreens
 from core import Grid
 from layout_migrations import migrate_legacy
 import tile_icons
@@ -85,10 +87,10 @@ class Screen:
 
 
 class DeliveryTests(unittest.IsolatedAsyncioTestCase):
-    async def enable_appearance_updates(self):
+    async def enable_appearance_updates(self, features=()):
         async def newer(message):
             answer = await self.screen.send(message)
-            if message['op'] == 'hello': answer['appearance_updates'] = 1
+            if message['op'] == 'hello': answer.update(appearance_updates=1, features=list(features))
             return answer
         self.sender = Sender(newer)
         await self.sync()
@@ -123,6 +125,34 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         await self.sync()
         self.assertIn('begin', [m['op'] for m in self.screen.messages])
         self.assertNotIn('appearance', [m['op'] for m in self.screen.messages])
+
+    async def test_an_alarms_choice_goes_with_the_layout_it_was_made_for(self):
+        """The Events page's choices travel in a tile's options (alarm_screens), which the paint-only edit does not carry.
+        A page after the right code goes as its place, so an order of pages and that place always arrive together."""
+        await self.enable_appearance_updates(['bar_cards'])
+        store, house = AlarmScreens(tempfile.mkdtemp()), 'alarm_control_panel.house'
+        pages, bar = self.record['layout']['pages'], [{'entity': house, 'name': '', 'bar': True}]
+        plain = self.values
+
+        async def sent():
+            self.screen.messages.clear()
+            options = store.options(house, 'hall', self.record['layout'])
+            value = {'v': 1, 'op': 'state', 'i': len(plain), 'entity': house, 'name': 'House', 'state': 'disarmed', 'a': {}, 'o': options}
+            await self.sender.synchronize('hall', self.record, self.region, [*plain, value], [[] for _ in pages], bar=bar,
+                                          alarms={house: options} if options else None)
+            ops = [m['op'] for m in self.screen.messages]
+            self.assertIn('begin', ops)
+            self.assertNotIn('appearance', ops)
+            return [m['id'] for m in self.screen.pages], self.screen.initial[-1]['o'].get('alarm_after')
+
+        first, second = (page['id'] for page in pages)
+        self.assertEqual(await sent(), ([first, second], None))
+        store.set(house, 'all', 'off', 'page', {'hall': second})
+        self.assertEqual(await sent(), ([first, second], '2'))
+        pages.reverse()
+        self.assertEqual(await sent(), ([second, first], '1'))
+        store.set(house, 'all', 'off', 'standby')
+        self.assertEqual(await sent(), ([second, first], 'standby'))
 
     async def test_interrupted_cosmetic_save_recovers_the_saved_document(self):
         await self.enable_appearance_updates()

@@ -100,7 +100,8 @@ screen.
   A screen without a choice, or whose page is gone, takes its home page. See the next section.
 
 An older screen ignores these options. A change gives every screen its tiles again (the alarm's choices are part of the
-layout's fingerprint, `page_delivery.configuration`). An alarm that keeps the defaults is not stored.
+layout's fingerprint, `page_delivery.configuration`, and in that of its structure, `appearance_configuration`, so they never
+go as the short edit of names and colours, which carries no options). An alarm that keeps the defaults is not stored.
 
 ## Once the alarm is off
 
@@ -108,10 +109,13 @@ Whoever comes home and types the code wants the lights, not the keys to arm the 
 itself goes by itself too (`alarm_panel::Visit`, `alarm_go_on`):
 
 - **The screen the code was typed on** says for a moment that the alarm is off (`OFF_SHOWN_MS`, 1.5 seconds; a glass of
-  ink skips it) and then does what the Alarm tab says. A finger that comes down in that moment keeps the card. It is the
-  screen that sent the code and then saw the alarm go off within the time an attempt lives (`ATTEMPT_WAIT_MS`); a wrong
-  code ends the attempt, so an alarm that somebody else turns off makes no screen this one. The same holds for a code typed on a card someone opened from the tile, and for the Disarm key of a panel that asks no code, where its
-  card came by itself. Arming with a code leaves the card as it is.
+  ink skips it) and then does what the Alarm tab says. A finger that comes down in that moment keeps the card. The same
+  holds for a code typed on a card someone opened from the tile, and for the Disarm key of a panel that asks no code,
+  where its card came by itself. Arming with a code leaves the card as it is.
+- **Typed here** means that this screen sent the code and then saw the alarm go off within the time an attempt lives
+  (`ATTEMPT_WAIT_MS`). A refused code ends the attempt, so an alarm that somebody else turns off makes no screen this one.
+  One case cannot be told apart: a panel that never says it refused a code, turned off elsewhere within that time. The
+  screen with the wrong code then counts as the one it was typed on.
 - **Every other screen the alarm woke** goes back at once to what it did, whatever the choice: the card closes on the page
   it covered, and a screen that was in standby and that nobody touched rests again, one by hand again by hand
   (`Standby::rest_again`). A card or the settings page that stood open when the alarm came does not come back.

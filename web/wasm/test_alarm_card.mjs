@@ -173,7 +173,7 @@ const after = (choice) => {
   const hex = () => Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0') + '00000001';
   const on = connection(m, hex(), hex());
   const tile = { ...house, slot: 0, o: { send_after: '4', ...(choice ? { alarm_after: choice } : {}) } };
-  configure(on, 'Alarm', 3, [tile, { entity: 'light.hall', name: 'Hall', state: 'on', slot: 12, o: {} }, { entity: 'light.attic', name: 'Attic', state: 'on', slot: 24, o: {} }]);
+  configure(on, 'Alarm', 3, [tile, { entity: 'light.hall', name: 'Hall', state: 'on', slot: 12, o: {}, a: {} }, { entity: 'light.attic', name: 'Attic', state: 'on', slot: 24, o: {}, a: {} }]);
   tick(20);
   const say = (state) => { on({ op: 'state', i: 0, entity: house.entity, name: house.name, state, a: house.a }); tick(4); };
   const page = (n) => { m._preview_show(n); tick(10); };
