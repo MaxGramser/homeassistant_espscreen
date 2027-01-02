@@ -381,6 +381,9 @@ inline void icon(Sink &layer, const Fonts &f, const std::string &c, int cx, int 
 }
 
 // ---- the week
+#ifdef ESP_PLATFORM
+void draw_week(Sink &layer, const lv_area_t &area, const Chart &c);
+#else
 inline void draw_week(Sink &layer, const lv_area_t &area, const Chart &c) {
   const int width = lv_area_get_width(&area), height = lv_area_get_height(&area);
   const Metrics m = metrics(c.fonts, c.large);
@@ -471,6 +474,7 @@ inline void draw_week(Sink &layer, const lv_area_t &area, const Chart &c) {
   curve(layer, fx, ys, colors, y0, lw);
   dot(layer, fx, y0 + ys.front(), ui::px(p.level > 1 ? 5 : 4), colors.front());
 }
+#endif
 
 // ---- the next hours: their condition and temperature every few clock hours, one curve, rain per hour, a time axis
 inline int hours_need(const Fonts &f) {

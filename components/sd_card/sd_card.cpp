@@ -7,6 +7,9 @@
 #include <driver/gpio.h>
 #include <esp_rom_sys.h>
 #include <driver/spi_master.h>
+#if defined(USE_ESP32_VARIANT_ESP32S3)
+#include <driver/sdmmc_host.h>
+#endif
 #include <esp_heap_caps.h>
 #include <esp_jpeg_dec.h>
 #include <sd_protocol_defs.h>
@@ -57,6 +60,10 @@ constexpr BaseType_t CORE = 0;
 #endif
 
 void SdCard::dump_config() {
+  if (native_sdmmc_) {
+    ESP_LOGCONFIG(TAG, "SDMMC 1-bit: CLK GPIO%d, CMD GPIO%d, D0 GPIO%d", clk_, cmd_, data0_);
+    return;
+  }
   ESP_LOGCONFIG(TAG, "SD card:\n  CLK GPIO%d, CMD GPIO%d, D0 GPIO%d, D3 GPIO%d on SPI%d\n  Started when someone asks",
                 clk_, cmd_, data0_, data3_, host_);
 }
@@ -196,7 +203,7 @@ void SdCard::work_() {
     if (!job) {
       // Read when nothing waits for it: a large card of FAT32 takes seconds to count.
       if (card_ && !measured_ && static_cast<int32_t>(now - measure_at_) >= 0) measure_();
-      if (card_ && measured_ && !volume_.busy() && now - used_at_ >= REST_MS) rest_();
+      if (!native_sdmmc_ && card_ && measured_ && !volume_.busy() && now - used_at_ >= REST_MS) rest_();
       ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
       continue;
     }
@@ -247,6 +254,14 @@ bool SdCard::inserted_() const {
 
 bool SdCard::bus_up_() {
   if (bus_) return true;
+  if (native_sdmmc_) {
+#if defined(USE_ESP32_VARIANT_ESP32S3)
+    bus_ = true;
+    return true;
+#else
+    return false;
+#endif
+  }
   const auto host_id = static_cast<spi_host_device_t>(host_ - 1);  // SPI2_HOST is 1
   spi_bus_config_t bus{};
   bus.mosi_io_num = cmd_;
@@ -324,6 +339,7 @@ void SdCard::mount_() {
 // second into a file). So: the rest of a block, which the card throws away because its checksum is wrong (ESP-IDF switches
 // that check on), the token that ends a write, and the command that ends a read.
 void SdCard::free_the_card_() {
+  if (native_sdmmc_) return;
   const auto cs = static_cast<gpio_num_t>(data3_);
   spi_device_interface_config_t config{};
   config.clock_speed_hz = 400000;
@@ -361,6 +377,36 @@ void SdCard::free_the_card_() {
   spi_bus_remove_device(device);
 }
 esp_err_t SdCard::card_up_() {
+  if (native_sdmmc_) {
+#if defined(USE_ESP32_VARIANT_ESP32S3)
+    if (native_host_up_) return ESP_ERR_INVALID_STATE;
+    sdmmc_host_t host = SDMMC_HOST_DEFAULT();
+    host.max_freq_khz = SDMMC_FREQ_DEFAULT;
+    host.flags |= SDMMC_HOST_FLAG_ALLOC_ALIGNED_BUF;
+    sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();
+    slot.width = 1;
+    slot.clk = static_cast<gpio_num_t>(clk_);
+    slot.cmd = static_cast<gpio_num_t>(cmd_);
+    slot.d0 = static_cast<gpio_num_t>(data0_);
+    slot.d1 = slot.d2 = slot.d3 = slot.d4 = slot.d5 = slot.d6 = slot.d7 = GPIO_NUM_NC;
+    slot.cd = slot.wp = GPIO_NUM_NC;
+    slot.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
+    esp_err_t err = host.init();
+    if (err != ESP_OK) return err;
+    native_host_up_ = true;
+    err = sdmmc_host_init_slot(host.slot, &slot);
+    if (err != ESP_OK) return err;
+    card_ = static_cast<sdmmc_card_t *>(heap_caps_calloc(1, sizeof(sdmmc_card_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    if (!card_) return ESP_ERR_NO_MEM;
+    err = sdmmc_card_init(&host, card_);
+    native_card_up_ = err == ESP_OK;
+    if (native_card_up_ && sdmmc_host_set_cclk_always_on(host.slot, false) != ESP_OK)
+      ESP_LOGW(TAG, "SDMMC clock gating unavailable");
+    return err;
+#else
+    return ESP_ERR_NOT_SUPPORTED;
+#endif
+  }
   const auto host_id = static_cast<spi_host_device_t>(host_ - 1);
   sdspi_device_config_t config = SDSPI_DEVICE_CONFIG_DEFAULT();
   config.gpio_cs = static_cast<gpio_num_t>(data3_);
@@ -451,6 +497,7 @@ void SdCard::unmount_(State why) {
   state_ = why;
 }
 void SdCard::bus_down_() {
+  if (native_sdmmc_) { bus_ = false; return; }
   if (bus_ && spi_bus_free(static_cast<spi_host_device_t>(host_ - 1)) == ESP_OK) bus_ = false;
 }
 bool SdCard::stride_there_() {
@@ -524,6 +571,16 @@ void SdCard::tear_down_() {
   }
   heap_caps_free(fat_);
   fat_ = nullptr;
+#if defined(USE_ESP32_VARIANT_ESP32S3)
+  if (native_sdmmc_) {
+    // ESP-IDF 5.5: card_ is caller-owned; release the host before freeing it.
+    native_card_up_ = false;
+    if (native_host_up_) {
+      if (sdmmc_host_deinit() == ESP_OK) native_host_up_ = false;
+      else ESP_LOGE(TAG, "SDMMC host teardown failed; restart required");
+    }
+  }
+#endif
   if (device_ != -1) sdspi_host_remove_device(device_);
   device_ = -1;
   heap_caps_free(card_);

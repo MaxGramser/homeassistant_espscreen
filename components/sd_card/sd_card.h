@@ -6,6 +6,7 @@
 // Proof: the bench (docs/SD_CARD.md, "Tried"); its rules without hardware are photo_fit.h and sd_files.h, each with a test.
 #ifdef USE_ESP32
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <condition_variable>
@@ -23,6 +24,7 @@ namespace esphome::sd_card {
 class SdCard : public Component, public sd_files::Slot {
  public:
   void setup() override {
+    if (prepare_ && !prepare_()) { mark_failed(); return; }
     volume_.gone = [this] { return !inserted_() || !answers_(); };
     volume_.on_changed = [this] { measure_(); };
     sd_files::slot = this;
@@ -36,6 +38,9 @@ class SdCard : public Component, public sd_files::Slot {
   void set_detect_pin(int pin) { detect_ = pin; }
   void set_power_pin(int pin) { power_ = pin; }
   void set_ldo_channel(int channel) { ldo_ = channel; }
+  void set_prepare(std::function<bool()> prepare) { prepare_ = prepare; }
+  void set_native_sdmmc(bool native) { native_sdmmc_ = native; }
+  std::function<bool()> prepare_;
   void set_spi_host(int host) { host_ = host; }
 
   sd_files::State state() override;
@@ -95,6 +100,7 @@ class SdCard : public Component, public sd_files::Slot {
   std::condition_variable errand_done_;
   storage::Space space_{};
   // The task's own.
+  bool native_sdmmc_ = false, native_host_up_ = false, native_card_up_ = false;
   bool powered_ = false, bus_ = false;
   sdspi_dev_handle_t device_ = -1;
   sdmmc_card_t *card_ = nullptr;

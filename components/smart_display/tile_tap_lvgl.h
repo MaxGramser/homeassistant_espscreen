@@ -276,6 +276,9 @@ inline const Tile::Press *own_press(Widgets &w, const Tile &t, bool held) {
 }
 
 // A tap or a hold on a tile's card, from LVGL.
+#ifdef ESP_PLATFORM
+void event(lv_event_t *event);
+#else
 inline void event(lv_event_t *event) {
   auto &w = *static_cast<Widgets *>(lv_event_get_user_data(event));
   // Only the card on the glass at this index answers (a kept card never gets a finger; kept_pages.h).
@@ -294,6 +297,7 @@ inline void event(lv_event_t *event) {
   else if (tile.is_plugin()) tap_plugin(w, tile, held);
   else tap_entity(w, tile, held);
 }
+#endif
 
 // The push that wakes a screen in standby only wakes it (dim_wake_overlay), with one exception (firmware 0.2.65+): on a
 // page that is one full tile which switches something on or off, the push also switches it, as a light switch on the
