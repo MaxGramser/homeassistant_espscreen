@@ -44,9 +44,10 @@ struct Pad {
   lv_obj_t *root = nullptr;  // everything of it; on a card's keypad the page's placeholders and its dim as well
   lv_obj_t *sign = nullptr, *dots = nullptr, *line = nullptr;
   std::array<lv_obj_t *, 12> keys{};
-  lock_layout::Layout at;
-  bool card = false;
-  int typed = -1, bad = -1;  // what the dots show now
+  ui::Rect row;  // the dots' room, and the size of one
+  int dot = 0;
+  bool card = false, bad = false;
+  int shown = 0;  // what the dots show now, `bad` in red: one more than the digits, 0 before the first drawing
 
   explicit operator bool() const { return root != nullptr; }
   void drop() {
@@ -74,10 +75,10 @@ static void paint(Pad &pad) {
   auto &lock = lock_now();
   const bool waits = lock.waits(now), bad = says_wrong(now) && !lock.typed() && !waits;
   const int typed = bad ? int(lock_layout::DOTS) : int(lock.typed());
-  if (pad.typed != typed || pad.bad != bad) {
-    pad.typed = typed;
+  if (pad.shown != typed + 1 || pad.bad != bad) {
+    pad.shown = typed + 1;
     pad.bad = bad;
-    code_pad::Dots dots{pad.at.dots, pad.at.dot, unsigned(typed), lock_layout::DOTS};
+    code_pad::Dots dots{pad.row, pad.dot, unsigned(typed), lock_layout::DOTS};
     if (bad) dots.full = theme::state(alarm_panel::RED);
     if (pad.card) dots.empty = kit::NONE;
     code_pad::draw_dots(pad.dots, dots);
@@ -114,7 +115,7 @@ static void digit_tap(lv_event_t *e) {
     ESP_LOGW(TAG, "wrong code, %u in a row, the next try in %u s", lock_now().failures(),
              unsigned(lock_now().wait_left_s(now)));
     for (auto *pad : {&whole, &page})
-      if (*pad) code_pad::shake(pad->dots, pad->at.dot);
+      if (*pad) code_pad::shake(pad->dots, pad->dot);
   }
   paint();
   if (answer == glass_lock::Answer::RIGHT) {
@@ -138,10 +139,11 @@ static void close_tap(lv_event_t *) {
 
 static void sheet_tap(lv_event_t *);
 
-// The parts of a keypad on `pad.root`, or on its card.
-static void build(Pad &pad, lv_obj_t *on, const lv_font_t *text, const std::string &name, const lv_font_t *name_font,
-                  bool closes) {
-  const auto &l = pad.at;
+// The parts of a keypad on `pad.root`, or on its card, where `l` has them.
+static void build(Pad &pad, lv_obj_t *on, const lock_layout::Layout &l, const lv_font_t *text, const std::string &name,
+                  const lv_font_t *name_font, bool closes) {
+  pad.row = l.dots;
+  pad.dot = l.dot;
   const lv_font_t *icons = tile_icon_font();
   if (!l.sign.empty()) {
     if (pad.card) kit::box(on, {l.sign, theme::KEY, kit::ROUND});
@@ -210,10 +212,10 @@ static void open_whole(bool over) {
   if (whole) whole.drop();
   const Faces faces;
   wrong_at = 0;
-  whole.at = lock_layout::open(faces.m, overlay_card::screen_width(), 0, overlay_card::screen_height());
+  const auto at = lock_layout::open(faces.m, overlay_card::screen_width(), 0, overlay_card::screen_height());
   whole.root = kit::page(lv_layer_top(), theme::PAGE);
   lv_obj_set_hidden(whole.root, true);  // arrange() shows it
-  build(whole, whole.root, faces.text, "", nullptr, over);
+  build(whole, whole.root, at, faces.text, "", nullptr, over);
 }
 
 // The keypad goes and the screen stays locked; one that came over a ring or an alert gives it the glass back.
@@ -329,13 +331,12 @@ static void build_page(int at) {
     placeholders(page.root, at, top);
     auto *dim = kit::box(page.root, {{0, 0, width, height}, theme::SCRIM});
     lv_obj_set_style_bg_opa(dim, LV_OPA_60, 0);
-    page.at = lock_layout::card(faces.m, width, foot, lv_font_get_line_height(faces.name));
-    auto *card = kit::box(page.root, {page.at.card, theme::RAISED, ui::px(24), theme::RAISED_LINE});
-    build(page, card, faces.text, model.title_of(at), faces.name, false);
+    const auto l = lock_layout::card(faces.m, width, foot, lv_font_get_line_height(faces.name));
+    auto *card = kit::box(page.root, {l.card, theme::RAISED, ui::px(24), theme::RAISED_LINE});
+    build(page, card, l, faces.text, model.title_of(at), faces.name, false);
   } else {
     page.root = kit::room(home, {0, top, width, foot - top});
-    page.at = lock_layout::open(faces.m, width, 0, foot - top);
-    build(page, page.root, faces.text, "", nullptr, false);
+    build(page, page.root, lock_layout::open(faces.m, width, 0, foot - top), faces.text, "", nullptr, false);
   }
   // Over the tiles' ground and under everything else of the page: the page bar, the Dock, a card.
   lv_obj_set_ignore_layout(page.root, true);
