@@ -37,8 +37,7 @@ def project():
     return f'''esphome:
   name: edge-study
   includes: ["{WORK}/study.h"]
-  platformio_options:
-    build_flags: [-DLV_USE_SNAPSHOT=1]
+  build_flags: [-DLV_USE_SNAPSHOT=1]
   on_boot:
     priority: -100
     then:

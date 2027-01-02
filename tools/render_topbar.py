@@ -168,9 +168,8 @@ def project(out):
     lam = '\n'.join(('          ' + line) if line else '' for line in render_lambda(out).splitlines())
     return f'''esphome:
   name: render-topbar
-  platformio_options:
-    build_flags:
-      - -DLV_USE_SNAPSHOT=1
+  build_flags:
+    - -DLV_USE_SNAPSHOT=1
   on_boot:
     priority: -100
     then:

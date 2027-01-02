@@ -78,8 +78,7 @@ def project():
     return f'''esphome:
   name: meter-render
   includes: ["{WORK}/meter_firmware.h"]
-  platformio_options:
-    build_flags: [-DLV_USE_SNAPSHOT=1]
+  build_flags: [-DLV_USE_SNAPSHOT=1]
   on_boot:
     priority: -100
     then:

@@ -3,9 +3,8 @@
 # The `ui_snapshot` action (Home Assistant, or diagnostics/capture_ui.py) copies the screen LVGL draws row by row into
 # the log, which capture_ui.py turns into a PNG. It needs LVGL's snapshot, which this file switches on.
 esphome:
-  platformio_options:  # not `build_flags:` yet, see packages/core.yaml
-    build_flags:
-      - -DLV_USE_SNAPSHOT=1
+  build_flags:
+    - -DLV_USE_SNAPSHOT=1
   includes:
     - <esphome/components/smart_display/screen_diagnostics.h>
     - <esphome/components/smart_display/test_finger.h>

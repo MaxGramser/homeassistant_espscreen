@@ -5,7 +5,7 @@ measure it again. ESPHome 2026.6.2, LVGL 9.5, bench boards on USB.
 
 ## How to measure
 
-- Build with `-DSWIPE_PROFILE=1` in `esphome: platformio_options: build_flags` (the bench package
+- Build with `-DSWIPE_PROFILE=1` in `esphome: build_flags` (the bench package
   only; release builds never carry it). Without the define every hook in
   `components/smart_display/swipe_profile.h` is an empty inline.
 - One INFO line per page switch, tag `swipe_prof`, times in ms from the swipe (`show_page`):
