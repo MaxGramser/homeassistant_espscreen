@@ -170,6 +170,17 @@ class Pairing:
         # ISSUES seconds without.
         self.issues_due, self.issues_read = True, 0.0
         self.state = {}
+        self.nodes = {}         # device id -> the node its screen said last
+
+    def node_of(self, screen, ours):
+        """The node of a screen Home Assistant has, also while it is away: its sensor says nothing then, and a screen that
+        only restarts must not count as one that still has to be added (that loads its integration again, and the screen
+        falls away a second time). What it said before, else the one screen of this app with its name."""
+        device = screen.get('device_id')
+        if screen.get('node'):
+            self.nodes[device] = screen['node']
+        named = [node for node in ours if ours[node].get('friendly') == screen.get('device')]
+        return self.nodes.get(device) or (named[0] if len(named) == 1 else None)
 
     async def run(self, ha, ours, screens):
         """One look. `ours` is {node: {'api_key', 'friendly'}} for every screen this app made with a usable key, `screens`
@@ -180,8 +191,9 @@ class Pairing:
         entry_of = {}
         for screen in screens:
             mine = [entries[e] for e in (devices.get(screen.get('device_id')) or {}).get('config_entries') or [] if e in entries]
-            if len(mine) == 1 and screen.get('node'):
-                entry_of[screen['node']] = mine[0]
+            node = self.node_of(screen, ours)
+            if len(mine) == 1 and node and (screen.get('node') or node not in entry_of):
+                entry_of[node] = mine[0]
         waiting = [node for node in ours if node not in entry_of]
         # The firmware of a waiting screen went on since the last look (`installed` in its profile): it is on the network
         # in a moment, so its look-ups start anew, soon and often.

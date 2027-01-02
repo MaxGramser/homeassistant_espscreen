@@ -331,6 +331,29 @@ class AScreenHomeAssistantHas(Looking):
         await self.look(ha_pairing.AGAIN)
         self.assertFalse(any(path == 'flow/R2' for _, path, _ in self.ha.calls[calls:]))
 
+    async def test_a_screen_that_restarts_is_not_added_again(self):
+        # Its sensors say nothing then, its node among them; asking for it by name loaded its integration again, and the
+        # screen fell away a second time right after it was back (Guition 7, 2027-01-02).
+        self.ha.paired('kitchen-2')
+        await self.look()
+        calls = len(self.ha.calls)
+        away = [{**screen, 'node': None} for screen in self.ha.screens()]
+        with mock.patch.object(self.ha, 'screens', lambda: away):
+            for _ in range(4):
+                await self.look(ha_pairing.LOOK_UP[-1])
+        self.assertEqual(self.ha.calls[calls:], [])
+
+    async def test_a_screen_that_was_away_since_the_app_started_is_known_by_its_name(self):
+        self.ha.paired('kitchen-2')
+        name = OURS['kitchen-2']['friendly']
+        away = [{**screen, 'node': None, 'device': name} for screen in self.ha.screens()]
+        with mock.patch.object(self.ha, 'screens', lambda: away):
+            for _ in range(4):
+                await self.look(ha_pairing.LOOK_UP[-1])
+        self.assertFalse([path for _, path, _ in self.ha.calls if path.startswith('flow')])
+        # Two of this app's screens with one name: which one this is cannot be told, so it says nothing.
+        self.assertIsNone(Pairing().node_of(away[0], {**OURS, 'kitchen-3': {'api_key': KEY, 'friendly': name}}))
+
     async def test_a_screen_someone_just_added_in_home_assistant_may_perform_actions(self):
         self.ha.paired('hall', age=30, allowed=False)
         await self.look(ours={})
