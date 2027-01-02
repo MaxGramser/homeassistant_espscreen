@@ -4,7 +4,8 @@
 //
 // Two groups with a clear order of importance. The temperature it is set to is the first: the number between a -
 // and a + key. The modes are the second: one bar with a segment per mode, the one it is in filled in its colour.
-// Off is not a mode on the bar; the tile's circle switches the thermostat on and off, as on a Home Assistant tile.
+// Off is the bar's first segment where it has the room (tile_controls::climate_bar_keys); the tile's circle switches
+// the thermostat on and off as well, as on a Home Assistant tile.
 //
 // The form follows the room under the head:
 //  - **big**: the number large in the middle with the keys at its sides, the bar under it over the card's width.

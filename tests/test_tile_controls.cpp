@@ -165,11 +165,29 @@ int main() {
   assert(panel_kind(ac) == "mode" && !is_key_row(panel_kind(ac)) && keys_for(ac, keys) == 0);
   assert(panel_available(ac));
   std::array<Key, 6> mode_row;
-  // The mode bar (firmware 0.3.3): heat and cool first, never off (the tile's circle switches it), the current mode
-  // always shown.
-  assert(climate_bar_keys(ac, mode_row) == 5 && mode_row[0].arg == "heat" && mode_row[1].arg == "cool" && mode_row[1].checked);
-  assert(mode_row[2].arg == "heat_cool" && mode_row[3].arg == "dry" && mode_row[4].arg == "fan_only");
-  for (unsigned i = 0; i < 5; ++i) assert(mode_row[i].arg != "off");
+  // The mode bar (firmware 0.3.3): off first where there is room for it, then heat and cool, the current mode always
+  // shown.
+  assert(climate_bar_keys(ac, mode_row) == 6 && mode_row[0].arg == "off" && !mode_row[0].checked && mode_row[0].command == HVAC_MODE);
+  assert(std::strcmp(mode_row[0].icon, glyph::POWER) == 0);
+  assert(mode_row[1].arg == "heat" && mode_row[2].arg == "cool" && mode_row[2].checked);
+  assert(mode_row[3].arg == "heat_cool" && mode_row[4].arg == "dry" && mode_row[5].arg == "fan_only");
+  // Short of room: off, heat, cool and "…"; with less than that off leaves the bar to the modes.
+  assert(climate_bar_keys(ac, mode_row, 5) == 5 && mode_row[0].arg == "off" && mode_row[3].arg == "heat_cool" && mode_row[4].command == OPEN_CARD);
+  assert(climate_bar_keys(ac, mode_row, 4) == 4 && mode_row[0].arg == "off" && mode_row[1].arg == "heat" && mode_row[2].arg == "cool" && mode_row[3].command == OPEN_CARD);
+  {
+    // Off is the key that is lit while it is off, and pressing it sets the mode as Home Assistant's card does.
+    Tile resting = ac; resting.state = "off";
+    assert(climate_bar_keys(resting, mode_row) == 6 && mode_row[0].checked);
+    for (unsigned i = 1; i < 6; ++i) assert(!mode_row[i].checked);
+    const Action stop = key_action(ac, HVAC_MODE, "off");
+    assert(stop.service == "climate.set_hvac_mode" && stop.key == "hvac_mode" && stop.value == "off");
+    // A device that lists no off has no key for it.
+    Tile endless = ac; endless.edit_extra().hvac_modes = "[\"heat\",\"cool\"]";
+    assert(climate_bar_keys(endless, mode_row) == 2 && mode_row[0].arg == "heat");
+    // Six modes and off: the last place is "…", and the mode it is in keeps a key.
+    Tile all = ac; all.state = "fan_only"; all.edit_extra().hvac_modes = "[\"off\",\"heat\",\"cool\",\"heat_cool\",\"auto\",\"dry\",\"fan_only\"]";
+    assert(climate_bar_keys(all, mode_row) == 6 && mode_row[0].arg == "off" && mode_row[4].arg == "fan_only" && mode_row[4].checked && mode_row[5].command == OPEN_CARD);
+  }
   assert(climate_bar_keys(ac, mode_row, 2) == 2 && mode_row[0].arg == "heat" && mode_row[1].arg == "cool");
   assert(climate_bar_keys(ac, mode_row, 3) == 3 && mode_row[1].arg == "cool" && mode_row[2].command == OPEN_CARD);
   Tile drying = ac; drying.state = "dry";
@@ -181,7 +199,8 @@ int main() {
   // A device with one mode besides off has no bar, so "Mode" draws nothing for it; two modes make a bar.
   assert(!panel_available(radiator));
   Tile three = ac; three.edit_extra().hvac_modes = "[\"off\",\"heat\",\"cool\"]";
-  assert(panel_available(three) && climate_bar_keys(three, mode_row) == 2 && mode_row[1].arg == "cool" && mode_row[1].checked);
+  assert(panel_available(three) && climate_bar_keys(three, mode_row) == 3 && mode_row[0].arg == "off" && mode_row[2].arg == "cool" && mode_row[2].checked);
+  assert(climate_bar_keys(three, mode_row, 2) == 2 && mode_row[0].arg == "heat" && mode_row[1].checked);
   Action mode = key_action(ac, HVAC_MODE, "heat");
   assert(!key_action(ac, OPEN_CARD).valid());
   assert(mode.service == "climate.set_hvac_mode" && mode.key == "hvac_mode" && mode.value == "heat");
@@ -299,8 +318,8 @@ int main() {
   assert(climate_tile_line(boiler, CLIMATE_PARTS_DEFAULT, false) == "Eco · 55° · Now 48.5°");
   assert(status_text(boiler) == "Eco · 48.5°" && climate_card_status(boiler) == "Eco · Now 48.5°");
   assert((climate_modes(boiler) == std::vector<std::string>{"electric", "heat_pump", "eco", "high_demand"}));
-  assert(climate_bar_keys(boiler, mode_row) == 4 && mode_row[2].arg == "eco" && mode_row[2].checked);
-  assert(std::strcmp(mode_row[0].icon, water_heater_mode_icon("electric")) == 0);
+  assert(climate_bar_keys(boiler, mode_row) == 5 && mode_row[0].arg == "off" && mode_row[3].arg == "eco" && mode_row[3].checked);
+  assert(std::strcmp(mode_row[1].icon, water_heater_mode_icon("electric")) == 0);
   const auto gas = key_action(boiler, HVAC_MODE, "gas");
   assert(gas.service == "water_heater.set_operation_mode" && gas.key == "operation_mode" && gas.value == "gas");
   assert(wanted(boiler, HVAC_MODE, "gas").field == optimistic::Field::HVAC_MODE);
@@ -339,7 +358,7 @@ int main() {
   whale.supported = 3; whale.state = "off"; whale.edit_extra().hvac_modes = "[\"electric\"]";
   assert(only_mode(whale).empty() && climate_power(whale) == ClimatePower::NONE);
   whale.edit_extra().hvac_modes = "[\"off\",\"electric\",\"eco\"]";
-  assert(only_mode(whale).empty() && climate_power(whale) == ClimatePower::NONE && climate_bar_keys(whale, mode_row) == 2);
+  assert(only_mode(whale).empty() && climate_power(whale) == ClimatePower::NONE && climate_bar_keys(whale, mode_row) == 3);
   // Only on and off (Midea): the line says On, the key turns it off by its action.
   Tile simple = make("water_heater.midea", "on", 9); simple.target = 50;
   assert(climate_power(simple) == ClimatePower::TURN_OFF && climate_modes(simple).empty() && climate_rows(simple).empty());

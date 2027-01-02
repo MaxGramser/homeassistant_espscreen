@@ -1289,10 +1289,11 @@ inline Action cover_position_action(const Tile &t, int raw, bool tilt) {
 }
 
 // A thermostat tile's mode bar (firmware 0.3.3): heat and cool before the rest, so an airco shows both ways it can go
-// and not only the first Home Assistant lists; never off, which the tile's circle switches; and the mode it is in
-// always among them. When the modes do not all fit, the last place is "…" and opens the card with every mode; a bar
-// with room for two shows two modes rather than one and a "…". A device with one mode has no bar: its circle is
-// all it needs.
+// and not only the first Home Assistant lists; and the mode it is in always among them. When the modes do not all fit,
+// the last place is "…" and opens the card with every mode; a bar with room for two shows two modes rather than one and
+// a "…". A device with one mode has no bar: its circle is all it needs.
+// Off stands first where the device lists it, as on Home Assistant's own mode bar. It never takes the place of heat or
+// cool: a bar too short for off, two modes and "…" shows its modes alone, and the tile's circle switches it off.
 template <size_t N>
 inline unsigned climate_bar_keys(const Tile &t, std::array<Key, N> &out, unsigned room = N) {
   static const char *const ORDER[] = {"heat", "cool", "heat_cool", "auto", "dry", "fan_only"};
@@ -1311,6 +1312,10 @@ inline unsigned climate_bar_keys(const Tile &t, std::array<Key, N> &out, unsigne
           break;
         }
   if (modes.size() < 2 || room < 2) return 0;
+  const bool lists_off =
+      !humidifier(t) && std::any_of(listed.begin(), listed.end(), [](const auto &m) { return lower_case(m) == "off"; });
+  const bool off = lists_off && (modes.size() < room || room >= 4);
+  if (off) --room;
   const bool more = modes.size() > room;
   const unsigned shown = !more ? (unsigned) modes.size() : room == 2 ? 2 : room - 1;
   std::vector<std::string> pick(modes.begin(), modes.begin() + shown);
@@ -1319,6 +1324,7 @@ inline unsigned climate_bar_keys(const Tile &t, std::array<Key, N> &out, unsigne
       std::find(pick.begin(), pick.end(), current) == pick.end())
     pick.back() = current;
   unsigned n = 0;
+  if (off) out[n++] = Key{glyph::POWER, HVAC_MODE, "off", lower_case(current) == "off", false};
   for (const auto &mode : pick) out[n++] = Key{thermostat_mode_icon(t, mode), HVAC_MODE, mode, mode == current, false};
   if (more && shown < room) out[n++] = Key{glyph::MORE, OPEN_CARD, "", false, false};
   return n;

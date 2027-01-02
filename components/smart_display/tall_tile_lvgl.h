@@ -380,9 +380,10 @@ inline void climate_now_line(Widgets &w, const Tile &t, bool shown, const climat
 }
 
 // Home Assistant's thermostat in two groups (firmware 0.3.3, climate_tile.h): the number between - and + is the first
-// thing, the mode bar the second; off is the circle in the head. The big form stands the number large in the middle
-// with the bar under it, the row form puts a stepper and the bar on one finger's row. Which modes the bar shows is
-// tile_controls::climate_bar_keys: heat and cool first, the current one always. False where neither form fits.
+// thing, the mode bar the second; the circle in the head switches it as well. The big form stands the number large in
+// the middle with the bar under it, the row form puts a stepper and the bar on one finger's row. Which modes the bar
+// shows is tile_controls::climate_bar_keys: off, heat and cool first, the current one always. False where neither form
+// fits.
 inline bool climate_controls(Widgets &w, const Tile &t, const TallPlan &plan) {
   using climate_tile::Form;
   const ClimateModes modes(t);

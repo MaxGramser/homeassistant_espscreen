@@ -231,10 +231,12 @@ character outside the set still shows as a box.
   the week's form of one line only (`plan(..., one_line)`). A card too low even for that (the CYD's double card) takes
   the forms of `forecast_tile.h` with the same columns and no pill. The card a tap opens starts on Hourly.
 - A thermostat tile of more than one row (`climate_tile.h`) has two groups: the number between - and +, and a
-  bar with one segment per mode. Off is not on the bar; the tile's circle switches the thermostat on and off.
+  bar with one segment per mode. Off is the first segment where the device lists it and the bar holds it beside every
+  mode, or holds at least four segments (off, two modes and "…"); a shorter bar shows its modes alone. The tile's circle
+  switches the thermostat on and off on every size.
   With room the number stands large with the bar under it; where that form just misses, half the air over the bar gives
   before the form does; otherwise the stepper and the bar share one row, or on a narrow card the bar goes under the
-  stepper. The bar shows heat and cool first and always the mode the
+  stepper. After off the bar shows heat and cool first and always the mode the
   thermostat is in; what does not fit is behind "…".
 - The - and + of that tile fill the room beside the number (`ui::wide_key`), as the mode bar fills the width
   under them: a pill from the card's edge to two gaps off the widest number, so there is more to tap. Four rules. The
