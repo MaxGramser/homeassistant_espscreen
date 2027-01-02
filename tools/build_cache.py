@@ -38,11 +38,11 @@ RETRY_WAIT = 60  # seconds before a failed build runs once more
 async def build(firmware, file, wait=RETRY_WAIT):
     """Whether the profile built, at the second try if need be; the log of each try is printed."""
     for again in (True, False):
-        firmware.start({'file': file, 'action': 'build'})
-        await firmware.task
-        for line in firmware.logs:
+        job = firmware.start({'file': file, 'action': 'build'})
+        await job.task
+        for line in job.logs:
             print(line, flush=True)
-        if firmware.job.get('state') == 'success':
+        if job.state == 'success':
             return True
         if again:
             print(f'The build failed; once more in {wait} s', flush=True)

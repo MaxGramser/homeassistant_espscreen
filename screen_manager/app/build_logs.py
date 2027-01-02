@@ -8,7 +8,7 @@ never ended (the app stopped during it) reads as interrupted. The newest `KEEP` 
 
 What a build shows of its log in the page (the line's `log`), a plugin that did not build (its `log`) and Firmware &
 USB's list all name a log by its key, and api/firmware/logs/{key} sends it as a file. Lines are redacted before they get
-here (Firmware.redact), so a log holds no Wi-Fi password or key.
+here (firmware/job.py Job.redact), so a log holds no Wi-Fi password or key.
 """
 import collections
 import concurrent.futures
@@ -28,7 +28,7 @@ KEY = re.compile(r'^[0-9]{8}-[0-9]{6}-[a-z0-9_.-]{1,80}$')
 
 
 class Tee(collections.deque):
-    """Firmware's log (the last lines, in memory) that also hands every line to `sink` while a build is written down.
+    """One ESPHome job's log (the last lines, in memory) that also hands every line to `sink` while a build is written down.
 
     It remembers the lines that name what stopped the build (`causes`): a compiler that stops leaves the others at work, and
     their warnings pushed the error out of the last lines within seconds (a real one, 2027-01-01). A job that fails says them
@@ -123,18 +123,6 @@ class BuildLogs:
             self._write_meta(key, {**meta, 'state': build.state, 'reason': reason, 'finished': build.finished or time.time()})
         except OSError as error:
             LOG.warning('Build log %s not closed: %s', key, error)
-
-    def discard(self, key):
-        """A log started for a step that never ran: gone, files and all."""
-        self.settle()
-        handle = self._open.pop(key, None)
-        if handle is not None:
-            handle.close()
-        for suffix in ('.log', '.json'):
-            try:
-                (self.folder / f'{key}{suffix}').unlink()
-            except OSError:
-                pass
 
     def _write_meta(self, key, meta):
         atomic.write_json(self.folder / f'{key}.json', meta)

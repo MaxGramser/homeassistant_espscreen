@@ -6,7 +6,7 @@ YAML and secrets stay local; no shell and no arbitrary commands. Every subject i
 - edits.py: what the app changes in that YAML before it builds; sidecars.py: the Override YAML and the plugins beside it;
 - wifi.py and secrets_yaml.py: the Wi-Fi and ESPHome's secrets.yaml;
 - boards.py: the boards New screen offers;
-- jobs.py: one job, from its check to its end; environment.py: what a build gets of this container;
+- jobs.py: the jobs, each from its check to its end, and job.py what one job has running; environment.py: what a build gets of this container;
 - reached.py: how far a profile's firmware came towards its screen;
 - images.py: what a build leaves; bridge.py: the step to a wide partition table.
 
@@ -16,7 +16,6 @@ import glob
 from pathlib import Path
 import shutil
 
-import build_logs
 import prebuilt
 from core import SHAPES
 from firmware.boards import BOARD_CHOICES, offered
@@ -54,10 +53,7 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
 
     def __init__(self, root, data):
         self.root, self.data = Path(root).resolve(), Path(data)
-        self.job = None
-        self.task = None
-        self.logs = build_logs.Tee(300)  # also written to disk while a build runs (build_logs.py)
-        self.process = None
+        self.jobs = {}   # file -> its last job (job.Job); several run at once when build servers compile
         # How far each profile's firmware came towards its screen, also over a restart: `installed` and `downloaded` below.
         self.reached = Reached(self.data / 'firmware-reached.json', lambda file: (self.root / file).is_file())
         # Factory image per profile from its last successful build in this process; only these are downloaded,
@@ -76,11 +72,11 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         self.address_of = None
         # The app's build line (build_queue.BuildQueue), which alone starts a job here; None on its own (a test).
         self.builds = None
-        # The build server builds go to first when it is on (build_server.BuildServer, docs/BUILDS.md "On a build
-        # server"), and per profile the images of its last build there: what `esphome upload --file` sends.
-        self.server = None
+        # The build servers a job without a build line may use (build_server.BuildServers; the line gives its own places),
+        # and per profile the images of its last build on one: what `esphome upload --file` sends.
+        self.servers = None
         self.served = {}
-        self.fresh = set()   # profiles whose next build starts from an empty build folder, on the server too
+        self.fresh = set()   # profiles whose next build starts from an empty build folder, on a server too
         # The firmware GitHub made ahead (docs/PREBUILT.md), and the new screens a person chose it for, each with its
         # edition (None: the standard one): until one is on, a try again takes it again, unless they ask for a build of
         # their own.
@@ -110,5 +106,5 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         profiles = [{**entry, **{key: shapes[entry['file']][key] for key in ('chip', 'board') if shapes.get(entry['file'], {}).get(key)}}
                     for entry in self.profiles()]
         return {'available': bool(shutil.which('esphome')), 'profiles': profiles,
-                'ports': self.ports(), 'job': self.job, 'logs': list(self.logs), 'wifi': self.wifi_status(),
+                'ports': self.ports(), 'wifi': self.wifi_status(),
                 'downloads': sorted(self.images), 'boards': offered()}

@@ -133,10 +133,8 @@ class Building:
         line = self.manager.build_queue
         step = {'file': build.file, 'action': 'install', 'target': build.target}
         ok = await line.step(step)
-        logs = list(getattr(self.manager.firmware, 'logs', None) or [])
-        stage = ((getattr(self.manager.firmware, 'job', None) or {}).get('stage'))
-        if not ok and stage != 'upload' and failure_kind(logs) == 'network':
-            self.manager.firmware.logs.append('A download did not come: the build goes once more.')
+        if not ok and build.facts.get('stage') != 'upload' and failure_kind(build.step_logs) == 'network':
+            line.say(build, 'A download did not come: the build goes once more.')
             build.retried = True
             ok = await line.step(step)
         if not ok:
@@ -157,7 +155,7 @@ class Building:
         if not wanted or inbox not in getattr(self.manager, 'page_senders', {}):
             return None
         build.phase = 'verify'
-        # The screen restarts and is checked: that is waiting, not building, so the slot goes to the next build.
+        # The screen restarts and is checked: that is waiting, not building, so its place goes to the next build.
         self.manager.build_queue.handoff(build)
         # The screen restarts with the new firmware: it drops off (no hello) and says hello again with what it runs.
         gone = False

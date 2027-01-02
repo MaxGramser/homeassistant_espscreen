@@ -236,11 +236,11 @@ class ProfileLanguageTests(unittest.TestCase):
             firmware.run = lambda *args: asyncio.sleep(0)
             with unittest.mock.patch('shutil.which', return_value='/usr/bin/esphome'):
                 async def start():
-                    firmware.start({'file': 'screen.yaml', 'action': 'validate'})
+                    job = firmware.start({'file': 'screen.yaml', 'action': 'validate'})
                     self.assertNotIn('LANGUAGE', path.read_text(), 'validating changes nothing')
-                    await firmware.task
-                    firmware.start({'file': 'screen.yaml', 'action': 'build'})
-                    await firmware.task
+                    await job.task
+                    job = firmware.start({'file': 'screen.yaml', 'action': 'build'})
+                    await job.task
                 asyncio.run(start())
             self.assertIn('LANGUAGE: "de"', path.read_text())
 

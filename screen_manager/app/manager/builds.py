@@ -21,9 +21,10 @@ class Builds:
         self.build_queue = self.firmware.builds = BuildQueue(self)
         # Every build's log kept on disk, also past a restart of the app (build_logs.py, docs/BUILDS.md "Kept logs").
         self.build_logs = build_logs.BuildLogs(self.path.parent)
-        # The build server builds go to first when it is on (build_server/, docs/BUILDS.md "On a build server").
-        self.build_server = self.firmware.server = build_server.BuildServer(self.path.parent, self.notify)
-        self.build_server.neighbours = lambda: neighbours(self.ha)
+        # The build servers builds go to first when they are on (build_server/, docs/BUILDS.md "On a build server"). A change
+        # of one (it is there again, its work ended) may be what a build in the line waits for.
+        self.build_servers = build_server.BuildServers(self.path.parent, self.build_queue.wake)
+        self.build_servers.neighbours = lambda: neighbours(self.ha)
         # What the builds leave in /data, and the clean-up the owner starts or turns on (build_files.py, docs/BUILDS.md).
         self.build_files = build_files.BuildFiles(self.build_queue, self.path.parent, self.notify,
                                                   self.firmware.unfetched_folders)
@@ -40,10 +41,10 @@ class Builds:
 
     def build_room(self):
         """The memory a build here would have against what its heaviest file needs (build_memory.py), and whether the
-        build server takes the builds: `tight` when a build here may fail or slow Home Assistant down."""
+        build servers take the builds: `tight` when a build here may fail or slow Home Assistant down."""
         free = build_memory.available_mb(getattr(self.firmware, 'MEMINFO', '/proc/meminfo'),
                                          getattr(self.firmware, 'CGROUP', '/sys/fs/cgroup'))
-        server = bool(getattr(self, 'build_server', None) and self.build_server.wanted())
+        server = bool(getattr(self, 'build_servers', None) and self.build_servers.wanted())
         return {'free_mb': free, 'need_mb': build_memory.HEAVY_MB, 'server': server,
                 'tight': bool(free is not None and free < build_memory.HEAVY_MB and not server)}
 
@@ -78,8 +79,8 @@ class Builds:
                 record['plugins'] = list(build.plugins['add'])
             if view['state'] == 'queued':
                 record['place'] = view['place']
-            # On the build server (build_server/): its name and step, or why it builds here after all.
-            record.update({key: view[key] for key in ('where', 'server', 'remote', 'fallback') if view.get(key)})
+            # On a build server (build_server/): its name and step, or why it builds here after all, or which one it waits for.
+            record.update({key: view[key] for key in ('where', 'server', 'remote', 'fallback', 'waits') if view.get(key)})
             out[inbox] = record
         return out
 

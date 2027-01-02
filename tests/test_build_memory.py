@@ -138,36 +138,36 @@ class TheBuild(unittest.IsolatedAsyncioTestCase):
             os.environ.pop('ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT', None)
             f = Firmware(Path(tmp) / 'esphome', data)
             f.create(PROFILE)
-            f.start({'file': 'kitchen.yaml', 'action': 'build'})
-            await f.task
-        return f, runs(data)
+            job = f.start({'file': 'kitchen.yaml', 'action': 'build'})
+            await job.task
+        return job, runs(data)
 
     async def test_a_machine_with_room_builds_with_every_core_and_says_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            f, done = await self.build(tmp, fails=0, free_mb=8000)
-            self.assertEqual(f.job['state'], 'success', list(f.logs))
+            job, done = await self.build(tmp, fails=0, free_mb=8000)
+            self.assertEqual(job.state, 'success', list(job.logs))
             self.assertEqual([run['jobs'] for run in done], ['4'])
-            self.assertIsNone(f.job['memory']['reason'])
-            self.assertFalse([line for line in f.logs if 'memory' in line])
+            self.assertIsNone(job.facts['memory']['reason'])
+            self.assertFalse([line for line in job.logs if 'memory' in line])
 
     async def test_little_memory_starts_with_fewer_compilers_and_says_so(self):
         with tempfile.TemporaryDirectory() as tmp:
-            f, done = await self.build(tmp, fails=0, free_mb=2900)
-            self.assertEqual(f.job['state'], 'success', list(f.logs))
+            job, done = await self.build(tmp, fails=0, free_mb=2900)
+            self.assertEqual(job.state, 'success', list(job.logs))
             self.assertEqual([run['jobs'] for run in done], ['3'])
-            self.assertEqual(f.job['memory'], {'cores': 4, 'free_mb': 2900, 'need_mb': 1500, 'jobs': 3, 'reason': 'low'})
+            self.assertEqual(job.facts['memory'], {'cores': 4, 'free_mb': 2900, 'need_mb': 1500, 'jobs': 3, 'reason': 'low'})
             self.assertIn('This machine has 2.8 GB of memory free, so the build runs 3 compiler(s) at a time instead of 4. '
-                          'That takes longer, but it fits.', f.logs)
+                          'That takes longer, but it fits.', job.logs)
 
     async def test_a_killed_compiler_builds_again_with_one_from_where_it_stopped(self):
         with tempfile.TemporaryDirectory() as tmp:
-            f, done = await self.build(tmp, fails=1, free_mb=8000)
-            self.assertEqual(f.job['state'], 'success', list(f.logs))
+            job, done = await self.build(tmp, fails=1, free_mb=8000)
+            self.assertEqual(job.state, 'success', list(job.logs))
             # The first run with every core, the second with one; ninja keeps what the first got done.
             self.assertEqual([(run['stage'], run['jobs']) for run in done], [('compile', '4'), ('compile', '1')])
-            self.assertEqual(f.job['memory']['reason'], 'retry')
-            self.assertEqual(f.job['memory']['jobs'], 1)
-            logs = list(f.logs)
+            self.assertEqual(job.facts['memory']['reason'], 'retry')
+            self.assertEqual(job.facts['memory']['jobs'], 1)
+            logs = list(job.logs)
             self.assertIn('The compiler ran out of memory and was stopped. Building again with one compiler at a time, from '
                           'where it stopped. That takes longer, but it fits.', logs)
             # Both runs stand in the log, so the editor's bar goes on from the first run's count.
@@ -176,12 +176,12 @@ class TheBuild(unittest.IsolatedAsyncioTestCase):
 
     async def test_too_little_memory_for_one_compiler_fails_in_plain_words(self):
         with tempfile.TemporaryDirectory() as tmp:
-            f, done = await self.build(tmp, fails=2, free_mb=1200)
-            self.assertEqual(f.job['state'], 'failed')
+            job, done = await self.build(tmp, fails=2, free_mb=1200)
+            self.assertEqual(job.state, 'failed')
             # One compiler was all it had: nothing to try again with.
             self.assertEqual([run['jobs'] for run in done], ['1'])
-            self.assertEqual(f.job['memory']['reason'], 'out')
-            logs = list(f.logs)
+            self.assertEqual(job.facts['memory']['reason'], 'out')
+            logs = list(job.logs)
             self.assertIn('Building needs about 1.5 GB of free memory and this machine has 1.2 GB: trying with one compiler at a time.', logs)
             self.assertEqual(logs[-1], 'The compiler ran out of memory: building the firmware needs about 1.5 GB of free memory '
                                        'and this machine has 1.2 GB. Stop a few add-ons for a while or give the machine more '
@@ -190,11 +190,11 @@ class TheBuild(unittest.IsolatedAsyncioTestCase):
     async def test_a_machine_that_said_enough_was_free_gets_no_numbers_that_contradict_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             # 8 GB free, yet killed twice: a limit on the app's own memory, which /proc/meminfo does not show.
-            f, done = await self.build(tmp, fails=2, free_mb=8000)
-            self.assertEqual(f.job['state'], 'failed')
+            job, done = await self.build(tmp, fails=2, free_mb=8000)
+            self.assertEqual(job.state, 'failed')
             self.assertEqual([run['jobs'] for run in done], ['4', '1'])
-            self.assertEqual(f.job['memory']['reason'], 'limit')
-            self.assertEqual(list(f.logs)[-1], 'The compiler ran out of memory, also with one compiler at a time. Stop a few '
+            self.assertEqual(job.facts['memory']['reason'], 'limit')
+            self.assertEqual(list(job.logs)[-1], 'The compiler ran out of memory, also with one compiler at a time. Stop a few '
                                                'add-ons for a while or give the machine more memory, then try again.')
 
     async def test_esphome_killed_without_a_word_builds_again_with_one(self):
@@ -211,11 +211,11 @@ class TheBuild(unittest.IsolatedAsyncioTestCase):
                     patch.object(Firmware, 'MEMINFO', meminfo), patch.object(Firmware, 'CGROUP', str(Path(tmp) / 'nocgroup')):
                 f = Firmware(Path(tmp) / 'esphome', data)
                 f.create(PROFILE)
-                f.start({'file': 'kitchen.yaml', 'action': 'build'})
-                await f.task
-            self.assertEqual(f.job['state'], 'success', list(f.logs))
-            self.assertEqual(f.job['memory']['reason'], 'retry')
-            self.assertEqual(list(f.logs).count('ESPHome: compile'), 2)
+                job = f.start({'file': 'kitchen.yaml', 'action': 'build'})
+                await job.task
+            self.assertEqual(job.state, 'success', list(job.logs))
+            self.assertEqual(job.facts['memory']['reason'], 'retry')
+            self.assertEqual(list(job.logs).count('ESPHome: compile'), 2)
 
     async def test_a_build_that_fails_for_another_reason_is_not_tried_again(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -228,11 +228,11 @@ class TheBuild(unittest.IsolatedAsyncioTestCase):
                     patch.object(Firmware, 'CGROUP', str(Path(tmp) / 'nocgroup')):
                 f = Firmware(Path(tmp) / 'esphome', data)
                 f.create(PROFILE)
-                f.start({'file': 'kitchen.yaml', 'action': 'build'})
-                await f.task
-            self.assertEqual(f.job['state'], 'failed')
-            self.assertEqual(list(f.logs).count('ESPHome: compile'), 1)
-            self.assertEqual(list(f.logs)[-1], 'ESPHome compile failed; see the log.')
+                job = f.start({'file': 'kitchen.yaml', 'action': 'build'})
+                await job.task
+            self.assertEqual(job.state, 'failed')
+            self.assertEqual(list(job.logs).count('ESPHome: compile'), 1)
+            self.assertEqual(list(job.logs)[-1], 'ESPHome compile failed; see the log.')
 
     async def test_a_build_that_takes_too_long_says_so_in_its_last_line(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -243,14 +243,14 @@ class TheBuild(unittest.IsolatedAsyncioTestCase):
             (Path(tmp) / 'bin' / 'esphome').write_text(f'#!{sys.executable}\nimport time\ntime.sleep(60)\n')
             with patch.dict(os.environ, env), patch.object(Firmware, 'MEMINFO', meminfo), \
                     patch.object(Firmware, 'CGROUP', str(Path(tmp) / 'nocgroup')), \
-                    patch('firmware.jobs.asyncio.timeout', side_effect=lambda seconds: asyncio.timeout_at(0)):
+                    patch('firmware.job.asyncio.timeout', side_effect=lambda seconds: asyncio.timeout_at(0)):
                 f = Firmware(Path(tmp) / 'esphome', data)
                 f.create(PROFILE)
-                f.start({'file': 'kitchen.yaml', 'action': 'build'})
-                await f.task
-            self.assertEqual(f.job['state'], 'failed')
-            self.assertIsNone(f.process)
-            self.assertEqual(list(f.logs)[-1], 'ESPHome compile took longer than 2 hours and was stopped. This machine may be too '
+                job = f.start({'file': 'kitchen.yaml', 'action': 'build'})
+                await job.task
+            self.assertEqual(job.state, 'failed')
+            self.assertIsNone(job.process)
+            self.assertEqual(list(job.logs)[-1], 'ESPHome compile took longer than 2 hours and was stopped. This machine may be too '
                                                'slow to build this screen: a build server on a faster computer can do it instead.')
 
 

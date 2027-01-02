@@ -290,10 +290,10 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
     async def test_the_quick_start_compiles_nothing_and_fills_the_passport(self):
         f = self.firmware()
         f.install({**SCREEN, 'target': 'download'})
-        self.assertTrue(f.job['prebuilt'])
-        await f.task
-        log = '\n'.join(f.logs)
-        self.assertEqual(f.job['state'], 'success', log)
+        self.assertTrue(f.jobs['kitchen.yaml'].facts['prebuilt'])
+        await f.jobs['kitchen.yaml'].task
+        log = '\n'.join(f.jobs['kitchen.yaml'].logs)
+        self.assertEqual(f.jobs['kitchen.yaml'].state, 'success', log)
         self.assertNotIn('ESPHome: compile', log)
         self.assertNotIn('very-secret-wifi', log)
         path, _ = f.image('kitchen.yaml')
@@ -313,8 +313,8 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
         self.packed = gzip.compress(other)
         f = self.firmware()
         f.install({**SCREEN, 'choices': {'PANEL': 'DX'}, 'target': 'download'})
-        await f.task
-        self.assertEqual(f.job['state'], 'success', list(f.logs))
+        await f.jobs['kitchen.yaml'].task
+        self.assertEqual(f.jobs['kitchen.yaml'].state, 'success', list(f.jobs['kitchen.yaml'].logs))
         self.assertTrue(f.image('kitchen.yaml')[0].read_bytes().endswith(b'DXDX'))
 
     async def test_another_edition_is_the_one_that_goes_on_also_at_a_try_again(self):
@@ -334,12 +334,12 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
         f = self.firmware()
         self.packed = b'broken'
         f.install({**SCREEN, 'board': board, 'edition': 'full', 'target': 'download'})
-        await f.task
-        self.assertEqual(f.job['state'], 'failed')
+        await f.jobs['kitchen.yaml'].task
+        self.assertEqual(f.jobs['kitchen.yaml'].state, 'failed')
         self.packed = gzip.compress(full)
         f.start({'file': 'kitchen.yaml', 'action': 'download'})
-        await f.task
-        self.assertEqual(f.job['state'], 'success', list(f.logs))
+        await f.jobs['kitchen.yaml'].task
+        self.assertEqual(f.jobs['kitchen.yaml'].state, 'success', list(f.jobs['kitchen.yaml'].logs))
         self.assertTrue(f.image('kitchen.yaml')[0].read_bytes().endswith(b'FULL'))
 
     async def test_new_screen_offers_an_edition_and_puts_it_on_with_its_plugins(self):
@@ -391,23 +391,23 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
         f = self.firmware()
         self.packed = b'broken'
         f.install({**SCREEN, 'target': 'download'})
-        await f.task
-        self.assertEqual(f.job['state'], 'failed')
+        await f.jobs['kitchen.yaml'].task
+        self.assertEqual(f.jobs['kitchen.yaml'].state, 'failed')
         self.packed = PACKED
         f.start({'file': 'kitchen.yaml', 'action': 'download'})
-        await f.task
-        self.assertEqual((f.job['state'], f.job['prebuilt']), ('success', True))
+        await f.jobs['kitchen.yaml'].task
+        self.assertEqual((f.jobs['kitchen.yaml'].state, f.jobs['kitchen.yaml'].facts['prebuilt']), ('success', True))
         f.start({'file': 'kitchen.yaml', 'action': 'download', 'prebuilt': False})
-        await f.task
-        self.assertEqual((f.job['state'], f.job['prebuilt']), ('success', False), list(f.logs))
-        self.assertIn('ESPHome: compile', f.logs)
+        await f.jobs['kitchen.yaml'].task
+        self.assertEqual((f.jobs['kitchen.yaml'].state, f.jobs['kitchen.yaml'].facts['prebuilt']), ('success', False), list(f.jobs['kitchen.yaml'].logs))
+        self.assertIn('ESPHome: compile', f.jobs['kitchen.yaml'].logs)
         path, _ = f.image('kitchen.yaml')
         self.assertEqual(path.read_bytes(), b'\xe9factory-kitchen', 'and the page gets the build, not the prebuilt before it')
 
     async def test_an_override_needs_a_build_and_wi_fi_never_takes_it(self):
         f = self.firmware()
         f.install({**SCREEN, 'target': 'download'})
-        await f.task
+        await f.jobs['kitchen.yaml'].task
         self.assertFalse(f.takes_prebuilt({'file': 'kitchen.yaml', 'action': 'install', 'target': 'OTA', 'prebuilt': True}))
         f.save_override('kitchen.yaml', 'logger:\n  level: DEBUG\n')
         self.assertFalse(f.takes_prebuilt({'file': 'kitchen.yaml', 'action': 'download'}))

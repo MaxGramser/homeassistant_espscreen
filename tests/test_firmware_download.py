@@ -67,10 +67,10 @@ class DownloadChecks(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'ESPHome CLI is missing'):
                     f.install({**PROFILE, 'target': 'download'})
             with patch('shutil.which', return_value='/usr/bin/esphome'):
-                f.task = Mock(done=lambda: False)
+                f.jobs['hall.yaml'] = Mock(task=Mock(done=lambda: False))
                 with self.assertRaisesRegex(ValueError, 'already running'):
                     f.install({**PROFILE, 'target': 'download'})
-                f.task = None
+                f.jobs.clear()
                 for target in ('downloads', ['download'], '/dev/ttyUSB0'):
                     with self.assertRaisesRegex(ValueError, 'USB port'):
                         f.install({**PROFILE, 'target': target})
@@ -134,10 +134,10 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(result['api_key']), 44, 'the page still shows the key for pairing')
             with self.assertRaisesRegex(ValueError, 'still being built'):
                 f.image('kitchen.yaml')
-            await f.task
-            self.assertEqual(f.job['state'], 'success', list(f.logs))
-            self.assertIn('ESPHome: compile', f.logs)
-            self.assertNotIn('ESPHome: upload', f.logs, 'nothing is flashed from Home Assistant')
+            await f.jobs['kitchen.yaml'].task
+            self.assertEqual(f.jobs['kitchen.yaml'].state, 'success', list(f.jobs['kitchen.yaml'].logs))
+            self.assertIn('ESPHome: compile', f.jobs['kitchen.yaml'].logs)
+            self.assertNotIn('ESPHome: upload', f.jobs['kitchen.yaml'].logs, 'nothing is flashed from Home Assistant')
             self.assertEqual(f.status()['downloads'], ['kitchen.yaml'])
             path, name = f.image('kitchen.yaml')
             self.assertEqual((name, path.read_bytes()), ('kitchen.factory.bin', b'\xe9factory-kitchen'))
@@ -148,16 +148,16 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
             f.install({**PROFILE, 'target': 'download'})
-            await f.task
+            await f.jobs['kitchen.yaml'].task
             self.assertEqual(f.unfetched_folders(), {'kitchen'})
             f.image('kitchen.yaml')
             self.assertEqual(f.unfetched_folders(), set())
             f.start({'file': 'kitchen.yaml', 'action': 'build'})
-            await f.task
+            await f.jobs['kitchen.yaml'].task
             self.assertEqual(f.unfetched_folders(), {'kitchen'})
             f.start({'file': 'kitchen.yaml', 'action': 'validate'})
             self.assertEqual(f.unfetched_folders(), set(), 'a new job withdraws the image')
-            await f.task
+            await f.jobs['kitchen.yaml'].task
 
     async def test_a_screen_flashed_from_the_browser_counts_as_installed(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
@@ -165,7 +165,7 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             f.install({**PROFILE, 'target': 'download'})
             with self.assertRaisesRegex(ValueError, 'Build the firmware first'):
                 f.flashed('kitchen.yaml')
-            await f.task
+            await f.jobs['kitchen.yaml'].task
             with self.assertRaisesRegex(ValueError, 'Build the firmware first'):
                 f.flashed('kitchen.yaml')  # built, but the page never fetched the image
             f.image('kitchen.yaml')
@@ -190,9 +190,9 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_LAYOUT': 'none'}):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
             f.install({**PROFILE, 'target': 'download'})
-            await f.task
-            self.assertEqual(f.job['state'], 'failed')
-            self.assertIn('no factory image', f.logs[-1])
+            await f.jobs['kitchen.yaml'].task
+            self.assertEqual(f.jobs['kitchen.yaml'].state, 'failed')
+            self.assertIn('no factory image', f.jobs['kitchen.yaml'].logs[-1])
             self.assertEqual(f.status()['downloads'], [])
             with self.assertRaisesRegex(ValueError, 'Build the firmware first'):
                 f.image('kitchen.yaml')
@@ -202,16 +202,16 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_EXIT': '1', 'ESPHOME_FAKE_ERROR': error}):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
             f.install({**PROFILE, 'target': 'download'})
-            await f.task
-            self.assertEqual(f.job['state'], 'failed')
-            self.assertEqual(f.logs[-2], error)
-            self.assertIn('see the log', f.logs[-1])
+            await f.jobs['kitchen.yaml'].task
+            self.assertEqual(f.jobs['kitchen.yaml'].state, 'failed')
+            self.assertEqual(f.jobs['kitchen.yaml'].logs[-2], error)
+            self.assertIn('see the log', f.jobs['kitchen.yaml'].logs[-1])
 
     async def test_the_native_esp_idf_layout_is_found_too(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_LAYOUT': 'idf'}):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
             f.install({**PROFILE, 'target': 'download'})
-            await f.task
+            await f.jobs['kitchen.yaml'].task
             path, _ = f.image('kitchen.yaml')
             self.assertEqual(path.parent.name, 'build')
 
@@ -219,14 +219,14 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
             f.install({**PROFILE, 'target': 'download'})
-            await f.task
+            await f.jobs['kitchen.yaml'].task
             path, _ = f.image('kitchen.yaml')
             with patch.dict(os.environ, {'ESPHOME_FAKE_EXIT': '1'}):
                 f.start({'file': 'kitchen.yaml', 'action': 'build'})
                 with self.assertRaisesRegex(ValueError, 'still being built'):
                     f.image('kitchen.yaml')
-                await f.task
-            self.assertEqual(f.job['state'], 'failed')
+                await f.jobs['kitchen.yaml'].task
+            self.assertEqual(f.jobs['kitchen.yaml'].state, 'failed')
             self.assertTrue(path.exists(), 'the old file is still on disk')
             with self.assertRaisesRegex(ValueError, 'Build the firmware first'):
                 f.image('kitchen.yaml')
@@ -236,11 +236,11 @@ class DownloadJobs(unittest.IsolatedAsyncioTestCase):
             f = Firmware(Path(tmp) / 'esphome', Path(tmp) / 'data')
             f.create(PROFILE)
             f.start({'file': 'kitchen.yaml', 'action': 'validate'})
-            await f.task
-            self.assertEqual((f.job['state'], f.status()['downloads']), ('success', []))
+            await f.jobs['kitchen.yaml'].task
+            self.assertEqual((f.jobs['kitchen.yaml'].state, f.status()['downloads']), ('success', []))
             f.start({'file': 'kitchen.yaml', 'action': 'build'})
-            await f.task
-            self.assertEqual((f.job['state'], f.status()['downloads']), ('success', ['kitchen.yaml']))
+            await f.jobs['kitchen.yaml'].task
+            self.assertEqual((f.jobs['kitchen.yaml'].state, f.status()['downloads']), ('success', ['kitchen.yaml']))
             with self.assertRaisesRegex(ValueError, 'Unknown firmware action'):
                 f.start({'file': 'kitchen.yaml', 'action': 'flash'})
             self.assertEqual(f.status()['downloads'], ['kitchen.yaml'], 'a refused job keeps the file')

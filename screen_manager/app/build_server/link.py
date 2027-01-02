@@ -4,7 +4,6 @@ import asyncio
 import base64
 import contextlib
 import json
-import time
 
 import aiohttp
 
@@ -19,8 +18,11 @@ except ImportError:  # pragma: no cover - a test environment without it skips th
 PATTERN = b'Noise_XX_25519_ChaChaPoly_SHA256'
 LARGE_FRAME = 16 * 1024     # decrypted beside the loop from here (Link.run)
 STEP_SECONDS = 10           # one handshake message, as the receiver waits for it
-PING_SECONDS = 30           # Device Builder's heartbeat; silence for three of them is a dead link
-DEAD_SECONDS = 90
+# A computer that goes to sleep does not close its link, so it is asked now and then whether it is there. Three pings
+# without one frame back is a dead link, also in the middle of a build.
+PING_SECONDS = 15
+DEAD_SECONDS = 45
+CLOSE_SECONDS = 2           # a goodbye nobody answers
 ARTIFACTS_MAX = 256 * 1024 * 1024
 
 
@@ -97,19 +99,24 @@ class Link:
         self.lock = asyncio.Lock()
         self.jobs = {}
         self.queue = {'idle': True, 'running': False, 'queue_depth': 0}
-        self.heard = time.monotonic()
         self.closed = asyncio.Event()
         self.reason = ''
 
     async def send(self, frame):
-        async with self.lock:
+        # To a computer that is gone a send waits for room that never comes.
+        async with asyncio.timeout(DEAD_SECONDS), self.lock:
             await self.ws.send_bytes(self.noise.encrypt(frame))
 
     async def run(self, changed):
         """Until the link drops: every frame read, a ping now and then, the server's queue for the page."""
         pinger = asyncio.create_task(self._ping())
         try:
-            async for message in self.ws:
+            while True:
+                try:
+                    message = await asyncio.wait_for(self.ws.receive(), DEAD_SECONDS)
+                except asyncio.TimeoutError:
+                    self.reason = 'silent'
+                    break
                 if message.type != aiohttp.WSMsgType.BINARY:
                     break
                 # Frames already here follow each other without a wait, so without this the app stands still for all of
@@ -122,7 +129,6 @@ class Link:
                 except Exception:  # noqa: BLE001 - a frame we cannot read ends the session, as the server does
                     self.reason = 'malformed'
                     break
-                self.heard = time.monotonic()
                 kind = frame.get('type') if isinstance(frame, dict) else None
                 if kind == 'ping':
                     await self.send({'type': 'pong', 'nonce': frame.get('nonce')})
@@ -143,16 +149,12 @@ class Link:
                     job.ack.set_exception(Fallback('lost', self.reason))
                 job.events.put_nowait(('lost', self.reason))
             with contextlib.suppress(Exception):
-                await self.ws.close()
+                await asyncio.wait_for(self.ws.close(), CLOSE_SECONDS)
 
     async def _ping(self):
         nonce = 0
         while True:
             await asyncio.sleep(PING_SECONDS)
-            if time.monotonic() - self.heard > DEAD_SECONDS:
-                self.reason = 'silent'
-                await self.ws.close()
-                return
             nonce += 1
             with contextlib.suppress(Exception):
                 await self.send({'type': 'ping', 'nonce': nonce})

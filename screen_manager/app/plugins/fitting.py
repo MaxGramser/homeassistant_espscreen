@@ -152,12 +152,11 @@ class Fitting:
         LOG.info('%s gets %s with this update, as asked on its card', inbox, ', '.join(due))
         return due
 
-    def settle_joined(self, inbox, joined, ok, reason=None, logs=None):
-        """The end of the build join_accepted wrote for: on, or failed and out of the plugins file again."""
+    def settle_joined(self, inbox, joined, ok, reason=None, logs=None, log=None):
+        """The end of the build join_accepted wrote for: on, or failed and out of the plugins file again.
+        `logs`: what its build wrote last; `log`: the key of its log kept on disk."""
         if joined:
-            running = getattr(getattr(self.manager, 'build_queue', None), 'running', None)
-            self._settle_build(inbox, joined, ok, None if ok else reason or (build_reason(logs) if logs else 'build'),
-                               getattr(running, 'log', None))
+            self._settle_build(inbox, joined, ok, None if ok else reason or (build_reason(logs) if logs else 'build'), log)
 
     def start_with(self, file, node, board, chosen, built=None):
         """New screen made the profile `file` of a screen called `node`: what its wizard kept ticked of the plugins

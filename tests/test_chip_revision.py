@@ -90,9 +90,10 @@ class EveryBuild(unittest.TestCase):
     def start(self, data):
         with unittest.mock.patch('shutil.which', return_value='/usr/bin/esphome'):
             async def go():
-                self.firmware.start(data)
-                await self.firmware.task
-            asyncio.run(go())
+                job = self.firmware.start(data)
+                await job.task
+                return job
+            return asyncio.run(go())
 
     def test_the_line_changes_nothing_else_and_only_once(self):
         before = yaml.load(PROFILE, Loader=LenientLoader)
@@ -141,9 +142,9 @@ class EveryBuild(unittest.TestCase):
         firmware.retire_platformio = stop
         with unittest.mock.patch.object(chip_revision, 'read_usb', read), \
                 unittest.mock.patch.object(Firmware, 'ports', lambda self: ['/dev/ttyACM0']):
-            self.start({'file': 'hall.yaml', 'action': 'install', 'target': '/dev/ttyACM0'})
+            job = self.start({'file': 'hall.yaml', 'action': 'install', 'target': '/dev/ttyACM0'})
         self.assertEqual(substitutions(self.profile)['CHIP_REVISION'], '302')
-        self.assertIn('The chip on /dev/ttyACM0 is revision v3.2.', list(firmware.logs))
+        self.assertIn('The chip on /dev/ttyACM0 is revision v3.2.', list(job.logs))
 
 
 class Screens(unittest.TestCase):

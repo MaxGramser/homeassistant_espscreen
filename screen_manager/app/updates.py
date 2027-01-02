@@ -101,9 +101,8 @@ class Updater:
 
     @property
     def current(self):
-        """The screen whose update runs now, or None."""
-        running = self.line.running
-        return running.screen if running and running.by == 'update' else None
+        """The screen whose update runs now, or None; the first of them when build servers build several."""
+        return next((build.screen for build in self.line.running if build.by == 'update'), None)
 
     @property
     def queue(self):
@@ -385,15 +384,13 @@ class Updater:
         its round."""
         if build.verified is False or not build.stepped:
             return None   # its screen came back without the firmware, or it never built: that says something
-        # Its steps' lines are its own (BuildQueue.step); the memory of its last job is the slot's while it holds it.
-        memory = (getattr(self.manager.firmware, 'job', None) or {}).get('memory') if self.line.running is build else build.memory
-        kind = failure_kind(build.logs, memory)
+        kind = failure_kind(build.logs, build.memory)
         return kind if kind in PASSING else None
 
     async def build_and_install(self, inbox, profile, host, build):
-        """The screen's firmware built and installed. In a round the build is made ahead: the slot goes to the next build
-        while this one waits for every screen before it in the round to have passed its check, and its upload takes the
-        slot back. True when it went on, False when it did not, None when the round stopped before its turn (a screen
+        """The screen's firmware built and installed. In a round the build is made ahead: its place goes to the next build
+        while this one waits for every screen before it in the round to have passed its check, and its upload asks for
+        one again. True when it went on, False when it did not, None when the round stopped before its turn (a screen
         before it failed)."""
         # A screen alone (its own Update) builds and installs in one go: there is no next screen to build ahead for.
         if build.round is None or len(build.round.builds) < 2:
@@ -412,7 +409,7 @@ class Updater:
         it touches its screen only once those passed their check. False when one of them failed (the round stopped)."""
         before = self.ahead_of(build) if build.round is not None else []
         if any(not other.done.is_set() for other in before):
-            # Built: the slot goes to the next build while this one waits for its turn to install.
+            # Built: its place goes to the next build while this one waits for its turn to install.
             build.phase = 'ready'
             self.line.handoff(build)
             for other in before:

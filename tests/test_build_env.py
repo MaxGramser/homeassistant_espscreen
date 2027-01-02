@@ -57,7 +57,7 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
                 f.create(PROFILE)
                 (f.root / 'kitchen.local.yaml').unlink()
                 f.start({'file': 'kitchen.yaml', 'action': 'validate'})
-                await f.task
+                await f.jobs['kitchen.yaml'].task
             self.assertEqual((f.root / 'kitchen.local.yaml').read_text(), '{}\n')
 
     async def test_everything_esphome_keeps_goes_in_the_apps_own_data(self):
@@ -72,8 +72,8 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
                 f.MEMINFO, f.CGROUP = str(Path(tmp) / 'no-meminfo'), str(Path(tmp) / 'no-cgroup')
                 f.create(PROFILE)
                 f.start({'file': 'kitchen.yaml', 'action': 'build'})
-                await f.task
-            self.assertEqual(f.job['state'], 'success', list(f.logs))
+                await f.jobs['kitchen.yaml'].task
+            self.assertEqual(f.jobs['kitchen.yaml'].state, 'success', list(f.jobs['kitchen.yaml'].logs))
             got = records(data)[0]
             self.assertEqual(got['ESPHOME_BUILD_PATH'], str(data / 'build' / 'kitchen'))
             # Not the ESPHome folder's .esphome, which the ESPHome Device Builder app deletes whenever it starts.
@@ -119,7 +119,7 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
                 f = Firmware(Path(tmp) / 'esphome', data)
                 f.create(PROFILE)
                 f.start({'file': 'kitchen.yaml', 'action': 'build'})
-                await f.task
+                await f.jobs['kitchen.yaml'].task
             self.assertEqual(records(data)[0]['CCACHE_MAXSIZE'], '300M')
             self.assertEqual(records(data)[0]['ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT'], '1')
             self.assertEqual(records(data)[0]['ESP_IDF_CONSTRAINTS_MIRRORS'], 'https://mirror.example/c.v{VERSION}.txt')
@@ -136,8 +136,8 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
                 f = Firmware(Path(tmp) / 'esphome', data)
                 f.create(PROFILE)
                 f.start({'file': 'kitchen.yaml', 'action': 'build'})
-                await f.task
-            self.assertEqual(f.job['state'], 'success', list(f.logs))
+                await f.jobs['kitchen.yaml'].task
+            self.assertEqual(f.jobs['kitchen.yaml'].state, 'success', list(f.jobs['kitchen.yaml'].logs))
             names = set(records(data)[0]['names'])
             self.assertFalse(names & {'SUPERVISOR_TOKEN', 'HASSIO_TOKEN', 'ESPHOME_WEB_TOKEN', 'S6_KEEP_ENV'}, names)
             self.assertFalse([n for n in names if 'TOKEN' in n.upper() or 'SECRET' in n.upper() or 'PASSWORD' in n.upper()], names)
@@ -182,22 +182,22 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
                 f.create(PROFILE)
                 # A check of the YAML downloads and builds nothing, so it leaves it.
                 f.start({'file': 'kitchen.yaml', 'action': 'validate'})
-                await f.task
+                await f.jobs['kitchen.yaml'].task
                 self.assertTrue((data / 'platformio' / 'packages').exists())
                 # The first build removes it before ESPHome runs.
                 f.start({'file': 'kitchen.yaml', 'action': 'build'})
-                await f.task
-                self.assertEqual(f.job['state'], 'success', list(f.logs))
+                await f.jobs['kitchen.yaml'].task
+                self.assertEqual(f.jobs['kitchen.yaml'].state, 'success', list(f.jobs['kitchen.yaml'].logs))
                 self.assertFalse(records(data)[-1]['platformio_left'])
-                self.assertIn('Removing PlatformIO from before ESPHome 2026.7: the screens build with ESP-IDF now.', f.logs)
+                self.assertIn('Removing PlatformIO from before ESPHome 2026.7: the screens build with ESP-IDF now.', f.jobs['kitchen.yaml'].logs)
                 # Once ESPHome has its own ESP-IDF, whatever PlatformIO gets later is left alone.
                 (data / 'idf').mkdir()
                 (data / 'platformio' / 'packages').mkdir(parents=True)
                 f.start({'file': 'kitchen.yaml', 'action': 'build'})
-                await f.task
+                await f.jobs['kitchen.yaml'].task
                 self.assertTrue(records(data)[-1]['platformio_left'])
                 self.assertTrue((data / 'platformio' / 'packages').exists())
-                self.assertNotIn('Removing PlatformIO from before ESPHome 2026.7: the screens build with ESP-IDF now.', f.logs)
+                self.assertNotIn('Removing PlatformIO from before ESPHome 2026.7: the screens build with ESP-IDF now.', f.jobs['kitchen.yaml'].logs)
 
 
 if __name__ == '__main__':

@@ -202,7 +202,7 @@ class Drawn(unittest.IsolatedAsyncioTestCase):
                 self.manager.draw_tools, seen = Tools(there=there), []
                 self.code(f'fine {there}')
                 line = self.manager.build_queue
-                with mock.patch.object(line, 'changed', lambda *_: seen.append(line.running.percent if line.running else None)):
+                with mock.patch.object(line, 'changed', lambda *_: seen.append(line.running[0].percent if line.running else None)):
                     await self.drawn()
                 seen = [percent for percent in seen if percent is not None]
                 self.assertEqual(seen, sorted(seen))

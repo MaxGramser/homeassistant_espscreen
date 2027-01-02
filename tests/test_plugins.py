@@ -29,6 +29,7 @@ import picture_question as pq  # noqa: E402
 import plugin_pictures  # noqa: E402
 from firmware import Firmware  # noqa: E402
 from page_delivery import plugins_of  # noqa: E402
+from fake_jobs import FakeJob  # noqa: E402
 
 SCREEN = {'board': 'guition', 'firmware': '0.50.0'}   # 480 x 480 glass
 FIRMWARE = ROOT / 'components' / 'smart_display'
@@ -798,10 +799,11 @@ class Links(unittest.IsolatedAsyncioTestCase):
             def save_plugins(self, profile, text):
                 (config / profile.replace('.yaml', '.plugins.yaml')).write_text(text)
 
-            def start(self, data):
+            def start(self, data, places=None):
                 async def build():
                     self.job = {'state': 'success'}
                 self.task = asyncio.get_running_loop().create_task(build())
+                return FakeJob(self)
 
         class FakeManager:
             firmware = FakeFirmware()
@@ -845,10 +847,11 @@ class Links(unittest.IsolatedAsyncioTestCase):
             def save_plugins(self, profile, text):
                 (config / profile.replace('.yaml', '.plugins.yaml')).write_text(text)
 
-            def start(self, data):
+            def start(self, data, places=None):
                 async def build():
                     self.job = {'state': 'success'}
                 self.task = asyncio.get_running_loop().create_task(build())
+                return FakeJob(self)
 
         class FakeManager:
             firmware = FakeFirmware()
@@ -2603,7 +2606,7 @@ class Queue(unittest.IsolatedAsyncioTestCase):
             def save_plugins(self, profile, text):
                 (config / profile.replace('.yaml', '.plugins.yaml')).write_text(text)
 
-            def start(self, data):
+            def start(self, data, places=None):
                 assert not (self.task and not self.task.done()), 'two builds at once'
                 started.append(data['file'])
 
@@ -2612,6 +2615,7 @@ class Queue(unittest.IsolatedAsyncioTestCase):
                     await asyncio.sleep(0.01)
                     self.job = {'state': 'success'}
                 self.task = asyncio.get_running_loop().create_task(build())
+                return FakeJob(self)
 
         class FakeManager:
             firmware = FakeFirmware()
@@ -2667,12 +2671,13 @@ class Queue(unittest.IsolatedAsyncioTestCase):
             async def clean_build(self, name):
                 started.append(('clean', name))
 
-            def start(self, data):
+            def start(self, data, places=None):
                 started.append(data['file'])
 
                 async def build():
                     self.job = {'state': 'success'}
                 self.task = asyncio.get_running_loop().create_task(build())
+                return FakeJob(self)
 
         class FakeManager:
             firmware = FakeFirmware()
@@ -2740,7 +2745,7 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
                     raise ValueError('another include')
                 (config / profile.replace('.yaml', '.plugins.yaml')).write_text(text)
 
-            def start(self, data):
+            def start(self, data, places=None):
                 assert not (self.task and not self.task.done()), 'two builds at once'
                 started.append((config / 'hall.plugins.yaml').read_text())
                 state = outcomes.pop(0) if outcomes else 'success'
@@ -2751,6 +2756,7 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
                     self.job = {'state': state}
                     self.logs = ['ESPHome: compile'] + ([] if state == 'success' else ['compile failed'])
                 self.task = asyncio.get_running_loop().create_task(build())
+                return FakeJob(self)
 
         class FakeManager:
             firmware = FakeFirmware()
@@ -2833,7 +2839,7 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         record = service.store.get('hall', 'clock_words')
         service.store.put('hall', dict(record, state='building'))   # the app stopped while it built
         service.settle()
-        build = service.manager.build_queue.running or service.manager.build_queue.line[0]
+        build = service.manager.build_queue.on_the_way()[0]
         self.assertEqual((build.by, build.plugins['add']), ('plugins', ['clock_words']))
         self.assertTrue(service.store.get('hall', 'clock_words')['resumed'])
         await service.manager.build_queue.idle()
@@ -2965,7 +2971,7 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         line = service.manager.build_queue
         while not line.running or service.manager.firmware.task is None:
             await asyncio.sleep(0)
-        build = line.running
+        [build] = line.running
         line.cancel(build.id)
         await line.idle()
         self.assertEqual(build.state, 'cancelled')

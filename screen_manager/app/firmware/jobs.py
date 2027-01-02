@@ -1,13 +1,14 @@
-"""One job of the ESPHome CLI at a time: checked, prepared in the screen's own YAML, built here or on the build server, and
-sent. No shell and no arbitrary commands. In the app the build line (build_queue.py) starts every job.
-tests/test_build_memory.py, tests/test_build_server.py, tests/test_extended.py, tests/test_build_env.py."""
+"""The jobs of the ESPHome CLI: checked, prepared in the screen's own YAML, built here or on a build server, and sent. No
+shell and no arbitrary commands. In the app the build line (build_queue.py) starts every job and says where it may run;
+what one job is and has running is a job.Job. tests/test_build_memory.py, tests/test_build_server.py,
+tests/test_extended.py, tests/test_build_env.py."""
 import asyncio
+import collections
 import logging
 import os
 from pathlib import Path
 import re
 import shutil
-import signal
 import time
 
 import yaml
@@ -19,6 +20,7 @@ import chip_revision
 import prebuilt
 import prebuilt_variants
 from core import SHAPES, channel, ref
+from firmware.job import Alone, Job, terminal_line
 from firmware.profile_yaml import profile_meta, read_yaml
 from firmware.secrets_yaml import secret_values
 from i18n import t
@@ -29,21 +31,8 @@ ACTIONS = ('validate', 'build', 'install', 'download', 'widen', 'upload')
 # These build nothing. 'widen' sends the partition table of the profile's last build (app 0.4.56), 'upload' the firmware
 # of its last build (a build made ahead while another screen was checked, docs/BUILDS.md "Building ahead").
 SENDS = ('widen', 'upload')
-BUILD_SECONDS = 7200
-TOO_SLOW = ' This machine may be too slow to build this screen: a build server on a faster computer can do it instead.'
 DROPPED_HOTSPOT = ('{}: the Wi-Fi fallback hotspot and captive portal are left out on this board (no room in its update slot); a '
                    'screen whose Wi-Fi changed is installed again over USB.')
-
-# A terminal's colour and line codes (ninja's "erase to the end of the line", GCC's colours), which a log has no use for.
-ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
-
-
-def terminal_line(text):
-    """A line of ESPHome's output as a terminal shows it (app 0.4.63): ninja writes its count again and again over one
-    line, each update after a carriage return, so only the last one stands; its colour codes go."""
-    parts = [part for part in ANSI.sub('', text.rstrip('\r\n')).split('\r') if part.strip()]
-    return parts[-1].rstrip() if parts else ''
-
 
 def makes_firmware(action):
     return action != 'validate' and action not in SENDS
@@ -56,9 +45,12 @@ def on_usb(target):
 class Jobs:
     """A trait of Firmware."""
 
+    LOST_MAX = 3   # a build that lost one server this often goes there no more
+
     @property
     def busy(self):
-        return bool(self.task and not self.task.done())
+        """Whether a job runs."""
+        return any(not job.task.done() for job in self.jobs.values())
 
     def install(self, data, prepared=None):
         """Profile plus, when a USB port is chosen, the build and flash in one go. With the target
@@ -86,7 +78,7 @@ class Jobs:
             if data.get('prebuilt') is True:
                 self.quick[result['file']] = data.get('edition')
             if self.builds is None:
-                result['job'] = self.start(request)
+                result['job'] = dict(self.start(request).facts)
             else:
                 result['build'] = self.builds.view(self.builds.attended(request))
         return result
@@ -111,11 +103,15 @@ class Jobs:
                 raise ValueError(t('addon.errors.firmware.host'))
         return profile, action, target
 
-    def start(self, data):
-        """Run one job now. Only the build line (build_queue) calls this in the app: it waits for the slot to be free."""
-        if self.busy:
+    def start(self, data, places=None):
+        """Run one job now: a job.Job, whose `task` is waited for. Only the build line (build_queue) calls this in the app:
+        it gives the `places` the job's parts may run at, and waits for its turn first. Without them it is the only job.
+        Never two of one profile: they would share its build folder."""
+        if self.busy and places is None:
             raise ValueError(t('addon.errors.firmware.busy'))
         profile, action, target = self.check(data)
+        if (other := self.jobs.get(profile.name)) and not other.task.done():
+            raise ValueError(t('addon.errors.firmware.busy'))
         notes = []
         if not profile.name.endswith(self.BRIDGE_SUFFIX):
             # ESPHome Device Builder lists the Override YAML as a device of its own (`<name>.local`, GitHub #219), and
@@ -128,17 +124,16 @@ class Jobs:
         ready_made = action in ('download', 'install') and self.takes_prebuilt(data)
         if not ready_made and makes_firmware(action):
             self.quick.pop(profile.name, None)
-        self._secret_values = self.secrets_of(profile)
         if action not in SENDS:
             self.images.pop(profile.name, None)  # until this job succeeds, the old image may no longer match the profile
             self.unfetched.discard(profile.name)
-        self.logs.clear()
+        job = Job({'file': profile.name, 'action': action, 'target': target, 'state': 'running', 'started': time.time(),
+                   'prebuilt': ready_made}, places or Alone(self.servers), self.secrets_of(profile), self._changed)
         for note in notes:
-            self.logs.append(note)
-        self.job = {'file': profile.name, 'action': action, 'target': target, 'state': 'running', 'started': time.time(),
-                    'prebuilt': ready_made}
-        self.task = asyncio.create_task(self.run(profile, action, target))
-        return dict(self.job)
+            job.logs.append(note)
+        job.task = asyncio.create_task(self.run(job, profile))
+        self.jobs[profile.name] = job
+        return job
 
     def takes_prebuilt(self, data):
         """Whether this job puts the prebuilt firmware on: what the page asked, else what was chosen for the new screen.
@@ -186,12 +181,12 @@ class Jobs:
                 LOG.warning('Could not tell the chip revision of %s (%s)', name, error)
         return revision
 
-    async def read_chip(self, profile, target):
+    async def read_chip(self, job, profile, target):
         """The chip on Home Assistant's own USB port, read before the build so the firmware fits its silicon. A chip that
         does not answer leaves the YAML as it is; the upload says more."""
         revision = await chip_revision.read_usb(target)
         if revision is not None:
-            self.logs.append(f'The chip on {target} is revision v{revision // 100}.{revision % 100}.')
+            job.logs.append(f'The chip on {target} is revision v{revision // 100}.{revision % 100}.')
             self.attempt('write the chip revision into', profile.name, lambda: self.set_chip_revision(profile.name, revision))
 
     def secrets_of(self, profile):
@@ -200,91 +195,88 @@ class Jobs:
         texts = [profile.read_text()] + ([override.read_text()] if override.exists() and not override.is_symlink() else [])
         return secret_values(texts, secrets.read_text() if secrets.exists() else '')
 
-    def redact(self, text):
-        text = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', text)
-        for value in self._secret_values:
-            if len(value) >= 3:
-                text = text.replace(value, '[redacted]')
-        return re.sub(r'(?i)((?:password|encryption.key|token|ssid)\s*[:=]\s*).+', r'\1[redacted]', text)[:1500]
-
     # ----- The job itself
+
+    async def stop_jobs(self):
+        """The app stops: what still runs is cut off, its ESPHome with it."""
+        tasks = [job.task for job in self.jobs.values() if not job.task.done()]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     def _changed(self):
         """ESPHome's step or the build's memory changed: the page hears of it with the build line's next live answer."""
         if self.builds is not None:
             self.builds.changed()
 
-    def tell(self, **facts):
-        """What the page shows of the job that runs."""
-        self.job.update(facts)
-        self._changed()
-
-    async def run(self, profile, action, target):
+    async def run(self, job, profile):
+        action = job.facts['action']
         try:
-            await self.carry_out(profile, action, target)
+            await self.carry_out(job, profile)
             image = self.factory_image(profile) if makes_firmware(action) else None
             if action == 'download' and not image:
                 raise RuntimeError('ESPHome built no factory image (firmware.factory.bin) to download; see the log.')
-            self.job['state'] = 'success'
-            self.logs.append('Succeeded: ' + action)
+            job.facts['state'] = 'success'
+            job.logs.append('Succeeded: ' + action)
             if action in ('install', 'upload'):
                 self.reached.came(profile.name, 'installed')
-            if image and self.job.get('prebuilt') and action == 'install':
+            if image and job.facts.get('prebuilt') and action == 'install':
                 self.drop_prebuilt(profile.name)
             elif image:
                 self.images[profile.name] = image
                 if action in ('build', 'download'):
                     self.unfetched.add(profile.name)
         except asyncio.CancelledError:
-            self.job['state'] = 'interrupted'
+            job.facts['state'] = 'interrupted'
             raise
         except Exception as error:
-            self.job['state'] = 'failed'
-            for line in list(self.logs.causes):   # again, below the warnings of the compilers that were still at work
-                self.logs.append(line)
-            self.logs.append(self.redact(str(error)))
+            job.facts['state'] = 'failed'
+            for line in list(job.logs.causes):   # again, below the warnings of the compilers that were still at work
+                job.logs.append(line)
+            job.logs.append(job.redact(str(error)))
         finally:
-            await self.stop_process()
-            self.job['finished'] = time.time()
+            await job.stop_process()
+            job.facts['finished'] = time.time()
 
-    async def carry_out(self, profile, action, target):
+    async def carry_out(self, job, profile):
         """The commands of a job one after another; RuntimeError when one fails."""
+        action, target = job.facts['action'], job.facts['target']
         env = self.build_env(profile)
         own = self.address_of(profile.name) if self.address_of else None
         if action == 'install' and on_usb(target) and not profile.name.endswith(self.BRIDGE_SUFFIX):
-            await self.read_chip(profile, target)
+            await job.places.machine()   # never while another job writes over that cable
+            await self.read_chip(job, profile, target)
         if action == 'validate':
-            return await self.command(profile, 'config', ['--quiet'], [], env)
-        if self.job.get('prebuilt'):
-            await self.fill_prebuilt(profile)
+            await job.places.machine()
+            return await self.command(job, profile, 'config', ['--quiet'], [], env)
+        if job.facts.get('prebuilt'):
+            await job.places.machine()
+            await self.fill_prebuilt(job, profile)
         elif makes_firmware(action):
-            await self.retire_platformio()
-            # A build the server makes needs no compile cache here; one that falls back gets it then.
-            if not (self.server and self.server.wanted()):
-                await self.seed_cache(profile, env)
-            self.tell(stage='compile')
-            if not await self.compile_on_server(profile, env):
-                await self.compile_here(profile)
+            await self.retire_platformio(job)
+            job.tell(stage='compile')
+            await self.compile(job, profile, env)
         if action == 'install' or action in SENDS:
+            await job.places.machine()
             # A build takes minutes, in which a screen may get another address (its cable went out, GitHub #551). One sent
             # to where it was goes to where it is; an address a person chose stays.
             if own and target == own and (now := self.address_of(profile.name)) and now != own:
-                self.logs.append(f'The screen is at another address now: {now}.')
-                target = self.job['target'] = now
+                job.logs.append(f'The screen is at another address now: {now}.')
+                target = job.facts['target'] = now
             if on_usb(target):
                 self.reached.came(profile.name, 'tried')   # a write that breaks off may still have left it on the screen
             table = ['--partition-table'] if action == 'widen' else []
-            await self.command(profile, 'upload', [], ['--device', target, *self.served_file(profile, action, target)], env, table)
+            await self.command(job, profile, 'upload', [], ['--device', target, *self.served_file(profile, action, target)], env, table)
         return None
 
-    async def fill_prebuilt(self, profile):
+    async def fill_prebuilt(self, job, profile):
         """The prebuilt firmware of this profile's board with the screen's passport in it, where a build would have left
         its image. It holds the screen's keys and the Wi-Fi password, so it goes once it is on (drop_prebuilt)."""
-        self.tell(stage='compile')
+        job.tell(stage='compile')
         own = read_yaml(profile.read_text())
         shape = SHAPES[(profile_meta(profile.read_text()) or {}).get('package')]
         secrets = self.named_secrets('!secret wifi_ssid !secret wifi_password')
-        self.logs.append('Fetching the prebuilt firmware from GitHub; nothing is compiled here.')
+        job.logs.append('Fetching the prebuilt firmware from GitHub; nothing is compiled here.')
         try:
             variant = prebuilt_variants.key(shape['board'], shape, own['substitutions'], self.quick.get(profile.name))
             image = await self.prebuilt.image(variant, self.data / 'prebuilt')
@@ -299,75 +291,99 @@ class Jobs:
             os.chmod(path, 0o600)
             file.write(fill(image, passport))
         self.served[profile.name] = {'factory': path}
-        self.logs.append("The firmware has this screen's name, Wi-Fi and keys.")
+        job.logs.append("The firmware has this screen's name, Wi-Fi and keys.")
 
-    async def command(self, profile, stage, before, after, env, options=()):
+    async def command(self, job, profile, stage, before, after, env, options=()):
         """One ESPHome command that has to go well."""
-        self.tell(stage=stage)
-        code, _ = await self.esphome(stage, ['esphome', *before, stage, *options, str(profile), *after], env)
+        job.tell(stage=stage)
+        code, _ = await job.esphome(stage, ['esphome', *before, stage, *options, str(profile), *after], self.root, env)
         if code:
             raise RuntimeError(f'ESPHome {stage} failed; see the log.')
 
-    async def esphome(self, stage, cmd, env):
-        """One ESPHome command, its output into the log line by line. (exit code, whether a line of a compile said a
-        compiler was stopped for lack of memory: build_memory.killed)."""
-        self.logs.append('ESPHome: ' + stage)
-        killed = False
-        self.process = await asyncio.create_subprocess_exec(
-            *cmd, cwd=self.root, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
-            limit=1024 * 1024, start_new_session=True)
-        try:
-            async with asyncio.timeout(BUILD_SECONDS):
-                async for line in self.process.stdout:
-                    text = self.redact(terminal_line(line.decode(errors='replace')))
-                    killed = killed or (stage == 'compile' and build_memory.killed(text))
-                    self.logs.append(text)
-                code = await self.process.wait()
-                return code, killed or (stage == 'compile' and build_memory.killed_exit(code))
-        except TimeoutError:
-            # A TimeoutError has no words of its own: without these the log would end in an empty line.
-            raise RuntimeError(f'ESPHome {stage} took longer than {BUILD_SECONDS // 3600} hours and was stopped.'
-                               + (TOO_SLOW if stage == 'compile' else '')) from None
+    # ----- The compile
 
-    async def stop_process(self):
-        """End ESPHome with everything it started, when a job ends before it."""
-        if self.process and self.process.returncode is None:
-            os.killpg(self.process.pid, signal.SIGTERM)
+    async def compile(self, job, profile, env):
+        """The compile of a job where the build line says (`places.compile`, build_server/choice.py): on a build server, or
+        here. A server that is lost while it builds, or that could not take the build, leaves it to the next one. Why it
+        is here is in the log and on the job (`fallback`), for the page. A build that failed on a server fails the job."""
+        self.served.pop(profile.name, None)
+        tried, lost, reason = {}, collections.Counter(), None
+        while True:
+            server, choice = await job.places.compile(tried)
+            if server is None:
+                break
             try:
-                await asyncio.wait_for(self.process.wait(), 10)
-            except TimeoutError:
-                os.killpg(self.process.pid, signal.SIGKILL)
-                await self.process.wait()
-        self.process = None
+                await self.compile_on_server(job, profile, env, server)
+                return job.places.compiled()
+            except build_server.Fallback as fallback:
+                reason = fallback.reason
+                detail = f' ({job.redact(fallback.detail)})' if fallback.detail else ''
+                job.logs.append(f'Build server {server.name}: {build_server.FALLBACK_NOTES.get(reason, reason)}{detail}')
+                LOG.info('%s is not built on %s: %s (%s)', profile.name, server.name, reason, fallback.detail)
+                job.tell(where=None, server=None, remote=None)
+            if reason in build_server.OWN_TROUBLE:
+                tried = None   # no other server can help: it never left this machine
+                continue
+            # One that went away, or has to be updated, may build it once it is linked anew. Not for ever: a build that
+            # takes its server down each time would.
+            lost[server.id] += 1
+            again = (server.away() or reason == 'provision') and lost[server.id] < self.LOST_MAX
+            tried[server.id] = server.links if again else None
+        if choice.kind == 'nowhere':
+            raise RuntimeError(build_server.NOT_HERE)
+        if reason := reason or choice.reason:
+            if not lost and tried is not None:
+                job.logs.append(f'Build server: {build_server.FALLBACK_NOTES.get(reason, reason)}')
+            job.logs.append('Building here instead.')
+            job.tell(where='here', remote=None, fallback=reason)
+        await self.seed_cache(job, profile, env)
+        await self.compile_here(job, profile)
+        return None
+
+    async def compile_on_server(self, job, profile, env, server):
+        """Its images staged here, so the job goes on to its upload with them."""
+        job.tell(where='server', server=server.name, remote='bundle', fallback=None)
+
+        def log(line):
+            text = job.redact(terminal_line(line))
+            if text:
+                job.logs.append(text)
+        try:
+            self.served[profile.name] = await server.compile(
+                profile, self.root, self.data, env, log, lambda step: job.tell(remote=step), profile.name in self.fresh,
+                job.places.packing)
+        except build_server.Failed as error:
+            raise RuntimeError(str(error)) from None
+        self.fresh.discard(profile.name)
 
     # ----- The compile, here
 
-    async def compile_here(self, profile):
+    async def compile_here(self, job, profile):
         """As many compilers at once as the memory that is free takes (build_memory, app 0.4.65). The job carries the plan,
         so the editor can say why this build is slower than the machine's cores allow."""
         memory = self.memory_plan()
-        self.tell(memory=memory)
+        job.tell(memory=memory)
         if memory['reason']:
-            self.logs.append(build_memory.note(memory))
-        code, killed = await self.compile_with(profile, memory['jobs'])
+            job.logs.append(build_memory.note(memory))
+        code, killed = await self.compile_with(job, profile, memory['jobs'])
         if code and killed and memory['jobs'] > 1:
             # Linux stopped a compiler for lack of memory: once more with one at a time, from where it stopped (ninja keeps
             # every file that was done). The job says so, and the editor's bar goes on from there.
-            memory = self.job['memory'] = {**memory, 'jobs': 1, 'reason': 'retry'}
-            self.logs.append(build_memory.note(memory))
-            code, killed = await self.compile_with(profile, 1)
+            memory = job.facts['memory'] = {**memory, 'jobs': 1, 'reason': 'retry'}
+            job.logs.append(build_memory.note(memory))
+            code, killed = await self.compile_with(job, profile, 1)
         if code and killed:
             # One compiler alone is more than this machine has: say so in plain words, not the compiler's. With the numbers
             # when they explain it ('out'); without them when the machine said enough was free and something else ran
             # short, such as a limit on this app's own memory ('limit').
             short = memory['free_mb'] is not None and memory['free_mb'] < memory['need_mb']
-            memory = self.job['memory'] = {**memory, 'reason': 'out' if short else 'limit'}
+            memory = job.facts['memory'] = {**memory, 'reason': 'out' if short else 'limit'}
             raise RuntimeError(build_memory.note(memory))
         if code:
             raise RuntimeError('ESPHome compile failed; see the log.')
 
-    async def compile_with(self, profile, jobs):
-        return await self.esphome('compile', ['esphome', 'compile', str(profile)], self.build_env(profile, jobs))
+    async def compile_with(self, job, profile, jobs):
+        return await job.esphome('compile', ['esphome', 'compile', str(profile)], self.root, self.build_env(profile, jobs))
 
     def memory_plan(self):
         """How many compilers this build starts with and why (build_memory.plan), from the machine's cores and the memory
@@ -376,16 +392,16 @@ class Jobs:
         return build_memory.plan(os.cpu_count() or 1, build_memory.available_mb(self.MEMINFO, self.CGROUP),
                                  int(limit) if limit and limit.isdigit() else None)
 
-    async def retire_platformio(self):
+    async def retire_platformio(self, job):
         """PlatformIO's ESP32 toolchains and ESP-IDF, with which ESPHome built the screens before 2026.7 (app 0.2.88 and
         older), take gigabytes that no screen uses any more. They go once: before the first build with ESPHome's own
         ESP-IDF, which creates /data/idf. Anything that still needs PlatformIO downloads its own part again."""
         old = self.data / 'platformio'
         if old.is_dir() and not (self.data / 'idf').exists():
-            self.logs.append('Removing PlatformIO from before ESPHome 2026.7: the screens build with ESP-IDF now.')
+            job.logs.append('Removing PlatformIO from before ESPHome 2026.7: the screens build with ESP-IDF now.')
             await asyncio.to_thread(shutil.rmtree, old, True)
 
-    async def seed_cache(self, profile, env):
+    async def seed_cache(self, job, profile, env):
         """The board's compile cache from GitHub before a build (build_cache, app 0.4.49); without one, or past five
         minutes of downloading, the build runs as it always did."""
         try:
@@ -396,49 +412,18 @@ class Jobs:
         if not board:
             return
         folder = Path(env.get('CCACHE_DIR') or Path(env['ESPHOME_ESP_IDF_PREFIX']) / 'ccache')
-        outcome = await build_cache.seed(board, folder, self.logs.append, env)
+        outcome = await build_cache.seed(board, folder, job.logs.append, env)
         if outcome not in ('off', 'already here'):
-            self.logs.append(f'Prebuilt compile cache: {outcome}')
+            job.logs.append(f'Prebuilt compile cache: {outcome}')
             LOG.info('Prebuilt compile cache for %s (%s): %s', profile.name, board, outcome)
 
     async def clean_build(self, name):
         """An empty build folder for this profile's next build (BuildQueue, a build marked `fresh`): the build folder is
         this app's own (build_folder), and ESPHome makes it anew, as after its own Clean. The compile cache outside it
-        stays, so the build takes minutes, not the first build's quarter of an hour."""
+        stays, so the build takes minutes, not the first build's quarter of an hour. Whether there was one to empty."""
         profile = self.profile(name)
-        self.fresh.add(profile.name)   # and the build server's folder for it (compile_on_server)
-        if await self.remove_build(profile.name):
-            self.logs.append('A plugin part changed: this build starts from an empty build folder.')
-            LOG.info('Build folder of %s emptied for a changed plugin part', name)
-
-    # ----- The compile, on the build server
-
-    async def compile_on_server(self, profile, env):
-        """The compile of a job on the build server when it is on (build_server/): True when its images are staged
-        here, so the job goes on to its upload with them; False when the build runs here after all, with the reason in
-        the log and on the job (`fallback`), so the page says why. A build that failed on the server fails the job."""
-        self.served.pop(profile.name, None)
-        server = self.server
-        if server is None or not server.wanted():
+        self.fresh.add(profile.name)   # and a build server's folder for it (compile_on_server)
+        if not await self.remove_build(profile.name):
             return False
-        self.tell(where='server', server=(server.server or {}).get('name') or 'the build server', remote='bundle')
-
-        def log(line):
-            text = self.redact(terminal_line(line))
-            if text:
-                self.logs.append(text)
-        try:
-            self.served[profile.name] = await server.compile(profile, self.root, self.data, env, log,
-                                                             lambda step: self.tell(remote=step), profile.name in self.fresh)
-            self.fresh.discard(profile.name)
-            return True
-        except build_server.Failed as error:
-            raise RuntimeError(str(error)) from None
-        except build_server.Fallback as fallback:
-            detail = f' ({self.redact(fallback.detail)})' if fallback.detail else ''
-            self.logs.append(f'Build server: {build_server.FALLBACK_NOTES.get(fallback.reason, fallback.reason)}{detail} '
-                             'Building here instead.')
-            LOG.info('%s builds here: the build server %s (%s)', profile.name, fallback.reason, fallback.detail)
-            self.tell(where='here', remote=None, fallback=fallback.reason)
-            await self.seed_cache(profile, env)
-            return False
+        LOG.info('Build folder of %s emptied for a changed plugin part', name)
+        return True

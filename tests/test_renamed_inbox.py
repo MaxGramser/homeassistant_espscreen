@@ -14,6 +14,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 from core import FIRMWARE_VERSION, device_prefixes, discover_screens, entity_slug, inbox_prefix
+from fake_jobs import FakeJob  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 
@@ -68,11 +69,13 @@ class FakeFirmware:
     def image_room(self, name, word=None):
         return None
 
-    def start(self, data):
+    async def stop_jobs(self): pass
+
+    def start(self, data, places=None):
         self.calls.append(data)
         self.job = {'state': 'running', **data}
         self.task = asyncio.create_task(self.run())
-        return self.job
+        return FakeJob(self)
 
     async def run(self):
         await asyncio.sleep(0)

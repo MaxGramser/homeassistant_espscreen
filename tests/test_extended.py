@@ -46,11 +46,11 @@ class FirmwareJobs(unittest.IsolatedAsyncioTestCase):
    with patch('shutil.which',return_value='/bin/esphome'),patch.object(f,'run',side_effect=waiting):
     with self.assertRaises(ValueError):f.start({'file':'test.yaml','action':'install','target':'1.2.3.4;evil'})
     with self.assertRaises(ValueError):f.start({'file':'test.yaml','action':'install','target':'/dev/unknown'})
-    f.start({'file':'test.yaml','action':'validate'})
-    self.assertNotIn('secretwifi',f.redact('Using secretwifi on homewifi'))
+    job=f.start({'file':'test.yaml','action':'validate'})
+    self.assertNotIn('secretwifi',job.redact('Using secretwifi on homewifi'))
     with self.assertRaises(ValueError):f.start({'file':'test.yaml','action':'build'})
-    f.task.cancel()
-    try:await f.task
+    job.task.cancel()
+    try:await job.task
     except asyncio.CancelledError:pass
  async def test_old_browser_preserves_new_tile_options(self):
   with tempfile.TemporaryDirectory() as tmp:

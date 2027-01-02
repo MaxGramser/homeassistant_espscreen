@@ -82,7 +82,8 @@ class Images:
         Only an image built by this process counts, and a new job for the profile withdraws it first, so the
         owner never gets firmware from before a change or a failed build."""
         profile = self.profile(name)
-        if (self.job and self.job.get('file') == profile.name and self.job.get('state') == 'running') or \
+        job = self.jobs.get(profile.name)
+        if (job and job.state == 'running') or \
                 (self.builds is not None and any(b.action != 'validate' for b in self.builds.on_the_way(file=profile.name))):
             raise ValueError(t('addon.errors.firmware.still_building'))
         path = self.images.get(profile.name)

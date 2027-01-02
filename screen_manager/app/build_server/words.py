@@ -20,10 +20,13 @@ FALLBACK_NOTES = {
     'fetch': 'the firmware did not come back from the build server.',
     'bundle': 'the YAML could not be packed for the build server.',
 }
+NOT_HERE = 'No build server could build this, and building on this Home Assistant is switched off; see the log.'
+# What went wrong before anything left this machine: another server would hit the same.
+OWN_TROUBLE = ('bundle', 'unavailable')
 
 
 class Fallback(Exception):
-    """The server could not build this one (offline, busy elsewhere, refused it, the link dropped): build here instead.
+    """The server could not build this one (offline, refused it, the link dropped): another server or this machine does.
     `args[0]` is the reason's key, `detail` what the server or the link said."""
 
     def __init__(self, reason, detail=''):

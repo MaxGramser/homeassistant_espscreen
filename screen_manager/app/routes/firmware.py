@@ -39,7 +39,7 @@ class Firmware(Controller):
 
     async def status(self, request):
         # New screen asks what is taken while the name is typed, so a clash is said before anything is written. The build
-        # line itself goes with the live inventory (`line`); this answer has ESPHome's job and the log of what runs now.
+        # line itself goes with the live inventory (`line`); this answer has the log of each build that runs, by its id.
         status = self.manager.firmware.status()
         # A profile of a paired screen carries the address its Update goes to (updates.resolve: the screen's IP address,
         # else the one kept from before), so Firmware & USB fills it in; none when two screens claim the profile.
@@ -52,7 +52,7 @@ class Firmware(Controller):
             matches = addresses.get(profile['file'], [])
             if len(matches) == 1 and matches[0]:
                 profile['host'] = matches[0]
-        return web.json_response({**status, 'taken': self.manager.taken_names(),
+        return web.json_response({**status, 'logs': self.manager.build_queue.logs(), 'taken': self.manager.taken_names(),
                                   'areas': screen_rooms.listed(getattr(self.manager.ha, 'areas', []), getattr(self.manager.ha, 'floors', []))})
 
     async def start_build(self, request):

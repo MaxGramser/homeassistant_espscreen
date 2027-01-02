@@ -24,7 +24,8 @@ if HAS_DEPS:
     from aiohttp import web
     from noise.connection import Keypair, NoiseConnection
     import build_server
-    from build_server import BuildServer, Failed, Fallback, Refused
+    from build_server import BuildServers, Failed, Fallback, Refused
+    from firmware.job import Alone, Job
 
 
 def untar(data):
@@ -61,10 +62,11 @@ ARTIFACTS = {'storage.json': json.dumps({'name': 'kitchen'}).encode(), 'idedata.
 
 class Receiver:
     """The server's side: one static key, pairing by a one-time key or by a person (`accept`), and builds whose outcome
-    the test chooses (`outcome`: completed, failed, provision, drop, or hold: it runs until the app cancels it)."""
+    the test chooses (`outcome`: completed, failed, provision, drop, or hold: it runs until the app cancels it or the test
+    sets `finish`)."""
 
-    def __init__(self):
-        self.private = bytes(range(1, 33))
+    def __init__(self, name='Workshop PC', seed=1):
+        self.name, self.private = name, bytes(range(seed, seed + 32))
         self.key, self.approved, self.pending = 'ABCD-EFGH-JKLM-NPQR', set(), set()
         self.window = True
         self.outcome, self.lines = 'completed', ['[1/2] Compiling', '\\033[32mINFO done\\033[0m']
@@ -73,18 +75,23 @@ class Receiver:
         self.targets = []
         self.jobs = []   # the target of each submitted job: compile, or clean first for a fresh build
         self.cancelled, self.running = [], asyncio.Event()   # the jobs the app cancelled (cancel_job); one runs
+        self.finish, self.files = asyncio.Event(), []   # lets a held job end; the YAML of each submitted job
+        self.ws = None
+        # Asleep: it reads and answers nothing, and closes nothing either, as a laptop with its lid shut.
+        self.awake = asyncio.Event()
+        self.awake.set()
 
     @property
     def pin(self):
         from noise.backends.default.keypairs import KeyPair25519
         return hashlib.sha256(bytes(KeyPair25519.from_private_bytes(self.private).public_bytes)).hexdigest()
 
-    async def start(self):
+    async def start(self, port=0):
         app = web.Application()
         app.router.add_get(build_server.PATH, self.handle)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
-        site = web.TCPSite(self.runner, '127.0.0.1', 0)
+        site = web.TCPSite(self.runner, '127.0.0.1', port)
         await site.start()
         self.port = site._server.sockets[0].getsockname()[1]
 
@@ -94,6 +101,7 @@ class Receiver:
     async def handle(self, request):
         ws = web.WebSocketResponse(max_msg_size=8 * 1024 * 1024)
         await ws.prepare(request)
+        await self.awake.wait()
         noise = NoiseConnection.from_name(build_server.PATTERN)
         noise.set_as_responder()
         noise.set_keypair_from_private_bytes(Keypair.STATIC, self.private)
@@ -108,7 +116,7 @@ class Receiver:
         peer = hashlib.sha256(bytes(state.rs.public_bytes)).hexdigest()
 
         async def answer(response, **extra):
-            body = {'intent_response': response, 'esphome_version': self.version, 'friendly_name': 'Workshop PC',
+            body = {'intent_response': response, 'esphome_version': self.version, 'friendly_name': self.name,
                     'auto_provision_supported': True, **extra}
             await ws.send_bytes(bytes(noise.encrypt(json.dumps(body).encode())))
         if intent == 'preview':
@@ -138,15 +146,24 @@ class Receiver:
     async def session(self, ws, noise):
         async def send(frame):
             await ws.send_bytes(bytes(noise.encrypt(json.dumps(frame).encode())))
+
+        async def held(number):
+            await self.finish.wait()
+            await self.awake.wait()
+            if number not in self.cancelled:
+                await send({'type': 'job_state_changed', 'job_id': number, 'status': 'completed', 'error_message': ''})
+        self.ws, self.holding = ws, []
         await send({'type': 'queue_status', 'idle': True, 'running': False, 'queue_depth': 0})
         parts, header = [], None
         async for message in ws:
+            await self.awake.wait()
             frame = json.loads(bytes(noise.decrypt(message.data)))
             kind = frame['type']
             if kind == 'submit_job':
                 header, parts = frame, []
                 self.targets.append(frame.get('target_esphome_version'))
                 self.jobs.append(frame.get('target'))
+                self.files.append(frame['configuration_filename'])
             elif kind == 'submit_job_chunk':
                 parts.append(base64.b64decode(frame['data_b64']))
                 if frame['is_last']:
@@ -162,11 +179,14 @@ class Receiver:
                         return
                     if self.outcome == 'hold':
                         self.running.set()
+                        self.holding.append(asyncio.get_running_loop().create_task(held(header['job_id'])))
                         continue
                     status = {'completed': 'completed', 'failed': 'failed', 'provision': 'failed'}[self.outcome]
                     await send({'type': 'job_state_changed', 'job_id': header['job_id'], 'status': status,
                                 'error_message': NO_INSTALL if self.outcome == 'provision' else 'compile failed' if status == 'failed' else '',
                                 **({'failure_reason': 'provision'} if self.outcome == 'provision' else {})})
+            elif kind == 'ping':
+                await send({'type': 'pong', 'nonce': frame['nonce']})
             elif kind == 'cancel_job':
                 self.cancelled.append(frame['job_id'])
                 await send({'type': 'job_state_changed', 'job_id': frame['job_id'], 'status': 'cancelled', 'error_message': ''})
@@ -189,7 +209,7 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.data = Path(self.folder.name)
         self.receiver = Receiver()
         await self.receiver.start()
-        self.server = BuildServer(self.data, version='2026.9.0')
+        self.servers = BuildServers(self.data, version='2026.9.0')
         self.bundle_calls = []
 
         async def bundle(profile, root, env, log, symbols=False):
@@ -200,13 +220,17 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
 
     async def asyncTearDown(self):
         build_server.server_build.make_bundle = self.original_bundle
-        await self.server.stop()
+        await self.servers.stop()
         await self.receiver.close()
         self.folder.cleanup()
 
+    @property
+    def server(self):
+        return self.servers.servers[0]
+
     async def paired(self):
-        await self.server.preview('127.0.0.1', self.receiver.port)
-        await self.server.pair('127.0.0.1', self.receiver.port, self.receiver.key)
+        await self.servers.preview('127.0.0.1', self.receiver.port)
+        await self.servers.pair('127.0.0.1', self.receiver.port, self.receiver.key)
         for _ in range(100):
             if self.server.connection == 'online':
                 return
@@ -225,57 +249,57 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(names, ['Mushroom', 'Cloud', 'Cactus', 'Umbrella', 'Santa', 'Strawberry', 'Key'])
 
     async def test_preview_shows_the_server_and_its_fingerprint(self):
-        found = await self.server.preview('127.0.0.1', self.receiver.port)
+        found = await self.servers.preview('127.0.0.1', self.receiver.port)
         self.assertEqual(found['pin'], self.receiver.pin)
         self.assertEqual((found['name'], found['esphome'], found['needs_key']), ('Workshop PC', '2026.9.1', True))
         self.assertEqual(len(found['emoji']), 7)
 
     async def test_a_server_that_does_not_answer_is_said_in_words(self):
         with self.assertRaises(Refused) as caught:
-            await self.server.preview('127.0.0.1', 1)
+            await self.servers.preview('127.0.0.1', 1)
         self.assertEqual(caught.exception.args[0], 'unreachable')
         with self.assertRaises(Refused):
-            await self.server.preview('bad host/x')
+            await self.servers.preview('bad host/x')
 
     async def test_pairing_needs_the_preview_and_then_links_at_once_with_the_key(self):
         with self.assertRaises(Refused) as caught:
-            await self.server.pair('127.0.0.1', self.receiver.port, self.receiver.key)
+            await self.servers.pair('127.0.0.1', self.receiver.port, self.receiver.key)
         self.assertEqual(caught.exception.args[0], 'preview_first')
         await self.paired()
         view = self.server.view()
         self.assertTrue(view['enabled'])
-        self.assertEqual(view['server']['state'], 'paired')
+        self.assertEqual(view['state'], 'paired')
         self.assertEqual(view['connection'], 'online')
         # Stored: a restarted app knows the server and its key, and keeps its own identity.
-        again = BuildServer(self.data, version='2026.9.0')
-        self.assertEqual(again.server['pin'], self.receiver.pin)
-        self.assertEqual((again.id, again.pin), (self.server.id, self.server.pin))
+        again = BuildServers(self.data, version='2026.9.0')
+        self.assertEqual(again.servers[0].row['pin'], self.receiver.pin)
+        self.assertEqual((again.id, again.pin), (self.servers.id, self.servers.pin))
 
     async def test_a_pairing_waits_for_the_person_to_accept_it_on_the_server(self):
-        await self.server.preview('127.0.0.1', self.receiver.port)
-        view = await self.server.pair('127.0.0.1', self.receiver.port)
-        self.assertEqual(view['server']['state'], 'pending')
-        self.assertFalse(view['enabled'])
+        await self.servers.preview('127.0.0.1', self.receiver.port)
+        view = await self.servers.pair('127.0.0.1', self.receiver.port)
+        self.assertEqual(view['servers'][0]['state'], 'pending')
+        self.assertFalse(view['servers'][0]['enabled'])
         self.receiver.accept.set()
         for _ in range(100):
             if self.server.connection == 'online':
                 break
             await asyncio.sleep(0.02)
-        self.assertEqual(self.server.server['state'], 'paired')
-        self.assertTrue(self.server.enabled)
+        self.assertEqual(self.server.row['state'], 'paired')
+        self.assertTrue(self.server.row['enabled'])
 
     async def test_a_closed_pairing_window_is_said(self):
         self.receiver.window = False
-        await self.server.preview('127.0.0.1', self.receiver.port)
+        await self.servers.preview('127.0.0.1', self.receiver.port)
         with self.assertRaises(Refused) as caught:
-            await self.server.pair('127.0.0.1', self.receiver.port)
+            await self.servers.pair('127.0.0.1', self.receiver.port)
         self.assertEqual(caught.exception.args[0], 'no_window')
 
     async def test_a_server_with_another_key_than_the_one_checked_gets_nothing(self):
-        await self.server.preview('127.0.0.1', self.receiver.port)
+        await self.servers.preview('127.0.0.1', self.receiver.port)
         self.receiver.private = bytes(range(2, 34))   # reinstalled, or someone else at that address
         with self.assertRaises(Refused) as caught:
-            await self.server.pair('127.0.0.1', self.receiver.port, self.receiver.key)
+            await self.servers.pair('127.0.0.1', self.receiver.port, self.receiver.key)
         self.assertEqual(caught.exception.args[0], 'mismatch')
         self.assertFalse(self.receiver.approved)
 
@@ -305,28 +329,28 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(images['table'].stat().st_size, 3072)
         self.assertFalse((staged / 'build' / 'firmware.elf').exists())   # the debug symbols stay on the server
         self.assertIn('INFO done', [line.strip() for line in logs])   # the colour codes, written out, are gone
-        self.assertEqual(self.server.last['where'], 'server')
+        self.assertEqual(self.server.row['last']['where'], 'server')
         self.assertIsNone(self.server.building)
 
     async def test_with_debug_information_kept_the_elf_comes_back_where_a_crash_is_read(self):
         from reports.crashes import Decoder
         await self.paired()
         await self.build()
-        self.assertEqual((self.server.view()['symbols'], self.server.view()['kept']), (False, []))
-        self.assertTrue(self.server.set_symbols(True)['symbols'])
-        self.assertTrue(BuildServer(self.data, version='2026.9.0').symbols)   # stored
+        self.assertEqual((self.servers.view()['symbols'], self.servers.view()['kept']), (False, []))
+        self.assertTrue(self.servers.set_symbols(True)['symbols'])
+        self.assertTrue(BuildServers(self.data, version='2026.9.0').symbols)   # stored
         await self.build(text='esphome: {name: again}')
         self.assertEqual([symbols for _, symbols in self.bundle_calls], [False, True])
-        elf = self.server.symbols_of('kitchen')
+        elf = self.servers.symbols_of('kitchen')
         self.assertEqual(elf.read_bytes(), ARTIFACTS['build/firmware.elf'])
         self.assertEqual(Decoder(self.data).elf('kitchen'), elf)
-        self.assertEqual(self.server.view()['kept'], [{'name': 'kitchen', 'bytes': elf.stat().st_size}])
+        self.assertEqual(self.servers.view()['kept'], [{'name': 'kitchen', 'bytes': elf.stat().st_size}])
         for other in ('..', '../kitchen', 'porch', ''):
-            self.assertIsNone(self.server.symbols_of(other))
+            self.assertIsNone(self.servers.symbols_of(other))
         # Off again: the next build leaves none, and the old one goes with its images.
-        self.server.set_symbols(False)
+        self.servers.set_symbols(False)
         await self.build(text='esphome: {name: third}')
-        self.assertIsNone(self.server.symbols_of('kitchen'))
+        self.assertIsNone(self.servers.symbols_of('kitchen'))
 
     async def test_a_flood_of_lines_leaves_the_app_its_turn(self):
         # A server that compiled ahead of a slow network sends hundreds of lines at once. An alarm waits for none of it:
@@ -345,13 +369,10 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
             def __init__(self, frames):
                 self.frames = iter(frames)
 
-            def __aiter__(self):
-                return self
-
-            async def __anext__(self):
-                for frame in self.frames:
-                    return types.SimpleNamespace(type=build_server.link.aiohttp.WSMsgType.BINARY, data=frame)
-                raise StopAsyncIteration
+            async def receive(self):
+                kinds = build_server.link.aiohttp.WSMsgType
+                frame = next(self.frames, None)
+                return types.SimpleNamespace(type=kinds.BINARY if frame else kinds.CLOSED, data=frame)
 
             async def close(self):
                 pass
@@ -389,16 +410,16 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         await self.build(text=on_dev)
         await self.build(text=on_dev)   # the install of the same update
         self.assertEqual(len(self.receiver.bundles), 1)
-        digest, images, pin, at = self.server.built['kitchen.yaml']
-        self.server.built['kitchen.yaml'] = (digest, images, pin, at - build_server.REUSE_MOVING_SECONDS - 1)
+        digest, images, pin, at = self.servers.built['kitchen.yaml']
+        self.servers.built['kitchen.yaml'] = (digest, images, pin, at - build_server.REUSE_MOVING_SECONDS - 1)
         logs = []
         await self.build(logs, text=on_dev)   # a reinstall later
         self.assertEqual(len(self.receiver.bundles), 2)
         self.assertFalse(any('the same as in the build' in line for line in logs))
         # A release tag builds the same whenever.
         tagged = on_dev.replace('ref: dev', 'ref: screens-v0.57.0')
-        digest, images, pin, at = self.server.built['kitchen.yaml']
-        self.server.built['kitchen.yaml'] = (digest, images, pin, at - 3600)
+        digest, images, pin, at = self.servers.built['kitchen.yaml']
+        self.servers.built['kitchen.yaml'] = (digest, images, pin, at - 3600)
         await self.build(text=tagged)
         self.assertEqual(len(self.receiver.bundles), 2)
 
@@ -409,8 +430,8 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         candidate = ('substitutions:\n  GITHUB_REF: "release-candidate"\npackages:\n  display:\n'
                      '    url: https://github.com/example/screens\n    ref: release-candidate\n')
         await self.build(text=candidate)
-        digest, images, pin, at = self.server.built['kitchen.yaml']
-        self.server.built['kitchen.yaml'] = (digest, images, pin, at - build_server.REUSE_MOVING_SECONDS - 1)
+        digest, images, pin, at = self.servers.built['kitchen.yaml']
+        self.servers.built['kitchen.yaml'] = (digest, images, pin, at - build_server.REUSE_MOVING_SECONDS - 1)
         logs = []
         await self.build(logs, text=candidate)
         self.assertEqual(len(self.receiver.bundles), 2)
@@ -457,11 +478,11 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(Fallback) as caught:
             await self.build()
         self.assertEqual(caught.exception.reason, 'provision')
-        self.assertEqual(self.server.last['where'], 'here')
+        self.assertEqual(self.server.row['last']['where'], 'here')
         # What the server said goes to the card with the reason, whole: only that line says what the server lacks, and
         # the card's advice to update the server stands on it (BuildServerCard.vue).
-        self.assertEqual(self.server.last['reason'], 'provision')
-        said = self.server.last['detail']
+        self.assertEqual(self.server.row['last']['reason'], 'provision')
+        said = self.server.row['last']['detail']
         self.assertEqual(self.server.view()['last']['detail'], said)
         # Kept at both ends: the server's own sentence, and the last lines of its pip run, where the reason stands.
         # Cut at 300 characters from the start, all that was left was what pip had collected.
@@ -486,7 +507,7 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
             await self.build()
         self.assertEqual(caught.exception.reason, 'lost')
         # Only a server that could not install ESPHome has its words kept for the card.
-        self.assertNotIn('detail', self.server.last)
+        self.assertNotIn('detail', self.server.row['last'])
 
     async def test_a_build_cancelled_in_the_app_is_cancelled_on_the_server(self):
         """GitHub #499: a person cancels a build that runs on the server (BuildQueue.cancel stops its task); the server
@@ -509,17 +530,10 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         images = await self.build()
         self.assertTrue(images['factory'].is_file())
 
-    async def test_off_or_away_the_build_falls_back(self):
-        with self.assertRaises(Fallback) as caught:
-            await self.build()
-        self.assertEqual(caught.exception.reason, 'off')
+    async def test_a_server_that_went_away_sends_the_build_elsewhere(self):
         await self.paired()
-        self.server.set_enabled(False)
-        with self.assertRaises(Fallback):
-            await self.build()
-        self.server.set_enabled(True)
         # The server went away: the link is gone and the next try has not reached it.
-        await self.server.stop()
+        await self.servers.stop()
         self.server.connection = 'offline'
         with self.assertRaises(Fallback) as caught:
             await self.build()
@@ -527,7 +541,7 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_server_that_forgot_the_app_says_pair_again(self):
         await self.paired()
-        await self.server.stop()
+        await self.servers.stop()
         self.receiver.approved.clear()
         self.server.start()
         for _ in range(100):
@@ -540,16 +554,16 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         """The paired server, which the app still has at an address nothing answers at, or another server (`other`), and
         what Home Assistant sees on the network."""
         await self.paired()
-        await self.server.stop()
-        self.server.server.update(host='localhost' if other else '127.0.0.2')
+        await self.servers.stop()
+        self.server.row.update(host='localhost' if other else '127.0.0.2')
         if other:
-            self.server.server['pin'] = '0' * 64
+            self.server.row['pin'] = '0' * 64
         self.asked = 0
 
         async def neighbours():
             self.asked += 1
             return near
-        self.server.neighbours = neighbours
+        self.servers.neighbours = neighbours
         self.server.start()
 
     async def until(self, *connections):
@@ -563,14 +577,14 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         with mock.patch.object(build_server.server, 'STEP_SECONDS', 0.3):
             await self.at_old_address([('Television', '127.0.0.9'), ('workshop-pc', '127.0.0.1')])
             await self.until('online')
-        self.assertEqual(self.server.server['host'], '127.0.0.1')
-        again = BuildServer(self.data, version='2026.9.0')
-        self.assertEqual((again.server['host'], again.server['state']), ('127.0.0.1', 'paired'))
+        self.assertEqual(self.server.row['host'], '127.0.0.1')
+        [again] = BuildServers(self.data, version='2026.9.0').servers
+        self.assertEqual((again.row['host'], again.row['state']), ('127.0.0.1', 'paired'))
 
     async def test_another_server_with_the_same_name_is_never_taken(self):
         await self.at_old_address([('Workshop PC', '127.0.0.1')], other=True)
         await self.until('mismatch')
-        self.assertEqual((self.server.server['host'], self.asked), ('localhost', 1))
+        self.assertEqual((self.server.row['host'], self.asked), ('localhost', 1))
 
     async def test_a_server_that_is_off_is_looked_for_once_in_a_while(self):
         with mock.patch.object(build_server.server, 'STEP_SECONDS', 0.1), \
@@ -578,7 +592,7 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
             await self.at_old_address([('Television', '127.0.0.1')])
             await self.until('offline')
             await asyncio.sleep(0.5)
-        self.assertEqual((self.server.server['host'], self.asked), ('127.0.0.2', 1))
+        self.assertEqual((self.server.row['host'], self.asked), ('127.0.0.2', 1))
 
     def test_what_home_assistant_sees_as_names_and_addresses(self):
         from home_assistant.neighbours import devices
@@ -593,11 +607,14 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_forget_stops_sending_builds(self):
         await self.paired()
-        view = await self.server.forget()
-        self.assertIsNone(view['server'])
-        self.assertFalse(view['enabled'])
-        with self.assertRaises(Refused):
-            self.server.set_enabled(True)
+        number = self.server.id
+        view = await self.servers.forget(number)
+        self.assertEqual(view['servers'], [])
+        self.assertFalse(self.servers.wanted())
+        for gone in (lambda: self.servers.set_enabled(number, True), lambda: self.servers.named(number)):
+            with self.assertRaises(Refused) as caught:
+                gone()
+            self.assertEqual(caught.exception.args[0], 'gone')
 
 
 @unittest.skipUnless(HAS_DEPS, 'needs aiohttp, noiseprotocol and PyYAML')
@@ -669,66 +686,86 @@ class FirmwareTest(unittest.IsolatedAsyncioTestCase):
         self.profile = base / 'esphome' / 'kitchen.yaml'
         self.profile.write_text('esphome: {name: kitchen}')
         self.firmware = Firmware(base / 'esphome', base / 'data')
-        self.firmware.job = {'file': 'kitchen.yaml', 'state': 'running'}
-        self.firmware._secret_values = set()
         images = build_server.stage_artifacts(tarball(ARTIFACTS), base / 'data' / 'build' / 'kitchen' / 'server')
 
         class Server:
-            server = {'name': 'Workshop PC'}
-            outcome = images
+            id, name, outcome, fresh, links = 'workshop', 'Workshop PC', images, [], 1
 
-            def wanted(self):
+            def away(self):
                 return True
 
-            fresh = []
-
-            async def compile(self, profile, root, data, env, log, phase, fresh=False):
+            async def compile(self, profile, root, data, env, log, phase, fresh=False, packing=None):
                 self.fresh.append(fresh)
                 phase('build')
                 log('[3/9] Compiling \\033[32mok\\033[0m')
                 if isinstance(self.outcome, Exception):
                     raise self.outcome
                 return self.outcome
-        self.server = self.firmware.server = Server()
 
-        async def seed(profile, env):
-            self.seeded = True
-        self.seeded = False
-        self.firmware.seed_cache = seed
+        class Servers:
+            def find(_, number):
+                return self.server
+
+            def choose(_, tried=(), taken=()):
+                return build_server.choice.choose([build_server.choice.Seen('workshop', connection=self.connection)], True, tried)
+        self.server, self.connection = Server(), 'online'
+        self.firmware.servers = Servers()
+        self.profile = self.firmware.profile('kitchen.yaml')
+        self.here = []   # what this machine did for a compile
+
+        async def seed(job, profile, env):
+            self.here.append('seed')
+
+        async def compile_here(job, profile):
+            self.here.append('compile')
+        self.firmware.seed_cache, self.firmware.compile_here = seed, compile_here
 
     async def asyncTearDown(self):
         self.folder.cleanup()
 
+    def job(self, action='install', target='192.168.1.20'):
+        return Job({'file': 'kitchen.yaml', 'action': action, 'target': target, 'state': 'running'}, Alone(self.firmware.servers))
+
+    async def compiled(self):
+        job = self.job()
+        await self.firmware.compile(job, self.profile, {})
+        return job
+
     async def test_a_cleaned_build_folder_is_cleaned_on_the_server_too(self):
-        """Firmware.clean_build (a plugin part changed) marks the profile; its next build on the server is fresh, the one
+        """Firmware.clean_build (a plugin part changed) marks the profile; its next build on a server is fresh, the one
         after it is not."""
-        profile = self.firmware.profile('kitchen.yaml')
-        await self.firmware.clean_build('kitchen.yaml')
-        self.assertTrue(await self.firmware.compile_on_server(profile, {}))
-        self.assertTrue(await self.firmware.compile_on_server(profile, {}))
-        self.assertEqual(self.server.fresh, [True, False])
+        self.assertTrue(await self.firmware.clean_build('kitchen.yaml'))
+        await self.compiled()
+        await self.compiled()
+        self.assertEqual((self.server.fresh, self.here), ([True, False], []))
 
     async def test_the_upload_sends_what_the_server_built(self):
-        self.assertTrue(await self.firmware.compile_on_server(self.firmware.profile('kitchen.yaml'), {}))
-        self.assertEqual(self.firmware.job['where'], 'server')
-        profile = self.firmware.profile('kitchen.yaml')
-        ota = self.firmware.served_file(profile, 'install', '192.168.1.20')
-        usb = self.firmware.served_file(profile, 'install', '/dev/ttyUSB0')
-        table = self.firmware.served_file(profile, 'widen', '192.168.1.20')
+        job = await self.compiled()
+        self.assertEqual((job.facts['where'], job.facts['server']), ('server', 'Workshop PC'))
+        ota = self.firmware.served_file(self.profile, 'install', '192.168.1.20')
+        usb = self.firmware.served_file(self.profile, 'install', '/dev/ttyUSB0')
+        table = self.firmware.served_file(self.profile, 'widen', '192.168.1.20')
         self.assertTrue(ota[1].endswith('build/firmware.ota.bin'))
         self.assertTrue(usb[1].endswith('build/firmware.factory.bin'))
         self.assertTrue(table[1].endswith('partition-table.bin'))
         # The app's own lookups read the server's build as one made here.
-        self.assertEqual(self.firmware.factory_image(profile), Path(usb[1]))
+        self.assertEqual(self.firmware.factory_image(self.profile), Path(usb[1]))
         self.assertEqual(self.firmware.image_size('kitchen.yaml'), 2000)
 
     async def test_a_fallback_builds_here_and_says_why(self):
-        self.server.outcome = Fallback('offline')
-        self.assertFalse(await self.firmware.compile_on_server(self.firmware.profile('kitchen.yaml'), {}))
-        self.assertEqual((self.firmware.job['where'], self.firmware.job['fallback']), ('here', 'offline'))
-        self.assertTrue(self.seeded)   # the compile cache a build here starts from
-        self.assertTrue(any('Building here instead' in line for line in self.firmware.logs))
-        self.assertEqual(self.firmware.served_file(self.firmware.profile('kitchen.yaml'), 'install', 'host'), [])
+        self.server.outcome = Fallback('lost', 'closed')
+        job = await self.compiled()
+        self.assertEqual((job.facts['where'], job.facts['fallback']), ('here', 'lost'))
+        self.assertEqual(self.here, ['seed', 'compile'])   # the compile cache a build here starts from, then the compile
+        self.assertEqual(list(job.logs)[-2:], ['Build server Workshop PC: the link to the build server dropped during the build. (closed)',
+                                               'Building here instead.'])
+        self.assertEqual(self.firmware.served_file(self.profile, 'install', 'host'), [])
+
+    async def test_a_server_that_is_away_is_not_asked_and_the_log_says_why(self):
+        self.connection = 'offline'
+        job = await self.compiled()
+        self.assertEqual((job.facts['where'], job.facts['fallback'], self.server.fresh), ('here', 'offline', []))
+        self.assertEqual(list(job.logs), ['Build server: the build server is not reachable right now.', 'Building here instead.'])
 
     async def sent_to(self, target, addresses):
         """Where an install goes whose screen is at each of `addresses` in turn: before the build, then after it."""
@@ -736,15 +773,16 @@ class FirmwareTest(unittest.IsolatedAsyncioTestCase):
         self.firmware.address_of = lambda file: next(places)
         self.firmware.build_env = lambda profile: {}
 
-        async def command(profile, stage, before, after, env, options=()):
+        async def command(job, profile, stage, before, after, env, options=()):
             sent.append(after[1])
         self.firmware.command = command
-        await self.firmware.carry_out(self.firmware.profile('kitchen.yaml'), 'install', target)
+        job = self.job(target=target)
+        await self.firmware.carry_out(job, self.profile)
+        self.assertEqual(job.facts['target'], sent[0])
         return sent
 
     async def test_an_install_goes_to_where_the_screen_is_after_the_build(self):
         self.assertEqual(await self.sent_to('192.168.1.20', ['192.168.1.20', '192.168.1.31']), ['192.168.1.31'])
-        self.assertEqual(self.firmware.job['target'], '192.168.1.31')
         # Away for Home Assistant just now, or an address a person chose: as asked.
         self.assertEqual(await self.sent_to('192.168.1.20', ['192.168.1.20', None]), ['192.168.1.20'])
         self.assertEqual(await self.sent_to('192.168.1.99', ['192.168.1.20', '192.168.1.31']), ['192.168.1.99'])
@@ -752,7 +790,8 @@ class FirmwareTest(unittest.IsolatedAsyncioTestCase):
     async def test_a_failure_on_the_server_fails_the_job(self):
         self.server.outcome = Failed('The build failed on Workshop PC')
         with self.assertRaises(RuntimeError):
-            await self.firmware.compile_on_server(self.firmware.profile('kitchen.yaml'), {})
+            await self.compiled()
+        self.assertEqual(self.here, [], 'the same YAML fails here too')
 
 
 if __name__ == '__main__':

@@ -1,8 +1,6 @@
 """The app at work: Home Assistant on one side, the screens on the other, and what the editor saved in between. Every
 subject is a trait of its own beside this file (its state in `boot_<subject>`, then what it does); this file puts
 them together."""
-import asyncio
-import contextlib
 from pathlib import Path
 
 import core
@@ -83,12 +81,9 @@ class Manager(Builds, Previews, Grids, Screens, Pairing, Registry, Settings, Lay
 
     async def close(self):
         """The app stops: a build that runs is cut off, and what is kept is written."""
-        await self.build_server.stop()
+        await self.build_servers.stop()
         await self.build_queue.close()
-        task = self.firmware.task
-        if task and not task.done():
-            task.cancel()
-            with contextlib.suppress(asyncio.CancelledError): await task
+        await self.firmware.stop_jobs()
         await self.feedback.close()
         await self.reports.close()
         await self.drawer.close()

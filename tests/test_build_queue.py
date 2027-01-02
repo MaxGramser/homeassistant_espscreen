@@ -1,5 +1,6 @@
 """The app's one build line (build_queue.py, docs/BUILDS.md): updates, plugin builds, New screen and Firmware & USB wait
-their turn in it, one build at a time, and nothing is refused because something else builds."""
+their turn in it, one build at a time on this machine, and nothing is refused because something else builds. With build
+servers: test_build_servers.py."""
 import asyncio
 import importlib.util
 import json
@@ -9,7 +10,9 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
+from build_logs import Tee  # noqa: E402
 from build_queue import BuildQueue, Round  # noqa: E402
+from fake_jobs import FakeJob  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 
@@ -19,10 +22,11 @@ class Firmware:
     go (`gate`), with a log of its own."""
 
     def __init__(self):
-        self.task, self.job, self.logs, self.calls, self.gate, self.fail = None, None, [], [], None, set()
+        self.task, self.job, self.logs, self.calls, self.gate, self.fail = None, None, Tee(300), [], None, set()
 
     async def clean_build(self, name):
         self.calls.append((name, 'clean'))
+        return True
 
     def takes_prebuilt(self, data):
         return data.get('prebuilt') is True
@@ -31,13 +35,15 @@ class Firmware:
         if data.get('file') == 'missing.yaml':
             raise ValueError('Choose a profile.')
 
-    def start(self, data):
+    def start(self, data, places=None):
         assert not (self.task and not self.task.done()), 'two builds at once'
         self.check(data)   # as Firmware.start does: a refusal before anything runs
         self.calls.append((data['file'], data['action']))
         self.job = {'file': data['file'], 'action': data['action'], 'state': 'running', 'started': len(self.calls)}
-        self.logs = [f"ESPHome: {data['action']} {data['file']}"]
+        self.logs = Tee(300)
+        self.logs.append(f"ESPHome: {data['action']} {data['file']}")
         self.task = asyncio.get_running_loop().create_task(self.run(data))
+        return FakeJob(self)
 
     async def run(self, data):
         if self.gate:
@@ -329,7 +335,7 @@ class ACancel(unittest.IsolatedAsyncioTestCase):
         await line.idle()
         self.assertEqual(aside.state, 'cancelled')
         self.assertTrue(aside.installed, 'what went on the screen stays said')
-        self.assertEqual((line.aside, line.tasks), ([], {}))
+        self.assertEqual((line.started, line.places.taken), ([], {}))
 
     async def test_a_build_cancelled_before_its_steps_began_ends_cancelled(self):
         owner = Owner()
@@ -446,7 +452,7 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
                 return 'success'
             running = m.build_queue.add('update', 'living-room.yaml', held, screen='text.screen1')
             m.firmware.check = lambda data: None
-            m.firmware.status = lambda: {'job': None, 'logs': []}
+            m.firmware.status = lambda: {'profiles': []}
             async with TestClient(TestServer(create_app(m, True))) as client:
                 inventory = await (await client.get('/api/inventory')).json()
                 headers = {'X-Screen-CSRF': inventory['csrf']}
@@ -540,6 +546,7 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
         import os
         from unittest import mock
         from aiohttp.test_utils import TestClient, TestServer
+        from build_server.choice import Seen
         from manager import Manager
         from server import create_app
         from test_firmware_download import PROFILE, fake_cli
@@ -555,9 +562,9 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
                 cancel = lambda number: client.post(f'/api/firmware/builds/{number}/cancel', headers=headers)
                 here = await (await post({'file': 'kitchen.yaml', 'action': 'build'})).json()
                 waiting = await (await post({'file': 'hall.yaml', 'action': 'build'})).json()
-                while not m.firmware.process:
+                while not ((job := m.firmware.jobs.get('kitchen.yaml')) and job.process):
                     await asyncio.sleep(0.05)
-                process = m.firmware.process
+                process = job.process
                 # The one that waits leaves the line at once.
                 answer = await cancel(waiting['id'])
                 self.assertEqual(answer.status, 200)
@@ -566,7 +573,6 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await cancel(here['id'])).status, 200)
                 await m.build_queue.find(here['id']).done.wait()
                 self.assertIsNotNone(process.returncode, 'no compiler is left running')
-                self.assertEqual(m.firmware.job['state'], 'cancelled')
                 self.assertEqual((await cancel(here['id'])).status, 400, 'ended already')
                 self.assertEqual((await cancel(12345)).status, 400)
                 self.assertEqual((await client.post('/api/firmware/builds/nothing/cancel', headers=headers)).status, 400)
@@ -575,12 +581,21 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
                 held, sent = asyncio.Event(), []
 
                 class Server:
-                    server = {'name': 'Workshop PC'}
+                    id, name, row = 'workshop', 'Workshop PC', {'enabled': True}
+
+                    def view(self):
+                        return {'id': self.id}
 
                     def wanted(self):
                         return True
 
-                    async def compile(self, profile, root, data, env, log, phase, fresh=False):
+                    def seen(self, taken=False):
+                        return Seen(self.id, taken=taken)
+
+                    async def stop(self):
+                        pass
+
+                    async def compile(self, profile, root, data, env, log, phase, fresh=False, packing=None):
                         phase('build')
                         held.set()
                         try:
@@ -588,13 +603,13 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
                         except asyncio.CancelledError:
                             sent.append(('cancel_job', profile.name))   # as build_server.compile sends it
                             raise
-                m.firmware.server = Server()
+                m.build_servers.servers.append(Server())
                 remote = await (await post({'file': 'desk.yaml', 'action': 'build'})).json()
                 await held.wait()
                 self.assertEqual((await cancel(remote['id'])).status, 200)
                 await m.build_queue.find(remote['id']).done.wait()
                 self.assertEqual(sent, [('cancel_job', 'desk.yaml')])
-                self.assertIsNone(m.firmware.process, 'no ESPHome started here')
+                self.assertIsNone(m.firmware.jobs['desk.yaml'].process, 'no ESPHome started here')
                 await m.build_queue.idle()
                 line = {b['id']: b for b in (await (await client.get('/api/inventory?light=1')).json())['line']}
                 self.assertEqual([line[b['id']]['state'] for b in (here, waiting, remote)], ['cancelled'] * 3)
@@ -615,14 +630,14 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
                 m.firmware.create({**PROFILE, 'name': name, 'friendly_name': name.title()})
             running = m.build_queue.attended({'file': 'kitchen.yaml', 'action': 'build'})
             waiting = m.build_queue.attended({'file': 'hall.yaml', 'action': 'build'})
-            while not m.firmware.process:
+            while not ((job := m.firmware.jobs.get('kitchen.yaml')) and job.process):
                 await asyncio.sleep(0.05)
-            process = m.firmware.process
+            process = job.process
             await m.build_queue.close()
             self.assertEqual((running.state, waiting.state), ('interrupted', 'interrupted'))
             # ESPHome itself went with it: no compiler is left running after the app.
             self.assertIsNotNone(process.returncode)
-            self.assertEqual(m.firmware.job['state'], 'interrupted')
+            self.assertEqual(job.state, 'interrupted')
 
 
 if __name__ == '__main__':

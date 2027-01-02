@@ -139,14 +139,15 @@ class OlderScreens(unittest.TestCase):
             firmware.run = lambda *args: asyncio.sleep(0)
             with unittest.mock.patch('shutil.which', return_value='/usr/bin/esphome'):
                 async def start():
-                    firmware.start({'file': 'kitchen.yaml', 'action': 'validate'})
+                    job = firmware.start({'file': 'kitchen.yaml', 'action': 'validate'})
                     self.assertIn('captive_portal:', path.read_text(), 'validating changes nothing')
-                    await firmware.task
-                    firmware.start({'file': 'kitchen.yaml', 'action': 'build'})
-                    await firmware.task
-                asyncio.run(start())
+                    await job.task
+                    job = firmware.start({'file': 'kitchen.yaml', 'action': 'build'})
+                    await job.task
+                    return job
+                job = asyncio.run(start())
             self.assertNotIn('captive_portal', load(path.read_text()))
-            self.assertTrue(any('hotspot' in line for line in firmware.logs))
+            self.assertTrue(any('hotspot' in line for line in job.logs))
 
 
 class HotspotName(unittest.TestCase):
@@ -192,8 +193,8 @@ class HotspotName(unittest.TestCase):
             firmware.run = lambda *args: asyncio.sleep(0)
             with unittest.mock.patch('shutil.which', return_value='/usr/bin/esphome'):
                 async def start():
-                    firmware.start({'file': 'kitchen.yaml', 'action': 'build'})
-                    await firmware.task
+                    job = firmware.start({'file': 'kitchen.yaml', 'action': 'build'})
+                    await job.task
                 asyncio.run(start())
             self.assertEqual(load(path.read_text())['wifi']['ap']['ssid'], 'Tessera Kitchen')
 

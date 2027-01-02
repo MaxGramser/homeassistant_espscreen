@@ -25,7 +25,7 @@ class ScreenUpdate:
     def __init__(self, updater, inbox, build=None):
         self.updater, self.manager, self.inbox = updater, updater.manager, inbox
         # Called without a build (a test, a bridge round to finish): one that is in no round and whose phase nobody reads.
-        self.build = build or SimpleNamespace(phase=None, round=None, verified=None)
+        self.build = build or SimpleNamespace(phase=None, round=None, verified=None, memory=None, log=None, step_logs=[])
 
     async def run(self):
         """'success', 'skipped' or 'failed', kept with its sentence as the screen's last result."""
@@ -95,32 +95,29 @@ class ScreenUpdate:
         try:
             installed = await self.install_once()
         except (ValueError, Ended):
-            plugins.settle_joined(self.inbox, joined, False, 'interrupted')
+            plugins.settle_joined(self.inbox, joined, False, 'interrupted', log=self.build.log)
             raise
         except asyncio.CancelledError:
             # Cancelled by a person (BuildQueue.cancel, GitHub #499): what came along stays out, or the next look at the
             # plugins (Plugins.settle) would start the build again by itself. A restart of the app leaves it to that look.
             if getattr(self.build, 'cancelled', False):
-                plugins.settle_joined(self.inbox, joined, False, 'cancelled')
+                plugins.settle_joined(self.inbox, joined, False, 'cancelled', log=self.build.log)
             raise
         if installed:
-            plugins.settle_joined(self.inbox, joined, True)
+            plugins.settle_joined(self.inbox, joined, True, log=self.build.log)
             return installed
-        plugins.settle_joined(self.inbox, joined, False, logs=self.logs())
+        plugins.settle_joined(self.inbox, joined, False, logs=self.build.step_logs, log=self.build.log)
         return await self.install_once()
-
-    def logs(self):
-        return list(getattr(self.manager.firmware, 'logs', None) or [])
 
     def why_failed(self):
         """A build the machine had no memory for says so (build_memory, app 0.4.65), the rest points at the log."""
-        memory = (self.manager.firmware.job or {}).get('memory') or {}
+        memory = self.build.memory or {}
         if memory.get('reason') == 'out':
             free = f'{memory["free_mb"] / 1024:.1f} GB' if memory.get('free_mb') is not None else '?'
             return english('addon.updates.build_memory', free=free, need=f'{memory.get("need_mb", 0) / 1024:.1f} GB')
         if memory.get('reason') == 'limit':
             return english('addon.updates.build_memory_limit')
-        culprit = self.manager.plugins.blame(self.inbox, self.logs())
+        culprit = self.manager.plugins.blame(self.inbox, self.build.step_logs)
         if not culprit:
             return english('addon.updates.build_failed')
         # The core built, a plugin of this screen did not: say which, and that its update is the way out.
@@ -131,7 +128,7 @@ class ScreenUpdate:
 
     async def verify(self):
         self.build.phase = 'verify'
-        # The screen restarts and is checked: that is waiting, not building, so the slot goes to the next build.
+        # The screen restarts and is checked: that is waiting, not building, so its place goes to the next build.
         self.updater.line.handoff(self.build)
         if not await self.updater.wait_for_target(self.inbox, self.target):
             self.build.verified = False

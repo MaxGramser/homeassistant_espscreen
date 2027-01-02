@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
 import build_cache  # noqa: E402
+from fake_jobs import FakeJob  # noqa: E402
 
 LIST = 'https://example.test/release'
 FILE = 'https://example.test/cache.tar.gz'
@@ -162,6 +163,7 @@ class Builds:
         self.job = {'state': self.states.pop(0)}
         self.logs = [f"build {len(self.started)}: {self.job['state']}"]
         self.task = asyncio.create_task(asyncio.sleep(0))
+        return FakeJob(self)
 
 
 class Make(unittest.IsolatedAsyncioTestCase):

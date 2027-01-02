@@ -1,34 +1,36 @@
-"""The app's one build slot and the line in front of it (docs/BUILDS.md).
+"""The line of everything that builds in the app (docs/BUILDS.md).
 
-ESPHome builds one firmware at a time here (Firmware.start), and everything that builds goes through this line: a
-firmware update (one screen, Update all, the nightly round), a plugin build, New screen, and Firmware & USB with its
-YAML check. Nothing is refused because something else builds; it waits its turn, and the page says so.
+Everything that builds goes through this line: a firmware update (one screen, Update all, the nightly round), a plugin
+build, New screen, and Firmware & USB with its YAML check. Nothing is refused because something else builds; it waits its
+turn, and the page says so. This machine compiles one firmware at a time; every free build server compiles one beside it
+(build_places.py), so as many screens build at once as there are servers.
 
 A build is what was asked for one profile, with the steps of its kind (`run`): an update installs, waits for the screen
 and may go over a bridge, a plugin build installs and then settles its plugins, Firmware & USB runs one ESPHome action.
-The build keeps the slot until all of its steps are done, so nothing else starts between two steps of an update.
 
 - Order: as asked, except that what a person follows on the page (`attended`: New screen, Firmware & USB, the YAML
-  check) goes before the updates and plugin builds that wait. A build that runs is never stopped for another.
+  check) goes before the updates and plugin builds that wait. The first that can start does (`_start_next`). A build that
+  runs is never stopped for another.
 - One build per screen: what is asked for a profile that already waits joins that build (`join`): a plugin build and an
   update of one screen are one build, since an update builds the screen's plugins file too. A build that runs takes
-  nothing more (it may have read its YAML already); what is asked meanwhile waits for a build after it.
+  nothing more (it may have read its YAML already); what is asked meanwhile waits for a build after it, so a profile is
+  never built twice at once.
 - Every build has an id, and the last ones that ended stay (`ENDED`) with their outcome and their log, so whoever
   follows one (the page, a test) reads how it ended, also when the next build started at once. The line goes to the
   page with every live answer (`payload`, the inventory's `line`), and every change of it asks for one (`_changed`).
 - A round (Update all, the nightly round) is several builds that belong together: one that fails ends the ones of its
   round that still wait, so a bad build never reaches the next screen. A build someone asked for apart as well (a
   screen's own Update, a plugin) no longer counts in the round, so it is never left out for another screen's failure.
-- The slot is ESPHome's, not the build's (docs/BUILDS.md, "Building ahead"). A build gives it up while it only waits
-  (`handoff`: its screen restarts and is checked, or it waits for its turn to install in a round) and the next build
-  compiles meanwhile; its next ESPHome step takes the slot back before anything that waits in the line (`step`,
-  `reacquire`). A build that waits beside the line still counts as running for its screen (`aside`).
+- A build has a place while it works: this machine, or a build server. It keeps this machine between its steps, so
+  nothing else starts between two steps of an update, and gives it up while it only waits (`handoff`: its screen restarts
+  and is checked, or it waits for its turn to install in a round). Its next ESPHome step asks for a place again, before
+  anything that waits in the line (`take`).
 - Drawing a plugin for the editor (`drawing`, plugins/drawing.py) is a build in this line too: it keeps the machine busy
-  as an ESPHome build does, so the two never run together here. With a build server the firmware is compiled on another
-  machine, and a drawing then runs beside the slot (`_beside`). Never two drawings at once.
+  as an ESPHome build does, so the two never run together here. While the firmware is compiled on a build server a
+  drawing runs beside it. Never two drawings at once.
 - A person can cancel a build (`cancel`, GitHub #499): one that waits leaves the line, one that runs is stopped (its
-  ESPHome with it, and its job on a build server). It ends `cancelled`, never `failed`: its round goes on, and the next
-  build starts.
+  ESPHome with it, and its job on its build server). It ends `cancelled`, never `failed`: its round goes on, and the
+  builds beside it do not notice.
 """
 import asyncio
 import collections
@@ -37,6 +39,7 @@ import itertools
 import logging
 import time
 
+from build_places import HERE, Places, Seat
 from i18n import shown, t
 
 LOG = logging.getLogger('screen_manager')
@@ -50,8 +53,13 @@ WAITING, RUNNING = 'queued', 'running'
 # 'retry': it ended without saying anything about its firmware and goes once more at the end of the line (Updater).
 # 'cancelled': a person stopped it (BuildQueue.cancel).
 ENDS = ('success', 'failed', 'skipped', 'interrupted', 'retry', 'cancelled')
-# The build whose steps run in this task (BuildQueue._run): a step asks the slot for this build, also after it gave it up.
+# The build whose steps run in this task (BuildQueue._run): a step asks its place for this build.
 CURRENT = contextvars.ContextVar('build', default=None)
+
+
+def need_of(action):
+    """The place an ESPHome action begins at."""
+    return 'compile' if action in ('build', 'download', 'install') else 'machine'
 
 
 class Round:
@@ -93,27 +101,57 @@ class Build:
         # Whether the profile itself went onto the screen (an install of `file` that succeeded, not its bridge's): what a
         # plugin build's outcome follows, also when an update's check afterwards fails.
         self.installed = False
-        self.stepped = False  # whether it ran an ESPHome step: then the firmware's job and log are its own
-        self.logs, self.memory = [], None
-        # The ESPHome step it got to (compile, upload); whether its screen said after it that it runs what was built
-        # (True, False, or None when it could not tell); whether a download that did not come was tried once more.
-        self.stage, self.verified, self.retried = None, None, False
+        self.job = None     # its ESPHome step that runs, or ran last (firmware/job.py)
+        self.logs = []      # the lines of its steps that ended
+        # Whether its screen said after it that it runs what was built (True, False, or None when it could not tell);
+        # whether a download that did not come was tried once more.
+        self.verified, self.retried = None, False
         # Its try in a round: 2 is the screen once more at the end of the line after a failure that said nothing about
         # its firmware (Updater.run_build); a second such failure is a failure.
         self.attempt = 1
-        # It ended while it waited beside the line: its last log and job are its own snapshot, not the slot's.
-        self.ended_aside = False
         # A person cancelled it (BuildQueue.cancel): it ends `cancelled`, whatever its steps were doing.
         self.cancelled = False
         self.prebuilt = False   # puts on the firmware GitHub made ahead: nothing is compiled
         self.log = None     # the key of its log kept on disk (build_logs.py), from its first ESPHome step
-        # Where its compile ran (build_server/): 'server' or 'here' after a fallback (its reason in `fallback`), None for
-        # a build that never asked the server.
-        self.where, self.server, self.fallback = None, None, None
+        # What its steps before this one said of where its compile ran (`WHERE`): an upload after it says nothing of it.
+        self.compiled = {}
         self.ends = []      # called with the build once it ended, whatever the outcome
         self.done = asyncio.Event()
-        # The slot: given up while the build only waits (`yielded`, BuildQueue.handoff), given back (`granted`).
-        self.yielded, self.granted = asyncio.Event(), asyncio.Event()
+        self.task, self.entered = None, False   # its steps (BuildQueue._run), and whether they began
+
+    # Where its compile runs (build_server/): 'server' with the server's name, or 'here' with the reason (`fallback`) no
+    # server made it. Nothing for a build that never asked one.
+    WHERE = ('where', 'server', 'fallback')
+
+    @property
+    def stepped(self):
+        """Whether it ran an ESPHome step."""
+        return self.job is not None
+
+    @property
+    def facts(self):
+        """What its last ESPHome step says of itself: the step it is at, its memory, and where it was compiled."""
+        now = self.job.facts if self.job else {}
+        return {**now, **({} if now.get('where') else self.compiled)}
+
+    @property
+    def memory(self):
+        return self.facts.get('memory')
+
+    @property
+    def step_logs(self):
+        """The lines of its last ESPHome step."""
+        return list(self.job.logs) if self.job else []
+
+    def began(self, job):
+        self.compiled = {key: self.facts.get(key) for key in self.WHERE}
+        self.job = job
+
+    def needs(self):
+        """The place its first step takes (build_places.NEEDS)."""
+        if self.by == 'drawing':
+            return 'drawing'
+        return 'machine' if self.prebuilt else need_of(self.action)
 
     def join(self, other):
         """What is asked for this profile while this build waits joins it. An update brings what a plugin build brings
@@ -143,12 +181,9 @@ class BuildQueue:
 
     def __init__(self, manager):
         self.manager = manager
-        self.line, self.running, self.worker = [], None, None
-        # Builds that started and gave the slot up while they wait (`aside`), the ones of them that want it back
-        # (`returning`, before the line), and each started build's task.
-        self.aside, self.returning, self.tasks = [], collections.deque(), {}
-        self._wanted = None   # set when something new wants the slot while the worker waits for builds aside
-        self._first = None    # the build _wake began, for the worker it starts
+        self.line = []
+        self.started = []      # the builds that run, in the order they started
+        self.places = Places(lambda: getattr(self.manager, 'build_servers', None))
         # While the build files are cleaned up (build_files.py) nothing starts: what is asked waits until `release`.
         self.held = False
         self.ended = collections.deque(maxlen=self.ENDED)
@@ -158,12 +193,22 @@ class BuildQueue:
     def firmware(self):
         return self.manager.firmware
 
+    @property
+    def running(self):
+        """The builds that work now, in the order they started; those that only wait for something are `aside`."""
+        return [build for build in self.started if self.places.of(build)]
+
+    @property
+    def aside(self):
+        return [build for build in self.started if not self.places.of(build)]
+
     # ---- asking ----
     def add(self, by, file, run, *, screen=None, action='install', target='', attended=False, round=None, plugins=None,
-            draws=None, join=True):
+            draws=None, join=True, prebuilt=False):
         """A build for `file`; the one that already waits for it when the two are one build (see the module). Returns the
         build that will do it."""
         build = Build(next(self._numbers), by, file, run, screen, action, target, attended, round, plugins, draws)
+        build.prebuilt = prebuilt
         if round is not None:
             round.builds.append(build)
         waiting = self.waiting(file) if join and file and not attended else None
@@ -176,7 +221,7 @@ class BuildQueue:
             self.line.insert(at, build)
         else:
             self.line.append(build)
-        self._wake()
+        self.wake()
         return build
 
     def attended(self, data, by=None):
@@ -197,14 +242,14 @@ class BuildQueue:
 
         async def run(build):
             return 'success' if await self.step(request) else 'failed'
-        build = self.add(kind, data['file'], run, action=data['action'], target=data.get('target') or '', attended=True)
-        build.prebuilt = request['prebuilt']
+        build = self.add(kind, data['file'], run, action=data['action'], target=data.get('target') or '', attended=True,
+                         prebuilt=request['prebuilt'])
         return build
 
     # ---- what there is ----
     def on_the_way(self, file=None, screen=None, by=None):
         """The builds that run or wait, running first, for a profile, a screen and/or a kind."""
-        builds = ([self.running] if self.running else []) + [b for b in self.aside if b is not self.running] + list(self.line)
+        builds = [*self.running, *self.aside, *self.line]
         return [b for b in builds if (file is None or b.file == file) and (screen is None or b.screen == screen)
                 and (by is None or b.by == by)]
 
@@ -220,7 +265,7 @@ class BuildQueue:
         return next((b for b in [*self.on_the_way(), *self.ended] if b.id == number), None)
 
     def busy(self):
-        return bool(self.running or self.line or self.tasks)
+        return bool(self.line or self.started)
 
     def hold(self):
         """Nothing starts until `release` (the build files are being cleaned up); what is asked meanwhile waits."""
@@ -228,16 +273,28 @@ class BuildQueue:
 
     def release(self):
         self.held = False
-        self._wake()
+        self.wake()
 
     def _before(self, build):
-        """What a waiting build waits for, in order: what runs, then what stands before it. While the firmware is compiled
-        on another machine the drawings wait for each other and the rest for the rest."""
-        apart, draws = self._elsewhere(), build.by == 'drawing'
-        running = [self.running] if self.running else []
-        running += [b for b in self.aside if b.by == 'drawing' and b is not self.running]
+        """What a waiting build waits for, in order: what has the place it needs, then what stands before it. While the
+        firmware is compiled on other machines the drawings wait for each other and the rest for the rest."""
+        apart, draws = self.places.compiles_elsewhere(), build.by == 'drawing'
         ahead = self.line[:self.line.index(build)] if build in self.line else []
-        return [b for b in (running + ahead) if (b.by == 'drawing') == draws or not apart]
+        return self._in_the_way(build) + [b for b in ahead if (b.by == 'drawing') == draws or not apart]
+
+    def _in_the_way(self, build):
+        """The builds that run and that this one waits for: one of its own profile, else those at the places it needs."""
+        same = [b for b in self.started if self._apart(b, build)]
+        if same:
+            return same
+        need = self.places.wants(build, build.needs())
+        return [b for b in self.running if (self.places.of(b) & need if need is not None else self.places.of(b) - HERE)]
+
+    @staticmethod
+    def _apart(one, other):
+        """Whether two builds never run at the same time, whatever is free: of one profile (the second would install over
+        the first, or empty its build folder), or two drawings."""
+        return bool(one.file and one.file == other.file) or one.by == other.by == 'drawing'
 
     def place(self, build):
         """Which turn a waiting build has: 1 is the next to run."""
@@ -255,9 +312,9 @@ class BuildQueue:
 
     def cancel(self, number):
         """A person cancels a build (GitHub #499): one that waits leaves the line, one that runs is stopped where it is.
-        Its task is cancelled, which stops ESPHome's process group (Firmware.run) and a job on the build server
-        (build_server.compile sends `cancel_job`); a build that gave the slot up (its screen restarts and is checked)
-        stops waiting. It ends `cancelled`, never `failed`: the rest of its round goes on, and the next build starts.
+        Its task is cancelled, which stops ESPHome's process group (Job.stop_process) and the job on its own build server
+        (ServerBuild.cancel); a build that only waits (its screen restarts and is checked) stops waiting. It ends
+        `cancelled`, never `failed`: the rest of its round goes on, and the next build starts.
         Returns the build."""
         build = self.find(number)
         if build is None:
@@ -269,13 +326,12 @@ class BuildQueue:
         build.cancelled = True
         if build in self.line:
             self.drop(build, 'cancelled')
-            self._wake()
+            self.wake()
             return build
-        task = self.tasks.get(build)
-        if build.stepped and self.running is build and hasattr(getattr(self.firmware, 'logs', None), 'append'):
-            self.firmware.logs.append('Cancelled.')
-        if task is not None:
-            task.cancel()
+        if build.job is not None and build.job.state == 'running':
+            build.job.logs.append('Cancelled.')
+        if build.entered:
+            build.task.cancel()
         # A build that began but whose task has not started yet sees the mark as its steps begin (_run).
         self._changed()
         return build
@@ -297,219 +353,99 @@ class BuildQueue:
                 build.screen = new
 
     async def step(self, data):
-        """One ESPHome action of the build that runs, in the app's build slot. True when it succeeded; a refusal
+        """One ESPHome action of the build whose steps run here, once it has its place. True when it succeeded; a refusal
         (ValueError: a file that went, a wrong address) is the caller's. An install of the build's own profile that
         succeeds is what `installed` says."""
-        firmware = self.firmware
-        build = CURRENT.get() or self.running
-        if build is not None and build is not self.running and build in self.tasks:
-            await self.reacquire(build)   # it gave the slot up while it waited: back before the line
-        new_log = build is not None and build.log is None
-        if build is not None:
-            self._keep_log(build)   # before start: what start writes first is the build's too
+        build = CURRENT.get()
+        await self.take(build, 'machine' if data.get('prebuilt') else need_of(data['action']))
+        job = self.firmware.start(data, Seat(self, build))
+        build.began(job)
+        self._keep_log(build, job.logs)
         try:
-            firmware.start(data)
-        except ValueError:
-            # Refused before anything ran (a file that went, a wrong address): no step, no log of its own.
-            self._detach_log(build, discard=new_log)
-            raise
-        if build is not None:
-            build.stepped = True
-        try:
-            await firmware.task
+            await job.task
         finally:
-            if build is not None:
-                # Every step's lines, in order: a build made ahead keeps its compile log as well as its upload's.
-                build.logs = (build.logs + list(getattr(firmware, 'logs', None) or []))[-self.LOG_LINES:]
-        ok = (getattr(firmware, 'job', None) or {}).get('state') == 'success'
-        if ok and build is not None and data.get('action') in ('install', 'upload') and data.get('file') == build.file:
+            # Every step's lines, in order: a build made ahead keeps its compile log as well as its upload's.
+            build.logs = (build.logs + list(job.logs))[-self.LOG_LINES:]
+        ok = job.state == 'success'
+        if ok and data.get('action') in ('install', 'upload') and data.get('file') == build.file:
             build.installed = True
         return ok
 
     def say(self, build, line):
-        """A line of a build that runs no ESPHome step (a drawing): kept with it, and in its log on disk."""
-        if build.log is None:
-            self._keep_log(build, tee=False)
+        """A line of a build that no ESPHome step writes (a drawing's, why a build goes once more): kept with it, and in
+        its log on disk."""
+        self._keep_log(build)
         build.logs = [*build.logs, line][-self.LOG_LINES:]
         logs = getattr(self.manager, 'build_logs', None)
         if build.log and logs is not None:
             logs.line(build.log, line)
 
-    def handoff(self, build=None):
-        """The build gives the slot up while it only waits (its screen restarts and is checked, or it waits for its turn
-        to install in a round): the next build compiles meanwhile. What it wrote is kept with it; its next step takes the
-        slot back (`step`)."""
-        build = build or CURRENT.get()
-        if build is None or self.running is not build:
-            return
-        self._snapshot(build)
-        self._detach_log(build)
-        if build not in self.aside:
-            self.aside.append(build)
-        self.running = None
-        build.granted.clear()
-        build.yielded.set()
-        self._changed()
-
-    async def reacquire(self, build):
-        """The slot back for a build that gave it up, before anything that waits in the line: as soon as the build that
-        holds it now gives it up or ends (an install a person follows holds it through its whole job)."""
-        if self.running is build:
-            return
-        build.granted.clear()
-        if build not in self.returning:
-            self.returning.append(build)
-        self._poke()
-        await build.granted.wait()
-        if build in self.aside:
-            self.aside.remove(build)
-        if build.log:   # its log goes on in the same file
-            logs, tee = getattr(self.manager, 'build_logs', None), getattr(self.firmware, 'logs', None)
-            if logs is not None and hasattr(tee, 'sink'):
-                key = build.log
-                tee.sink = lambda line: logs.line(key, line)
-        self._changed()
-
-    def _detach_log(self, build, discard=False):
-        """The slot's log no longer goes to the build's file; a file just started for a step that never ran goes."""
-        tee = getattr(self.firmware, 'logs', None)
-        if getattr(tee, 'sink', None) is not None:
-            tee.sink = None
+    def _keep_log(self, build, tee=None):
+        """The build's log goes to disk from its first line on (build_logs.py). `tee`: a step's log, whose lines so far and
+        every one that comes are the build's."""
         logs = getattr(self.manager, 'build_logs', None)
-        if discard and build is not None and build.log and logs is not None:
-            logs.discard(build.log)
-            build.log = None
-
-    def _snapshot(self, build):
-        """What the build's last ESPHome step left (its job: memory, where it built, the step it got to), kept with it
-        before another build's step replaces it. Its lines are kept by `step` as each step ends."""
-        if not build.stepped:
-            return
-        job = getattr(self.firmware, 'job', None) or {}
-        build.memory = job.get('memory')
-        build.where, build.server, build.fallback = job.get('where'), job.get('server'), job.get('fallback')
-        build.stage = job.get('stage')
-
-    def _keep_log(self, build, tee=True):
-        """The build's log goes to disk from its first ESPHome step on (build_logs.py), every line as it comes. `tee`: what
-        ESPHome writes in the slot is this build's."""
-        logs = getattr(self.manager, 'build_logs', None)
-        tee = getattr(self.firmware, 'logs', None) if tee else None
         if logs is None:
             return
-        if build.log is not None:
-            if hasattr(tee, 'sink') and tee.sink is None:
-                key = build.log
-                tee.sink = lambda line: logs.line(key, line)
-            return
-        try:
-            build.log = logs.start(build)
-        except OSError as error:
-            LOG.warning('Build %s: log not kept on disk (%s)', build.id, error)
-            return
-        if hasattr(tee, 'sink'):
+        if build.log is None:
+            try:
+                build.log = logs.start(build)
+            except OSError as error:
+                LOG.warning('Build %s: log not kept on disk (%s)', build.id, error)
+                return
+        if tee is not None:
             key = build.log
+            for line in tee:
+                logs.line(key, line)
             tee.sink = lambda line: logs.line(key, line)
 
-    # ---- the worker ----
-    def _draws_now(self):
-        return any(build.by == 'drawing' for build in self.tasks)
-
-    def _elsewhere(self):
-        """Whether the firmware is compiled on another machine, so a drawing here is in nobody's way: the build server takes
-        the builds, and the one that runs did not come back to this machine (Firmware's `fallback`)."""
-        server = getattr(self.manager, 'build_server', None)
-        job = getattr(self.firmware, 'job', None) or {}
-        back = self.running is not None and job.get('state') == 'running' and job.get('where') == 'here'
-        return bool(server and server.wanted()) and not back
-
-    def _beside(self):
-        """Starts the first drawing that waits beside the slot, when the firmware is compiled elsewhere."""
-        build = next((b for b in self.line if b.by == 'drawing'), None)
-        if build is None or self.held or self._draws_now() or not self._elsewhere():
+    # ---- the places (build_places.py) ----
+    async def take(self, build, need, tried=()):
+        """Until the build has the place it needs now; one it has already stays its own."""
+        places = self.places
+        wanted = places.wants(build, need, tried)
+        if wanted is not None and wanted <= places.of(build):
+            places.leave(build, wanted)
+            self.wake()
             return
-        self.line.remove(build)
-        build.state, build.started = RUNNING, time.time()
-        self.aside.append(build)
-        self.tasks[build] = asyncio.get_running_loop().create_task(self._run(build))
+        answer = places.ask(build, need, tried)
+        self.wake()
+        await answer
 
-    def _wake(self):
-        self._beside()
-        if self.worker is None or self.worker.done():
-            first = self._pick()
-            if first is not None:
-                # The first build runs from this moment, so the page never sees it wait for nothing.
-                if first not in self.tasks:
-                    self._begin(first)
-                self._first = first
-                self.worker = asyncio.get_running_loop().create_task(self._work())
-        else:
-            self._poke()
+    def leave(self, build, keep=()):
+        self.places.leave(build, keep)
+        self.wake()
+
+    def handoff(self, build):
+        """The build gives its place up while it only waits (its screen restarts and is checked, or it waits for its turn
+        to install in a round): the next build starts meanwhile. Its next step asks for a place again (`step`)."""
+        self.leave(build)
+
+    def wake(self):
+        """Something came or a place came free: whoever can go on does, first the builds that started, then the line."""
+        if self.places.asking or self.line:
+            kept = self.places.serve()
+            self._start_next(kept)
         self._changed()
 
-    def _poke(self):
-        self._beside()
-        if self._wanted is not None:
-            self._wanted.set()
-        elif self.worker is None or self.worker.done():
-            self._wake()
-
-    def _begin(self, build):
-        self.running, build.state, build.started = build, RUNNING, time.time()
-
-    def _pick(self):
-        """Who has the slot next: a build that gave it up and wants it back, else the first that waits in the line."""
-        while self.returning:
-            build = self.returning.popleft()
-            if build in self.tasks:
-                return build
-        if self.line and not self.held:
-            # Never a second build of a profile whose build waits beside the line (its screen is being checked, or it
-            # waits for its turn to install): it would install over it, or empty its build folder. It goes after.
-            busy = {b.file for b in self.aside if b.file}
-            draws = self._draws_now()
-            for i, build in enumerate(self.line):
-                if build.file not in busy and not (draws and build.by == 'drawing'):
-                    return self.line.pop(i)
-        return None
-
-    async def _work(self):
-        while True:
-            holder, self._first = (self._first or self._pick()), None
-            if holder is None:
-                if not self.tasks:
-                    break
-                # Nothing for the slot now, builds wait beside it: until one ends or something wants the slot.
-                self._wanted = asyncio.Event()
-                waiting = asyncio.ensure_future(self._wanted.wait())
-                try:
-                    await asyncio.wait([waiting, *self.tasks.values()], return_when=asyncio.FIRST_COMPLETED)
-                finally:
-                    waiting.cancel()
-                    self._wanted = None
+    def _start_next(self, kept):
+        """Starts every build of the line that can start now, in order. What the first ones wait for on this machine is
+        kept from those after them."""
+        for build in [] if self.held else list(self.line):
+            if any(self._apart(other, build) for other in self.started):
                 continue
-            holder.yielded.clear()
-            if holder in self.tasks:
-                self.running = holder
-                holder.granted.set()
-            else:
-                if holder.state != RUNNING:
-                    self._begin(holder)
-                else:
-                    self.running = holder
-                self._changed()
-                self.tasks[holder] = asyncio.get_running_loop().create_task(self._run(holder))
-            # Until it gives the slot up (handoff) or ends.
-            await holder.yielded.wait()
-            if self.running is holder:
-                self.running = None
-        # Nothing more to build: what the builds left is measured, or cleaned up when that is on (build_files.py).
-        files = getattr(self.manager, 'build_files', None)
-        if files is not None:
-            files.after_line()
+            need = build.needs()
+            if not self.places.give(build, need, kept=kept):
+                kept = kept | ((self.places.wants(build, need) or set()) & HERE)
+                continue
+            self.line.remove(build)
+            build.state, build.started = RUNNING, time.time()
+            self.started.append(build)
+            build.task = asyncio.get_running_loop().create_task(self._run(build))
 
+    # ---- a build that runs ----
     async def _run(self, build):
         CURRENT.set(build)
+        build.entered = True
         state = 'failed'
         try:
             # A screen's plugins file is written again first: the icons in it follow this app's fixed set.
@@ -518,15 +454,11 @@ class BuildQueue:
                 icons.before_build(build)
             if build.cancelled:
                 raise asyncio.CancelledError   # cancelled before its steps began
-            if build.fresh and build.file:
-                await self.firmware.clean_build(build.file)
+            if build.fresh and build.file and await self.firmware.clean_build(build.file):
+                self.say(build, 'A plugin part changed: this build starts from an empty build folder.')
             state = await build.run(build) or 'success'
         except asyncio.CancelledError:
             state = 'cancelled' if build.cancelled else 'interrupted'
-            job = getattr(self.firmware, 'job', None)
-            if build.cancelled and build.stepped and self.running is build and isinstance(job, dict) \
-                    and job.get('state') in ('running', 'interrupted'):
-                job['state'] = 'cancelled'   # what the firmware answer says of the job: a person stopped it
         except ValueError as error:
             # Refused at its turn: the profile went, an address is no longer right.
             build.reason = error.args[0] if len(error.args) == 1 else str(error)
@@ -534,37 +466,26 @@ class BuildQueue:
             LOG.exception('Build %s of %s broke', build.id, build.file)
             build.reason = type(error).__name__
         finally:
-            holding = self.running is build
-            # It ended beside the line: what it kept is its own; its ESPHome log is not the slot's.
-            build.ended_aside = not holding
-            if build in self.aside:
-                self.aside.remove(build)
-            self.tasks.pop(build, None)
-            if holding:
-                self.running = None
+            self.started.remove(build)
+            self.places.drop(build)
             self._end(build, state if state in ENDS else 'failed')
-            build.yielded.set()
             if state == 'failed' and build.round:
                 for other in [b for b in self.line if b.round is build.round]:
                     self.drop(other)
-            self._poke()
+            self.wake()
+            files = getattr(self.manager, 'build_files', None)
+            if files is not None and not self.started:
+                # Nothing more to build: what the builds left is measured, or cleaned up when that is on (build_files.py).
+                files.after_line()
 
     def _end(self, build, state):
         """A build ended: its outcome and log are kept, whoever waits for it is told, the page hears of it. Whatever goes
         wrong here, the build counts as ended (`done`), so nothing waits for it for ever."""
         build.state, build.finished = state, time.time()
         try:
-            if build.stepped and not build.ended_aside:
-                # Its last step's log and the memory that build had (build_memory): why it was slow, or why it stopped.
-                # The ESPHome step it got to (compile, upload): where a build that failed stopped (build_failures.failure_kind).
-                self._snapshot(build)
-            if build.log:
-                tee = getattr(self.firmware, 'logs', None)
-                if getattr(tee, 'sink', None) is not None and not build.ended_aside:
-                    tee.sink = None
-                logs = getattr(self.manager, 'build_logs', None)
-                if logs is not None:
-                    logs.end(build)
+            logs = getattr(self.manager, 'build_logs', None)
+            if build.log and logs is not None:
+                logs.end(build)
             self.ended.append(build)
             for end in build.ends:
                 try:
@@ -588,38 +509,24 @@ class BuildQueue:
             changed.set()
 
     async def idle(self):
-        """Until nothing runs, waits beside the line or waits in it (tests, shutdown)."""
-        while (self.worker and not self.worker.done()) or self.tasks:
-            if self.worker and not self.worker.done():
-                await asyncio.shield(self.worker)
-            elif self.tasks:
-                await asyncio.wait(list(self.tasks.values()))
+        """Until nothing runs or waits for its screen (tests, shutdown)."""
+        while self.started:
+            await asyncio.wait([build.task for build in self.started])
 
     async def close(self):
-        """The app stops: what waits is dropped, what runs is stopped (its ESPHome with it), also beside the line."""
+        """The app stops: what waits is dropped, what runs is stopped (its ESPHome with it)."""
         for build in list(self.line):
             self.drop(build, 'interrupted')
-        started = list(self.tasks.items())
-        for _, task in started:
-            task.cancel()
-        if started:
-            await asyncio.gather(*(task for _, task in started), return_exceptions=True)
-        if self.worker and not self.worker.done():
-            self.worker.cancel()
-            try:
-                await self.worker
-            except asyncio.CancelledError:
-                pass
-        # A build that began but whose steps had not started yet ends with the rest.
+        started = list(self.started)
+        for build in started:
+            build.task.cancel()
+        await asyncio.gather(*(build.task for build in started), return_exceptions=True)
         # A build that began but whose steps never ran (its task was stopped before it started) ends with the rest.
-        for build in [self.running, self._first, *(b for b, _ in started)]:
-            if build is not None and not build.done.is_set():
-                self.tasks.pop(build, None)
-                if build in self.aside:
-                    self.aside.remove(build)
-                self.running = None if self.running is build else self.running
+        for build in started:
+            if not build.done.is_set():
+                self.started.remove(build)
+                self.places.drop(build)
                 self._end(build, 'interrupted')
-        self._first = None
 
     # ---- for the page ----
     def view(self, build):
@@ -634,17 +541,23 @@ class BuildQueue:
             before = next(iter(self._before(build)), None)
             out['after'] = before.file if before else None
             out['after_draws'] = before.draws['name'] if before and before.draws else None
-        job = getattr(self.firmware, 'job', None) or {}
-        if build.state == RUNNING and build.stepped and job.get('state') == 'running' and self.running is build:
-            # On the build server: its name and the step it is at (`remote`: bundle, send, queued, build, fetch), or the
+        out['waits'] = self.waits(build)
+        facts = build.facts
+        if build.state == RUNNING and build.stepped and build.job.state == 'running':
+            # On a build server: its name and the step it is at (`remote`: bundle, send, queued, build, fetch), or the
             # reason it builds here after all (`fallback`).
-            out.update(stage=job.get('stage'), memory=job.get('memory'), where=job.get('where'), server=job.get('server'),
-                       remote=job.get('remote'), fallback=job.get('fallback'))
+            out.update({key: facts.get(key) for key in ('stage', 'memory', 'where', 'server', 'remote', 'fallback')})
         elif build.state in ENDS:
-            out.update(reason=shown(build.reason) if build.reason else None, memory=build.memory, where=build.where,
-                       server=build.server, fallback=build.fallback, stage=build.stage, verified=build.verified,
-                       retried=build.retried)
+            out.update(reason=shown(build.reason) if build.reason else None, verified=build.verified, retried=build.retried,
+                       **{key: facts.get(key) for key in ('memory', 'where', 'server', 'fallback', 'stage')})
         return out
+
+    def waits(self, build):
+        """The build server it waits for, when that is what it waits for: {'id', 'name', 'why'} (build_server/choice.py)."""
+        if build.state not in (WAITING, RUNNING) or any(self._apart(b, build) for b in self.started if b is not build):
+            return None
+        found = self.places.waits(build, build.needs() if build.state == WAITING else None)
+        return {'id': found[0].id, 'name': found[0].name, 'why': found[1]} if found else None
 
     def payload(self):
         """What runs, what waits (in order) and what ended last (newest first), without logs."""
@@ -655,6 +568,13 @@ class BuildQueue:
         build = self.find(number)
         if build is None:
             raise ValueError(t('addon.errors.firmware.build_gone'))
-        lines = (list(self.firmware.logs) if build.stepped and self.running is build else build.logs) \
-            if build.state == RUNNING else build.logs
-        return {'build': self.view(build), 'logs': lines}
+        return {'build': self.view(build), 'logs': self.lines(build)}
+
+    @staticmethod
+    def lines(build):
+        """What a build writes now, the lines of all its steps once that step ended."""
+        return list(build.job.logs) if build.job is not None and build.job.state == 'running' else build.logs
+
+    def logs(self):
+        """{id: lines} of the builds that run, for the firmware answer the page asks for while something builds."""
+        return {build.id: self.lines(build) for build in self.started}

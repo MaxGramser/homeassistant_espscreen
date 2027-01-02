@@ -26,6 +26,7 @@ from core import FIRMWARE_VERSION, SHAPES, installation_yaml  # noqa: E402
 import firmware as firmware_module  # noqa: E402
 from firmware import Firmware, LenientLoader  # noqa: E402
 from manager_fixtures import with_screen_grid  # noqa: E402
+from fake_jobs import FakeJob  # noqa: E402
 
 COMPONENT = ROOT / 'components/flash_layout'
 MB4 = 4 * 1024 * 1024
@@ -285,12 +286,12 @@ class AScreenFromBefore(unittest.TestCase):
                 firmware_module.shutil.which = lambda name: '/usr/bin/' + name
                 firmware.retire_platformio = firmware.seed_cache = lambda *a, **k: asyncio.sleep(0)
                 try:
-                    firmware.start({'file': 'kitchen.yaml', 'action': 'build'})
-                    await firmware.task
+                    job = firmware.start({'file': 'kitchen.yaml', 'action': 'build'})
+                    await job.task
                     built = path.read_text()
                     self.assertIs(load(built)['ota'][0]['allow_partition_access'], True)
-                    firmware.start({'file': 'kitchen.yaml', 'action': 'widen', 'target': '10.0.0.5'})
-                    await firmware.task
+                    job = firmware.start({'file': 'kitchen.yaml', 'action': 'widen', 'target': '10.0.0.5'})
+                    await job.task
                     self.assertEqual(path.read_text(), built)
                     with self.assertRaises(ValueError):
                         firmware.start({'file': 'kitchen.yaml', 'action': 'widen', 'target': '/dev/ttyUSB0'})
@@ -298,7 +299,7 @@ class AScreenFromBefore(unittest.TestCase):
                     asyncio.create_subprocess_exec, firmware_module.shutil.which = real_exec, real_which
                 self.assertEqual(commands, [['esphome', 'compile', str(path.resolve())],
                                             ['esphome', 'upload', '--partition-table', str(path.resolve()), '--device', '10.0.0.5']])
-                self.assertEqual(firmware.job['state'], 'success')
+                self.assertEqual(job.state, 'success')
         asyncio.run(run())
 
 
@@ -439,13 +440,13 @@ class FakeFirmware:
 
     async def drop_bridge(self, name): self.bridges.discard(name)
 
-    def start(self, data):
+    def start(self, data, places=None):
         if self.task and not self.task.done(): raise ValueError('A build or install is already running.')
         step = (data['file'].replace('living-room', '').replace('.yaml', '').strip('.') or 'firmware', data['action'])
         self.calls.append(step)
         self.job = {'state': 'running', **data}
         self.task = asyncio.create_task(self.run(step))
-        return self.job
+        return FakeJob(self)
 
     async def run(self, step):
         await asyncio.sleep(0)

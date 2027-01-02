@@ -21,6 +21,7 @@ from firmware import profiles as profile_files
 from firmware import Firmware
 import updates
 from updates import Updater, parse_version
+from fake_jobs import FakeJob  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 
@@ -164,12 +165,14 @@ class FakeFirmware:
     # A screen's last image against its slot (Firmware.image_room): none here, these profiles were never built.
     def image_room(self, name, word=None): return None
 
-    def start(self, data):
+    async def stop_jobs(self): pass
+
+    def start(self, data, places=None):
         if self.task and not self.task.done(): raise ValueError('A build or install is already running.')
         self.calls.append(data)
         self.job = {'state': 'running', **data}
         self.task = asyncio.create_task(self.run(data))
-        return self.job
+        return FakeJob(self)
 
     async def run(self, data):
         await asyncio.sleep(0)

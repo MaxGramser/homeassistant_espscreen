@@ -166,8 +166,8 @@ class Branch(unittest.TestCase):
         path = self.write(SCREEN.replace('ref: main', 'ref: dev'))
         self.firmware.run = lambda *args: asyncio.sleep(0)
         async def build():
-            self.firmware.start({'file': path.name, 'action': 'build'})
-            await self.firmware.task
+            job = self.firmware.start({'file': path.name, 'action': 'build'})
+            await job.task
         with unittest.mock.patch('shutil.which', return_value='/usr/bin/esphome'):
             # A local copy of the app (the bench, a deploy of dev): the screen keeps the dev it was pointed at.
             asyncio.run(build())
@@ -284,8 +284,8 @@ class Release(unittest.TestCase):
         set_channel('main')
         core.set_version('0.4.85')
         async def build():
-            self.firmware.start({'file': path.name, 'action': 'build'})
-            await self.firmware.task
+            job = self.firmware.start({'file': path.name, 'action': 'build'})
+            await job.task
         with unittest.mock.patch('shutil.which', return_value='/usr/bin/esphome'):
             asyncio.run(build())
         self.assertEqual(load(path.read_text())['packages']['display']['ref'], 'screens-v0.4.85')

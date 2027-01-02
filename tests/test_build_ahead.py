@@ -22,7 +22,7 @@ class AheadFirmware(test_updates.FakeFirmware):
         super().__init__(ha)
         self.times, self.logs, self.flips, self.network_once = [], [], {'living-room.yaml': True, 'kitchen.yaml': True}, set()
 
-    def start(self, data):
+    def start(self, data, places=None):
         job = super().start(data)
         self.times.append((data['file'], data['action'], time.monotonic()))
         self.job['stage'] = 'upload' if data['action'] == 'upload' else 'compile'
