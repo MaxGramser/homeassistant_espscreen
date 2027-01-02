@@ -110,6 +110,7 @@
       "look": "standard",
       "tier": "full",
       "boards": [
+        "jc1060f570c",
         "waveshare7b"
       ]
     },
