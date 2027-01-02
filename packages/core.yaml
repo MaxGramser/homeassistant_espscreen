@@ -451,9 +451,6 @@ esphome:
           runtime_tiles::hold_home = []() { return screen_standby::the().hold_home(millis()); };
           // A button tile set to Standby (docs/BUTTON.md): standby by hand, as Home Assistant's Sleep.
           runtime_tiles::standby_now = []() { screen_standby::the().standby_by_hand("a button", millis()); };
-          // An alarm panel that someone comes in on, or that goes off, wakes the screen as a touch does and opens its
-          // card (firmware 0.3.3+): Back to page 1 counts from now.
-          runtime_tiles::alarm_wake = []() { screen_standby::the().use(millis()); screen_standby::the().wake(millis()); };
           // A plugin wakes the screen as Home Assistant's Wake button does (tessera::wake, plugin API 0.16): the one way
           // in for every wake that is not a finger, the script wake_from, with the plugin's name for the log.
           // A plugin's own wake senses someone (motion, a light); a call or a doorbell is no sensing (screen_standby.h).

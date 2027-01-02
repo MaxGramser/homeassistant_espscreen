@@ -41,8 +41,9 @@ struct AlarmSaved {
 
 inline lv_obj_t *alarm_dots = nullptr, *alarm_line = nullptr, *alarm_ring = nullptr, *alarm_keys[12]{};
 inline unsigned alarm_dots_shown = 0;
-// Set by packages/core.yaml: wake the screen as a touch does (the backlight, the dim overlay, open cards closed).
-SD_GLOBAL std::function<void()> alarm_wake;
+// The alarm that has this screen, and what the screen did before it (alarm_panel::Visit).
+inline alarm_panel::Visit alarm_visit;
+SD_GLOBAL std::string alarm_visit_entity;
 
 // The card is about to be drawn again from nothing: what pointed into the last one points nowhere now.
 inline void alarm_forget_widgets() {
@@ -193,6 +194,12 @@ inline void alarm_settled(alarm_panel::Outcome outcome, bool silent) {
       alarm_save_lock();
     }
     if (alarm_pad.open) alarm_close_pad();
+    // Disarmed from here: this is the screen that goes where the Events page says (alarm_go_on).
+    if (alarm_attempt.mode == alarm_panel::DISARM && (alarm_attempt.with_code || alarm_visit.on) &&
+        domain_of(alarm_attempt_entity) == Domain::ALARM_CONTROL_PANEL) {
+      alarm_visit.here = true;
+      alarm_visit_entity = alarm_attempt_entity;
+    }
     ESP_LOGI(domain_of(alarm_attempt_entity) == Domain::LOCK ? "lock" : "alarm", "%s accepted",
              alarm_attempt_entity.c_str());
   } else {
@@ -793,6 +800,11 @@ inline void alarm_claim(bool by_itself) {
   else glass.release(glass_owner::View::ALARM);
 }
 
+// The card of this alarm is on the glass, whoever opened it.
+inline bool alarm_card_open(const std::string &entity) {
+  return detail_shown() && detail_index < model.count && model.tiles[detail_index].entity == entity;
+}
+
 // A new state of an alarm panel arrived (page_receiver): an attempt may be settled by it, and someone coming in or
 // the alarm going off wakes the screen with the card open, and the keypad when disarming asks for a code.
 inline void alarm_state_arrived(unsigned index, const std::string &before) {
@@ -800,6 +812,9 @@ inline void alarm_state_arrived(unsigned index, const std::string &before) {
   auto &t = model.tiles[index];
   if (alarm_attempt.active && t.entity == alarm_attempt_entity)
     alarm_settled(alarm_attempt.settle(t.state, esphome::millis()), true);
+  // A glass of ink prints the page once, without the card that says "Disarmed" before it.
+  if (t.entity == alarm_visit_entity)
+    alarm_visit.state(t.state, esphome::millis(), screen_motion::still() ? 0 : alarm_panel::OFF_SHOWN_MS);
   if (!alarm_panel::opens_by_itself(before, t.state) || !t.available()) return;
   // It went off while its keypad stands: that one stays, with what was typed of the code.
   if (glass_owner::the().held(glass_owner::View::ALARM) && detail_index < model.count &&
@@ -812,7 +827,15 @@ inline void alarm_state_arrived(unsigned index, const std::string &before) {
   for (size_t i = 0; i < index; ++i)
     if (model.tiles[i].entity == t.entity) return;
   ESP_LOGI("alarm", "%s is %s: the screen wakes with its card", t.entity.c_str(), t.state.c_str());
-  if (alarm_wake) alarm_wake();
+  // It wakes as a touch does (the backlight, the dim overlay, open cards closed), and Back to page 1 counts from now.
+  const uint32_t now = esphome::millis();
+  auto &standby = screen_standby::the();
+  // A card of this alarm that a finger opened is no visit: it stays when the alarm is off.
+  if (!alarm_visit.on && alarm_card_open(t.entity)) alarm_visit = {};
+  else alarm_visit.came(standby.in_standby(), standby.by_hand(), now);
+  alarm_visit_entity = t.entity;
+  standby.use(now);
+  standby.wake(now);
   settings_screen::close();
   const auto codes = alarm_codes(t);
   if (alarm_pad.entity != t.entity) alarm_close_pad();
@@ -826,6 +849,44 @@ inline void alarm_state_arrived(unsigned index, const std::string &before) {
   active_index = (int) index;
   show_detail(index);
   alarm_claim(true);
+}
+
+// The alarm is off: the card it opened goes, and the screen goes on (alarm_panel::Visit::next). From tick(), never at
+// the bottom of the message that said so. It waits for a finger on the glass, and for another alarm that still calls.
+inline void alarm_go_on() {
+  using alarm_panel::Next;
+  const uint32_t now = esphome::millis();
+  auto &standby = screen_standby::the();
+  if (!alarm_visit.on && !alarm_visit.here) return;
+  // Someone closed the card: the screen is theirs, and a card they open again stays. So is one they touch while it says
+  // that the alarm is off.
+  if (!alarm_card_open(alarm_visit_entity) || alarm_visit.kept(standby.since_press(now), now)) alarm_visit = {};
+  if (!alarm_visit.due(now) || standby.touched()) return;
+  for (size_t i = 0; i < model.count; ++i) {
+    const auto &t = model.tiles[i];
+    if (t.domain() == Domain::ALARM_CONTROL_PANEL && !t.alarm_quiet && t.entity != alarm_visit_entity &&
+        alarm_panel::calls_for_attention(t.state))
+      return;
+  }
+  const alarm_panel::Visit visit = alarm_visit;
+  alarm_visit = {};
+  // Someone goes on with it (another mode): the screen is theirs.
+  if (alarm_attempt.active || (alarm_pad.open && alarm_pad.mode != alarm_panel::DISARM)) return;
+  const uint8_t choice = model.tiles[detail_index].alarm_after;
+  const Next next = visit.next(choice, standby.since_finger(now) < now - visit.since);
+  if (next == Next::STAY) return;
+  hide_detail();
+  if (next == Next::PAGE) {
+    standby.use(now);
+    go_to_page(choice <= page_count() ? choice - 1 : home_page(), false);
+    return;
+  }
+  if (next == Next::BACK) return;
+  // What waited behind the alarm (an alert, a ring, a call) has the glass now: the screen stays lit for it.
+  const auto &glass = glass_owner::the();
+  if (glass.any() && glass.rank(glass.top()) > glass_owner::Rank::LOCK) return;
+  if (next == Next::STANDBY) standby.standby_by_hand("the alarm's code", now);
+  else standby.rest_again(visit.by_hand, now);
 }
 
 // Once a second and on every tick (tick()): an attempt nothing answered runs out, the keypad's lock counts down, the
@@ -847,6 +908,7 @@ inline void alarm_tick() {
                        : alarm_attempt.settle(state, now),
                   true);
   }
+  alarm_go_on();
   if (alarm_keys[0]) alarm_keys_state();
   // A lock that ran out while nobody looked: the count stays, the keypad opens.
   static bool was_locked = false;

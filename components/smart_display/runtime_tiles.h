@@ -67,6 +67,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "theme.h"
 #include "tile_icon.h"
 #include "screen_settings.h"
+#include "screen_standby.h"
 #include "settings_screen.h"
 #include "climate_card.h"
 #include "screen_input.h"

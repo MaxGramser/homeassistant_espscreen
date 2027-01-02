@@ -128,17 +128,17 @@ class AlarmScreens(unittest.TestCase):
 
     def test_every_screen_and_the_ok_key_by_default_and_nothing_stored(self):
         store, folder = self.store()
-        self.assertEqual(store.choice('alarm_control_panel.house'), {'screens': 'all', 'send_after': 'off'})
+        self.assertEqual(store.choice('alarm_control_panel.house'), {'screens': 'all', 'send_after': 'off', 'after': 'back', 'pages': {}})
         self.assertTrue(store.wakes('alarm_control_panel.house', 'any-screen'))
         self.assertEqual(store.options('alarm_control_panel.house', 'any-screen'), {})
-        self.assertEqual(store.set('alarm_control_panel.house', 'all', 'off'), {'screens': 'all', 'send_after': 'off'})
+        self.assertEqual(store.set('alarm_control_panel.house', 'all', 'off', 'back'), {'screens': 'all', 'send_after': 'off', 'after': 'back', 'pages': {}})
         self.assertEqual(json.loads((Path(folder) / 'alarm_screens.json').read_text())['alarms'], {})
 
     def test_a_choice_is_kept_and_read_again(self):
         store, folder = self.store()
         store.set('alarm_control_panel.house', ['kitchen', 'hall'], '6')
         again = alarm_screens.AlarmScreens(folder)
-        self.assertEqual(again.choice('alarm_control_panel.house'), {'screens': ['hall', 'kitchen'], 'send_after': '6'})
+        self.assertEqual(again.choice('alarm_control_panel.house'), {'screens': ['hall', 'kitchen'], 'send_after': '6', 'after': 'back', 'pages': {}})
         self.assertEqual(again.options('alarm_control_panel.house', 'hall'), {'send_after': '6'})
         self.assertEqual(again.options('alarm_control_panel.house', 'bedroom'), {'send_after': '6', 'alarm_wake': 'off'})
         for bad in (('light.hall', 'all', 'off'), ('alarm_control_panel.house', 'some', 'off'), ('alarm_control_panel.house', 'all', '3'),
@@ -146,6 +146,42 @@ class AlarmScreens(unittest.TestCase):
             with self.assertRaises(ValueError):
                 again.set(*bad)
         self.assertEqual(list(alarm_screens.SEND_AFTER), ['off', '4', '5', '6', '7', '8'])
+
+    def test_where_the_screen_goes_after_the_right_code(self):
+        store, folder = self.store()
+        house = 'alarm_control_panel.house'
+        for after in ('standby', 'stay'):
+            store.set(house, 'all', 'off', after)
+            self.assertEqual(alarm_screens.AlarmScreens(folder).choice(house)['after'], after)
+            self.assertEqual(store.options(house, 'hall'), {'alarm_after': after})
+        # An editor from before the choice sends none: what was chosen stays.
+        self.assertEqual(store.set(house, 'all', '4'), {'screens': 'all', 'send_after': '4', 'after': 'stay', 'pages': {}})
+        for bad in ('0', '3', 'home', ''):
+            with self.assertRaises(ValueError):
+                store.set(house, 'all', 'off', bad)
+        store.set(house, 'all', 'off', 'back')
+        self.assertEqual(store.options(house, 'hall'), {})
+        # What the screen does with it is read from the real card in web/wasm/test_alarm_card.mjs.
+
+    def test_a_page_after_the_code_is_kept_by_its_id_and_sent_as_its_place(self):
+        store, folder = self.store()
+        house, (one, two, lamps) = 'alarm_control_panel.house', (digit * 16 for digit in '123')
+        layout = {'homePageId': one, 'pages': [{'id': one}, {'id': two}, {'id': lamps}]}
+        store.set(house, 'all', 'off', 'page', {'hall': lamps})
+        again = alarm_screens.AlarmScreens(folder)
+        self.assertEqual(again.choice(house)['pages'], {'hall': lamps})
+        self.assertEqual(again.options(house, 'hall', layout), {'alarm_after': '3'})
+        self.assertEqual(again.tiles('hall', {house: {}}, [], layout)[0]['options'], {'alarm_after': '3'})
+        # Ordered anew it is the same page; a screen without a choice, or whose page is gone, takes its home page.
+        ordered = {'homePageId': two, 'pages': [{'id': lamps}, {'id': one}, {'id': two}]}
+        self.assertEqual(again.options(house, 'hall', ordered), {'alarm_after': '1'})
+        self.assertEqual(again.options(house, 'kitchen', ordered), {'alarm_after': '3'})
+        self.assertEqual(again.options(house, 'hall', {'homePageId': two, 'pages': [{'id': one}, {'id': two}]}), {'alarm_after': '2'})
+        for bad in ({'hall': '3'}, {'hall': None}, ['hall'], 'hall'):
+            with self.assertRaises(ValueError):
+                store.set(house, 'all', 'off', 'page', bad)
+        # The pages of an alarm that goes elsewhere are not kept.
+        self.assertEqual(store.set(house, 'all', 'off', 'stay')['pages'], {})
 
     def test_a_screen_gets_a_tile_without_a_cell_for_an_alarm_it_has_on_no_tile(self):
         store, _ = self.store()

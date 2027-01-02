@@ -1,5 +1,6 @@
 // Exercise the production decoder through its session-based page protocol.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 export function connection(module, request = '1111111111111111', revision = '2222222222222222') {
   const raw = packet => module.ccall('preview_receive', 'string', ['string'], [JSON.stringify(packet)]);
@@ -21,3 +22,13 @@ export function configure(receive, title, pages, tiles, sections) {
   tiles.forEach((tile, i) => receive({ ...tile, i, op: 'tile', o: tile.o ?? {} }));
   receive({ op: 'commit' });
 }
+
+// A code of the screen's lock as the app sends it (docs/LOCK.md): preview_lock_code(SALT, hashed(code)).
+export const SALT = '000102030405060708090a0b0c0d0e0f';
+export const hashed = (code) => {
+  const sha = (data) => createHash('sha256').update(data).digest();
+  const salt = Buffer.from(SALT, 'hex');
+  let hash = sha(Buffer.concat([salt, Buffer.from(code)]));
+  for (let i = 1; i < 1000; ++i) hash = sha(Buffer.concat([salt, hash]));
+  return hash.toString('hex');
+};

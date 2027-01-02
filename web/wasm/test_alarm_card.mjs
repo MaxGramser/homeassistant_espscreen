@@ -3,10 +3,11 @@
 // sends the code with the action; a refused code becomes the event esphome.screen_alarm_code_refused with the panel, the
 // count and the lock, never the code; arming without a required code goes out at once. And the alarm's choices from the
 // Events page (docs/ALARM_PANEL.md): a code that sends itself after its length with Delete where OK was, the keypad that
-// opens on its own when the alarm goes off and that Back closes, and a screen left out that stays quiet.
+// opens on its own when the alarm goes off and that Back closes, a screen left out that stays quiet, and where the screen
+// goes once the alarm is off: the choice where the code was typed, back to what it did on every other screen.
 import assert from 'node:assert/strict';
 import createFirmware from './firmware.mjs';
-import { connection, configure } from './test_protocol.mjs';
+import { configure, connection, hashed, SALT } from './test_protocol.mjs';
 
 const BACK = 0xf004d, OK = 0xf012c;
 const MODES = [['Home', 0xf068a], ['Away', 0xf099d], ['Night', 0xf1828], ['Vacation', 0xf06bb], ['Custom', 0xf0483], ['Disarmed', 0xf099e]];
@@ -166,6 +167,135 @@ for (const digit of '123456') press(over().key(digit));
 }
 actions();
 close();
+
+// After the right code (alarm_after). Three pages, the house on the first, the alarm comes while page 2 is up.
+const after = (choice) => {
+  const hex = () => Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0') + '00000001';
+  const on = connection(m, hex(), hex());
+  const tile = { ...house, slot: 0, o: { send_after: '4', ...(choice ? { alarm_after: choice } : {}) } };
+  configure(on, 'Alarm', 3, [tile, { entity: 'light.hall', name: 'Hall', state: 'on', slot: 12, o: {} }, { entity: 'light.attic', name: 'Attic', state: 'on', slot: 24, o: {} }]);
+  tick(20);
+  const say = (state) => { on({ op: 'state', i: 0, entity: house.entity, name: house.name, state, a: house.a }); tick(4); };
+  const page = (n) => { m._preview_show(n); tick(10); };
+  const type = () => {
+    for (const digit of '1234') press(over().key(digit));
+    const [sent] = actions();
+    assert.equal(sent.service, 'alarm_control_panel.alarm_disarm');
+    m.ccall('preview_action_response', null, ['number', 'number', 'string'], [sent.call_id, 1, '']);
+  };
+  return { on, say, page, type, at: () => layout().page, open: () => Boolean(over().key(BACK)) };
+};
+for (const [choice, lands] of [['', 1], ['1', 0], ['3', 2], ['9', 0]]) {
+  const s = after(choice);
+  s.page(1);
+  s.say('pending');
+  tick(10);
+  assert.ok(s.open(), 'the keypad came');
+  s.type();
+  s.say('disarmed');
+  assert.ok(s.open() && over().words.some((w) => w.startsWith('Disarmed')), 'for a moment the card says that the alarm is off');
+  tick(30);
+  assert.ok(!s.open(), `after the code the card goes (${choice || 'back'})`);
+  assert.equal(s.at(), lands, `and the screen is on the page of the choice (${choice || 'back'})`);
+}
+{
+  const s = after('stay');
+  s.say('pending');
+  tick(10);
+  s.type();
+  s.say('disarmed');
+  tick(40);
+  assert.ok(s.open(), 'a card that was chosen to stay does');
+  close();
+}
+{
+  // Disarmed on another screen: the choice is not for this one, it goes back to its page.
+  const s = after('3');
+  s.page(1);
+  s.say('pending');
+  tick(10);
+  s.say('disarmed');
+  tick(10);
+  assert.ok(!s.open() && s.at() === 1, 'a screen that only woke along goes back to its page');
+}
+{
+  // Wrong here, then disarmed elsewhere: this is not the screen the right code was typed on.
+  const s = after('3');
+  s.page(1);
+  s.say('pending');
+  tick(10);
+  for (const digit of '9999') press(over().key(digit));
+  m.ccall('preview_action_response', null, ['number', 'number', 'string'], [actions()[0].call_id, 0, 'Invalid code']);
+  tick(4);
+  s.say('disarmed');
+  tick(10);
+  assert.ok(!s.open() && s.at() === 1, 'a wrong code makes no screen the one that goes to the chosen page');
+  actions();
+}
+{
+  // A finger while the card says that the alarm is off keeps it; the finger that typed the code does not.
+  const s = after('3');
+  s.say('pending');
+  tick(10);
+  s.type();
+  s.say('disarmed');
+  m._preview_touch(2, 400, 1); tick(2); m._preview_touch(2, 400, 0);
+  tick(40);
+  assert.ok(s.open() && s.at() === 0, 'a card somebody touches stays');
+  close();
+}
+{
+  // A card opened by hand stays when the alarm goes off elsewhere, also on a screen it had woken, once closed.
+  const s = after('3');
+  s.say('pending');
+  tick(10);
+  close();
+  open(0);
+  s.say('disarmed');
+  tick(40);
+  assert.ok(s.open(), 'a card that was closed and opened again stays');
+  s.say('pending');
+  tick(10);
+  s.say('disarmed');
+  tick(40);
+  assert.ok(s.open(), 'and so does one that stood open when the alarm began to count');
+  close();
+}
+
+// The screen's own lock (docs/LOCK.md): nothing of it opens by the alarm's code.
+const standby = (on) => { m._preview_standby(on); tick(8); };
+const lockPad = () => { const words = layout().objects.filter((o) => o.type === 'label').map((o) => o.text); return '1234567890'.split('').every((d) => words.includes(d)); };
+const seen = (name) => layout().objects.some((o) => o.type === 'label' && o.text === name);
+const locks = (s, screen, pages) => { s.on({ op: 'lock', on: screen, pages: pages.map((p) => (p + 1).toString(16).padStart(16, '0')) }); tick(4); };
+m.ccall('preview_lock_code', 'number', ['string', 'string'], [SALT, hashed('2580')]);
+{
+  // The chosen page has a lock: its keypad comes, as after any turn to it.
+  const s = after('3');
+  locks(s, 0, [2]);
+  s.page(1);
+  s.say('pending');
+  tick(10);
+  s.type();
+  s.say('disarmed');
+  tick(40);
+  assert.ok(!s.open() && s.at() === 2 && lockPad() && !seen('Attic'), 'a page with a lock asks its code after the alarm');
+}
+for (const typed of [false, true]) {
+  // The whole screen was locked, at rest, when the alarm came.
+  const s = after('3');
+  locks(s, 1, []);
+  standby(1);
+  s.say('pending');
+  tick(10);
+  assert.ok(s.open() && over().words.includes('Enter code'), 'the alarm comes before the lock');
+  if (typed) s.type();
+  s.say('disarmed');
+  tick(40);
+  assert.ok(!s.open(), 'the card went');
+  if (!typed) { m._preview_standby(0); tick(8); }
+  assert.ok(lockPad() && !seen('Attic') && !seen('Hall'), `a locked screen is locked after the alarm (${typed ? 'typed here' : 'typed elsewhere'})`);
+}
+m.ccall('preview_lock_code', 'number', ['string', 'string'], ['', '']);
 
 console.log('alarm card: the modes in order, the keypad, a refused code without the code, arming at once, a code that sends itself, '
   + 'Delete, the keypad at once when it goes off, a screen left out, the dots of a long code');

@@ -864,6 +864,9 @@ struct Tile {
   uint8_t send_after = 0;
   // An alarm panel this screen does not wake for when it goes off (alarm_wake "off": the Events page left it out).
   bool alarm_quiet = false;
+  // What this screen does after the right code was typed on it (alarm_panel::after: a page, standby, or its card
+  // stays).
+  uint8_t alarm_after = 0;
   // A sensor's graph: 24 samples over `history_hours`, empty without one.
   unsigned history_hours = 24;
   std::vector<float> history;

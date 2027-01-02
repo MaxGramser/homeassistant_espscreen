@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // The alarm, a part of Events (EventsView, docs/ALARM_PANEL.md): no automation fires anything here, the screens follow
-// the alarm panels of Home Assistant themselves. Per panel two choices, kept by the app (alarm_screens.py, api/alarms):
-// which screens open the keypad by themselves when it goes off (every screen by default, also one added later), and
-// after how many digits the code sends itself (the OK key by default). A screen that wakes for a panel it has on no tile
+// the alarm panels of Home Assistant themselves. Per panel three choices, kept by the app (alarm_screens.py, api/alarms):
+// which screens open the keypad by themselves when it goes off (every screen by default, also one added later), after
+// how many digits the code sends itself (the OK key by default), and where the screen goes on which the right code was
+// typed (the page it was on by default; a page is chosen per screen and kept by its id). A screen that wakes for a panel it has on no tile
 // gets that panel as a tile without a cell, so the choice holds for every screen, not only those with the alarm on a page.
 import { computed, onMounted, ref } from "vue";
 import { t } from "../i18n";
+import { titleOf } from "../model/pages";
 import { glyph } from "../model/topbar";
-import { useAlarmsStore, type Alarm } from "../stores/alarms";
+import { useAlarmsStore, type Alarm, type AlarmChange } from "../stores/alarms";
 import { useInventoryStore } from "../stores/inventory";
 import { useUiStore } from "../stores/ui";
 import ChoiceField from "./ChoiceField.vue";
@@ -30,7 +32,19 @@ const chosen = (alarm: Alarm, id: string) => every(alarm) || (alarm.screens as s
 // A screen whose firmware takes no tiles without a cell wakes only for an alarm it has on a page (core.BAR_CARDS_FEATURE).
 const older = (screen: { memory?: { bar_cards?: boolean } | null }) => Boolean(screen.memory && !screen.memory.bar_cards);
 
-async function save(alarm: Alarm, change: Partial<Pick<Alarm, "screens" | "send_after">>) {
+// Where the screen goes after the right code, and for a page which one: each screen has pages of its own. One with a
+// single page has nothing to choose.
+const places = computed(() => (["back", "page", "standby", "stay"] as const).map((key) => [key, t(`editor.alarm.after_${key}`)] as const));
+const paged = computed(() => screens.value.flatMap((screen) => {
+  const layout = screen.page_document?.format === "pages-v2" ? screen.page_document.layout : null;
+  if (!layout || layout.pages.length < 2) return [];
+  const pages = layout.pages.map((page, index) => [page.id, [t("editor.page.label", { page: index + 1 }), titleOf(layout, page)].filter(Boolean).join(" · ")] as const);
+  return [{ id: screen.id, name: screen.name, pages, home: layout.homePageId }];
+}));
+const pageOf = (alarm: Alarm, screen: { id: string; pages: readonly (readonly [string, string])[]; home: string }) =>
+  (screen.pages.some(([id]) => id === alarm.pages[screen.id]) ? alarm.pages[screen.id] : screen.home);
+
+async function save(alarm: Alarm, change: AlarmChange) {
   busy.value = alarm.entity;
   try {
     await alarms.save(alarm, change);
@@ -92,6 +106,20 @@ const mock = { "--al-red": `#${theme.ha.RED.toString(16).padStart(6, "0")}`, "--
           @pick="(value) => save(alarm, { send_after: String(value) })" />
         <p class="hint">{{ alarm.send_after === "off" ? t("editor.alarm.send_off_hint") : t("editor.alarm.send_on_hint", { digits: alarm.send_after }) }}</p>
       </div>
+
+      <div class="alarm-block alarm-after">
+        <h3>{{ t("editor.alarm.after_label") }}</h3>
+        <ChoiceField :choices="places" :value="alarm.after" :aria-label="t('editor.alarm.after_label')" :disabled="busy === alarm.entity"
+          @pick="(after: Alarm['after']) => save(alarm, { after })" />
+        <div v-if="alarm.after === 'page' && paged.length" class="alarm-pages">
+          <div v-for="screen in paged" :key="screen.id" class="alarm-page" :data-screen="screen.id">
+            <span>{{ screen.name }}</span>
+            <ChoiceField :choices="screen.pages" :value="pageOf(alarm, screen)" :aria-label="screen.name" :disabled="busy === alarm.entity"
+              @pick="(page) => save(alarm, { pages: { ...alarm.pages, [screen.id]: String(page) } })" />
+          </div>
+        </div>
+        <p class="hint">{{ t(`editor.alarm.after_${alarm.after}_hint`) }} {{ t("editor.alarm.after_others") }}</p>
+      </div>
     </section>
 
     <details class="card event-more" id="alarm-how">
@@ -127,6 +155,9 @@ const mock = { "--al-red": `#${theme.ha.RED.toString(16).padStart(6, "0")}`, "--
 .alarm-block { display: grid; gap: 6px; }
 .alarm-screens { display: grid; gap: 4px; padding-left: 4px; }
 .alarm-screen { display: grid; text-align: left; }
+.alarm-pages { display: grid; gap: 6px; }
+.alarm-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 10px; }
+.alarm-page > span { overflow-wrap: anywhere; }
 .alarm-screen small { color: var(--muted); font-size: 12px; }
 .alarm-how { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
 </style>

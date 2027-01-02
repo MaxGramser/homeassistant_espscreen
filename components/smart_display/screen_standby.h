@@ -119,6 +119,7 @@ class Standby {
   uint32_t since_touch(uint32_t now) const { return now - last_touch_; }    // the standby clock
   uint32_t since_use(uint32_t now) const { return now - last_use_; }        // the page clock
   uint32_t since_finger(uint32_t now) const { return now - last_finger_; }  // the lock's: nothing but a finger
+  uint32_t since_press(uint32_t now) const { return now - pressed_; }       // the last finger came down
   // Nobody is at the glass: it is in standby, or no finger touched it for the standby time.
   bool left_alone() const { return dimmed_ || unused_; }
 
@@ -130,6 +131,7 @@ class Standby {
   }
   void contact(bool down, uint32_t now) {
     touch(now);
+    if (down && !finger_) pressed_ = now;
     finger_ = down;
   }
   // In standby with nothing to light: the backlight at 0, or a glass that keeps its picture. What the power saving
@@ -268,6 +270,14 @@ class Standby {
     enter(true, now);
   }
 
+  // What woke the screen is over and nobody touched it (an alarm disarmed on another screen): back into the standby it
+  // came from, one by hand again by hand. Not while something holds it lit.
+  void rest_again(bool hand, uint32_t now) {
+    if (dimmed_ || finger_ || glass.owned()) return;
+    glass.say("Back into standby");
+    enter(hand, now);
+  }
+
   // The board's own key is a toggle: it wakes a screen in standby and sends a lit one there.
   void key(uint32_t now) {
     if (dimmed_) wake_from("the board's key", Wake::KEY, now);
@@ -319,7 +329,7 @@ class Standby {
  private:
   bool dimmed_ = false, hand_ = false, finger_ = false;
   bool unused_ = false;  // no finger for the standby time; the lock closed then
-  uint32_t last_touch_ = 0, last_use_ = 0, last_finger_ = 0;
+  uint32_t last_touch_ = 0, last_use_ = 0, last_finger_ = 0, pressed_ = 0;
   uint32_t sensed_at_ = 0;   // the standby by hand, or the last sensed wake it held
   bool landing_ = false;     // a standby waits one pass for page 1, then shows itself
   bool going_home_ = false;  // page 1 was asked for, from the loop's next pass

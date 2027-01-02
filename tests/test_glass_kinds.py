@@ -63,6 +63,7 @@ MOVES = {
     'tile_layout_lvgl.h': 'a tile\'s second line that rolls',
     'swipe_glow_lvgl.h': 'the swipe\'s glow',
     'saver_choice_lvgl.h': 'a clock face\'s minute hand where the app does not say (it asks for a drawing every minute)',
+    'alarm_panel_lvgl.h': 'the moment a card says that the alarm is off before the screen goes on by itself',
     'module_dock.h': 'the pages that go by and the patch that glides: there they stand at their end at once, with an arrow at '
                      'each end of the shelf',
     'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '

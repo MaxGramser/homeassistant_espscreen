@@ -171,6 +171,7 @@ OWN_STACK void read_options(Tile &tile, JsonVariant options) {
   // to 8; missing, "off" or anything else keeps OK), and "off" for alarm_wake keeps this screen quiet when it goes off.
   tile.send_after = (uint8_t) alarm_panel::send_after((unsigned) std::atoi(string(options["send_after"], 4).c_str()));
   tile.alarm_quiet = string(options["alarm_wake"], 4) == "off";
+  tile.alarm_after = alarm_panel::after(string(options["alarm_after"], 8));
   // A live picture's pace (0.2.91+): 5, 10, 15 or 30 s (5 and 10 from app 0.3.13); a missing or odd value keeps the
   // default. 0 is Live (firmware dev, live_view.h): a camera that streams on its tile, which only a screen whose hello
   // says `live` is sent. Firmware before it read 0 as 15.

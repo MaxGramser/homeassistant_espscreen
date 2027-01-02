@@ -3086,6 +3086,20 @@ class Run:
         states[entity] = alarm('disarmed', changed_by='Sam')
         await push()
         card = await self.alarm_until(lambda c: c['open'] and not c['pad'] and 'Disarmed' in c['status'], 'disarming never showed the card')
+        # For a moment it says that the alarm is off, then the screen is back on its page (alarm_panel::Visit).
+        await self.alarm_until(lambda c: not c['open'], 'the card of a disarmed alarm never went')
+        # Disarmed on another screen: this one, woken along, goes back by itself.
+        states[entity] = alarm('armed_away')
+        await push()
+        states[entity] = alarm('pending', delay=30)
+        await push()
+        await self.alarm_until(lambda c: c['open'] and c['pad'], 'pending never opened the keypad again')
+        states[entity] = alarm('disarmed', changed_by='Sam')
+        await push()
+        await self.alarm_until(lambda c: not c['open'], 'the keypad stayed after the alarm was disarmed elsewhere')
+        await asyncio.sleep(0.5)
+        await self.tap(*tile)
+        card = await self.alarm_until(lambda c: c['open'] and not c['pad'] and 'Disarmed' in c['status'], 'the tile never opened the card of a disarmed alarm')
         await asyncio.sleep(1)
         await self.render('alarm-disarmed')
         # Three wrong codes lock the keypad for 30 s, and Home Assistant hears of each.
@@ -3119,6 +3133,9 @@ class Run:
         # A panel without a code: a mode goes straight out, without a keypad.
         states[entity] = alarm('disarmed', code_format=None)
         await push()
+        await self.alarm_until(lambda c: not c['open'], 'the keypad stayed after the alarm was off')
+        await asyncio.sleep(0.5)
+        await self.tap(*tile)
         card = await self.alarm_until(lambda c: len(c['modes']) == 5, 'the codeless card never came')
         since = len(calls)
         await self.tap(*card['modes'][3][:2])

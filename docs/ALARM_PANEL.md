@@ -77,7 +77,7 @@ and a page Home Assistant opens leave it alone. An alarm that asks for no code g
 
 ## The Alarm tab of Events
 
-The editor's **Events** page has an **Alarm** tab with every alarm panel Home Assistant has, and two choices for each.
+The editor's **Events** page has an **Alarm** tab with every alarm panel Home Assistant has, and three choices for each.
 They belong to the alarm, not to a tile: one alarm has the same codes on every screen. The app keeps them
 (`screen_manager/app/alarm_screens.py`, served at `api/alarms`) and gives them to every tile of that alarm on every
 screen.
@@ -93,8 +93,36 @@ screen.
   the length, and a code sent too early counts as a wrong one, so the tab says to choose it only when every code of
   that alarm has that many digits. A lock's keypad has no such choice and keeps its OK key.
 
-An older screen ignores both options. A change gives every screen its tiles again (the alarm's choices are part of the
+- **After the right code.** Where the screen goes on which the code was typed (`after`, sent as `alarm_after`): back to the
+  page it was on (the default), a page, its screensaver, or the alarm's card stays. Which page is chosen per screen
+  (`pages`) and kept by the page's id, so it stays that page however the pages are ordered. The screen gets the place the
+  page has in the layout the option travels with, as for a Go to page tile: one byte on a tile, and never another page.
+  A screen without a choice, or whose page is gone, takes its home page. See the next section.
+
+An older screen ignores these options. A change gives every screen its tiles again (the alarm's choices are part of the
 layout's fingerprint, `page_delivery.configuration`). An alarm that keeps the defaults is not stored.
+
+## Once the alarm is off
+
+Whoever comes home and types the code wants the lights, not the keys to arm the alarm again. So the keypad that came by
+itself goes by itself too (`alarm_panel::Visit`, `alarm_go_on`):
+
+- **The screen the code was typed on** says for a moment that the alarm is off (`OFF_SHOWN_MS`, 1.5 seconds; a glass of
+  ink skips it) and then does what the Alarm tab says. A finger that comes down in that moment keeps the card. It is the
+  screen that sent the code and then saw the alarm go off within the time an attempt lives (`ATTEMPT_WAIT_MS`); a wrong
+  code ends the attempt, so an alarm that somebody else turns off makes no screen this one. The same holds for a code typed on a card someone opened from the tile, and for the Disarm key of a panel that asks no code, where its
+  card came by itself. Arming with a code leaves the card as it is.
+- **Every other screen the alarm woke** goes back at once to what it did, whatever the choice: the card closes on the page
+  it covered, and a screen that was in standby and that nobody touched rests again, one by hand again by hand
+  (`Standby::rest_again`). A card or the settings page that stood open when the alarm came does not come back.
+- A panel that arms itself again after it went off gives the screens back in the same way.
+- **A card someone opened by hand stays** on a screen where no code was typed, also when that screen had been woken, was
+  closed and then opened again.
+- **No lock opens by it** ([LOCK.md](LOCK.md)). A screen that was locked when the alarm came stands behind its lock again,
+  and a page with a lock asks for its code as after any turn to it. The alarm's code is not the screen's.
+- **What is in the way waits.** While a finger is on the glass, or another alarm this screen wakes for still counts or goes
+  off, nothing moves. A screen on which an alert, a ring or a call waited behind the alarm stays lit for it. And whoever
+  closed the card, or taps another mode in that moment, keeps the screen as it is.
 
 ## Where a change goes
 
@@ -102,6 +130,6 @@ layout's fingerprint, `page_delivery.configuration`). An alarm that keeps the de
 - the drawing: `render_code_pad`, `render_alarm_detail` and what its keys do (`alarm_digit_tap`, `alarm_ok_tap`, `alarm_mode_tap`) in `alarm_panel_lvgl.h` (back on the keypad in `detail_lvgl.h`);
 - the choices per alarm: `alarm_screens.py` (with `alarm_tiles` in `page_service.py`), the lengths in
   `catalogue/alarm_control_panel.yaml`, the tab `web/src/components/AlarmView.vue` and its words under `editor.alarm` in
-  `screen_manager/translations/en.json`; on the screen `send_after` and `alarm_quiet` in `receive_options.h`;
+  `screen_manager/translations/en.json`; on the screen `send_after`, `alarm_quiet` and `alarm_after` in `receive_options.h`;
 - the card read from the real firmware: `web/wasm/test_alarm_card.mjs`;
 - the walk through the card on every board: the alarm round of `tools/render/run.py`.

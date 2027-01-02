@@ -245,7 +245,7 @@ def section_sums(manager, layout):
     return out
 
 
-def alarm_tiles(manager, inbox, placed, sender, features):
+def alarm_tiles(manager, inbox, placed, sender, features, layout):
     """The tiles without a cell a screen gets for the alarms it opens by itself when they go off and has on no tile
     (alarm_screens, docs/ALARM_PANEL.md), after `placed`, as many as its tile ceiling leaves room for. Only to a screen
     that takes such tiles (BAR_CARDS_FEATURE); an older one wakes only for a panel on one of its tiles."""
@@ -253,7 +253,7 @@ def alarm_tiles(manager, inbox, placed, sender, features):
     if choices is None or BAR_CARDS_FEATURE not in features:
         return []
     most = (getattr(sender, 'max_tiles', None) or getattr(sender, 'last_max_tiles', None) or FIRMWARE_MAX_TILES) - len(placed)
-    return choices.tiles(inbox, manager.ha.states, placed)[:max(0, most)]
+    return choices.tiles(inbox, manager.ha.states, placed, layout)[:max(0, most)]
 
 
 def top_bar_tiles(record, tiles, sender, features):
@@ -293,14 +293,15 @@ class Round:
 
     def place_tiles(self):
         """The layout's tiles, then those without a cell: of the top bar, and of the alarms this screen wakes for. An
-        alarm's choices from the Events page (alarm_screens), its code length and whether this screen wakes for it, go
-        with every tile of it."""
+        alarm's choices from the Events page (alarm_screens), its code length, where the screen goes after the code and
+        whether it wakes for it, go with every tile of it."""
         tiles, choices = self.manager.layouts[self.inbox]['tiles'], getattr(self.manager, 'alarm_screens', None)
+        layout = self.record['layout']
         bar = top_bar_tiles(self.record, tiles, self.sender, self.features)
-        alarms = alarm_tiles(self.manager, self.inbox, tiles + bar, self.sender, self.features)
+        alarms = alarm_tiles(self.manager, self.inbox, tiles + bar, self.sender, self.features, layout)
         self.alarm_key, self.marks = None, None
         if choices:
-            tiles, bar = ([choices.with_options(tile, self.inbox) for tile in each] for each in (tiles, bar))
+            tiles, bar = ([choices.with_options(tile, self.inbox, layout) for tile in each] for each in (tiles, bar))
             self.alarm_key = choices.key()
         self.bar = bar + alarms
         # A button to a screen that does not draw buttons is the Go to page tile it can be (button.for_screen).
@@ -308,7 +309,7 @@ class Round:
         if choices:
             # What of those choices this screen's tiles carry, in the layout's fingerprint (page_delivery.configuration).
             alarmed = sorted({tile['entity'] for tile in self.tiles if tile['entity'].startswith('alarm_control_panel.')})
-            self.marks = {entity: options for entity in alarmed if (options := choices.options(entity, self.inbox))} or None
+            self.marks = {entity: options for entity in alarmed if (options := choices.options(entity, self.inbox, layout))} or None
 
     async def run(self, dirty, force):
         manager, inbox = self.manager, self.inbox

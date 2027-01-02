@@ -44,12 +44,13 @@ class Events(Controller):
         return web.json_response(self.manager.alarm_screens.view(self.manager.ha.states))
 
     async def change_alarm(self, request):
-        """Events, Alarm: one alarm's screens ("all" or ids) and code length. Every screen gets its tiles again."""
+        """Events, Alarm: one alarm's screens ("all" or ids), code length and where a screen goes after the code. Every screen gets its tiles again."""
         body = await request.json()
         if not isinstance(body, dict):
             raise ValueError(t('addon.errors.layout.invalid_setting', setting='alarm'))
         try:
-            self.manager.alarm_screens.set(body.get('entity'), body.get('screens', alarm_screens.ALL), body.get('send_after', 'off'))
+            self.manager.alarm_screens.set(body.get('entity'), body.get('screens', alarm_screens.ALL), body.get('send_after', 'off'),
+                                           body.get('after'), body.get('pages'))
         except ValueError as error:
             raise ValueError(t('addon.errors.layout.invalid_setting', setting=str(error))) from None
         self.manager.ha.changed.set()

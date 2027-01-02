@@ -563,6 +563,31 @@ static void a_sensed_wake_waits_for_the_quiet() {
   assert(!s.in_standby());
 }
 
+// An alarm woke the screen and was disarmed on another one: back into the standby it came from, of the same kind, and
+// not while a finger or something else holds it lit.
+static void back_into_the_standby_it_came_from() {
+  for (const bool hand : {false, true}) {
+    fresh();
+    hand ? s.standby_by_hand("a button", now_ms) : s.standby_by_time(now_ms);
+    s.wake(now_ms);
+    trail.clear();
+    alerts_closed = 0;
+    owners = ALERT;
+    s.rest_again(hand, now_ms);
+    assert(!s.in_standby() && trail.empty() && !alerts_closed);
+    owners = 0;
+    s.contact(true, now_ms);
+    s.rest_again(hand, now_ms);
+    assert(!s.in_standby() && trail.empty());
+    s.contact(false, now_ms);
+    s.rest_again(hand, now_ms);
+    assert(s.in_standby() && s.by_hand() == hand && has("saver on") && !alerts_closed);
+    trail.clear();
+    s.rest_again(hand, now_ms);
+    assert(trail.empty());
+  }
+}
+
 static void the_boards_key_is_a_toggle() {
   fresh();
   after(3000);
@@ -808,6 +833,7 @@ int main() {
   every_wake_takes_one_way();
   wake_from_lights_or_only_restarts_the_time();
   a_sensed_wake_waits_for_the_quiet();
+  back_into_the_standby_it_came_from();
   the_boards_key_is_a_toggle();
   the_home_key_held();
   back_to_page_1();

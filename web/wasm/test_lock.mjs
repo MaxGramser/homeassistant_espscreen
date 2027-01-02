@@ -4,18 +4,11 @@
 // wrong codes wait longer and longer. On every kind of glass the keypad comes on.
 //   node web/wasm/test_lock.mjs [board:width]
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import createFirmware from './firmware.mjs';
+import { hashed, SALT } from './test_protocol.mjs';
 
-const CODE = '2580', WRONG = '1111', SALT = '000102030405060708090a0b0c0d0e0f';
+const CODE = '2580', WRONG = '1111';
 const LOCK = 0xf033e;
-const hashed = (code) => {
-  const sha = (data) => createHash('sha256').update(data).digest();
-  const salt = Buffer.from(SALT, 'hex');
-  let hash = sha(Buffer.concat([salt, Buffer.from(code)]));
-  for (let i = 1; i < 1000; ++i) hash = sha(Buffer.concat([salt, hash]));
-  return hash.toString('hex');
-};
 const HASH = hashed(CODE), OTHER = hashed('4711');
 const id = (page) => (page + 1).toString(16).padStart(16, '0');
 const on = (entity, name, slot, state = 'on') => ({ entity, name, slot, state, o: {}, a: {} });

@@ -116,6 +116,62 @@ static void test_attempt() {
   assert(a.settle("disarmed", 0xFFFFF000u + ATTEMPT_WAIT_MS) == Outcome::FAILED);
 }
 
+// After the right code: the screen it was typed on follows the alarm's choice, every other one goes back by itself.
+static void test_after() {
+  assert(after("") == AFTER_BACK && after("back") == AFTER_BACK && after("0") == AFTER_BACK && after("-3") == AFTER_BACK &&
+         after("100") == AFTER_BACK && after("x") == AFTER_BACK);
+  assert(after("1") == 1 && after("32") == 32 && after("stay") == AFTER_STAY && after("standby") == AFTER_STANDBY);
+
+  // Woken along with the others, out of standby: it goes back at once, and into standby only when nobody touched it.
+  // The choice is not for this screen.
+  Visit v;
+  v.state("disarmed", 1000, 1500);
+  assert(!v.due(9000));  // no visit, nothing to leave
+  v.came(true, true, 1000);
+  v.state("pending", 1500, 1500);
+  v.state("disarming", 1600, 1500);
+  v.state("unavailable", 1700, 1500);
+  assert(!v.due(9000));  // it is not over yet
+  v.state("disarmed", 2000, 1500);
+  assert(v.due(2000) && v.by_hand);
+  assert(v.next(AFTER_STAY, false) == Next::REST && v.next(3, false) == Next::REST && v.next(3, true) == Next::BACK);
+
+  // A lit screen stays lit. And a panel that arms itself again after it went off is over too.
+  v = {};
+  v.came(false, false, 1000);
+  v.state("armed_away", 2000, 1500);
+  assert(v.due(2000) && v.next(AFTER_STANDBY, false) == Next::BACK);
+
+  // It counted and then went off: what the screen did before the first is what it goes back to.
+  v = {};
+  v.came(true, false, 1000);
+  v.came(false, false, 31000);
+  assert(v.rested && v.since == 1000);
+
+  // Typed here: a moment that says it is off, then the choice, also on a screen that was in standby.
+  v.here = true;
+  v.state("disarmed", 40000, 1500);
+  v.state("disarmed", 40900, 1500);  // the same state again (the panel's second tile) starts no new moment
+  assert(!v.due(41499) && v.due(41500));
+  assert(v.next(AFTER_BACK, true) == Next::BACK && v.next(4, true) == Next::PAGE &&
+         v.next(AFTER_STANDBY, true) == Next::STANDBY && v.next(AFTER_STAY, true) == Next::STAY);
+  // The finger that typed the last digit came down before it was off; one that comes down after it keeps the card. On
+  // a screen that only woke along no finger does.
+  assert(!v.kept(300, 40200) && v.kept(100, 40200) && !v.kept(40200, 40200));
+  v.here = false;
+  assert(!v.kept(100, 40200));
+  v.here = true;
+  // Someone comes in again within that moment: the keypad is there for that, and nothing leaves.
+  v.came(false, false, 40500);
+  assert(!v.leaving && !v.here && !v.due(50000));
+
+  // Typed on a card a finger opened, with no keypad that came by itself; millis() wraps meanwhile.
+  v = {};
+  v.here = true;
+  v.state("disarmed", 0xFFFFFF00u, 1500);
+  assert(!v.due(0xFFFFFFF0u) && !v.due(0x10u) && v.due(0x4DCu));
+}
+
 // Three wrong codes lock for 30 s, each next one doubles, never beyond 15 minutes; a good code opens everything.
 static void test_lockout() {
   assert(lock_seconds(0) == 0 && lock_seconds(2) == 0 && lock_seconds(3) == 30 && lock_seconds(4) == 60 && lock_seconds(5) == 120);
@@ -224,6 +280,7 @@ int main() {
   test_codes();
   test_states();
   test_attempt();
+  test_after();
   test_lockout();
   test_layouts();
   test_send_after();
