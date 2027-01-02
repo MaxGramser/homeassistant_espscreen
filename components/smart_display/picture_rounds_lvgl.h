@@ -193,8 +193,9 @@ inline void picture_done(picture_loader::Slot slot, bool ok, bool cached) {
     const std::string asked = loader.loading_key(slot);
     // The same bytes as the picture its owner had before (the ETag that went along with this link): that picture is
     // this key's too, filed again without a copy, so the card on the glass changes nothing.
-    if (!asked.empty() && !pictures.entry(asked) && pictures.rekey(loader.loading_had(slot), asked, now))
+    if (!asked.empty() && !pictures.entry(asked) && pictures.rekey(loader.loading_had(slot), asked, now)) {
       ESP_LOGD("picture", "%s came back unchanged: the picture its owner showed is this one", asked.c_str());
+    }
     const lv_image_dsc_t *held = hooks.source ? hooks.source() : nullptr;
     if (picture_store::load_again(true, ok, cached, !asked.empty(), !asked.empty() && pictures.entry(asked),
                                   held && held->data)) {

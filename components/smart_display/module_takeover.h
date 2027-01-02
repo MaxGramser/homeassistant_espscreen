@@ -198,10 +198,11 @@ inline void read_bars(lv_obj_t *room) {
   const auto next = bar_ink::choose(bars[TOP].ground, bars[FOOT].ground, {bars[TOP].now, bars[FOOT].now});
   for (int bar : {TOP, FOOT}) {
     auto &[now, mark, ground] = bars[bar];
-    if (next[bar].ink != now.ink || next[bar].dusk != now.dusk)
+    if (next[bar].ink != now.ink || next[bar].dusk != now.dusk) {
       ESP_LOGD("takeover", "%s bar: %s ink, %d tones off its ground%s", bar == TOP ? "top" : "page",
                next[bar].ink == bar_ink::LIGHT ? "light" : "dark", int(ground.stands[next[bar].ink]),
                next[bar].dusk ? ", over a dusk" : "");
+    }
     now = next[bar];
     lay_dusk(room, bar, now.dusk, ground);
   }
