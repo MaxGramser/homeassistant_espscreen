@@ -16,6 +16,7 @@ Rules:
 
 | File | What | Since |
 |---|---|---|
+| [esp-idf-firmware-fails-to-link.md](esp-idf-firmware-fails-to-link.md) | Deprecated toolchain is needed for building firmware on esphome 2026.12 | 2027-01-02 |
 | [wifi-joined-carries-nothing.md](wifi-joined-carries-nothing.md) | A Guition 4848S040 was on the Wi-Fi while every larger message was lost, and stayed unavailable in Home Assistant for 18 minutes, until a restart. The screen notices and helps itself since 0.84.0 (`link_guard.h`); what brings the link in that state is not proven. The guard writes what the next one needs | 2026-12-29 |
 | [s3-network-memory.md](s3-network-memory.md) | Three ESP32-S3 screens restarted because the memory inside the chip ran out (GitHub 631, TR-2X5P26, TR-W153F2). The requests found to crash them take PSRAM first now; what fills it on those screens is not proven. Measured on a bench S3: connections the screen closed itself held 33 KB for minutes, and a repair is on dev since then. Whether that is what 631 saw needs word from its reporter | 2026-12-29 |
 | [waveshare4b-gone-after-the-night.md](waveshare4b-gone-after-the-night.md) | A Waveshare 4 inch with the voice plugins does not come back from its night standby and is off the network (TR-W153F2). No crash is recorded in that night, and a second screen in the house went silent around the same point. Whether a tap lights the glass decides where to look | 2026-12-28 |
