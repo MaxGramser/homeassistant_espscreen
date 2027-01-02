@@ -1118,6 +1118,7 @@ button.crumb:hover { text-decoration: underline; }
 .bs-row .grip { color: var(--muted); opacity: 0.6; font-size: 16px; cursor: grab; touch-action: none; }
 .bs-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .bs-line .bs-server { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.bs-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .bs-place { color: var(--muted); }
 .build-server .chip.status.bad { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
 .build-server .chip.status.bad .dot { background: var(--danger); }

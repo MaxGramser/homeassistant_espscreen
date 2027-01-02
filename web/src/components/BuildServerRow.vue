@@ -45,11 +45,13 @@ const names = (print: Fingerprint) => print.map((e) => e.name).join(", ");
         <span class="bs-name">{{ server.name }}</span>
         <small :title="versions">{{ server.host }}:{{ server.port }}<template v-if="server.esphome"> · ESPHome {{ server.esphome }}</template></small>
       </div>
-      <span class="chip status" :class="status.kind" role="status"><span class="dot"></span>{{ status.text }}</span>
-      <UiSwitch v-if="!pending" :model-value="server.enabled" :disabled="busy || (only && server.enabled)" :aria-label="`${server.name}: ${T('send')}`"
-        :title="only && server.enabled ? T('last_on') : undefined" @update:model-value="(on: boolean) => emit('enable', on)" />
-      <button v-if="!pending" type="button" class="icon-btn" data-action="forget" :disabled="busy" :aria-label="`${T('forget')}: ${server.name}`" :title="T('forget')"
-        @click="emit('forget', true)"><Icon name="close" /></button>
+      <div class="bs-controls">
+        <span class="chip status" :class="status.kind" role="status"><span class="dot"></span>{{ status.text }}</span>
+        <UiSwitch v-if="!pending" :model-value="server.enabled" :disabled="busy || (only && server.enabled)" :aria-label="`${server.name}: ${T('send')}`"
+          :title="only && server.enabled ? T('last_on') : undefined" @update:model-value="(on: boolean) => emit('enable', on)" />
+        <button v-if="!pending" type="button" class="icon-btn" data-action="forget" :disabled="busy" :aria-label="`${T('forget')}: ${server.name}`" :title="T('forget')"
+          @click="emit('forget', true)"><Icon name="close" /></button>
+      </div>
     </div>
 
     <div v-if="pending" class="bs-wait">
