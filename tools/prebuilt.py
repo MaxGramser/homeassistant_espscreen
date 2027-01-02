@@ -40,7 +40,7 @@ import prebuilt_variants  # noqa: E402
 WORK = REPO / '.prebuilt'
 INDEX = 'https://raw.githubusercontent.com/MaxGramser/tessera-plugins/{branch}/index.json'
 # Where a chip's bootloader starts in its flash; its header says which silicon revisions it runs on.
-BOOTLOADERS = {'ESP32-P4': 0x2000, 'ESP32-S3': 0, 'ESP32': 0x1000}
+BOOTLOADERS = {'ESP32-P4': 0x2000, 'ESP32-S31': 0x2000, 'ESP32-S3': 0, 'ESP32': 0x1000}
 # The build's stand-ins. Anyone can read them here, so a screen never runs on them: without a passport the firmware takes
 # random keys and no network (passport.cpp).
 PLACEHOLDERS = {'api_encryption_key': 'VGVzc2VyYSBwcmVidWlsdCBmaXJtd2FyZSBrZXkhISE=', 'ota_password': 'tessera-prebuilt',
