@@ -3130,12 +3130,10 @@ class Run:
         await self.alarm_until(lambda c: not c['open'], 'Back on the red keypad never closed the card')
         await self.tap(*tile)
         card = await self.alarm_until(lambda c: c['open'] and c['pad'], 'the tile of a panel going off never opened its keypad')
-        # A panel without a code: a mode goes straight out, without a keypad.
+        # A panel without a code: a mode goes straight out, without a keypad. The card stays when the alarm goes off: it was
+        # opened on its tile, by hand (alarm_panel::Visit).
         states[entity] = alarm('disarmed', code_format=None)
         await push()
-        await self.alarm_until(lambda c: not c['open'], 'the keypad stayed after the alarm was off')
-        await asyncio.sleep(0.5)
-        await self.tap(*tile)
         card = await self.alarm_until(lambda c: len(c['modes']) == 5, 'the codeless card never came')
         since = len(calls)
         await self.tap(*card['modes'][3][:2])
