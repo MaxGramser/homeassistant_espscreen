@@ -3,31 +3,21 @@
 // firmware and its plugins, each from the version it runs to the new one, and one key that does all of it in one build
 // (the add-on's update_everything: the plugins file gets the new versions and the firmware update builds it). Plugin
 // updates that ask for other rights are named and go only with one yes. A screen that is away says so instead.
-import { computed } from "vue";
+import { useScreenUpdates } from "../../composables/useScreenUpdates";
 import { t } from "../../i18n";
-import { needsUpdate } from "../../model/screen-status";
 import { text, type Plugin } from "../../model/plugins";
 import type { Screen } from "../../types";
 import BuildRoom from "../BuildRoom.vue";
 import Icon from "../ui/Icon.vue";
 import { usePluginsStore } from "../../stores/plugins";
-import { useBuildsStore } from "../../stores/builds";
 
 const plugins = usePluginsStore();
-const builds = useBuildsStore();
 const props = defineProps<{ screen: Screen }>();
 
-const list = computed(() => plugins.updatesOn(props.screen));
-// The firmware's update, when this app can build the screen (it has its YAML) and it is not on its way already.
-const firmware = computed(() => (needsUpdate(props.screen) && props.screen.update?.profile && !builds.buildOf(props.screen) ? props.screen.update.target : null));
-const asking = computed(() => list.value.filter((p) => plugins.needsConsent(props.screen, p)));
-const agreed = computed(() => asking.value.every((p) => plugins.consented[p.id]));
+const { list, firmware, count, asking, agreed, go } = useScreenUpdates(() => props.screen);
 const names = (items: Plugin[]) => items.map((p) => text(p.name)).join(", ");
 function agree(on: boolean) { for (const p of asking.value) plugins.consented[p.id] = on; }
 const from = (p: Plugin) => plugins.installedOn(props.screen, p.id)?.version ?? "";
-const count = computed(() => list.value.length + (firmware.value ? 1 : 0));
-// One request: the add-on builds the firmware's update with the plugins' when there is one, else the plugins alone.
-const go = () => void plugins.updateEverything(props.screen, list.value);
 </script>
 
 <template>

@@ -3,6 +3,7 @@
 // its own YAML that is not attached yet gets the one line to paste, once; after that the add-on keeps its plugins file
 // and the screen is like any other. Taking it off is asked of the details around it (`remove`).
 import { computed } from "vue";
+import { useScreenUpdates } from "../../composables/useScreenUpdates";
 import { editorNumber, t, te } from "../../i18n";
 import { attachLine, fileOf, headroomKb, isTest, text, type Plugin } from "../../model/plugins";
 import { glyph } from "../../model/topbar";
@@ -39,6 +40,9 @@ const whyAlong = (row: { step: { for: string[] }; plugin: Plugin }) => {
 // An update that asks for other rights waits for the person's yes, shown above the update key.
 const askConsent = computed(() => plugins.realScreens().some((s) => plugins.installedOn(s, props.plugin.id) && plugins.needsConsent(s, props.plugin)));
 const agreed = computed(() => !askConsent.value || Boolean(plugins.consented[props.plugin.id]));
+// More waits for this screen than this one plugin: all of it goes in one build, so that is the first key here.
+const { count: waiting, agreed: allAgreed, go: updateEverything } = useScreenUpdates(() => props.screen);
+const together = computed(() => status.value?.kind === "update" && waiting.value > 1 && props.screen.online);
 // Why a build did not go: the app restarted during it, a person cancelled it, or the first line of what the build said.
 const reasonText = (reason: string) => (reason === "interrupted" ? t("editor.plugins.interrupted")
   : reason === "cancelled" ? t("editor.plugins.cancelled") : reason.split("\n")[0]);
@@ -100,8 +104,10 @@ const reasonText = (reason: string) => (reason === "interrupted" ? t("editor.plu
         <input type="checkbox" :checked="plugins.consented[plugin.id]" @change="plugins.consented[plugin.id] = ($event.target as HTMLInputElement).checked" />
         <span><b>{{ t("editor.plugins.consent.title") }}</b>{{ t("editor.plugins.consent.agree") }}</span>
       </label>
+      <p v-if="together" class="pd-note" id="plugin-update-together"><Icon name="update" /><span>{{ t("editor.updates_card.title", { n: waiting, screen: screen.name }, waiting) }}. {{ t("editor.updates_card.one_build", { screen: screen.name }) }}</span></p>
       <div class="pd-buttons">
-        <button v-if="status.kind === 'update'" type="button" class="btn primary" id="plugin-update" :disabled="!agreed" @click="plugins.addPlugin([screen], plugin)">{{ t("editor.plugins.update", { version: plugin.version }) }}</button>
+        <button v-if="together" type="button" class="btn primary" id="plugin-update-everything" :disabled="!allAgreed" @click="updateEverything">{{ t("editor.updates_card.go_all") }}</button>
+        <button v-if="status.kind === 'update'" type="button" class="btn" :class="together ? 'quiet' : 'primary'" id="plugin-update" :disabled="!agreed" @click="plugins.addPlugin([screen], plugin)">{{ t("editor.plugins.update", { version: plugin.version }) }}</button>
         <button v-if="installed.before && !plugins.buildingOn(screen, plugin.id)" type="button" class="btn" :class="installed.verified === false || status.kind === 'missing' ? 'primary' : 'quiet'" id="plugin-back" @click="plugins.goBack(screen, plugin)"><Icon name="undo" />{{ t("editor.plugins.back.button", { version: installed.before }) }}</button>
         <button type="button" class="btn quiet" id="plugin-remove" @click="$emit('remove', [screen])">{{ t("editor.plugins.remove", { screen: screen.name }) }}</button>
       </div>

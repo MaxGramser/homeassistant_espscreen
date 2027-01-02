@@ -4955,7 +4955,7 @@
       "intro": "Extra's voor je schermen: tegels voor op een pagina, iets wat het hele scherm extra kan, of hardware op het bordje. Een plugin wordt in de firmware van een scherm gebouwd, dus je kiest per scherm welke het krijgt.",
       "risk": {
         "title": "Plugins zijn op eigen risico",
-        "text": "Elke plugin kost een deel van het geheugen en de rekentijd van een scherm. Een paar gaan goed samen, maar veel tegelijk (bijvoorbeeld een spraakassistent, een Bluetooth-proxy en een camera) kunnen het geheugen vullen en een scherm traag maken, laten vastlopen of herstarten. Je kunt het proberen, maar voeg er een of twee tegelijk toe en kijk of het scherm stabiel blijft. Doet het vreemd, haal dan eerst de nieuwste eraf.",
+        "text": "Elke plugin kost een deel van het geheugen en de rekentijd van een scherm. Een paar gaan goed samen, maar veel tegelijk (bijvoorbeeld een spraakassistent, een Bluetooth-proxy en een camera) kunnen het geheugen vullen en een scherm traag maken, laten vastlopen of herstarten. Je kunt het proberen: kijk daarna of het scherm stabiel blijft. Doet het vreemd, haal dan eerst de nieuwste eraf.",
         "many": "{screen} draait na deze build {n} plugins. Zoveel kan een scherm instabiel maken: doet het vreemd, haal er dan een paar af."
       },
       "search": "Zoek op naam, maker of wat hij doet",
@@ -5435,7 +5435,7 @@
         "plenty": "Nog ruim plaats",
         "left": "Nog {kb} KB plaats",
         "tight": "Bijna vol: nog {kb} KB",
-        "many": "Dat zijn er veel: voeg er een tegelijk toe"
+        "many": "Dat is veel voor één scherm"
       },
       "after": {
         "plenty": "Past op {screen}, met daarna nog ruim plaats",

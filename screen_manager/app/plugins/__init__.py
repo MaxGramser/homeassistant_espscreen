@@ -73,6 +73,7 @@ class Plugins(Shelf, Likes, Shots, StorePage, Previews, Drawing, Fitting, Change
         self.stats = {'numbers': {}, 'etag': None, 'fresh': {}}
         # The store's pictures the plugins repository published (plugins/shots.py): (id, version) -> its cover and screens.
         self.shots = {'files': {}, 'etag': None, 'checked': 0.0}
+        self.pictures_rest = 0.0    # until when no picture is asked for (shelf.py read_bytes)
         self.folders = {}           # id -> Entry, from tessera-plugins/<id>/
         self.folder_errors = {}     # folder name -> what is wrong with it
         self.snapshots = {}         # (id, ref) -> Entry of an installed release

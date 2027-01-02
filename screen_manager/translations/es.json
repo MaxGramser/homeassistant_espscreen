@@ -2466,7 +2466,7 @@
       "intro": "Extras para tus pantallas: mosaicos para una página, algo más que puede hacer toda la pantalla o hardware en la placa. Un plugin se integra en el firmware de una pantalla, así que eliges por pantalla cuáles recibe.",
       "risk": {
         "title": "Los plugins son bajo tu propio riesgo",
-        "text": "Cada plugin usa parte de la memoria y del tiempo de procesador de una pantalla. Unos pocos funcionan bien juntos, pero muchos a la vez (por ejemplo un asistente de voz, un proxy Bluetooth y una cámara) pueden llenar la memoria y hacer que una pantalla vaya lenta, se congele o se reinicie. Puedes probarlo, pero añade uno o dos a la vez y comprueba que la pantalla sigue estable. Si empieza a fallar, quita primero los más nuevos.",
+        "text": "Cada plugin usa parte de la memoria y del tiempo de procesador de una pantalla. Unos pocos funcionan bien juntos, pero muchos a la vez (por ejemplo un asistente de voz, un proxy Bluetooth y una cámara) pueden llenar la memoria y hacer que una pantalla vaya lenta, se congele o se reinicie. Puedes probarlo: comprueba después que la pantalla sigue estable. Si empieza a fallar, quita primero los más nuevos.",
         "many": "{screen} tendrá {n} plugins tras esta compilación. Tantos pueden hacer inestable una pantalla: si falla, quita algunos."
       },
       "search": "Busca por nombre, autor o lo que hace",
@@ -2946,7 +2946,7 @@
         "plenty": "Queda mucho espacio",
         "left": "Quedan {kb} KB",
         "tight": "Casi lleno: quedan {kb} KB",
-        "many": "Son muchos: añade uno a la vez"
+        "many": "Son muchos para una pantalla"
       },
       "after": {
         "plenty": "Cabe en {screen} y queda mucho espacio",

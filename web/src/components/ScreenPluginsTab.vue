@@ -4,10 +4,10 @@
 import { computed, ref, watch } from "vue";
 import { t } from "../i18n";
 import type { Plugin } from "../model/plugins";
-import PluginDetail from "./PluginDetail.vue";
 import PluginIndex from "./PluginIndex.vue";
 import PluginLink from "./PluginLink.vue";
 import PluginTray from "./PluginTray.vue";
+import PluginWindow from "./plugins/PluginWindow.vue";
 import BuildLog from "./BuildLog.vue";
 import PluginFailures from "./plugins/PluginFailures.vue";
 import PluginsHere from "./plugins/PluginsHere.vue";
@@ -30,7 +30,9 @@ const panel = ref<"plugin" | "link" | null>(null);
 const openId = ref<string | null>(null);
 const open = computed(() => [...plugins.index, ...plugins.testsOn(screen.value)].find((p) => p.id === openId.value) || null);
 // The tray folds to its head while details are open, and opens again when they close.
-function show(plugin: Plugin) { openId.value = plugin.id; panel.value = "plugin"; plugins.tray.open = false; }
+// `row`: the plugins it was opened from between, which the window walks through.
+const row = ref<readonly Plugin[]>([]);
+function show(plugin: Plugin, from: readonly Plugin[] = []) { openId.value = plugin.id; panel.value = "plugin"; row.value = from; plugins.tray.open = false; }
 function close() { panel.value = null; openId.value = null; plugins.tray.open = true; }
 // Screen settings sends a person to a plugin's settings: open its details once the tab shows.
 watch(() => plugins.focus, (id) => {
@@ -41,10 +43,10 @@ watch(() => plugins.focus, (id) => {
 </script>
 
 <template>
-  <div class="screen-plugins" id="screen-plugins" :class="{ 'with-detail': panel }">
+  <div class="screen-plugins" id="screen-plugins" :class="{ 'with-detail': panel === 'link' }">
     <div class="sp-list">
       <!-- What did not build on this screen, first: why, the build's log to download, and the way to try again. -->
-      <PluginFailures :screen="screen" @open="show" />
+      <PluginFailures :screen="screen" @open="(plugin: Plugin) => show(plugin)" />
 
       <!-- This screen's build, whoever asked for it, with its log; a failed one stays until the next build. -->
       <BuildLog :screen="screen" />
@@ -64,16 +66,16 @@ watch(() => plugins.focus, (id) => {
       <!-- What happened to this screen's builds, each with its log. -->
       <BuildHistory :screen="screen" />
 
-      <PluginTray @open="show" />
+      <PluginTray @open="(plugin) => show(plugin)" />
     </div>
 
     <Transition name="drawer">
-      <aside v-if="panel" class="plugin-detail" id="plugin-detail" @click.stop>
+      <aside v-if="panel === 'link'" class="plugin-detail" id="plugin-link-panel" @click.stop>
         <div class="plugin-detail-inner">
-          <PluginDetail v-if="panel === 'plugin' && open" :key="open.id" :plugin="open" :screen="screen" @close="close" />
-          <PluginLink v-else-if="panel === 'link'" :screen="screen" @close="close" @found="show" />
+          <PluginLink :screen="screen" @close="close" @found="(plugin: Plugin) => show(plugin)" />
         </div>
       </aside>
     </Transition>
+    <PluginWindow v-if="panel === 'plugin' && open" :plugin="open" :screen="screen" :row="row" @open="(plugin: Plugin) => show(plugin, row)" @close="close" />
   </div>
 </template>

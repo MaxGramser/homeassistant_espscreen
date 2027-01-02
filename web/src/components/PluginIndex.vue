@@ -30,7 +30,8 @@ import type { Screen } from "../types";
 // search brings them up here as well, so looking for one never says it does not exist.
 const props = withDefaults(defineProps<{ list: Plugin[]; chosen: string | null; screen?: Screen | null; searched?: Plugin[] }>(),
   { screen: null, searched: () => [] });
-const emit = defineEmits<{ open: [plugin: Plugin] }>();
+// `row`: the plugins it stood between, for the details to walk through.
+const emit = defineEmits<{ open: [plugin: Plugin, row?: readonly Plugin[]] }>();
 
 const ui = useUiStore();
 const plugins = usePluginsStore();
@@ -222,12 +223,12 @@ function look(word: string) { clearAll(); tab.value = "all"; query.value = word;
     <template v-if="browsing">
       <PluginShelf v-if="suits.length > 2" id="plugin-suits" :title="t('editor.plugins.store.suits')" :note="t('editor.plugins.store.suits_note')">
         <PluginCard v-for="plugin in suits" :key="plugin.id" :plugin="plugin" :status="status(plugin)" :chosen="chosen === plugin.id" :staged="stagedOn(plugin)"
-          :why="why(plugins.suits[plugin.id])" @open="$emit('open', plugin)" @add="add(plugin)" />
+          :why="why(plugins.suits[plugin.id])" @open="$emit('open', plugin, suits)" @add="add(plugin)" />
       </PluginShelf>
-      <PluginRanks v-if="ranks.length > 2" :list="ranks" :chosen="chosen" @open="(plugin: Plugin) => $emit('open', plugin)" @add="add" />
+      <PluginRanks v-if="ranks.length > 2" :list="ranks" :chosen="chosen" @open="(plugin: Plugin) => $emit('open', plugin, ranks.map((one) => one.plugin))" @add="add" />
       <PluginShelf v-if="fresh.length > 2" id="plugin-fresh" :title="t('editor.plugins.store.fresh')">
         <PluginCard v-for="plugin in fresh" :key="plugin.id" :plugin="plugin" :status="status(plugin)" :chosen="chosen === plugin.id" :staged="stagedOn(plugin)"
-          @open="$emit('open', plugin)" @add="add(plugin)" />
+          @open="$emit('open', plugin, fresh)" @add="add(plugin)" />
       </PluginShelf>
       <section v-if="topicTiles.length > 2" class="store-shelf" id="plugin-topics">
         <header class="shelf-head"><h3>{{ t("editor.plugins.topic_filter") }}</h3></header>
@@ -247,7 +248,7 @@ function look(word: string) { clearAll(); tab.value = "all"; query.value = word;
     </div>
     <div v-if="shown.length || !misfits.length" class="plugin-grid" role="list">
       <PluginCard v-for="plugin in shown" :key="plugin.id" :plugin="plugin" :status="status(plugin)" :chosen="chosen === plugin.id"
-        :staged="stagedOn(plugin)" @open="$emit('open', plugin)" @add="add(plugin)" />
+        :staged="stagedOn(plugin)" @open="$emit('open', plugin, shown)" @add="add(plugin)" />
       <div v-if="!shown.length" class="pick-none store-none">
         <p>{{ nothing }}</p>
         <template v-if="words.length">
@@ -262,7 +263,7 @@ function look(word: string) { clearAll(); tab.value = "all"; query.value = word;
         <Icon :name="misfitsOpen ? 'chevron-down' : 'chevron-right'" />{{ t(screen ? "editor.plugins.tab.misfits" : "editor.plugins.fits_none_group", { n: misfits.length }, misfits.length) }}
       </button>
       <div v-if="misfitsOpen" class="plugin-grid" role="list">
-        <PluginCard v-for="plugin in misfits" :key="plugin.id" :plugin="plugin" :status="status(plugin)" :chosen="chosen === plugin.id" @open="$emit('open', plugin)" />
+        <PluginCard v-for="plugin in misfits" :key="plugin.id" :plugin="plugin" :status="status(plugin)" :chosen="chosen === plugin.id" @open="$emit('open', plugin, misfits)" />
       </div>
     </div>
   </div>

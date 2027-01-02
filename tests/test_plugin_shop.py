@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'screen_manager' / 'app'), str(ROOT / 'tests')]
 
 import plugin_manifest as pm  # noqa: E402
-from plugins import at_home, shots  # noqa: E402
+import aiohttp  # noqa: E402
+from plugins import at_home, shelf, shots  # noqa: E402
 from test_plugins import manifest  # noqa: E402
 
 BODY = b'RIFF\x00\x00\x00\x00WEBPVP8 picture'
@@ -36,22 +37,25 @@ class Response:
         return False
 
 
-class Shop(shots.Shots):
+class Shop(shots.Shots, shelf.Shelf):
     """The trait alone: one plugin of the index, and a web that counts what is asked of it."""
 
     def __init__(self, folder, answer=BODY):
-        self.data, self.asked, self.answer = Path(folder), [], answer
+        self.data, self.asked, self.answer, self.status = Path(folder), [], answer, 200
         self.entry = types.SimpleNamespace(id='clock', version='1.0.0', source='index')
         self.shots = {'files': {}, 'etag': None, 'checked': 0.0}
         self.fetcher = types.SimpleNamespace(user_agent='test')
         self.http = types.SimpleNamespace(closed=False, get=self.get)
+        self.pictures_rest = 0.0
 
     def listed(self):
         return {'clock': self.entry}
 
     def get(self, url):
         self.asked.append(url)
-        return Response(self.answer)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return Response(self.answer, self.status)
 
 
 class TheList(unittest.TestCase):
@@ -87,6 +91,20 @@ class ThePictures(unittest.IsolatedAsyncioTestCase):
     async def test_other_bytes_than_the_list_names_are_refused(self):
         self.shop.answer = BODY + b'!'
         self.assertIsNone(await self.shop.shot('clock', 'cover.webp'))
+
+    async def test_without_internet_one_question_is_enough(self):
+        self.shop.answer = aiohttp.ClientConnectionError('no route')
+        self.assertIsNone(await self.shop.shot('clock', 'cover.webp'))
+        self.assertIsNone(await self.shop.shot('clock', '1.webp'))
+        self.assertEqual(len(self.shop.asked), 1)
+        self.shop.answer, self.shop.pictures_rest = BODY, 0.0
+        self.assertEqual(await self.shop.shot('clock', '1.webp'), BODY)
+
+    async def test_one_picture_that_is_gone_holds_up_no_other(self):
+        self.shop.status = 404
+        self.assertIsNone(await self.shop.shot('clock', 'cover.webp'))
+        self.shop.status = 200
+        self.assertEqual(await self.shop.shot('clock', '1.webp'), BODY)
 
     async def test_only_what_is_listed_is_asked_for(self):
         for plugin, file in (('clock', '2.webp'), ('clock', '../index.json'), ('other', 'cover.webp')):

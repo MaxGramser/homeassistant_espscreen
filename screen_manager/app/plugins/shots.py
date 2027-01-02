@@ -9,13 +9,12 @@ firmware of each screen with the plugin in it) and publishes them on its branch 
 The app reads the list with the index, hands the editor an address of its own for each picture (the editor's img-src is
 'self'), fetches one when an editor first asks for it, takes it only when it is the file the list names, and keeps it. A
 plugin without them keeps its maker's store.png, and one without that its icon."""
-import asyncio
 import hashlib
 import logging
 import re
 import time
 
-from plugins.known import INDEX_TTL, read_whole
+from plugins.known import INDEX_TTL
 
 LOG = logging.getLogger('plugins')
 
@@ -82,7 +81,6 @@ class Shots:
 
     async def shot(self, plugin_id, file):
         """The bytes of one picture, or None: kept, or fetched once, and only the bytes the list names."""
-        import aiohttp
         entry = self.listed().get(plugin_id)
         about = self.shots['files'].get((plugin_id, entry.version)) if entry is not None and entry.source == 'index' else None
         item = next((one for one in [about['cover'], *about['shots']] if one and one['file'] == file), None) if about else None
@@ -95,16 +93,8 @@ class Shots:
                 return body
         except OSError:
             pass
-        try:
-            if self.http is None or self.http.closed:
-                self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15),
-                                                  headers={'User-Agent': self.fetcher.user_agent})
-            async with self.http.get(SHOTS_URL.format(name=f'{plugin_id}-{entry.version}/{file}')) as response:
-                if response.status != 200:
-                    return None
-                body = bytes(await read_whole(response, SHOT_MAX))
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as error:
-            LOG.info('Plugin %s: picture %s not read (%s)', plugin_id, file, error)
+        body = await self.read_bytes(SHOTS_URL.format(name=f'{plugin_id}-{entry.version}/{file}'), SHOT_MAX)
+        if body is None:
             return None
         if not right(body) or body[:4] != b'RIFF' or body[8:12] != b'WEBP':
             LOG.info('Plugin %s: picture %s is not the file the list names', plugin_id, file)

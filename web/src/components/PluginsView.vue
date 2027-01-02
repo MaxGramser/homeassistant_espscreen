@@ -11,11 +11,11 @@ const folderShown = (path: string) => path.replace(/^\/(homeassistant|config)\//
 import BoardDetail from "./BoardDetail.vue";
 import BoardsPage from "./BoardsPage.vue";
 import BuildLog from "./BuildLog.vue";
-import PluginDetail from "./PluginDetail.vue";
 import PluginIndex from "./PluginIndex.vue";
 import PluginLink from "./PluginLink.vue";
 import PluginMaker from "./PluginMaker.vue";
 import PluginTray from "./PluginTray.vue";
+import PluginWindow from "./plugins/PluginWindow.vue";
 import PluginRisk from "./plugins/PluginRisk.vue";
 import Icon from "./ui/Icon.vue";
 import UiSegmented from "./ui/UiSegmented.vue";
@@ -35,7 +35,9 @@ const panel = ref<"plugin" | "link" | null>(null);
 const openId = ref<string | null>(null);
 const open = computed(() => everything.value.find((plugin) => plugin.id === openId.value) || null);
 // The tray folds to its head while details are open, and opens again when they close.
-function show(plugin: Plugin) { openId.value = plugin.id; panel.value = "plugin"; plugins.tray.open = false; }
+// `row`: the plugins it was opened from between, which the window walks through.
+const row = ref<readonly Plugin[]>([]);
+function show(plugin: Plugin, from: readonly Plugin[] = []) { openId.value = plugin.id; panel.value = "plugin"; row.value = from; plugins.tray.open = false; }
 function close() { panel.value = null; openId.value = null; plugins.tray.open = true; }
 // A plugin that left the list while its details were open (Remove, a test folder that went) closes them: the details are
 // gone before their own close could reach this page, which left an empty column.
@@ -56,7 +58,7 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
 </script>
 
 <template>
-  <div class="setup plugins" id="plugins" :class="{ 'with-detail': panel || board }">
+  <div class="setup plugins" id="plugins" :class="{ 'with-detail': panel === 'link' || board }">
     <header class="setup-head">
       <span class="setup-brand">{{ t("editor.plugins.title") }}</span>
       <span class="setup-steps-spacer"></span>
@@ -82,7 +84,7 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
         <PluginRisk id="plugin-risk" />
         <PluginMaker :folder="plugins.folders.path ? folderShown(plugins.folders.path) : ''" @link="panel = 'link'; openId = null" />
         <p v-for="(why, folder) in plugins.folders.errors" :key="folder" class="pd-misfit plugins-folder-error"><Icon name="information-outline" />{{ t("editor.plugins.folder_error", { folder, why }) }}</p>
-        <PluginTray @open="show" />
+        <PluginTray @open="(plugin) => show(plugin)" />
         </template>
       </section>
 
@@ -90,13 +92,13 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
         <aside v-if="board" class="plugin-detail" id="board-detail" @click.stop>
           <div class="plugin-detail-inner"><BoardDetail :key="board.id" :board="board" @close="boardId = null" /></div>
         </aside>
-        <aside v-else-if="panel" class="plugin-detail" id="plugin-detail" @click.stop>
+        <aside v-else-if="panel === 'link'" class="plugin-detail" id="plugin-link-panel" @click.stop>
           <div class="plugin-detail-inner">
-            <PluginDetail v-if="panel === 'plugin' && open" :key="open.id" :plugin="open" @close="close" />
-            <PluginLink v-else-if="panel === 'link'" @close="close" @found="show" />
+            <PluginLink @close="close" @found="(plugin: Plugin) => show(plugin)" />
           </div>
         </aside>
       </Transition>
+      <PluginWindow v-if="panel === 'plugin' && open" :plugin="open" :row="row" @open="(plugin: Plugin) => show(plugin, row)" @close="close" />
     </div>
   </div>
 </template>

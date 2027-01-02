@@ -2466,7 +2466,7 @@
       "intro": "Dodatki do ekranów: kafelki na stronę, coś więcej dla całego ekranu albo sprzęt na płytce. Wtyczka jest wbudowywana w firmware ekranu, więc dla każdego ekranu wybierasz, które dostaje.",
       "risk": {
         "title": "Wtyczki na własne ryzyko",
-        "text": "Każda wtyczka zajmuje część pamięci i czasu procesora ekranu. Kilka dobrze działa razem, ale wiele naraz (na przykład asystent głosowy, proxy Bluetooth i kamera) może zapełnić pamięć i sprawić, że ekran zwolni, zawiesi się lub uruchomi ponownie. Możesz spróbować, ale dodawaj jedną lub dwie naraz i sprawdzaj, czy ekran działa stabilnie. Gdy zacznie sprawiać problemy, najpierw usuń najnowsze.",
+        "text": "Każda wtyczka zajmuje część pamięci i czasu procesora ekranu. Kilka dobrze działa razem, ale wiele naraz (na przykład asystent głosowy, proxy Bluetooth i kamera) może zapełnić pamięć i sprawić, że ekran zwolni, zawiesi się lub uruchomi ponownie. Możesz spróbować: sprawdź potem, czy ekran działa stabilnie. Gdy zacznie sprawiać problemy, najpierw usuń najnowsze.",
         "many": "Liczba wtyczek na ekranie {screen} po tej kompilacji: {n}. Tak wiele może sprawić, że ekran będzie niestabilny: jeśli sprawia problemy, usuń kilka."
       },
       "search": "Szukaj po nazwie, autorze lub funkcji",
@@ -2946,7 +2946,7 @@
         "plenty": "Jeszcze dużo miejsca",
         "left": "Zostało {kb} KB",
         "tight": "Prawie pełny: zostało {kb} KB",
-        "many": "To dużo: dodawaj po jednej"
+        "many": "To dużo jak na jeden ekran"
       },
       "after": {
         "plenty": "Mieści się na {screen}, zostaje dużo miejsca",

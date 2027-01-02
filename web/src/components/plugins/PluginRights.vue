@@ -9,7 +9,7 @@ import Icon from "../ui/Icon.vue";
 
 const props = defineProps<{ plugin: Plugin }>();
 const may = computed(() => rights(props.plugin));
-const named = (domain: string) => (te(`editor.domains.${domain}`) ? t(`editor.domains.${domain}`) : domain.replace(/_/g, " "));
+const named = (domain: string) => (te(`editor.domains.${domain}`) ? t(`editor.domains.${domain}`) : domain.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
 const operates = computed(() => [...new Set(may.value.operates.map(named))].join(", "));
 const reads = computed(() => props.plugin.permissions.read_entities || []);
 const exact = computed(() => [...props.plugin.permissions.home_assistant, ...reads.value]);

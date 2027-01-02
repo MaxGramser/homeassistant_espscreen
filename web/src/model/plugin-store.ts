@@ -28,7 +28,7 @@ export const TOPIC_ICONS: Record<string, string> = {
 
 // ---- Room, in a word ----
 // A 4 MB board has a slot that fills up, in kilobytes. A larger one has room for any plugin; there it is the number that
-// counts, as every plugin takes working memory: from this many on the app says to go one at a time.
+// counts, as every plugin takes working memory: from this many on the app says that it is a lot.
 export const MANY_PLUGINS = 4;
 const TIGHT_KB = 25;
 export type Room = { kind: "plenty" | "left" | "tight" | "many"; kb: number; n: number };

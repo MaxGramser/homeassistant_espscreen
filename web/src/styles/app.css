@@ -1717,8 +1717,22 @@ section.empty p { color: var(--muted); }
 .pd-trust b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
 .pd-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .pd-section h3 { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+/* The details' two columns (plugins/PluginWindow.vue): what to do beside what it is, in sight while that scrolls. */
+.pw-page { display: grid; gap: 20px; }
+.pd-columns { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 20px 36px; align-items: start; }
+.pd-main, .pd-side, .pd-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.pd-main { grid-area: 1 / 1; }
+.pd-side { grid-area: 1 / 2; position: sticky; top: 0; max-height: 100cqh; overflow-y: auto; padding-bottom: 20px; scrollbar-width: none; }
+.pd-side::-webkit-scrollbar { display: none; }
+/* One column: what to do first, then what it is, and the facts at the end. */
+@container plugin-window (max-width: 760px) {
+  .pd-columns { grid-template-columns: minmax(0, 1fr); }
+  .pd-side { display: contents; }
+  .pd-main { grid-area: auto; order: 1; }
+  .pd-facts { order: 2; }
+}
 /* A long README, folded after its first lines. */
-.pd-folded { max-height: 230px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.pd-folded { max-height: 380px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
 .pd-more { justify-self: start; padding-left: 0; }
 .pd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pd-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; }
@@ -2132,6 +2146,7 @@ section.empty p { color: var(--muted); }
 /* What an update brings: the changelog's own lines between the version on the screen and the one on offer. */
 .pd-news { padding: 14px; border-radius: 12px; background: var(--accent-soft); }
 .pd-news h3 { color: var(--accent); }
+.pd-news .pd-folded { max-height: 210px; }
 .pd-news-link { display: inline-block; margin-top: 8px; font-size: 12.5px; color: var(--accent); }
 .pd-history summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
 .pd-history summary::-webkit-details-marker { display: none; }

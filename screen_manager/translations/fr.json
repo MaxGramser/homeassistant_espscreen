@@ -2466,7 +2466,7 @@
       "intro": "Des extras pour vos écrans : des tuiles pour une page, quelque chose de plus pour tout l'écran, ou du matériel sur la carte. Un plugin est intégré au firmware d'un écran, vous choisissez donc écran par écran ceux qu'il reçoit.",
       "risk": {
         "title": "Les plugins sont à vos risques",
-        "text": "Chaque plugin prend une part de la mémoire et du temps de calcul d'un écran. Quelques-uns s'entendent bien, mais beaucoup à la fois (un assistant vocal, un proxy Bluetooth et une caméra, par exemple) peuvent remplir la mémoire et rendre un écran lent, le figer ou le faire redémarrer. Vous pouvez essayer, mais ajoutez-en un ou deux à la fois et vérifiez que l'écran reste stable. S'il se met à mal fonctionner, retirez d'abord les plus récents.",
+        "text": "Chaque plugin prend une part de la mémoire et du temps de calcul d'un écran. Quelques-uns s'entendent bien, mais beaucoup à la fois (un assistant vocal, un proxy Bluetooth et une caméra, par exemple) peuvent remplir la mémoire et rendre un écran lent, le figer ou le faire redémarrer. Vous pouvez essayer : vérifiez ensuite que l'écran reste stable. S'il se met à mal fonctionner, retirez d'abord les plus récents.",
         "many": "{screen} aura {n} plugins après cette compilation. Autant peut rendre un écran instable : s'il fonctionne mal, retirez-en quelques-uns."
       },
       "search": "Rechercher par nom, auteur ou fonction",
@@ -2946,7 +2946,7 @@
         "plenty": "Encore beaucoup de place",
         "left": "Encore {kb} Ko de place",
         "tight": "Presque plein : encore {kb} Ko",
-        "many": "C’est beaucoup : ajoutez-les un par un"
+        "many": "C’est beaucoup pour un écran"
       },
       "after": {
         "plenty": "Tient sur {screen}, avec encore beaucoup de place",

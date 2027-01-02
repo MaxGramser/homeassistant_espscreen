@@ -14,7 +14,7 @@ import ScreenUpdates from "./ScreenUpdates.vue";
 
 const plugins = usePluginsStore();
 const props = defineProps<{ screen: Screen; list: Plugin[]; chosen: string | null }>();
-defineEmits<{ open: [plugin: Plugin] }>();
+defineEmits<{ open: [plugin: Plugin, row: readonly Plugin[]] }>();
 
 const rows = computed(() => props.list.map((plugin) => ({ plugin, status: plugins.statusOn(plugin, props.screen), off: plugins.isTakingOff(props.screen, plugin.id) })));
 const room = computed(() => plugins.roomFor(props.screen));
@@ -29,7 +29,7 @@ const room = computed(() => plugins.roomFor(props.screen));
     </header>
     <div v-if="rows.length" class="here-icons" role="list">
       <button v-for="{ plugin, status, off } in rows" :key="plugin.id" type="button" role="listitem" class="here-plugin" :class="[status.kind, { chosen: chosen === plugin.id, off }]"
-        :data-plugin="plugin.id" :title="[text(plugin.name), status.label].filter(Boolean).join(': ')" @click="$emit('open', plugin)">
+        :data-plugin="plugin.id" :title="[text(plugin.name), status.label].filter(Boolean).join(': ')" @click="$emit('open', plugin, list)">
         <span class="plugin-icon" :class="{ tessera: plugin.tessera }" aria-hidden="true"><span class="mdi">{{ glyph(plugin.icon) }}</span>
           <i v-if="status.kind === 'building'" class="here-mark"><span class="spin"></span></i>
           <i v-else-if="status.kind === 'update'" class="here-mark"><Icon name="arrow-up" /></i>

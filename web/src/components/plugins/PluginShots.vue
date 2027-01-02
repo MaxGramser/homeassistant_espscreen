@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The screens that run a plugin, in its details: a row that slides, each on a frame of its own, and large over the page
-// at a tap. The plugins repository makes them from the real firmware with the plugin in it (plugins/shots.py).
+// at a tap. What stands in its slot shows when there are none, or none could be fetched. The plugins repository makes them from the real firmware with the plugin in it (plugins/shots.py).
 import { onKeyStroke } from "@vueuse/core";
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from "reka-ui";
 import { computed, ref } from "vue";
@@ -42,10 +42,11 @@ onKeyStroke("ArrowLeft", () => go(-1));
       </DialogPortal>
     </DialogRoot>
   </div>
+  <slot v-else />
 </template>
 
 <style scoped>
-.shots { display: flex; align-items: flex-start; gap: 12px; margin: 0 -24px; padding: 2px 24px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 24px; scrollbar-width: none; }
+.shots { display: flex; align-items: flex-start; gap: 14px; padding: 2px 1px 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
 .shots::-webkit-scrollbar { display: none; }
 .shots figure { flex: none; display: grid; justify-items: start; gap: 6px; margin: 0; scroll-snap-align: start; }
 .shots figcaption { font-size: 11.5px; color: var(--muted); }
@@ -54,7 +55,8 @@ onKeyStroke("ArrowLeft", () => go(-1));
 .shots .shot { cursor: zoom-in; transition: transform 0.15s; }
 .shots .shot:hover { transform: translateY(-1px); }
 .shot img { display: block; border-radius: 9px; object-fit: contain; }
-.shots .shot img { height: 190px; width: auto; max-width: 300px; }
+.shots .shot img { height: 300px; width: auto; max-width: 520px; }
+@container plugin-window (max-width: 760px) { .shots .shot img { height: 210px; max-width: 290px; } }
 .shots-shade { position: fixed; inset: 0; z-index: 90; background: rgba(10, 11, 14, 0.72); }
 .shots-large { position: fixed; inset: 0; z-index: 91; display: grid; grid-template-columns: 44px minmax(0, auto) 44px; align-items: center; justify-content: center; gap: 12px; padding: 24px; outline: none; }
 .shots-large .shot img { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 96px); }

@@ -88,6 +88,25 @@ describe("every update of a screen in one card", () => {
   });
 });
 
+describe("an update in a plugin's own window", () => {
+  it("offers all that waits for the screen first, in one build, and this one alone beside it", async () => {
+    const view = mount(PluginOnScreen, { props: { plugin: plugins.index[0], screen: hall } });
+    await nextTick();
+    expect(view.get("#plugin-update-together").text()).toContain("2 updates for Hall");
+    expect(view.get("#plugin-update").classes()).toContain("quiet");
+    await view.get("#plugin-update-everything").trigger("click");
+    await vi.waitFor(() => expect(calls.length).toBe(1));
+    expect(calls[0].path).toContain("screens/text.hall/update-everything");
+  });
+
+  it("is the one key when nothing else waits", async () => {
+    const view = mount(PluginOnScreen, { props: { plugin: plugins.index[0], screen: { ...hall, update: undefined } as any } });
+    await nextTick();
+    expect(view.find("#plugin-update-everything").exists()).toBe(false);
+    expect(view.get("#plugin-update").classes()).toContain("primary");
+  });
+});
+
 describe("a version that does not run well", () => {
   it("goes back to the one before with one tap, first when the screen came back without it", async () => {
     plugins.index = [plugin("rain", "0.6.0")];

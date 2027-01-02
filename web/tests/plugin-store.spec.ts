@@ -2,8 +2,10 @@
 // while someone looks around, why a plugin suits this home, the room a screen has, and rights in plain words.
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import PluginCard from "../src/components/PluginCard.vue";
 import PluginDetail from "../src/components/PluginDetail.vue";
+import PluginWindow from "../src/components/plugins/PluginWindow.vue";
 import ScreenPluginsTab from "../src/components/ScreenPluginsTab.vue";
 import { t } from "../src/i18n";
 import { rights, roomOn, suited } from "../src/model/plugin-store";
@@ -127,6 +129,41 @@ describe("a plugin's pictures", () => {
     const view = mount(PluginDetail, { props: { plugin: plugin("bus", { shots, image: "store" }), screen: hall } });
     expect(view.findAll("#plugin-shots img").map((img) => img.attributes("src"))).toEqual(["a", "b"]);
     expect(view.find("#plugin-picture").exists()).toBe(false);
+    // None of them could be fetched: the maker's picture after all, and no empty row.
+    for (let left = 2; left; left--) await view.get("#plugin-shots img").trigger("error");
+    expect(view.find("#plugin-shots").exists()).toBe(false);
+    expect(view.get("#plugin-picture").attributes("src")).toBe("store");
+  });
+});
+
+describe("the window with a plugin's details", () => {
+  const row = ["bus", "train", "waste"].map((id) => plugin(id));
+  const shown = async (at: number) => {
+    const view = mount(PluginWindow, { props: { plugin: row[at], screen: hall, row }, attachTo: document.body });
+    await flushPromises();
+    return view;
+  };
+  const key = (id: string) => document.querySelector<HTMLButtonElement>(`#plugin-${id}`)!;
+
+  it("walks through the row it was opened from, and stops at its ends", async () => {
+    const view = await shown(1);
+    key("before").click(); key("after").click();
+    expect(view.emitted("open")!.map(([one]) => (one as Plugin).id)).toEqual(["bus", "waste"]);
+    await view.setProps({ plugin: row[2] });
+    expect([key("before").disabled, key("after").disabled]).toEqual([false, true]);
+    await view.setProps({ row: [] });
+    expect(key("before")).toBeNull();
+    view.unmount();
+  });
+
+  it("gives way to the tray once the plugin is set aside, and not when another one is opened", async () => {
+    const view = await shown(0);
+    await view.setProps({ plugin: row[1] });
+    expect(view.emitted("close")).toBeUndefined();
+    usePluginsStore().toggleSetAside(hall, row[1]);
+    await nextTick();
+    expect(view.emitted("close")).toHaveLength(1);
+    view.unmount();
   });
 });
 

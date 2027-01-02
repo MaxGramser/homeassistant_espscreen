@@ -22,6 +22,7 @@ INDEX_URL = 'https://raw.githubusercontent.com/MaxGramser/tessera-plugins/{branc
 LINK_TTL = 60 * 60
 INDEX_MAX = 2 * 1024 * 1024
 INDEX_FORMAT = 1
+PICTURES_REST = 60            # seconds without a question for a picture, once GitHub could not be reached (read_bytes)
 GITHUB_REPOSITORY = 'https://api.github.com/repositories/{id}'
 REMOVED = '.removed'          # tessera-plugins/.removed/: folders taken off the Plugins page (forget_folder)
 
@@ -360,8 +361,11 @@ class Shelf:
                     LOG.info('Plugin %s: newest release not read (%s)', record['id'], error)
 
     async def read_bytes(self, url, limit):
-        """A picture from GitHub, at most `limit` bytes; None when there is none or it could not be read."""
+        """A picture from GitHub, at most `limit` bytes; None when there is none or it could not be read. A store asks for
+        dozens at once: with GitHub out of reach it asks nothing for PICTURES_REST seconds, so nobody waits for each."""
         import aiohttp
+        if time.monotonic() < self.pictures_rest:
+            return None
         try:
             if self.http is None or self.http.closed:
                 self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15),
@@ -369,6 +373,8 @@ class Shelf:
             async with self.http.get(url) as response:
                 return await read_whole(response, limit) if response.status == 200 else None
         except (aiohttp.ClientError, TimeoutError, ValueError) as error:
+            if isinstance(error, (aiohttp.ClientConnectionError, TimeoutError)):
+                self.pictures_rest = time.monotonic() + PICTURES_REST
             LOG.info('%s not read (%s)', url.rsplit('/', 1)[-1], error)
             return None
 
