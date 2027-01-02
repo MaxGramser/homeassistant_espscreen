@@ -94,6 +94,9 @@ class LookTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.found(), (None, None))
         await self.look(e2=['key'])
         self.assertEqual(self.ha.asked, [], 'not every half minute')
+        self.entries.refused = {which: (stamp, 0) for which, (stamp, _) in self.entries.refused.items()}
+        self.ha.fault = None
+        self.assertTrue(await self.look(e2=['key']), 'but again after a while')
 
     async def test_an_entry_that_is_not_loaded_waits_and_one_that_went_is_forgotten(self):
         self.ha.entries['e2']['state'] = 'setup_retry'
@@ -104,6 +107,39 @@ class LookTests(unittest.IsolatedAsyncioTestCase):
         del self.ha.entries['e2']
         await self.look()
         self.assertEqual(self.found(), (None, None))
+
+    async def test_a_disabled_integration_holds_up_no_other_and_comes_back_by_itself(self):
+        """Disabling an entry unloads it and leaves its modified_at as it was."""
+        wanted = {'e1': ['host', 'key'], 'e2': ['host', 'key']}
+        first, second = self.ha.devices
+        self.ha.entries['e1'].update(state='not_loaded', disabled_by='user')
+        self.assertTrue(await self.look(**wanted))
+        self.assertIsNone(self.entries.of(first, 'host'))
+        self.assertEqual(self.found(), ('kitchen.local', 'KEY2'))
+        # On again, with a refusal while Home Assistant was still loading it.
+        self.ha.entries['e1'].update(state='loaded', disabled_by=None)
+        self.ha.fault = Refused(code='500')
+        await self.look(**wanted)
+        self.assertIsNone(self.entries.of(first, 'host'))
+        self.ha.fault, self.ha.entries['e1']['state'] = None, 'setup_in_progress'
+        await self.look(**wanted)
+        self.ha.entries['e1']['state'] = 'loaded'
+        self.assertTrue(await self.look(**wanted))
+        self.assertEqual((self.entries.of(first, 'host'), self.entries.of(first, 'key')), ('10.0.0.5', 'KEY1'))
+        # Off once more: what was known stays, for it and for the other.
+        self.ha.entries['e1']['state'] = 'not_loaded'
+        self.assertFalse(await self.look(**wanted))
+        self.assertEqual((self.entries.of(first, 'host'), self.found()[0]), ('10.0.0.5', 'kitchen.local'))
+
+    async def test_no_log_line_has_the_key(self):
+        with self.assertLogs('screen_manager', 'DEBUG') as log:
+            esphome_entries.LOG.debug('start')
+            await self.look()
+            for fault in (Refused('KEY2', 'unknown_error'), ValueError('KEY2'), TimeoutError('KEY2')):
+                self.ha.connection, self.ha.fault = self.ha.connection + 1, fault
+                await self.look()
+        self.assertGreater(len(log.output), 3)
+        self.assertNotIn('KEY2', ''.join(log.output) + repr(self.entries))
 
     def test_only_a_host_that_reads_as_an_address(self):
         self.assertEqual(esphome_entries.host_in(diagnostics(' fd00::1 ')), 'fd00::1')
@@ -169,7 +205,12 @@ class ManagerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.rounds(m), [1, 1, 1])
 
 
-class StorageTests(unittest.TestCase):
+class SourceTests(unittest.TestCase):
+    def test_the_key_goes_to_a_calls_camera_and_to_what_a_report_takes_out(self):
+        """Nobody else asks for it: no answer to the editor, no tool of the MCP server."""
+        users = {str(path.relative_to(APP)) for path in APP.rglob('*.py') if 'screen_key(' in path.read_text(encoding='utf-8')}
+        self.assertEqual(users, {'manager/entries.py', 'manager/calls.py', 'reports/collection.py'})
+
     def test_the_app_never_reads_home_assistants_own_storage(self):
         """`.storage` is Home Assistant's own and may change with any version: ask Home Assistant instead."""
         for path in APP.rglob('*.py'):

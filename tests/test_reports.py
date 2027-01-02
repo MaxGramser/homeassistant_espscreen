@@ -390,7 +390,7 @@ class TheRoute(unittest.IsolatedAsyncioTestCase):
                     raise ConnectionError('no')
                 ha.request = request
                 manager = Manager(ha, data / 'screens.json')
-                logging.getLogger('screen_manager').warning('a line of the app itself')  # what addon.log holds without a Supervisor
+                logging.getLogger('screen_manager').warning('a line of the app itself, with c2VjcmV0a2V5')  # what addon.log holds without a Supervisor
                 captured, gate = {}, asyncio.Event()
 
                 # Two plugins the app installed on the screen; the screen says hello only while its log is being read
@@ -454,6 +454,8 @@ class TheRoute(unittest.IsolatedAsyncioTestCase):
                     self.assertIn('CRASH DETECTED', log)
                     self.assertNotIn('10.0.0.5', log)
                     self.assertNotIn('AA:BB:CC:DD:EE:FF', log)
+                    own_log = await (await client.get(f'/api/reports/{id}/files/addon.log')).text()
+                    self.assertIn('a line of the app itself, with [redacted]', own_log, "the screen's key, also without a build")
                     ha_log = await (await client.get(f'/api/reports/{id}/files/home-assistant.log')).text()
                     self.assertIn('<screen>: boom at [ip]', ha_log)
                     missing = await client.get(f'/api/reports/{id}/files/secrets.yaml')

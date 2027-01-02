@@ -65,7 +65,7 @@ class Collection:
 
     @property
     def secret_values(self):
-        return list(getattr(self.manager.firmware, '_secret_values', []) or [])
+        return [*(getattr(self.manager.firmware, '_secret_values', None) or ()), *filter(None, [self.manager.screen_key(self.screen)])]
 
     def keep(self, name, text):
         if text:
