@@ -35,8 +35,11 @@ chip on the cable.
 
 **Seen on glass, rev3:** one unit with chip revision v3.2 (a board sold as SKU 33672) starts with the V3 board file,
 joins Wi-Fi, shows its pages lying down and the right way up, and takes touches where the finger is. Sections, Dark
-mode and page changes were looked at on it. Not yet tried on it: the speaker and microphones, a camera on the MIPI-CSI
-port, standby and night mode over a day, an update over the air.
+mode and page changes were looked at on it. Its camera was tried on 2027-01-02, lying down: the picture is upright and
+not mirrored, with the right colours, also with Camera upside down on, a still takes half a second, the light level
+measures, and the panel missed no frame meanwhile. Updates over the air work, the full edition's firmware (5.8 MB) as
+well. Not yet tried on it: the camera's video, the camera with the screen standing up, the speaker and microphones,
+standby and night mode over a day.
 
 ## Install
 
