@@ -68,15 +68,16 @@ describe("updates", () => {
 
 describe("the firmware job", () => {
   it("is asked for once whoever asks while it is on its way, kept for the build log, and kept when the add-on cannot be reached", async () => {
-    const api = fakeApi({ "GET firmware": { job: { file: "hall.yaml", state: "running" }, logs: ["INFO Compiling"] } });
+    const api = fakeApi({ "GET firmware": { logs: { 4: ["INFO Compiling"] } } });
     const builds = useBuildsStore();
     const held = api.defer("GET firmware");
     const first = builds.fetchFirmware(), second = builds.fetchFirmware();
     held.resolve();
     expect(await first).toBe(await second);
     expect(api.count("firmware")).toBe(1);
-    expect(builds.firmwareJob).toEqual({ job: { file: "hall.yaml", state: "running" }, logs: ["INFO Compiling"] });
-    expect(builds.answer.logs).toEqual(["INFO Compiling"]);
+    // The log of each build that runs, by its id: two can run at once, on two computers.
+    expect(builds.buildLogOf({ id: 4, state: "running" } as any)).toEqual(["INFO Compiling"]);
+    expect(builds.buildLogOf({ id: 5, state: "running" } as any)).toEqual([]);
     // A young enough answer is taken as it is; an older one is asked again.
     await builds.fetchFirmware(60000);
     expect(api.count("firmware")).toBe(1);
@@ -84,7 +85,7 @@ describe("the firmware job", () => {
     expect(api.count("firmware")).toBe(2);
     api.on("GET firmware", failure(502, "Bad gateway"));
     await builds.loadFirmwareJob();
-    expect(builds.firmwareJob?.logs).toEqual(["INFO Compiling"]);
+    expect(builds.answer.logs).toEqual({ 4: ["INFO Compiling"] });
     await expect(builds.fetchFirmware()).rejects.toThrow("Bad gateway");
   });
 });

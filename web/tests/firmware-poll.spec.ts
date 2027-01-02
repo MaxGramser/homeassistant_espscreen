@@ -15,8 +15,8 @@ const SHAPES = JSON.parse(readFileSync("../screen_manager/app/boards.json", "utf
 const BOARDS = Object.fromEntries(Object.entries(SHAPES).filter(([key, shape]: [string, any]) => shape.board === key)
   .map(([key, shape]: [string, any]) => [key, { orientations: shape.orientations, width: shape.width, height: shape.height, dpi: shape.dpi, ...shape.catalog }]));
 const building = { hall: { by: "update", state: "running", file: "hall.yaml" } };
-const firmware = { available: true, ports: [], profiles: [{ file: "hall.yaml" }], logs: ["INFO Compiling"], wifi: { state: "ready" }, boards: BOARDS,
-  taken: { nodes: [], prefixes: [] }, job: { file: "hall.yaml", action: "install", state: "running", started: 1 } };
+const firmware = { available: true, ports: [], profiles: [{ file: "hall.yaml" }], logs: { 1: ["INFO Compiling"] }, wifi: { state: "ready" }, boards: BOARDS,
+  taken: { nodes: [], prefixes: [] } };
 let asked: string[] = [];
 const firmwareAsks = () => asked.filter((url) => url === "api/firmware").length;
 
@@ -64,7 +64,7 @@ describe("the firmware job", () => {
     // The store alone: its build poll asks every three seconds for the build log.
     await vi.advanceTimersByTimeAsync(9000);
     expect(firmwareAsks()).toBe(3);
-    expect(useBuildsStore().firmwareJob?.logs).toEqual(["INFO Compiling"]);
+    expect(useBuildsStore().answer?.logs).toEqual({ 1: ["INFO Compiling"] });
     // New screen opens between two turns of the store: its first look, then one answer every three seconds for both
     // (before, each asked every three seconds: 21).
     await vi.advanceTimersByTimeAsync(1500);

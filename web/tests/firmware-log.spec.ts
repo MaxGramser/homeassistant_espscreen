@@ -11,11 +11,11 @@ import { fakeApi } from "./helpers/fake-api";
 
 const kept = Array.from({ length: 40 }, (_, i) => ({ key: `k${i}`, by: "update", file: "hall.yaml", started: 1_700_000_000 + i, state: "success", size: 10 }));
 beforeEach(() => {
-  useInventoryStore().inventory = { csrf: "t", connected: true, entities: [], screens: [], builds: {}, line: [] } as unknown as Inventory;
+  useInventoryStore().inventory = { csrf: "t", connected: true, entities: [], screens: [], builds: {},
+    line: [{ id: 3, by: "install", file: "hall.yaml", action: "install", state: "running", asked: 1, started: 1, finished: null }] } as unknown as Inventory;
   fakeApi({
     inventory: () => useInventoryStore().inventory,
-    "GET firmware": { available: true, ports: [], profiles: [{ file: "hall.yaml" }], logs: Array.from({ length: 300 }, (_, i) => `INFO line ${i}`),
-      job: { file: "hall.yaml", action: "install", state: "running", started: 1 } },
+    "GET firmware": { available: true, ports: [], profiles: [{ file: "hall.yaml" }], logs: { 3: Array.from({ length: 300 }, (_, i) => `INFO line ${i}`) } },
     "GET firmware/logs": { logs: kept },
   });
 });

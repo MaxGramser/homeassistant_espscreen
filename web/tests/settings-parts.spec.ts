@@ -61,19 +61,22 @@ describe("the app's Settings in parts", () => {
   it("says on the Builds row that its build server has to be updated", () => {
     // The server could not install the ESPHome this app builds with (docs/BUILDS.md, "When it builds here instead"): the
     // row says so and carries a badge, so nobody has to open the part to learn why every build is slow.
-    const server = { host: "192.168.1.20", port: 6055, name: "Workstation", esphome: "2026.10.1", state: "paired", since: 1, emoji: [] };
-    const paired = { rev: 1, available: true, enabled: true, esphome: "2026.11.1", own: { pin: "", emoji: [] }, server, connection: "online", error: "", queue: null, building: null };
+    const server = { id: "a", host: "192.168.1.20", port: 6055, name: "Workstation", esphome: "2026.10.1", state: "paired", since: 1, emoji: [], enabled: true, connection: "online", error: "", queue: null, building: null };
+    const paired = (...servers: object[]) => ({ rev: 1, available: true, esphome: "2026.11.1", own: { pin: "", emoji: [] }, here: true, servers }) as any;
     const builds = () => mount(AppSettingsView).findAll("#settings-parts .set-link")[1];
-    useInventoryStore().inventory.build_server = { ...paired, last: { file: "kitchen.yaml", where: "server", server: "Workstation", seconds: 95, at: 1 } } as any;
+    useInventoryStore().inventory.build_servers = paired({ ...server, last: { file: "kitchen.yaml", where: "server", server: "Workstation", seconds: 95, at: 1 } });
     expect(builds().find("small").text()).toBe("On build server Workstation");
     expect(builds().find(".chip.update").exists()).toBe(false);
-    useInventoryStore().inventory.build_server = { ...paired, last: { file: "kitchen.yaml", where: "here", server: "Workstation", reason: "provision", at: 2 } } as any;
+    useInventoryStore().inventory.build_servers = paired({ ...server, last: { file: "kitchen.yaml", where: "here", server: "Workstation", reason: "provision", at: 2 } });
     expect(builds().find("small").text()).toBe("Build server Workstation has to be updated");
     expect(builds().find(".chip.update").text()).toBe("Needs an update");
     // Another reason for a build here is no reason to update anything.
-    useInventoryStore().inventory.build_server = { ...paired, last: { file: "kitchen.yaml", where: "here", server: "Workstation", reason: "offline", at: 3 } } as any;
+    useInventoryStore().inventory.build_servers = paired({ ...server, last: { file: "kitchen.yaml", where: "here", server: "Workstation", reason: "offline", at: 3 } });
     expect(builds().find("small").text()).toBe("On build server Workstation");
     expect(builds().find(".chip.update").exists()).toBe(false);
+    // Several: by name, in their order; one that is switched off is not among them.
+    useInventoryStore().inventory.build_servers = paired(server, { ...server, id: "b", name: "Laptop" }, { ...server, id: "c", name: "Attic", enabled: false });
+    expect(builds().find("small").text()).toBe("Built on Workstation, Laptop");
   });
 
   it("turns Layoutbot off and on, and keeps the stored choice when the app refuses", async () => {

@@ -73,7 +73,7 @@ describe("the firmware job", () => {
     expect(errors).toEqual(["Bad gateway", "Bad gateway"]);
     api.on("GET firmware", job(1));
     await clock.tick(3000);
-    expect(useBuildsStore().firmwareJob?.logs).toEqual(["line 1"]);
+    expect(useBuildsStore().answer?.logs).toEqual(["line 1"]);
   });
 
   it("is followed by the store only while something builds, for the build log", async () => {
@@ -87,7 +87,7 @@ describe("the firmware job", () => {
     await nextTick();
     await clock.tick(9000);
     expect(api.count("firmware")).toBe(3);
-    expect(useBuildsStore().firmwareJob?.logs).toEqual(["line 1"]);
+    expect(useBuildsStore().answer?.logs).toEqual(["line 1"]);
     useBuildsStore().updating = [];
     await nextTick();
     await clock.tick(30000);

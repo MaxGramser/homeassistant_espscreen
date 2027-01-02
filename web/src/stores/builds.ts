@@ -1,10 +1,11 @@
 // ---- Builds: one source for "something is building" ----
-// The add-on builds one firmware at a time, and everything that builds waits its turn in its one build line
+// The add-on builds one firmware at a time here, and one more on each build server; what has no place yet waits in its one
+// build line
 // (build_queue.py, docs/BUILDS.md): updates, plugin builds, New screen, Firmware & USB and the YAML check. Every live
 // answer of the add-on (the inventory, pushed whenever the line changes) holds the line itself (`line`: every build by
 // its id, what runs, what waits and the last ones that ended with their outcome) and, from the same look at it, what is
 // built for each screen now (`builds`, Manager.builds). That one answer is the one source; the firmware answer
-// (api/firmware), asked only while something builds, adds ESPHome's log of the build that runs. Every part of the page
+// (api/firmware), asked only while something builds, adds ESPHome's log of each build that runs. Every part of the page
 // that shows a build reads it here: the screen list, the Plugins entry and tab,
 // the settings' Updates card, the build log, New screen, Firmware & USB and the YAML check (useLineBuild follows one).
 // `updating` holds the screens the page just asked to update, for the moment until the add-on's builds name them.
@@ -24,7 +25,6 @@ import { useUiStore } from "./ui";
 
 // How often the firmware job is asked for while someone follows it (composables/useFirmwareJob.ts), unless one wants more.
 export const FIRMWARE_POLL_MS = 3000;
-export type FirmwareJob = { job: any; logs: string[] };
 /** Where a build log the add-on keeps on disk is downloaded (build_logs.py): relative, so it works behind ingress. */
 export const buildLogHref = (key: string) => `api/firmware/logs/${encodeURIComponent(key)}`;
 /** A build log kept on disk, as api/firmware/logs lists it (newest first). */
@@ -255,7 +255,7 @@ export const useBuildsStore = defineStore("builds", () => {
     Boolean(build && build.id !== null && build.id !== undefined && (build.state === "queued" || build.state === "running")
       && !cancelling.value.includes(build.id));
   // The log of a build that ended is the add-on's to keep (api/firmware/builds/{id}/log), asked once per build; the log of
-  // the one that runs is the firmware answer's own (`logs`), which every poll brings.
+  // one that runs is in the firmware answer (`logs`, by the build's id), which every poll brings.
   const endedLogs = ref<Record<number, string[]>>({});
   const asking = new Map<number, Promise<string[]>>();
   function loadBuildLog(id: number): Promise<string[]> {
@@ -270,10 +270,7 @@ export const useBuildsStore = defineStore("builds", () => {
   /** The lines of a build's log the page has: ESPHome's own while it runs and builds, its kept ones once it ended. */
   function buildLogOf(build: LineBuild | null | undefined): string[] {
     if (!build || build.state === "queued") return [];
-    if (build.state === "running") {
-      const job = answer.value?.job;
-      return job && job.started && build.started && job.started >= build.started ? answer.value?.logs || [] : [];
-    }
+    if (build.state === "running") return answer.value?.logs?.[build.id] || [];
     return endedLogs.value[build.id] || [];
   }
 
@@ -294,19 +291,14 @@ export const useBuildsStore = defineStore("builds", () => {
   // ---- The add-on's firmware job (api/firmware), asked for once whoever follows it ----
   // New screen, Firmware & USB, a YAML check and the build log all read the same answer: whoever asks while a request is on
   // its way gets its answer, and one asking with `fresh` (how old an answer may be) takes the last one when it is that
-  // young. The one poll they all follow is composables/useFirmwareJob.ts. The newest answer is `answer`, and the job and
-  // its log are kept for the build log (BuildLog).
+  // young. The one poll they all follow is composables/useFirmwareJob.ts. The newest answer is `answer`.
   const answer = shallowRef<any>(null);
-  const firmwareJob = ref<FirmwareJob | null>(null);
   let flight: Promise<any> | null = null, answeredAt = 0;
   function fetchFirmware(fresh = 0): Promise<any> {
     if (fresh && answer.value && Date.now() - answeredAt < fresh) return Promise.resolve(answer.value);
     if (flight) return flight;
     const asking: Promise<any> = getJson("firmware").then((data) => {
-      if (flight === asking) {
-        answer.value = data; answeredAt = Date.now();
-        firmwareJob.value = { job: data.job, logs: data.logs || [] };
-      }
+      if (flight === asking) { answer.value = data; answeredAt = Date.now(); }
       return data;
     }).finally(() => { if (flight === asking) flight = null; });
     return (flight = asking);
@@ -320,6 +312,6 @@ export const useBuildsStore = defineStore("builds", () => {
   return {
     updating, ...lookups({ buildOf, building, isBuilding, buildText, buildProgress, whatsNew, lineBuild, lineForgot, lineOf, lineEnded, buildLogOf, canCancel }),
     anyBuilding, buildingScreens, drawings, writtenHere, installing, resume, prune, forget, watched, line, devChannel,
-    startUpdate, runUpdateAll, setAutoUpdate, setUpdateHour, askBuild, cancelBuild, cancelling, cleaningFiles, cleanBuildFiles, declineBuildFiles, setAutoClean, loadBuildLog, keptLogs, loadKeptLogs, refreshKeptLogs, endedKey, answer, firmwareJob, fetchFirmware, loadFirmwareJob,
+    startUpdate, runUpdateAll, setAutoUpdate, setUpdateHour, askBuild, cancelBuild, cancelling, cleaningFiles, cleanBuildFiles, declineBuildFiles, setAutoClean, loadBuildLog, keptLogs, loadKeptLogs, refreshKeptLogs, endedKey, answer, fetchFirmware, loadFirmwareJob,
   };
 });

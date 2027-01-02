@@ -10,7 +10,7 @@ import BuildFilesCard from "./BuildFilesCard.vue";
 import BuildServerCard from "./BuildServerCard.vue";
 import Icon from "./ui/Icon.vue";
 import PartsPage from "./parts/PartsPage.vue";
-import { needsUpdate } from "../model/build-server";
+import { needsUpdate, serversOn } from "../model/build-server";
 import { PART_LOOK, type AppSettingsPart } from "../model/settings-parts";
 import type { PartRow } from "../model/parts";
 import { useAheadStore } from "../stores/ahead";
@@ -156,16 +156,19 @@ const useProfile = () => whileSaving(() => region.saveLanguage(different.value))
 const auto = computed(() => Boolean(u.value?.auto));
 // A build server that could not install the ESPHome Tessera builds with has to be updated (model/build-server.ts): the
 // row says so, with a badge, so nobody has to open the part to learn why builds are slow.
-const serverUpdate = computed(() => needsUpdate(inv.inventory.build_server));
+const servers = computed(() => inv.inventory.build_servers?.servers || []);
+const serverUpdate = computed(() => servers.value.find(needsUpdate));
 // The ESPHome every screen builds with here, and the month a screen accepts elsewhere (esphome_series.py on the firmware's
 // side): 2026.11.1 builds in 2026.11.
 const esphome = computed(() => inv.inventory.esphome || "");
 const esphomeMonth = computed(() => esphome.value.split(".").slice(0, 2).join("."));
 const buildsLine = computed(() => {
-  const server = inv.inventory.build_server?.server;
-  if (!server) return t("editor.settings.parts.builds.no_server");
-  if (serverUpdate.value) return t("editor.settings.parts.builds.server_update", { name: server.name });
-  return server.state === "pending" ? t("editor.settings.parts.builds.server_pending", { name: server.name }) : t("editor.settings.parts.builds.server", { name: server.name });
+  if (serverUpdate.value) return t("editor.settings.parts.builds.server_update", { name: serverUpdate.value.name });
+  const pending = servers.value.find((server) => server.state === "pending"), on = serversOn(inv.inventory.build_servers);
+  if (pending) return t("editor.settings.parts.builds.server_pending", { name: pending.name });
+  if (!on.length) return t("editor.settings.parts.builds.no_server");
+  return on.length === 1 ? t("editor.settings.parts.builds.server", { name: on[0].name })
+    : t("editor.settings.parts.builds.servers", { names: on.map((server) => server.name).join(", ") });
 });
 const languageLine = computed(() => {
   const l = lang.value;
@@ -262,8 +265,8 @@ const part = computed(() => parts.value.find((p) => p.id === ui.settingsPart) ||
         <p>{{ t("editor.settings.esphome.text", { version: esphome }) }}</p>
         <p class="hint">{{ t("editor.settings.esphome.elsewhere", { version: esphome, month: esphomeMonth }) }}</p>
       </section>
-      <!-- Build firmware on a faster computer: an ESPHome build server (BuildServerCard, the add-on's build_server/). -->
-      <BuildServerCard v-if="inv.inventory.build_server" />
+      <!-- Build firmware on faster computers: ESPHome build servers (BuildServerCard, the add-on's build_server/). -->
+      <BuildServerCard v-if="inv.inventory.build_servers" />
       <!-- The room the builds take in the app's data, and cleaning it up (BuildFilesCard, the add-on's build_files.py). -->
       <BuildFilesCard />
       </template>

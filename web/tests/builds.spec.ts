@@ -55,7 +55,7 @@ describe("builds", () => {
   it("a build log shows the progress, and the lines of this screen's build when opened", async () => {
     useInventoryStore().inventory.builds = { [hall.id]: { id: 4, by: "plugins", state: "running", plugins: ["bus"], file: "hall.yaml", stage: "upload" } };
     useInventoryStore().inventory.line = [{ id: 4, by: "plugins", file: "hall.yaml", action: "install", state: "running", asked: 9, started: 10, finished: null, stage: "upload" }];
-    useBuildsStore().answer = { job: { file: "hall.yaml", state: "running", stage: "upload", started: 11 }, logs: ["Compiling", "Uploading"] };
+    useBuildsStore().answer = { logs: { 4: ["Compiling", "Uploading"] } };
     const view = mount(BuildLog, { props: { screen: hall, name: true } });
     await nextTick();
     expect(view.text()).toContain("hall · 66 %");
@@ -68,7 +68,7 @@ describe("builds", () => {
     useInventoryStore().inventory.builds = { [desk.id]: { id: 5, by: "update", state: "running", file: "desk.yaml" } };
     useInventoryStore().inventory.line = [{ id: 5, by: "update", file: "desk.yaml", action: "install", state: "running", asked: 19, started: 20, finished: null },
       { id: 4, by: "plugins", file: "hall.yaml", action: "install", state: "failed", asked: 9, started: 10, finished: 18 }];
-    useBuildsStore().answer = { job: { file: "desk.yaml", state: "running", started: 21 }, logs: ["Compiling desk"] };
+    useBuildsStore().answer = { logs: { 5: ["Compiling desk"] } };
     const view = mount(BuildLog, { props: { screen: hall } });
     await vi.waitFor(() => expect(view.find("pre").exists()).toBe(true));
     expect(view.text()).toContain("The last build of hall failed");

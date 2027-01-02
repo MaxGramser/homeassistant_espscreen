@@ -541,20 +541,25 @@ export type Build = {
   stage?: string | null; phase?: string | null; plugins?: string[];
 } & ServerSide;
 // Where a build's compile runs (the add-on's build_server/): `server` with the build server's name and its step
-// (`remote`), or `here` after a fallback, with the reason (`fallback`, editor.build.server.fallback.<reason>).
-export type ServerSide = { where?: "server" | "here" | null; server?: string | null; remote?: BuildServerStep | null; fallback?: string | null };
+// (`remote`), or `here` after a fallback, with the reason (`fallback`, editor.build.server.fallback.<reason>). `waits`:
+// the build server it waits for and why, when that is what it waits for (editor.build.server.waits.<why>).
+export type ServerSide = { where?: "server" | "here" | null; server?: string | null; remote?: BuildServerStep | null; fallback?: string | null;
+  waits?: { id: string; name: string; why: "busy" | "offline" | "refused" | "mismatch" | "provision" } | null };
 export type BuildServerStep = "bundle" | "send" | "queued" | "build" | "fetch";
 export type Fingerprint = { emoji: string; name: string }[];
-// The build server as the add-on keeps it (build_server.BuildServer.view): paired or not, on or off, there or not.
+// One build server as the add-on keeps it (build_server.BuildServer.view): paired or not, on or off, there or not.
 export type BuildServerView = {
-  rev: number; available: boolean; enabled: boolean; esphome: string;
-  own: { pin: string; emoji: Fingerprint };
-  server: { host: string; port: number; name: string; esphome: string; state: "paired" | "pending"; since: number; emoji: Fingerprint } | null;
+  id: string; host: string; port: number; name: string; esphome: string; state: "paired" | "pending"; since: number; enabled: boolean; emoji: Fingerprint;
   connection: "off" | "connecting" | "online" | "offline" | "refused" | "mismatch"; error: string;
   queue: { idle: boolean; running: boolean; queue_depth: number } | null;
   building: { file: string; phase: BuildServerStep; started: number } | null;
   // `detail`: what the server said of an ESPHome it could not install (reason "provision"), the end of its pip run.
   last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; detail?: string; failed?: boolean; at: number } | null;
+};
+// All of them (build_server.BuildServers.view), in the person's order: the first that can builds. `here`: whether Home
+// Assistant's own machine builds when none of them can.
+export type BuildServersView = {
+  rev: number; available: boolean; esphome: string; own: { pin: string; emoji: Fingerprint }; here: boolean; servers: BuildServerView[];
   // Whether builds come back with their debug information, and the screens whose last build left it here.
   symbols?: boolean; kept?: { name: string; bytes: number }[];
 };
@@ -613,8 +618,8 @@ export type Inventory = {
   // The add-on's build line (build_queue.py, docs/BUILDS.md): what runs, what waits and the last that ended (newest
   // first), from the same look at the line as `builds`, in every live answer.
   line?: LineBuild[];
-  // The build server (build_server/, docs/BUILDS.md "On a build server"), in every live answer.
-  build_server?: BuildServerView;
+  // The build servers (build_server/, docs/BUILDS.md "On a build server"), in every live answer.
+  build_servers?: BuildServersView;
   // The ESPHome every screen builds with in this app, the version of its image (screen_manager/Dockerfile).
   esphome?: string | null;
   // What the builds left in /data, the automatic clean-up and whether to offer one (build_files.py, docs/BUILDS.md).

@@ -220,14 +220,15 @@ class Updates(unittest.IsolatedAsyncioTestCase):
         return updates.Updater(Owner(), Path(tmp) / 'updates.json')
 
     async def test_a_result_keeps_its_key_and_shows_in_the_editor_s_language(self):
-        def refuse(data):
+        def refuse(data, places):
             raise ValueError(t('addon.errors.firmware.no_esphome'))
         with tempfile.TemporaryDirectory() as tmp, Language('addon.'):
             updater = self.updater(tmp, refuse)
             # A round started from an editor in xx: the refusal is made in xx, and kept in English with its key.
             token = REQUEST_LANGUAGE.set('xx')
             try:
-                self.assertEqual(await updater.update_one('text.hall'), 'failed')
+                await updater.run_round(['text.hall'])
+                self.assertEqual(updater.results['text.hall']['state'], 'failed')
             finally:
                 REQUEST_LANGUAGE.reset(token)
             kept = json.loads((Path(tmp) / 'updates.json').read_text())['results']['text.hall']
@@ -249,7 +250,7 @@ class Updates(unittest.IsolatedAsyncioTestCase):
                 REQUEST_LANGUAGE.reset(token)
 
     async def test_the_notification_of_a_stopped_round_speaks_the_screens_language(self):
-        def refuse(data):
+        def refuse(data, places):
             raise ValueError(t('addon.errors.firmware.no_esphome'))
         with tempfile.TemporaryDirectory() as tmp, Language('addon.'):
             updater = self.updater(tmp, refuse)

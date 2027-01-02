@@ -7,7 +7,7 @@ import { useFirmwareJob, useLineBuild } from "../composables/useFirmwareJob";
 import { useStickToBottom } from "../composables/useStickToBottom";
 import { t } from "../i18n";
 import { afterBrowserBuild, ESPHOME_WEB, memoryText as memoryOf, usbTarget } from "../model/firmware-job";
-import { serverStep } from "../model/screen-status";
+import { serverStep, waitsForText } from "../model/screen-status";
 import type { ServerSide } from "../types";
 import BrowserFlash from "./BrowserFlash.vue";
 import FirmwareDownload from "./FirmwareDownload.vue";
@@ -55,7 +55,7 @@ async function refreshFirmware() {
   try { await firmware.refresh(); } catch (e: any) { ui.toast(e.message); }
 }
 // Something builds or waits in the add-on's line. A new job is never refused for it: it waits its turn.
-const running = computed(() => data.value?.job?.state === "running" || followed.onItsWay.value);
+const running = computed(() => builds.line.some((build) => build.state === "running") || followed.onItsWay.value);
 const disabled = computed(() => !data.value || !data.value.available || !data.value.profiles?.length);
 const installDisabled = computed(() => disabled.value || target.value === "usb" ||
   (target.value === "browser" && (support !== "ok" || flash.busy() || flash.state.phase === "waiting")));
@@ -69,27 +69,30 @@ watch(() => [followed.build.value?.state, flash.state.phase] as const, ([state, 
   if (afterBrowserBuild(state, phase) === "write") flash.install(wanted.file, false);
   else flash.cancel();
 });
+// What this page tells of: the build it asked for, else the first that runs, else the last that ended.
+const ours = computed(() => builds.line.filter((build) => build.by !== "drawing"));
+const shown = computed(() => followed.build.value ?? ours.value.find((build) => build.state === "running")
+  ?? ours.value.find((build) => builds.lineEnded(build)) ?? null);
+watch(() => (shown.value && builds.lineEnded(shown.value) ? shown.value.id : null), (ended) => { if (ended !== null) void builds.loadBuildLog(ended); }, { immediate: true });
 const ports = computed<string[]>(() => data.value?.ports || []);
-// The build this page asked for while it is known, else the add-on's last job: its profile, action and where it stands,
-// and while it waits, its turn.
+// The build this page asked for while it is known, else the one that runs or ran last: its profile, action and where it
+// stands, and while it waits, its turn or the build server it waits for.
 const statusText = computed(() => {
   if (!data.value) return t("editor.common.loading");
   if (!data.value.available) return t("editor.firmware.no_cli");
-  const own = followed.build.value;
-  // Where its compile runs: on the build server, at its step, or here after all, with the reason (build_server/).
+  const own = shown.value;
+  // Where its compile runs: on a build server, at its step, or here after all, with the reason (build_server/).
   const where = (build: ServerSide | null | undefined) => { const step = serverStep(build); return step ? ` · ${step.text}` : ""; };
-  if (own) return `${own.file} · ${own.action} · ${own.state === "queued" ? t("editor.firmware.waiting", own.place || 1) : own.state}${own.state === "running" ? where(own) : ""}${own.reason ? ` · ${own.reason}` : ""}`;
-  const job = data.value.job;
-  return job ? `${job.file} · ${job.action} · ${job.state}${job.state === "running" ? where(job) : ""}` : t("editor.firmware.choose");
+  if (own) return `${own.file} · ${own.action} · ${own.state === "queued" ? (own.waits && own.waits.why !== "busy" ? waitsForText(own.waits) : t("editor.firmware.waiting", own.place || 1)) : own.state}${own.state === "running" ? where(own) : ""}${own.reason ? ` · ${own.reason}` : ""}`;
+  return t("editor.firmware.choose");
 });
 // Every build's log the add-on keeps on disk (build_logs.py), also past a restart: the builds store's one list, asked
 // when the page opens and followed from then on.
 const keptLogs = computed(() => builds.keptLogs);
 onMounted(() => void builds.loadKeptLogs());
 // What the add-on says about the memory the build has (build_memory.py, app 0.4.65), under the status line.
-const memoryText = computed(() => memoryOf(followed.build.value ?? data.value?.job)?.text || "");
-// The log of the build this page asked for once it is known, else whatever builds now.
-const logLines = computed(() => (followed.build.value && followed.build.value.state !== "queued" ? followed.logs.value : data.value?.logs || []));
+const memoryText = computed(() => memoryOf(shown.value)?.text || "");
+const logLines = computed(() => builds.buildLogOf(shown.value?.state === "queued" ? current.value : shown.value));
 const logBox = ref<HTMLElement | null>(null);
 // The live log follows its last line, unless the reader scrolled up to read.
 useStickToBottom(logBox, () => logLines.value.length, { near: 48 });

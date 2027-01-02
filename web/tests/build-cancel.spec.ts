@@ -31,8 +31,7 @@ beforeEach(() => {
   api = fakeApi({
     "POST firmware/builds/:id/cancel": (request) => ({ id: Number(request.params.id), state: "cancelled" }),
     inventory: () => useInventoryStore().inventory,
-    "GET firmware": { available: true, ports: [], profiles: [{ file: "living.yaml" }], logs: Array.from({ length: 300 }, (_, i) => `INFO line ${i}`),
-      job: { file: "living.yaml", action: "install", state: "running", started: 1 } },
+    "GET firmware": { available: true, ports: [], profiles: [{ file: "living.yaml" }], logs: { 7: ["INFO line"] } },
     "GET firmware/logs": { logs: [{ key: "k0", by: "update", file: "hall.yaml", started: 1_700_000_000, state: "cancelled", size: 10 }] },
   });
 });

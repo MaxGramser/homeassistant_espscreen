@@ -33,7 +33,11 @@ export function buildText(screen: Screen, build: Build | null) {
   return t(build.by === "plugins" ? "editor.build.plugins" : build.by === "icons" ? "editor.build.icons" : "editor.build.install");
 }
 /** A build that waits its turn in the add-on's line: how many builds are before it (the one that runs counts). */
-export const waitingText = (build: Pick<Build, "place"> | null | undefined) => t("editor.build.waiting_place", Math.max(1, build?.place || 1));
+export const waitingText = (build: Pick<Build, "place" | "waits"> | null | undefined) =>
+  build?.waits && build.waits.why !== "busy" ? waitsForText(build.waits) : t("editor.build.waiting_place", Math.max(1, build?.place || 1));
+/** A build that waits for a build server, by its name and why. */
+export const waitsForText = ({ name, why }: NonNullable<ServerSide["waits"]>) =>
+  t(`editor.build.server.waits.${why === "mismatch" ? "refused" : why}`, { name });
 // Progress of a running build, from an update's phase and the ESPHome stage of the build.
 export function buildProgress(screen: Screen, building: Building): { percent: number; text: string } | null {
   if (!isBuilding(building)) return null;
@@ -57,6 +61,8 @@ export function buildProgress(screen: Screen, building: Building): { percent: nu
 // all. Null for a build that never asked the server.
 const SERVER_PERCENT: Record<BuildServerStep, number> = { bundle: 16, send: 22, queued: 28, build: 42, fetch: 60 };
 export function serverStep(build: ServerSide | null | undefined): { percent: number; text: string } | null {
+  // The one it was on went away, and it waits for a place on another or for that one to come back.
+  if (build?.waits) return { percent: SERVER_PERCENT.queued, text: waitsForText(build.waits) };
   if (build?.where === "server" && build.remote && build.remote in SERVER_PERCENT)
     return { percent: SERVER_PERCENT[build.remote], text: t(`editor.build.server.${build.remote}`, { name: build.server || "" }) };
   if (build?.where === "here" && build.fallback) return { percent: 40, text: fallbackText(build.fallback) };

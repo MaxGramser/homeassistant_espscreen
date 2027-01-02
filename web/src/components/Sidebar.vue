@@ -164,10 +164,7 @@ const brokenOn = (screen: Screen) => broken.onScreen(screen);
 const brokenOpen = ref(false);
 // A plugin build on the way on any screen: the Plugins entry turns.
 const pluginBuilds = () => builds.buildingScreens.some((screen) => builds.buildOf(screen)?.by === "plugins");
-const lastLog = () => {
-  const lines = builds.firmwareJob?.logs || [];
-  return lines.length ? lines[lines.length - 1] : "";
-};
+const lastLog = (screen: Screen) => builds.buildLogOf(builds.lineBuild(builds.buildOf(screen)?.id)).at(-1) || "";
 </script>
 
 <template>
@@ -297,8 +294,8 @@ const lastLog = () => {
             </template>
             <template v-else-if="scr.updateState(screen)!.kind === 'running' && builds.buildProgress(screen)">
               <div class="progress" role="progressbar" :aria-valuenow="builds.buildProgress(screen)!.percent" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: builds.buildProgress(screen)!.percent + '%' }"></i></div>
-              <div class="progress-text"><span>{{ builds.buildProgress(screen)!.percent }} %</span><span :title="lastLog()">{{ builds.buildProgress(screen)!.text }}</span></div>
-              <small v-if="lastLog()" :title="lastLog()" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ lastLog() }}</small>
+              <div class="progress-text"><span>{{ builds.buildProgress(screen)!.percent }} %</span><span :title="lastLog(screen)">{{ builds.buildProgress(screen)!.text }}</span></div>
+              <small v-if="lastLog(screen)" :title="lastLog(screen)" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ lastLog(screen) }}</small>
               <button type="button" class="btn link mini" style="justify-self: start" @click="ui.go('#firmware')">{{ t("editor.sidebar.update.full_log") }}</button>
             </template>
             <small v-else-if="scr.updateState(screen)!.kind !== 'running'" :class="{ failed: scr.updateState(screen)!.kind === 'failed' }">{{ scr.updateState(screen)!.text }}</small>

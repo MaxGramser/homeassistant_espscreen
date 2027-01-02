@@ -1107,8 +1107,18 @@ button.crumb:hover { text-decoration: underline; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; align-content: start; }
 .card h2 { font-size: 14px; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-/* The build server (BuildServerCard): its name and state, the fingerprint to compare, the switch that sends builds there. */
-.build-server .bs-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* The build servers (BuildServerCard): one row each in the order they build, with its state and its switch, and the
+   fingerprint to compare. */
+.bs-list { display: grid; gap: 8px; }
+.bs-sort { border-radius: 10px; }
+.bs-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bs-sort.dragging .bs-row { border: 1px dashed var(--accent); background: var(--accent-soft); }
+.bs-row { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.bs-row.off .bs-name, .bs-row.off .bs-place { color: var(--muted); }
+.bs-row .grip { color: var(--muted); opacity: 0.6; font-size: 16px; cursor: grab; touch-action: none; }
+.bs-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bs-line .bs-server { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.bs-place { color: var(--muted); }
 .build-server .chip.status.bad { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
 .build-server .chip.status.bad .dot { background: var(--danger); }
 .build-server .chip.status:not(.good):not(.update):not(.bad) .dot { background: var(--line-strong); }
@@ -1134,7 +1144,6 @@ button.crumb:hover { text-decoration: underline; }
 .bs-switch .sr-text { flex: 1; display: grid; gap: 2px; }
 .bs-kept { display: grid; gap: 6px; }
 .bs-switch b { font-weight: 550; font-size: 13px; color: var(--ink); }
-.bs-building { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 /* The build files (BuildFilesCard): what each kind takes, and the clean-up. */
 .build-files .bf-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .bf-sizes { display: grid; gap: 6px; margin: 0; }
