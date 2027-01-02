@@ -115,6 +115,41 @@ describe("settings pushed by Home Assistant", () => {
     expect(api.count(`GET ${route}`)).toBe(1);
   });
 
+  // The inventory is replaced whole at every push from Home Assistant: the same screen in a new object is no other screen.
+  it.each([false, true])("stays standing, on the same stream, when the inventory is refreshed (Extras: %s)", async (extras) => {
+    const { view, stream } = await open(extras);
+    const row = view.get('[data-setting="microphone"]').element;
+    for (let push = 0; push < 3; push++) {
+      useInventoryStore().inventory = { screens: [{ ...hall }], entities: [] } as any;
+      usePluginsStore().installed = { hall: [{ id: "voice", version: "1.0.0", source: "index" }] };
+      await flushPromises();
+      expect(lastStream()).toBe(stream);
+      expect(stream.readyState).not.toBe(stream.CLOSED);
+      expect(view.get('[data-setting="microphone"]').element).toBe(row);
+    }
+  });
+
+  it("has the promised rows in place before the first answer, without a control or a word that one is missing", async () => {
+    useInventoryStore().inventory = { screens: [hall], entities: [] } as any;
+    useScreenStore().selected = hall.id;
+    usePluginsStore().installed = { hall: [{ id: "voice", version: "1.0.0", source: "index" }] };
+    const view = mount(PluginSettings, { props: { plugin: "voice", expected: [{ key: "microphone", label: { en: "Microphone" }, hint: { en: "Hears you" } }] } });
+    await flushPromises();
+    expect(view.get(".srow").text()).toBe("MicrophoneHears you");
+    expect(view.find(".s-control").element.children).toHaveLength(0);
+    lastStream()!.send(groups());
+    await flushPromises();
+    expect(view.findAll(".srow")).toHaveLength(3);
+    expect(view.get('[role="switch"]').attributes("aria-checked")).toBe("true");
+  });
+
+  it("keeps the rows in sight while a shown tab asks for them again", async () => {
+    const { view } = await open(true);
+    setHidden(true); await flushPromises();
+    setHidden(false); await flushPromises();
+    expect(view.findAll(".srow")).toHaveLength(3);
+  });
+
   it("keeps late events from the previous panel out of the new panel", async () => {
     const { view, stream } = await open(true);
     useInventoryStore().inventory.screens.push({ ...hall, id: "kitchen", name: "Kitchen" });

@@ -225,7 +225,8 @@ class StorePage:
                         'pictures': saver['pictures'], 'taps': saver['taps'], 'domains': saver['domains'],
                         'options': [option(o) for o in saver['options']], 'example': words(saver.get('example'))}
                        for saver in manifest.get('savers') or ()],
-            'settings': [{'key': s['key'], 'label': words(s['label'])} for s in manifest['settings']],
+            'settings': [{'key': s['key'], 'label': words(s['label']), **({'hint': words(s['hint'])} if s.get('hint') else {})}
+                         for s in manifest['settings']],
             'cards': [{'id': c['id'], 'name': words(c['name'])} for c in manifest['cards']],
             'tap_actions': [{'id': a['id'], 'label': words(a['label']), 'domains': a['domains']} for a in manifest['tap_actions']],
             # What it tells automations and does for them (0.35), to read before it is installed.

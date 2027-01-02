@@ -156,6 +156,11 @@ describe("a finger on the Preview's glass", () => {
     setHidden(false);
     await flushPromises();
     expect(live()).toHaveLength(2);
+    // The inventory replaced whole, as at every push, is no reason to ask for the extras again.
+    const opened = FakeEventSource.streams.filter((stream) => stream.url.includes("/extras/")).length;
+    useInventoryStore().inventory = { screens: [{ ...screen }], entities: [] } as any;
+    await flushPromises();
+    expect(FakeEventSource.streams.filter((stream) => stream.url.includes("/extras/"))).toHaveLength(opened);
     shown!.unmount(); shown = undefined;
     expect(live()).toEqual([]);
   });

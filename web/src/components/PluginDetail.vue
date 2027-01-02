@@ -213,7 +213,7 @@ const history = computed(() => (!newsFrom.value ? changesBetween(text(props.plug
         <h3>{{ t("editor.plugins.settings.title") }}</h3>
         <div v-if="plugin.settings?.length" class="pd-group" id="plugin-settings-live">
           <p class="pd-group-head"><b>{{ t("editor.plugins.settings.live") }}</b><small>{{ t("editor.plugins.settings.live_note") }}</small></p>
-          <PluginSettings :plugin="plugin.id" />
+          <PluginSettings :plugin="plugin.id" :expected="plugin.settings" />
         </div>
         <div v-if="sharedInputs.length" class="pd-group" id="plugin-settings-shared">
           <p class="pd-group-head"><b>{{ t("editor.plugins.settings.shared") }}</b><small>{{ t("editor.plugins.settings.shared_note") }}</small></p>

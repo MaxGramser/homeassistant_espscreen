@@ -239,7 +239,7 @@ export type Plugin = {
   // What it tells automations and does for them (plugin API 0.35, docs/SIGNALS.md).
   signals?: { kind: "events" | "actions"; label: Texts; hint?: Texts | null }[];
   bar_items?: { id: string; label: Texts; icon: string; example?: Texts | null }[];
-  settings?: { key: string; label: Texts; status?: string | null }[];
+  settings?: { key: string; label: Texts; hint?: Texts | null; status?: string | null }[];
   savers?: PluginSaver[];
 };
 // A plugin on a screen, as the add-on keeps it (plugins.json): its source and commit, its parts and what was filled in

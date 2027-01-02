@@ -149,7 +149,8 @@ export function useWalk(host: Host) {
     } finally { sending = false; }
   }
 
-  watch(() => [host.walk()?.control, host.awake(), host.screen()?.id], () => { listen(); settings(); });
+  // Each on its own: one list of them is new at every push of the inventory, and the stream would be opened again with it.
+  watch([() => host.walk()?.control, () => host.awake(), () => host.screen()?.id], () => { listen(); settings(); });
   watch(() => [host.screen()?.settings, host.screen()?.online], settings, { deep: true });
   onScopeDispose(() => { gone = true; cancel(); stream?.close(); stream = null; });
   return { contact, cancel, tapped, settings, change, start: () => { settings(); own(); listen(); } };

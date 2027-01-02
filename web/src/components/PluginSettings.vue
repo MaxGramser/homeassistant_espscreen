@@ -20,24 +20,30 @@ const ui = useUiStore();
 const plugins = usePluginsStore();
 const scr = useScreenStore();
 
-const props = defineProps<{ plugin?: string; extras?: boolean }>();
+// `expected`: the rows the manifest promises. They stand there, without their control, until the values arrive, so nothing
+// under them moves.
+const props = defineProps<{ plugin?: string; extras?: boolean; expected?: { key: string; label: Texts; hint?: Texts | null }[] }>();
 const route = (screenId: string) => `screens/${encodeURIComponent(screenId)}/${props.extras ? "extras" : "plugins/settings"}`;
 type Row = { key: string; entity: string | null; kind: "switch" | "number" | "select" | "text" | "button" | null; label: Texts;
   hint?: Texts | null; available: boolean; value?: boolean | number | string | null; min?: number; max?: number; step?: number;
-  unit?: string; options?: string[]; password?: boolean; status?: string | null };
+  unit?: string; options?: string[]; password?: boolean; status?: string | null; waiting?: boolean };
 type Group = { plugin: string; name: Texts; rows: Row[] };
 const rows = ref<Row[]>([]);
 const visible = useDocumentVisibility();
-let events: EventSource | null = null;
+let events: EventSource | null = null, shown = "";
 function received(data: Row[] | Group[]) {
   rows.value = props.extras ? data as Row[] : (data as Group[]).find((group) => group.plugin === props.plugin)?.rows || [];
 }
 function listen() {
   events?.close(); events = null;
-  rows.value = [];
   const screen = scr.currentScreen;
-  if (!screen || screen.virtual || visible.value !== "visible" || typeof EventSource === "undefined") return;
-  if (!props.extras && (!plugins.pluginsEnabled || !plugins.installed[nodeOf(screen)]?.length)) return;
+  const answers = screen && !screen.virtual && typeof EventSource !== "undefined"
+    && (props.extras || (plugins.pluginsEnabled && plugins.installed[nodeOf(screen)]?.length));
+  const asked = answers ? `${route(screen.id)} ${props.plugin || ""}` : "";
+  // Rows go only for those of another screen or plugin: asked for again, they stay until the answer is there.
+  if (asked !== shown) rows.value = asked ? (props.expected || []).map((row) => ({ ...row, entity: null, kind: null, available: false, waiting: true })) : [];
+  shown = asked;
+  if (!asked || !screen || visible.value !== "visible") return;
   const stream = new EventSource(`api/${route(screen.id)}/events?language=${encodeURIComponent(editorLanguage())}`);
   events = stream;
   stream.onmessage = (event) => { if (events === stream) received(JSON.parse(event.data)); };
@@ -47,8 +53,10 @@ function listen() {
 }
 // Home Assistant pushes changes through this stream, including button status. Reconnection sends a fresh snapshot.
 // A hidden or closed view has no subscription; opening it again reads the current values without polling.
-watch(() => [scr.currentScreen?.id, props.plugin, props.extras, visible.value, editorLanguage(),
-  plugins.pluginsEnabled, scr.currentScreen && plugins.installed[nodeOf(scr.currentScreen)]?.length], listen, { immediate: true });
+// Each on its own, never one list of them: a list is new every time the inventory is, which is at every push, and the
+// stream would be opened again with it. Functions, not refs: a shallow ref in the list sets it off at every push too.
+watch([() => scr.currentScreen?.id, () => scr.currentScreen?.virtual, () => props.plugin, () => props.extras, () => visible.value, editorLanguage,
+  () => plugins.pluginsEnabled, () => Boolean(scr.currentScreen && plugins.installed[nodeOf(scr.currentScreen)]?.length)], listen, { immediate: true });
 onBeforeUnmount(() => { events?.close(); events = null; });
 async function set(row: Row, value: boolean | number | string) {
   const screen = scr.currentScreen;
@@ -82,8 +90,8 @@ const rowClass = (row: Row) => `setting-${({ switch: "toggle", select: "choice",
 
 <template>
   <div v-if="rows.length" class="plugin-settings" :data-plugin="plugin" :data-extras="extras ? '' : undefined">
-    <div v-for="row in rows" :key="row.key" class="srow" :class="[rowClass(row), { inactive: !row.available }]" :data-setting="row.key"
-      :title="row.available ? '' : t('editor.screen_settings.unavailable')">
+    <div v-for="row in rows" :key="row.key" class="srow" :class="[rowClass(row), { inactive: !row.available && !row.waiting }]" :data-setting="row.key"
+      :title="row.available || row.waiting ? '' : t('editor.screen_settings.unavailable')">
       <span class="s-label">{{ text(row.label) }}<small v-if="row.hint" class="help">{{ text(row.hint) }}</small></span>
       <div class="s-control">
         <button v-if="row.kind === 'switch'" type="button" class="switch" role="switch" :aria-checked="row.value ? 'true' : 'false'" :disabled="!row.available"
@@ -108,7 +116,7 @@ const rowClass = (row: Row) => `setting-${({ switch: "toggle", select: "choice",
           <span v-if="row.status" class="s-status" aria-live="polite">{{ row.status }}</span>
           <button type="button" class="btn quiet mini" :disabled="!row.available" @click="set(row, true)">{{ t("editor.plugins.settings.run") }}</button>
         </template>
-        <small v-else class="help">{{ t("editor.plugins.settings_missing") }}</small>
+        <small v-else-if="!row.waiting" class="help">{{ t("editor.plugins.settings_missing") }}</small>
       </div>
     </div>
   </div>
