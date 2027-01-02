@@ -452,8 +452,9 @@ void tick(uint32_t now) {
     if (whole) close_whole();
     else rules.typed_wipe();
   }
-  // A page that asks and nobody answers makes way for the Home page; the Home page itself goes on asking.
-  if (page && !screen_closed() && !standby().in_standby() && !standby().touched() && applied_page != home_page() &&
+  // A page that asks and nobody answers makes way for the Home page, on a locked screen too; the Home page itself goes
+  // on asking.
+  if (page && !standby().in_standby() && !standby().touched() && applied_page != home_page() &&
       std::min(idle, now - page_at) >= glass_lock::LEAVE_MS) {
     page_at = now;
     standby().go_home(now);

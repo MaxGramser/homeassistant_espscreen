@@ -59,7 +59,9 @@ class EveryWayIn(unittest.TestCase):
         self.assertIn('if (lock_view::screen_closed()) return "screen locked";', CORE)
 
     def test_home_assistant_opens_no_card_and_no_settings_past_it(self):
-        self.assertIn('!lock_view::tile_closed(index)', CORE)
+        self.assertIn('if (!lock_view::tile_closed(index)) hold_card(index);', source('tile_tap_lvgl.h'))
+        self.assertIn('runtime_tiles::show_card(index);', CORE)
+        self.assertNotIn('hold_card(index)', CORE)
         self.assertIn('if (lock_view::screen_closed()) { ESP_LOGW("settings"', CORE)
 
     def test_a_page_that_locks_is_never_drawn_ahead_or_kept(self):

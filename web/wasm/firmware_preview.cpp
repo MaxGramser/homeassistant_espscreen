@@ -362,11 +362,11 @@ int preview_saver(int on) {
   dirty = true;
   return runtime_tiles::saver_on() ? 1 : 0;
 }
-// What a hold on tile `index` opens (runtime_tiles::hold_card): 2 for a light's colour card, else the runtime card
+// What a hold on tile `index` opens (runtime_tiles::show_card): 2 for a light's colour card, else the runtime card
 // built anew and 1 when it paints itself (docs/CARD_PARTS.md).
 int preview_card(int index) {
   if (index < 0 || index >= (int) runtime_tiles::model.count) return -1;
-  runtime_tiles::hold_card(index);
+  runtime_tiles::show_card(index);
   dirty = true;
   if (runtime_tiles::colour_shown()) return 2;
   return runtime_tiles::card_shape_of ? 1 : 0;

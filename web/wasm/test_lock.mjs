@@ -33,25 +33,29 @@ for (const [board, W, H, dpi, columns, rows] of process.argv[2] ? GLASS.filter((
   let ms = 0;
   const step = (by) => { ms += by; m._preview_time(ms, 1789401840 + Math.floor(ms / 1000), 7200); m._preview_render(); };
   const tick = (n = 8) => { for (let i = 0; i < n; i++) step(64); };
-  const pass = (seconds) => { for (let i = 0; i < seconds; ++i) step(1000); tick(8); };
+  // Time goes by with the app there, which says so now and then.
+  const pass = (seconds) => { for (let i = 0; i < seconds; ++i) { step(1000); if (i % 20 === 0) send({ op: 'ping' }); } tick(8); };
 
   // ---- The app's side ----
   const raw = (packet) => m.ccall('preview_receive', 'string', ['string'], [JSON.stringify(packet)]);
-  let session, seq = 0, revision = '2'.repeat(16);
-  const hello = () => { session = raw({ v: 2, op: 'hello', request: '1'.repeat(16) }).slice(8); seq = 0; };
+  let session, asked = 0, seq = 0, revision = '2'.repeat(16);
+  const hello = () => { session = raw({ v: 2, op: 'hello', request: (++asked).toString(16).padStart(16, '0') }).slice(8); seq = 0; };
   const send = (packet) => raw({ ...packet, v: 2, session, seq: ++seq, rev: revision });
   const lock = (screen, pages) => { send({ op: 'lock', on: screen ? 1 : 0, pages: pages.map(id) }); tick(4); };
   const code = (hash) => m.ccall('preview_lock_code', 'number', ['string', 'string'], hash ? [SALT, hash] : ['', '']);
   const TILES = [on('light.hall', 'Hall', 0), on('light.stairs', 'Stairs', 1), on('switch.safe', 'Safe', per), on('light.vault', 'Vault', per + 1),
     on('light.third', 'Third', 2 * per)];
-  const configure = (rev = revision, order = [0, 1, 2]) => {
-    revision = rev;
+  // As the app does it: a new session, what locks, and then the layout. The screen must have taken all of it.
+  const configure = (rev = revision, order = [0, 1, 2], locks = null) => {
+    hello(); revision = rev;
+    if (locks) send({ op: 'lock', on: 0, pages: locks.map(id) });
     send({ op: 'begin', title: 'Lock', pages: order.length, tiles: TILES.length, home: 0, keepalive: 60 });
     order.forEach((page, p) => send({ op: 'page', p, id: id(page), title: ['Open', 'Office', 'Third page'][page], home_control: false, excluded: false,
       items: [{ k: 'clock' }, { k: 'text', t: 'Secret 21', i: 'F050F' }] }));
     TILES.forEach((tile, i) => send({ ...tile, slot: order.indexOf(Math.floor(tile.slot / per)) * per + tile.slot % per, i, op: 'tile' }));
     send({ op: 'commit' });
     tick();
+    assert.equal(send({ op: 'ping' }), 'Synced', `${where}: the layout arrived`);
   };
 
   // ---- The eye and the finger ----
@@ -63,6 +67,16 @@ for (const [board, W, H, dpi, columns, rows] of process.argv[2] ? GLASS.filter((
   const touch = (x, y, hold = 1) => { tick(8); m._preview_touch(x, y, 1); for (let i = 0; i < hold; ++i) { tick(1); m._preview_touch(x, y, 1); } m._preview_touch(x, y, 0); tick(4); };
   const digits = () => { const found = new Map(); for (const o of labels()) if (/^[0-9]$/.test(o.text)) found.set(o.text, o); return found; };
   const pad = () => digits().size === 10;
+  // The dots of the code, as many as `many`: they stand in the middle of the words under them.
+  const centred = (words, text) => {
+    const all = layout().objects, line = all.filter((o) => o.type === 'label' && o.text === words).at(-1);
+    const round = all.filter((o) => o.type === 'object' && o.x2 - o.x1 === o.y2 - o.y1 && o.x2 - o.x1 <= 30 && o.radius * 2 >= o.x2 - o.x1);
+    const rows = round.map((o) => round.filter((other) => other.parent === o.parent && other.y1 === o.y1));
+    const dots = rows.find((row) => row.length === 4);
+    ok(line && dots, `${text}: four dots and a line`);
+    const middle = (Math.min(...dots.map((o) => o.x1)) + Math.max(...dots.map((o) => o.x2))) / 2;
+    ok(Math.abs(middle - (line.x1 + line.x2) / 2) <= 2, `${text}: the dots stand in the middle, not at ${middle}`);
+  };
   const type = (text) => { for (const digit of text) { const o = digits().get(digit); ok(o, `a key for a digit of the code`); touch((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2); } tick(6); };
   const actions = () => { const out = []; for (let a = m.ccall('preview_next_action', 'string', [], []); a; a = m.ccall('preview_next_action', 'string', [], [])) out.push(JSON.parse(a)); return out.filter((a) => !a.event); };
   const swipe = (from) => {
@@ -77,7 +91,7 @@ for (const [board, W, H, dpi, columns, rows] of process.argv[2] ? GLASS.filter((
   const go = (page) => { m._preview_show(page); tick(6); };
   const secret = () => says('Safe') || says('Vault');
 
-  hello(); configure(); lock(false, [1]);
+  configure(); lock(false, [1]);
   go(1);
   ok(secret() && !pad(), 'without a code nothing locks');
   go(0);
@@ -110,6 +124,7 @@ for (const [board, W, H, dpi, columns, rows] of process.argv[2] ? GLASS.filter((
   ok(says('Hall') && !pad(), 'an open page stays as it is');
   go(1);
   ok(pad() && !secret(), 'a page with a lock asks its code, and shows nothing of itself');
+  centred('Enter code', 'a page');
   ok(!words().some((w) => w.includes('Secret')), 'nor does its top bar');
   same(labels().filter((o) => /Safe|Vault/.test(o.text)).length, 0, 'not under the keypad either');
   actions();
@@ -125,7 +140,7 @@ for (const [board, W, H, dpi, columns, rows] of process.argv[2] ? GLASS.filter((
   type(CODE); ok(secret(), 'opened again');
 
   // What happens around an open page.
-  configure('3'.repeat(16)); tick(20);
+  configure('3'.repeat(16), [0, 1, 2], [1]); tick(20);
   ok(secret() && !pad(), 'a new layout leaves it open');
   lock(false, [1]); ok(secret(), 'the same choice sent again too');
   m._preview_dark(1); tick(8); ok(secret(), 'and another look');
@@ -145,9 +160,11 @@ for (const [board, W, H, dpi, columns, rows] of process.argv[2] ? GLASS.filter((
   m._preview_card(2); tick(6);
   lock(false, [1]); ok(pad() && !secret(), 'the lock turned on asks at once');
   m._preview_card(2); tick(6); ok(pad() && !secret(), 'Home Assistant opens no card of it');
-  configure('4'.repeat(16), [1, 0, 2]); tick(20);
-  ok(!secret(), 'nor does a layout that moves the page');
-  configure('5'.repeat(16)); tick(20);
+  configure('4'.repeat(16), [1, 0, 2], [1]); tick(20);
+  ok(!secret(), 'a layout that moves the page opens nothing');
+  go(0); ok(pad() && !secret(), 'it asks in its new place');
+  go(1); ok(says('Hall') && !pad(), 'and the page that came in its old place does not');
+  configure('5'.repeat(16), [0, 1, 2], [1]); tick(20);
   code(OTHER); tick(4); go(0); go(1); type(CODE); ok(pad(), 'the old code is none any more'); tick(80);
   type('4711'); ok(secret(), 'the new one is');
   code(HASH); go(0);
@@ -163,6 +180,7 @@ for (const [board, W, H, dpi, columns, rows] of process.argv[2] ? GLASS.filter((
   touch((hall.x1 + hall.x2) / 2, (hall.y1 + hall.y2) / 2);
   same(actions(), [], 'a tap on a lamp does nothing');
   ok(pad(), 'and asks the code');
+  centred('Enter code', 'the screen');
   for (const edge of ['left', 'right', 'top', 'bottom']) swipe(edge);
   ok(pad() && !says('Third'), 'no swipe leads around it');
   same(actions(), [], 'still nothing was sent');
@@ -195,11 +213,13 @@ for (const [board, W, H, dpi, columns, rows] of process.argv[2] ? GLASS.filter((
   type(CODE); ok(secret(), 'and the count began anew');
 
   // ---- A key above the lock ----
-  lock(true, [1]); same(m._preview_code_first(), 0, 'an open screen asks nothing of a door');
+  go(0); lock(true, [1]); same(m._preview_code_first(), 0, 'an open screen asks nothing of a door');
   m._preview_standby(1); tick(8); m._preview_standby(0); tick(8);
   same(m._preview_code_first(), 1, 'a locked one asks the code first'); tick(6);
   ok(pad(), 'with the keypad there');
   pass(35); ok(!pad(), 'which goes when nobody types');
+  go(1); ok(pad() && !secret(), 'a page with a lock on a locked screen');
+  pass(75); ok(says('Hall') && !pad(), 'does not stand there asking either: the first page is back');
 
   same(code(null), 0, 'the code is gone'); tick(6); go(1);
   ok(secret() && !pad(), 'and with it every lock');

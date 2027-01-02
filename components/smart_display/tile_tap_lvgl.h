@@ -31,6 +31,12 @@ inline void hold_card(size_t index) {
   show_detail(index);
 }
 
+// The same, asked from outside the glass (the action preview_runtime_card, the browser preview): not from a locked
+// screen or a page that asks its code, since the card would show what the lock keeps.
+inline void show_card(size_t index) {
+  if (!lock_view::tile_closed(index)) hold_card(index);
+}
+
 // A part of a card that is drawn and not an object of its own, and that a finger can tap: a to-do card's item and its
 // key, a calendar card's booking key, an energy card's sensor. Where it lies on the glass, or false for the card
 // itself. (A robot's tile shows its parts' press in its own drawing, and a card's keys are objects.)

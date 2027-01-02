@@ -102,6 +102,22 @@ assert.deepEqual(typed.map((a) => [a.service, a.data]), [['alarm_control_panel.a
 m.ccall('preview_action_response', null, ['number', 'number', 'string'], [typed[0].call_id, 1, '']);
 close();
 
+// A code longer than the four dots it starts with (the garage gives no length): the dots stay in the middle of the keys.
+open(1);
+press(over().key('Disarmed'));
+for (const digit of '123456') press(over().key(digit));
+{
+  const all = layout().objects, two = over().key('2');
+  const round = all.filter((o) => o.type === 'object' && o.x2 - o.x1 === o.y2 - o.y1 && o.x2 - o.x1 <= 30 && o.radius * 2 >= o.x2 - o.x1);
+  const dots = round.map((o) => round.filter((other) => other.parent === o.parent && other.y1 === o.y1)).find((row) => row.length === 6);
+  const line = over().labels.find((o) => o.text === 'Enter code');
+  assert.ok(two && dots && line, 'six dots, the keys and the line');
+  const middle = (Math.min(...dots.map((o) => o.x1)) + Math.max(...dots.map((o) => o.x2))) / 2;
+  assert.ok(Math.abs(middle - (line.x1 + line.x2) / 2) <= 2, `the dots of a long code stand in the middle: ${middle}`);
+}
+actions();
+close();
+
 // An integration that ignores a wrong code and says so (Alarmo, through the app's `af`): the keypad says it at once, and
 // a message sent again is no second wrong code. The code above was taken first, so the
 // keypad counts from nothing.

@@ -238,7 +238,7 @@ inline void make_item(Shelf &s, int index, const lv_font_t *icons) {
   if (says_lock(page)) {
     auto *lock = kit::icon(item, tile_icon::utf8(header_bar::LOCK_ICON),
                            {.font = mini_icon_font ? mini_icon_font : icons, .ink = theme::MUTED});
-    lv_obj_align_to(lock, icon, LV_ALIGN_OUT_RIGHT_TOP, -ui::px(6), -ui::px(4));
+    lv_obj_align_to(lock, icon, LV_ALIGN_OUT_RIGHT_TOP, -ui::px(3), -ui::px(4));
   }
   const int air = std::max(2, l.pad / 2);
   kit::words(item, name_of(page),

@@ -708,8 +708,7 @@ api:
             if (index < 0) { runtime_tiles::hide_detail(); if (runtime_tiles::dismiss) runtime_tiles::dismiss(); return; }
             // Whatever a hold on the tile itself opens (runtime_tiles::hold_card): the runtime card for almost everything,
             // the colour card for a light with a colour.
-            // Not from a locked screen or a page that asks its code: its card would show what the lock keeps.
-            if (index >= 0 && !lock_view::tile_closed(index)) runtime_tiles::hold_card(index);
+            runtime_tiles::show_card(index);
     # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a part straight away
     # (Display, Standby & night, Navigation, This screen) and a negative page closes it and goes back to page 1.
     # Handy for support ("look at Screen -> Rotation") and for the render tests.

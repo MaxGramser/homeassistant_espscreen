@@ -42,7 +42,7 @@ inline void draw_dots(lv_obj_t *room, const Dots &d) {
   const int gap = alarm_panel::dot_gap(d.dot), row = (int) d.shown * d.dot + ((int) d.shown - 1) * gap;
   const int width = std::max(row, d.row.w);
   lv_obj_set_size(room, width, d.dot);
-  lv_obj_set_x(room, d.row.x + (d.row.w - row) / 2 - (width - d.row.w) / 2);
+  lv_obj_set_x(room, d.row.x + (d.row.w - width) / 2);
   for (unsigned i = 0; i < d.shown; ++i) {
     auto *dot = kit::box(
         room,
