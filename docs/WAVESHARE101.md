@@ -57,7 +57,11 @@ board file.
   and standby, night mode, Sleep, Wake and the alert's flashes are enabled.
 - The touch panel reports pixels, with no calibration. Its interrupt and reset are not wired to the P4, so it is polled.
 - Camera tiles, full-screen snapshots and the live camera of the P4 boards, camera alerts and media artwork use the
-  shared PSRAM implementation. The board's own camera connector is not configured.
+  shared PSRAM implementation.
+- The camera above the glass, an OmniVision OV5647 on the chip's MIPI-CSI port, is the plugin
+  [Screen camera](CAMERA.md)'s: a new screen starts with it, and the ready-made firmware has it. It shares the touch
+  panel's I2C bus (address 0x36) and has a clock of its own. The sensor sits for the panel standing up, so lying down
+  its picture is turned a quarter (`CAMERA_ORIENTATION: "270"`) and is taller than wide: 960 x 1280, all the sensor sees.
 - The speaker and the two microphones are the screen's audio, experimental: a media player in Home Assistant for
   announcements and music, Volume, Microphone, Microphone gain, Automatic gain and Echo cancellation under Screen
   settings, and what audio plugins (a voice assistant) need. See "Speaker and microphones" below.

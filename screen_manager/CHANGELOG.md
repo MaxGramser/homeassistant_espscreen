@@ -1,4 +1,6 @@
 ## Unreleased
+- **The camera of the Waveshare 10.1 works.** A new one starts with the plugin Screen camera, so you get its picture and its video in Home Assistant. In **New screen** it also has the ready-made version with the voice assistant and the tap sound. Do you have this screen already? Update the app, add Screen camera under Plugins and update the screen. Lying down, its picture is taller than wide: that is how the camera sits in the screen.
+- **The picture of a screen's own camera stays upright when the screen hangs upright.** It lay on its side there. Update Screen camera and your screen to get this.
 - **Photos from the SD card are whole again.** A photo a little larger than the place it gets, such as one of 1280 x 800 on a 10-inch screen, could miss strips of the picture, with a black band at the bottom. Update your screens to get this.
 - **A build that fails says what went wrong.** The real error could disappear behind hundreds of harmless warnings, so you only saw that the build had stopped. It now stands at the end of the log, and a fault in a plugin is named as one. Updating the app is enough.
 - **A board of your own of 4.2 inches or more can be added again.** Since 0.4.139 the app stopped at a missing font, whatever the board file said. Updating the app is enough.

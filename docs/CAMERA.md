@@ -735,13 +735,16 @@ camera on average but in bursts of 1.5 to 3 s behind now and then (a reTerminal 
 "behind the camera" line), where another camera through Home Assistant stays within 0.3 s. Likely the wait for a key
 frame or the encoder on the screen while it streams two tiles; not looked into yet.
 
-**Which way up.** The camera turns its picture upright by itself (plugin API 0.19, `camera_turn.h`): half way round
-on a board whose sensor sits upside down against the glass (the board file's `CAMERA_ORIENTATION: "180"`, the Tab5),
-and half way again while the screen is turned half way round from lying down. The sensor turns its own readout
-(Screen camera's `FrameHub::turn`, its flip and mirror), so the pictures, the video and the light level and motion all
-stand the same way, at no cost. A screen stood up (a quarter turn) keeps the picture lying down, as the sensor sees the
-room: a quarter turn of the picture is not built. For a screen mounted the other way round from how its board is built,
-the plugin's setting **Camera upside down** turns it half way on top.
+**Which way up.** The camera turns its picture upright by itself (plugin API 0.19, `camera_turn.h`): as far as the
+board's sensor sits turned against the glass (the board file's `CAMERA_ORIENTATION`: 180 on the Tab5, 270 on the
+Waveshare 10.1, whose sensor stands for a panel standing up), and as far again as the screen is turned from lying down.
+Half way round costs nothing: the sensor turns its own readout (Screen camera's `FrameHub::turn`, its flip and mirror).
+A quarter turn (plugin API 0.41, Screen camera 0.10.0) no sensor does, so the P4's pixel engine makes it, for a still
+in the pass before the JPEG encoder and for the video in the one pass that also scales it (`picture_shape.h`). The
+picture is then taller than wide: a sensor that lies along the glass sees a tall piece of the room once the screen is
+stood up, and the Waveshare 10.1's sees one while the screen lies down. What measures the frames and shows them to
+nobody (light level and motion) takes them as they come. For a screen mounted the other way round from how its board is
+built, the plugin's setting **Camera upside down** turns it half way on top.
 
 **Setting it up.** Add the plugin Screen camera to the screen; its part **Video** is on when it is added (the plugin's
 details, on the screen's Plugins tab, turn it off). Then, once for the whole home, open **Settings, Video in Home

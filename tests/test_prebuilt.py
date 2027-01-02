@@ -87,7 +87,7 @@ class TheTool(unittest.TestCase):
         shapes = tool.shapes()
         shapes['waveshare101v2'] = {**shapes['waveshare101v3'], 'board': 'waveshare101v2',
                                     'catalog': {**shapes['waveshare101v3']['catalog'], 'recommended': False, 'choices': {'PANEL': ['A', 'B']}}}
-        self.assertEqual(set(prebuilt_variants.variants(shapes)) - set(tool.variants()), {'waveshare101v2', 'waveshare101v2-b'})
+        self.assertEqual(set(prebuilt_variants.variants(shapes)) - set(tool.variants()), {'waveshare101v2', 'waveshare101v2-b', 'waveshare101v2-full', 'waveshare101v2-b-full'})
 
     def test_the_app_asks_by_the_key_it_is_built_under(self):
         import prebuilt_variants

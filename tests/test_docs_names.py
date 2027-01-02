@@ -56,6 +56,7 @@ ELSEWHERE = {
     # Bare names of source files that are no file here.
     'frame_rate.h': CAMERA_PLUGIN,
     'camera_sensor.h': CAMERA_PLUGIN,
+    'picture_shape.h': CAMERA_PLUGIN,
     'frame_hub.h': CAMERA_PLUGIN,
     'frame_reader.h': CAMERA_PLUGIN,
     'sensors.py': CAMERA_PLUGIN,

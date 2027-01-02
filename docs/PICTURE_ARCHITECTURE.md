@@ -46,7 +46,7 @@ it is proven on a board, looking at the moments it touches.
 | `picture_store.h` | the pictures kept within one budget (`budget_for`, `cap_for`, `ENTRIES`), taken over from a download without a copy (`adopt`), filed under a new key on a 304 (`rekey`) | `tests/test_picture_store.cpp` |
 | `tile_picture.h` | a tile's frame, key and question; a plugin tile's places as the parts of one picture | `tests/test_tile_picture.cpp` |
 | `camera_view.h` | the rhythm of asking and loading again (`REFRESH_MS`, `GAP_MS`, `ASK_AGAIN_MS`, `SETTLE_MS`) and when tiles are seen (`tiles_seen`) | `tests/test_camera_view.cpp` |
-| `camera_turn.h` | how far the screen's own camera turns its picture to stand upright, 0 or 180 | `tests/test_camera_turn.cpp` |
+| `camera_turn.h` | how far the screen's own camera turns its picture to stand upright, in quarters | `tests/test_camera_turn.cpp` |
 | `picture_motion.h` | a picture that moves slowly over the glass (the screensaver's photos) | `tests/test_picture_motion.cpp` |
 
 **The download**: how a picture's bytes reach the screen.
@@ -126,7 +126,7 @@ it is proven on a board, looking at the moments it touches.
 | `components/esp_video_camera/` | a copy of the ESP32-P4 camera driver of ESPHome pull request 16944 (its NOTICE lists the copy's own changes): esp_video (V4L2) brought up with the sensors it auto-detects, the capture task, the mode negotiated as a string (`resolution`), an optional PPA transform (a turn, a scale down) for the JPEG path, the hardware JPEG encoder, two taps (`RawVideoFrameConsumer`, `JpegFrameConsumer`, one of each), ESPHome's camera API for Home Assistant's stills and streams, the sensor's exposure read for a consumer | MIPI-CSI, ISP, PPA, JPEG encoder |
 | `components/sc202cs/`, `components/ov02c10/` | a sensor's black level, a sensor driver and its tuning that esp_cam_sensor lacks | I2C, the driver's own section |
 | `components/screen_camera/` | the plugin: light level and motion from the frames on the camera's task, the dot (`tessera::capturing`), wake on motion; the frame hub every consumer takes the camera's frames from (`frame_hub.h`), the reader of a frame (`frame_reader.h`, `tests/test_frame_reader.cpp`) and the sensors the camera finds by itself (`sensors.py`) | the camera's task |
-| `components/screen_video/` | the part Video, one of the hub's consumers: a cut to whole macroblocks by the PPA and the H.264 encoder (`video_encoder.cpp`), the RTSP server with its viewers, RTP and RTCP (`rtsp_server.cpp`), the microphone as Opus (`opus_sound.cpp`), the memory rules | PPA, H.264 encoder, sockets, microphone |
+| `components/screen_video/` | the part Video, one of the hub's consumers: the frame made the video's picture by the PPA (cut to whole macroblocks, turned a quarter, made smaller: the hub's `picture_shape.h`) and the H.264 encoder (`video_encoder.cpp`), the RTSP server with its viewers, RTP and RTCP (`rtsp_server.cpp`), the microphone as Opus (`opus_sound.cpp`), the memory rules | PPA, H.264 encoder, sockets, microphone |
 | `components/esp_h264_placeholder/` | an empty encoder for a build without the video | the build |
 | `plugin.yaml`, `parts/video.yaml` | the camera in its JPEG mode, or in its raw mode with the video | |
 

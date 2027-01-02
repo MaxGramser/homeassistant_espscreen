@@ -32,8 +32,8 @@ of the plugins themselves, so no text goes with it. What to know when adding one
   taken off on the Plugins page. The app offers an edition only when it can keep every plugin in it.
 - An app of before this, or a manifest without the edition, has the standard firmware as always.
 
-Editions there are: `full`, with the voice assistant and the tap sound, on the Guition 10.1 (its three models) and the
-reTerminal D1001, the ESP32-P4 screens with a camera, a speaker and a microphone.
+Editions there are: `full`, with the voice assistant and the tap sound, on the Guition 10.1 (its three models), the
+reTerminal D1001 and the Waveshare 10.1 (both silicon revisions), the ESP32-P4 screens with a camera, a speaker and a microphone.
 
 ## What a person sees
 
