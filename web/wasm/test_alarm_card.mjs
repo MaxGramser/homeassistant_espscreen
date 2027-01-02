@@ -305,6 +305,27 @@ for (const typed of [false, true]) {
   assert.ok(lockPad(), `a locked screen still asks its code after the alarm (${typed ? 'typed here' : 'typed elsewhere'})`);
   assert.deepEqual(actions(), [], 'and that touch changes nothing in the house');
 }
+for (const choice of ['', 'standby']) {
+  // The screensaver: an open screen with a lock closes when it rests, so its lock tells that it did.
+  const s = after(choice);
+  locks(s, 1, []);
+  standby(1);
+  standby(0);
+  const touch = () => { press(layout().objects.find((o) => o.type === 'label' && o.text === 'house')); return lockPad(); };
+  assert.ok(touch(), 'the screen is locked');
+  for (const digit of '2580') press(layout().objects.find((o) => o.type === 'label' && o.text === digit));
+  tick(10);
+  assert.ok(!lockPad(), 'and its code opens it');
+  s.say('pending');
+  tick(10);
+  s.type();
+  s.say('disarmed');
+  tick(40);
+  standby(0);
+  press(layout().objects.find((o) => o.type === 'label' && o.text === 'house'));
+  assert.equal(lockPad() && !seen('Disarm'), choice === 'standby', `it rested only when that was chosen (${choice || 'back'})`);
+  actions();
+}
 m.ccall('preview_lock_code', 'number', ['string', 'string'], ['', '']);
 
 console.log('alarm card: the modes in order, the keypad, a refused code without the code, arming at once, a code that sends itself, '
