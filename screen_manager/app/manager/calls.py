@@ -1,12 +1,9 @@
 """Calls between screens and into Zoom: who rings whom, whose media go where, and when it is over (calls.py,
 zoom_calls.py, docs/ZOOM.md)."""
 import asyncio
-import json
 import logging
-import os
 import time
 from datetime import datetime
-from pathlib import Path
 
 import calls
 import i18n
@@ -14,7 +11,6 @@ import screen_source
 import signals
 import zoom_calls
 from i18n import screen_t
-from updates import entry_host as esphome_entry_host
 
 LOG = logging.getLogger('screen_manager')
 
@@ -84,38 +80,8 @@ class Calls:
     def call_rtsp(self, node):
         """The address of a screen's own video server, from its IP and its API key; None without either."""
         screen = next((s for s in self.screens() if s.get('node') == node), None)
-        key = self.call_api_key(screen)
+        key = self.screen_key(screen)
         return screen_source.rtsp_url(screen['ip'], key) if screen and screen.get('ip') and key else None
-
-    def entry_host(self, screen):
-        """The address Home Assistant's ESPHome integration reaches a screen at (its entry's host), for a screen without the
-        IP address sensor, one on Ethernet (GitHub #551); None when it cannot be read."""
-        device = next((d for d in getattr(self.ha, 'devices', None) or [] if isinstance(d, dict) and d.get('id') == (screen or {}).get('device_id')), None)
-        if not device:
-            return None
-        try:
-            entries = json.loads((Path(os.environ.get('HA_CONFIG', '/homeassistant')) / '.storage/core.config_entries').read_text())
-        except (OSError, ValueError):
-            return None
-        return esphome_entry_host(entries, set(device.get('config_entries') or ()))
-
-    def call_api_key(self, screen):
-        """A screen's API key: from the profile this app keeps for it, else from Home Assistant's own record of it."""
-        if not screen:
-            return None
-        profile = next((meta for meta in self.firmware.profile_names().values() if meta.get('node') == screen.get('node')), None)
-        if profile and profile.get('api_key'):
-            return profile['api_key']
-        try:
-            import json as jsonlib
-            entries = jsonlib.loads((Path(os.environ.get('HA_CONFIG', '/homeassistant')) / '.storage/core.config_entries').read_text())
-        except (OSError, ValueError):
-            return None
-        for entry in entries.get('data', {}).get('entries', []):
-            data = entry.get('data') or {}
-            if entry.get('domain') == 'esphome' and data.get('host') == screen.get('ip'):
-                return data.get('noise_psk')
-        return None
 
     async def call_door(self, nodes, rings):
         """A doorbell's ring goes before a call (docs/CALLS.md): a screen in a call that shows one holds it, muted on both

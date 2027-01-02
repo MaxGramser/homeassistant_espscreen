@@ -64,6 +64,17 @@ class Registries:
         entries = await self.request('config_entries/get', domain='esphome')
         return {entry['entry_id']: entry for entry in entries or [] if isinstance(entry, dict) and entry.get('entry_id')}
 
+    async def entry_diagnostics(self, entry_id):
+        """What Home Assistant's Download diagnostics gives of one integration, its secrets left out by Home Assistant.
+        Over REST with the same token; the websocket has no command for it. Refused without one, such as for an
+        integration that is not loaded."""
+        async with self.session.get(f'{self.base}/diagnostics/config_entry/{entry_id}',
+                                    headers={'Authorization': 'Bearer ' + self.token},
+                                    timeout=ClientTimeout(total=20)) as response:
+            if response.status != 200:
+                raise Refused(code=str(response.status))
+            return await response.json()
+
     async def reload_entry(self, entry_id):
         """Load one integration again, as its Reload in Home Assistant's menu does: an ESPHome screen connects anew."""
         await self.call_service('homeassistant', 'reload_config_entry', {'entry_id': entry_id})

@@ -16,6 +16,7 @@ from manager.cards import Cards
 from manager.delivery import Delivery
 from manager.doorbells import Doorbells
 from manager.energy import Energy
+from manager.entries import Entries
 from manager.grids import Grids
 from manager.histories import Histories
 from manager.layouts import Layouts
@@ -33,7 +34,8 @@ from manager.vacuums import Vacuums
 
 
 class Manager(Builds, Previews, Grids, Screens, Pairing, Registry, Settings, Layouts, Delivery, Tiles, Calendars, Todos,
-              Media, Energy, Histories, Vacuums, Maps, Cameras, Savers, Cards, Actions, Alerts, Doorbells, Calls):
+              Media, Energy, Histories, Vacuums, Maps, Cameras, Savers, Cards, Actions, Alerts, Doorbells, Calls,
+              Entries):
     def __init__(self, ha, path):
         self.ha, self.path = ha, Path(path)
         self.listeners = set()  # asyncio.Event per open /api/events stream
@@ -41,6 +43,7 @@ class Manager(Builds, Previews, Grids, Screens, Pairing, Registry, Settings, Lay
         self.boot_builds()
         self.boot_previews()
         self.boot_screens()
+        self.boot_entries()
         self.boot_grids()
         self.boot_pairing()
         self.boot_registry()
@@ -73,7 +76,7 @@ class Manager(Builds, Previews, Grids, Screens, Pairing, Registry, Settings, Lay
                 self.signal_loop(), self.tile_loop(), self.card_history_loop(), self.energy_loop(), self.robot_loop(),
                 self.camera_loop(), self.card_options_loop(), self.calendar_loop(), self.todo_loop(), self.saver_menu_loop(),
                 self.button_loop(), self.storage_loop(), self.media_loop(), self.pairing_loop(), self.photo_loop(),
-                self.video_loop(), self.debug_sensor_loop(), self.screen_link_loop(),
+                self.video_loop(), self.debug_sensor_loop(), self.screen_link_loop(), self.entries_loop(),
                 *([self.plugins.loop(), self.plugin_loop()] if core.plugins_enabled() else [])]
 
     async def close(self):

@@ -622,14 +622,3 @@ class Updater:
             return None
         LOG.info('Nightly firmware round: %d screen(s)', len(pending))
         return self.launch(pending, automatic=True)
-
-
-def entry_host(entries, entry_ids):
-    """The host of the ESPHome integration among `entry_ids` (a device's config entries) in Home Assistant's
-    .storage/core.config_entries, the address it connects to the screen at; None without one."""
-    for entry in ((entries or {}).get('data') or {}).get('entries') or ():
-        host = (entry.get('data') or {}).get('host') if isinstance(entry, dict) else None
-        if entry.get('domain') == 'esphome' and entry.get('entry_id') in entry_ids and isinstance(host, str) \
-                and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.:-]{0,252}', host.strip()):
-            return host.strip()
-    return None

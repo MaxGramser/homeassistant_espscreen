@@ -7,6 +7,7 @@ import re
 from aiohttp import ClientTimeout
 
 import core
+from home_assistant.answers import Refused
 
 LOG = logging.getLogger('screen_manager')
 
@@ -131,19 +132,16 @@ class Facts:
         """Home Assistant's own diagnostics of the screen's ESPHome entry (what Download diagnostics gives), shortened to
         what is about the device unless the report is a full one."""
         ha = self.manager.ha
-        session, base, token = getattr(ha, 'session', None), getattr(ha, 'base', None), getattr(ha, 'token', None)
-        if session is None or not base or not token:
+        if getattr(ha, 'session', None) is None or not getattr(ha, 'base', None) or not getattr(ha, 'token', None):
             return None
         entry = entry or await self.entry_of(screen)
         if entry is None:
             return None
         try:
-            async with session.get(f"{base}/diagnostics/config_entry/{entry['entry_id']}", headers={'Authorization': f'Bearer {token}'},
-                                   timeout=ClientTimeout(total=20)) as response:
-                if response.status != 200:
-                    LOG.info('Home Assistant gave no diagnostics for the report (%s)', response.status)
-                    return None
-                data = await response.json()
+            data = await ha.entry_diagnostics(entry['entry_id'])
+        except Refused as error:
+            LOG.info('Home Assistant gave no diagnostics for the report (%s)', error.code)
+            return None
         except Exception as error:  # noqa: BLE001
             LOG.info('Reading the diagnostics for the report failed (%s)', type(error).__name__)
             return None

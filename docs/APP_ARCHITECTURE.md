@@ -44,6 +44,8 @@ jobs), `build_server/`, `reports/` and `mcp_server/` (docs/MCP.md). The head of 
 - **What runs by hand fits the app too**: `tests/test_tools_fit_the_app.py` reads every tool and diagnostic and holds its
   imports and calls against the functions as they are, so a renamed argument is found without a render.
 - **Files go through `atomic.py`**, and a text a person reads through `i18n.py`.
+- **Home Assistant is asked, never read from its `.storage`.** Those files are its own and change with any version. What its
+  lists leave out, a screen's address and API key, `esphome_entries.py` asks for; `tests/test_esphome_entries.py` holds this.
 
 ## Where to start
 
