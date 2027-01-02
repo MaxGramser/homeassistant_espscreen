@@ -102,9 +102,11 @@ void keep_name_servers() {
 }
 
 // Home Assistant called the address that is about to go. Told goodbye it looks for the new one at once; otherwise it
-// waits a minute and a half for an answer first.
+// waits a minute and a half for an answer first. One that is still introducing itself may have called the cable already
+// (Choice::due), so it is left to finish.
 void say_goodbye() {
   for (auto &client : esphome::api::global_api_server->active_clients()) {
+    if (!client->is_authenticated()) continue;
     esphome::api::DisconnectRequest request;
     if (!client->send_message(request)) ESP_LOGW(TAG, "No room to say goodbye");
   }
@@ -142,10 +144,10 @@ void tick(uint32_t now) {
     wifi_goes = false;
     wifi->disable();
   }
-  if (now - looked_at < SECOND) return;
+  const bool up = eth->is_enabled() && eth->is_connected();
+  if (!the_choice.due(now - looked_at, up)) return;
   looked_at = now;
   const Way before = the_choice.way();
-  const bool up = eth->is_enabled() && eth->is_connected();
   // Whoever is still saying goodbye over Wi-Fi did not come over the cable.
   const bool home = !wifi_goes && esphome::api_is_connected();
   the_choice.tick(now, up, home);

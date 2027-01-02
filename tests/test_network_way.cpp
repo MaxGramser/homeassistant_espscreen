@@ -40,6 +40,24 @@ struct House {
 
 int main() {
   {
+    // The cable is seen the moment it comes and after that once a second, so nobody can have called it before.
+    Choice c;
+    assert(!c.due(999, false) && c.due(1000, false) && c.due(0, true));
+    c.tick(5000, true, false);
+    assert(c.way() == Way::cable && !c.due(0, true) && !c.due(999, true) && c.due(1000, true));
+    // Nor when it is looked at again after Home Assistant did not come over it. One whose router was silent is asked first.
+    for (const bool silent : {false, true}) {
+      Choice again;
+      again.tick(0, true, false);
+      uint32_t now = PATIENCE_MS;
+      if (silent) again.silent(now);
+      else again.tick(now, true, false);
+      assert(again.way() == Way::away && !again.due(0, true));
+      again.tick(now += STRANGER_AGAIN_MS, false, true);
+      assert(again.way() == Way::trying && again.due(0, true) == !silent);
+    }
+  }
+  {
     House h;  // no cable, ever: Wi-Fi, and nothing else happens
     h.run(48 * 3600);
     assert(h.choice.way() == Way::wifi && h.changes == 0 && h.choice.wifi_on() && h.choice.cable_on());
