@@ -15,7 +15,8 @@
 //
 // What stands above the lock is answered without its code, as a phone's is: a ring, a call, an alert, the alarm's own
 // keypad. What would change something in the house from there (the door, an alert's choice) asks the code first: the
-// lock then claims the rank of that view, so its keypad comes over it, and goes back to its own rank afterwards.
+// lock then comes over that view (claim_over) with its rank, for as long as that view stands. When it ends, the lock
+// has its own rank again at once, so a call that comes next does not wait behind a keypad nobody needs any more.
 //
 // Waiting is not ending. A view that loses the glass, or that comes while a higher one has it, hides (`turn` with
 // false) and stays what it was: its time runs on, it reports nothing to Home Assistant, and no other screen hears of
@@ -35,6 +36,7 @@
 //
 // Pure: no LVGL, no ESPHome. tests/test_glass_owner.cpp runs every order in which two and three views can come and go;
 // tests/test_glass_owner.py holds the wiring. The screen has one owner, the().
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 
@@ -84,23 +86,22 @@ class Owner {
   // waits hidden until `turn` says so. Claimed again while it stands, it is the newest of its rank again. `opened`: a
   // finger opened it, so over the page the glass asks for no rest.
   bool claim(View v) { return claim(v, rank_of(v)); }
-  bool claim(View v, Rank rank, bool opened = false) {
-    opened_ = opened || rank == Rank::POPUP;
-    auto &c = claims_[static_cast<int>(v)];
-    c.held = true;
-    c.rank = rank;
-    c.order = ++order_;
-    settle(static_cast<int>(v));
-    opened_ = false;
-    const bool has = top_ == static_cast<int>(v);
-    if (!has) say("%s waits: %s has the glass", v, static_cast<View>(top_));
-    return has;
+  bool claim(View v, Rank rank, bool opened = false) { return take(v, rank, opened, -1); }
+  // `v` comes over what has the glass now, by a finger, and has its rank for as long as that stands.
+  void claim_over(View v) {
+    const int under = top_ == static_cast<int>(v) ? -1 : top_;
+    take(v, under < 0 ? rank_of(v) : std::max(rank_of(v), claims_[under].rank), true, under);
   }
-  // `v` ended, waiting or not. Nothing when it had no claim.
+  // `v` ended, waiting or not, and what came over it has its own rank again. Nothing when it had no claim.
   void release(View v) {
     auto &c = claims_[static_cast<int>(v)];
     if (!c.held) return;
     c.held = false;
+    for (int i = 0; i < VIEWS; ++i) {
+      if (claims_[i].over != static_cast<int>(v)) continue;
+      claims_[i].over = -1;
+      claims_[i].rank = rank_of(static_cast<View>(i));
+    }
     settle(-1);
   }
 
@@ -122,6 +123,7 @@ class Owner {
   struct Claim {
     bool held = false;
     Rank rank = Rank::POPUP;
+    int over = -1;  // the view whose rank it has, while that stands (claim_over)
     uint32_t order = 0;
   };
   Claim claims_[VIEWS];
@@ -129,6 +131,19 @@ class Owner {
   uint32_t order_ = 0;
   bool opened_ = false;  // the claim of now is a finger's
 
+  bool take(View v, Rank rank, bool opened, int over) {
+    opened_ = opened || rank == Rank::POPUP;
+    auto &c = claims_[static_cast<int>(v)];
+    c.held = true;
+    c.over = over;
+    c.rank = rank;
+    c.order = ++order_;
+    settle(static_cast<int>(v));
+    opened_ = false;
+    const bool has = top_ == static_cast<int>(v);
+    if (!has) say("%s waits: %s has the glass", v, static_cast<View>(top_));
+    return has;
+  }
   int highest() const {
     int best = -1;
     for (int i = 0; i < VIEWS; ++i) {

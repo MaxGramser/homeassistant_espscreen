@@ -263,9 +263,8 @@ void arrange() {
 bool code_first() {
   if (!screen_closed()) return false;
   if (whole && owner().on(View::LOCK)) return true;  // it is asked already
-  const Rank rank = owner().any() ? std::max(owner().rank(owner().top()), Rank::LOCK) : Rank::LOCK;
-  open_whole(rank != Rank::LOCK);
-  owner().claim(glass_owner::View::LOCK, rank, true);
+  open_whole(owner().any() && !owner().on(View::LOCK));
+  owner().claim_over(View::LOCK);
   arrange();
   return true;
 }

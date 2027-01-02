@@ -26,8 +26,15 @@ struct Layout {
   int radius = 16;
 };
 
-// A card has the room from 6.5 inches on.
-inline bool on_card() { return ui::glass_tenths >= 65; }
+// A card has the room from 6.5 inches on. No lite board (docs/MODULES.md) has such a glass, so there the compiler
+// leaves out the card and the page under it.
+inline bool on_card() {
+#ifdef SD_TIER_LITE
+  return false;
+#else
+  return ui::glass_tenths >= 65;
+#endif
+}
 
 // On the glass from `top` to `bottom`, `width` wide.
 inline Layout open(const alarm_panel::Metrics &m, int width, int top, int bottom) {

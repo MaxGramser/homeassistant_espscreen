@@ -96,6 +96,33 @@ static void a_locked_screen() {
     release(View::LOCK);
     assert(o.on(v));
   }
+  // That view ends under the keypad: the lock has its own rank again, and what comes next does not wait for it.
+  for (View v : {View::ALERT, View::CALL, View::DOORBELL, View::ALARM}) {
+    for (View next : {View::ALERT, View::CALL, View::DOORBELL, View::ALARM}) {
+      fresh();
+      claim(View::LOCK);
+      claim(v);
+      o.claim_over(View::LOCK);
+      assert(o.on(View::LOCK) && o.waits(v) && o.rank(View::LOCK) == o.rank(v));
+      o.release(v);
+      assert(o.on(View::LOCK) && o.rank(View::LOCK) == Rank::LOCK);
+      assert(o.claim(next) && o.waits(View::LOCK));
+      o.release(next);
+      assert(o.on(View::LOCK));
+    }
+  }
+  // Two rings of the house under it: what waited lowest comes up as soon as the one it was typed over is gone.
+  fresh();
+  claim(View::LOCK);
+  claim(View::CALL);
+  claim(View::DOORBELL);
+  o.claim_over(View::LOCK);
+  o.release(View::DOORBELL);
+  assert(o.on(View::CALL) && o.waits(View::LOCK));
+  // Over the page alone there is nothing to borrow from.
+  fresh();
+  o.claim_over(View::LOCK);
+  assert(o.on(View::LOCK) && o.rank(View::LOCK) == Rank::LOCK);
 }
 
 static void a_pile_comes_back_in_order() {
