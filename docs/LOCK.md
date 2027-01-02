@@ -22,7 +22,9 @@ With both on, the code of the screen also opens the page that stands there. Ther
 of wrong codes per screen.
 
 **A forgotten code** is replaced in Tessera: choose a new one, or remove the code, which takes every lock off. A new code
-also ends a wait. The screen itself has no way to change, show or reset it.
+also ends a wait. The screen itself has no way to change, show or reset it. Installing the firmware again, over Wi-Fi or
+over USB, keeps the code and the lock; only erasing the whole screen over USB takes them away, with everything else it
+keeps.
 
 ### Wrong codes
 
