@@ -175,6 +175,8 @@ const after = (choice) => {
   const tile = { ...house, slot: 0, o: { send_after: '4', ...(choice ? { alarm_after: choice } : {}) } };
   configure(on, 'Alarm', 3, [tile, { entity: 'light.hall', name: 'Hall', state: 'on', slot: 12, o: {}, a: {} }, { entity: 'light.attic', name: 'Attic', state: 'on', slot: 24, o: {}, a: {} }]);
   tick(20);
+  m._preview_show(0);  // the page that was up before would stay, as on a screen
+  tick(10);
   const say = (state) => { on({ op: 'state', i: 0, entity: house.entity, name: house.name, state, a: house.a }); tick(4); };
   const page = (n) => { m._preview_show(n); tick(10); };
   const type = () => {
@@ -183,7 +185,7 @@ const after = (choice) => {
     assert.equal(sent.service, 'alarm_control_panel.alarm_disarm');
     m.ccall('preview_action_response', null, ['number', 'number', 'string'], [sent.call_id, 1, '']);
   };
-  return { on, say, page, type, at: () => layout().page, open: () => Boolean(over().key(BACK)) };
+  return { on, say, page, type, at: () => JSON.parse(m.ccall('preview_diagnostics', 'string', [], [])).page, open: () => Boolean(over().key(BACK)) };
 };
 for (const [choice, lands] of [['', 1], ['1', 0], ['3', 2], ['9', 0]]) {
   const s = after(choice);
@@ -239,9 +241,11 @@ for (const [choice, lands] of [['', 1], ['1', 0], ['3', 2], ['9', 0]]) {
   tick(10);
   s.type();
   s.say('disarmed');
-  m._preview_touch(2, 400, 1); tick(2); m._preview_touch(2, 400, 0);
+  const word = over().labels.find((o) => !o.icon && o.text.startsWith('Disarmed'));
+  m._preview_touch(word.x1 + 4, word.y1 + 4, 1); tick(2); m._preview_touch(word.x1 + 4, word.y1 + 4, 0);
   tick(40);
-  assert.ok(s.open() && s.at() === 0, 'a card somebody touches stays');
+  assert.ok(s.open(), 'a card somebody touches stays');
+  assert.equal(s.at(), 0, 'on the page it was on');
   close();
 }
 {
@@ -266,6 +270,8 @@ for (const [choice, lands] of [['', 1], ['1', 0], ['3', 2], ['9', 0]]) {
 const standby = (on) => { m._preview_standby(on); tick(8); };
 const lockPad = () => { const words = layout().objects.filter((o) => o.type === 'label').map((o) => o.text); return '1234567890'.split('').every((d) => words.includes(d)); };
 const seen = (name) => layout().objects.some((o) => o.type === 'label' && o.text === name);
+// The lock's keypad has a Back key as well: the alarm's card is told by its words.
+const alarmed = () => ['Pending', 'Disarm', 'Disarmed'].some(seen);
 const locks = (s, screen, pages) => { s.on({ op: 'lock', on: screen, pages: pages.map((p) => (p + 1).toString(16).padStart(16, '0')) }); tick(4); };
 m.ccall('preview_lock_code', 'number', ['string', 'string'], [SALT, hashed('2580')]);
 {
@@ -278,22 +284,26 @@ m.ccall('preview_lock_code', 'number', ['string', 'string'], [SALT, hashed('2580
   s.type();
   s.say('disarmed');
   tick(40);
-  assert.ok(!s.open() && s.at() === 2 && lockPad() && !seen('Attic'), 'a page with a lock asks its code after the alarm');
+  assert.ok(!alarmed() && s.at() === 2 && lockPad() && !seen('Attic'), 'a page with a lock asks its code after the alarm');
 }
 for (const typed of [false, true]) {
-  // The whole screen was locked, at rest, when the alarm came.
+  // The whole screen was locked, at rest, when the alarm came. Such a screen shows its page, and any touch asks the code.
   const s = after('3');
   locks(s, 1, []);
   standby(1);
   s.say('pending');
   tick(10);
-  assert.ok(s.open() && over().words.includes('Enter code'), 'the alarm comes before the lock');
+  assert.ok(seen('Disarm') && lockPad(), 'the alarm comes before the lock');
   if (typed) s.type();
   s.say('disarmed');
   tick(40);
-  assert.ok(!s.open(), 'the card went');
-  if (!typed) { m._preview_standby(0); tick(8); }
-  assert.ok(lockPad() && !seen('Attic') && !seen('Hall'), `a locked screen is locked after the alarm (${typed ? 'typed here' : 'typed elsewhere'})`);
+  assert.ok(!lockPad(), 'the keypad went');
+  assert.equal(s.at(), typed ? 2 : 0, 'the screen is where it goes');
+  if (!typed) standby(0);
+  tick(10);
+  press(layout().objects.find((o) => o.type === 'label' && o.text === (typed ? 'Attic' : 'house')));
+  assert.ok(lockPad(), `a locked screen still asks its code after the alarm (${typed ? 'typed here' : 'typed elsewhere'})`);
+  assert.deepEqual(actions(), [], 'and that touch changes nothing in the house');
 }
 m.ccall('preview_lock_code', 'number', ['string', 'string'], ['', '']);
 
