@@ -746,11 +746,11 @@ stood up, and the Waveshare 10.1's sees one while the screen lies down. What mea
 nobody (light level and motion) takes them as they come. For a screen mounted the other way round from how its board is
 built, the plugin's setting **Camera upside down** turns it half way on top.
 
-Seen on glass with Screen camera 0.10.0 (2027-01-02): stills and the light level on a Waveshare 10.1 V3 lying down, both
-ways up. Still to see before a release: the video with the quarter turn (the full edition of the Waveshare 10.1 brings
-it), that screen standing up, the OV5647 of a Waveshare 7B (the same version ends its mirrored picture, moves its
-colours along and shows its whole field), and one board with another sensor (a Guition, the Tab5, the D1001), whose
-picture should not change but goes through the same code.
+Seen on glass with Screen camera 0.10.0 (2027-01-02): stills, the light level and the video on a Waveshare 10.1 V3
+lying down, both ways up (docs/WAVESHARE101.md). Still to see before a release: that screen standing up, the OV5647 of
+a Waveshare 7B (the same version ends its mirrored picture, moves its colours along and shows its whole field), and one
+board with another sensor (a Guition, the Tab5, the D1001), whose picture should not change but goes through the same
+code.
 
 **Setting it up.** Add the plugin Screen camera to the screen; its part **Video** is on when it is added (the plugin's
 details, on the screen's Plugins tab, turn it off). Then, once for the whole home, open **Settings, Video in Home

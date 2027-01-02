@@ -37,9 +37,12 @@ chip on the cable.
 joins Wi-Fi, shows its pages lying down and the right way up, and takes touches where the finger is. Sections, Dark
 mode and page changes were looked at on it. Its camera was tried on 2027-01-02, lying down: the picture is upright and
 not mirrored, with the right colours, also with Camera upside down on, a still takes half a second, the light level
-measures, and the panel missed no frame meanwhile. Updates over the air work, the full edition's firmware (5.8 MB) as
-well. Not yet tried on it: the camera's video, the camera with the screen standing up, the speaker and microphones,
-standby and night mode over a day.
+measures, and the panel missed no frame meanwhile. The video too: H.264 at 720 x 960, 10 to 12 pictures a second,
+upright with the Rotation setting at 0 and at 180 degrees; eight viewings, one after the other, left 161 KB of
+internal RAM free, the same after the last three, and never less than 142 KB. The voice assistant said a sentence and Home Assistant heard sound from the microphones, with
+nobody there to speak or to listen. Updates over the air work, the full edition's firmware (5.8 MB) as well. Not yet
+tried on it: the camera with the screen standing up, the speaker and microphones by ear (how it sounds, the wake word
+across the room, the tap sound), the sound in the video, standby and night mode over a day.
 
 ## Install
 
