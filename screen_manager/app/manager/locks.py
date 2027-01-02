@@ -54,7 +54,7 @@ class Locks:
         screen, device = self.lock_of(inbox)
         if code is not None and not (isinstance(code, str) and screen_lock.CODE.fullmatch(code)):
             raise ValueError(t('addon.errors.lock.digits'))
-        host, key = screen.get('ip') or self.entry_host(screen), self.call_api_key(screen)
+        host, key = screen.get('ip') or self.entry_host(screen), self.screen_key(screen)
         if not screen.get('online') or not host or not key:
             raise ValueError(t('addon.errors.lock.unreachable'))
         salt, sealed = screen_lock.sealed(code) if code is not None else ('', '')

@@ -206,10 +206,11 @@ class ManagerTests(unittest.IsolatedAsyncioTestCase):
 
 
 class SourceTests(unittest.TestCase):
-    def test_the_key_goes_to_a_calls_camera_and_to_what_a_report_takes_out(self):
-        """Nobody else asks for it: no answer to the editor, no tool of the MCP server."""
+    def test_the_key_goes_to_a_calls_camera_to_the_lock_and_to_what_a_report_takes_out(self):
+        """Nobody else asks for it: no answer to the editor, no tool of the MCP server. The lock's code goes to the screen
+        over the app's own encrypted connection (docs/LOCK.md)."""
         users = {str(path.relative_to(APP)) for path in APP.rglob('*.py') if 'screen_key(' in path.read_text(encoding='utf-8')}
-        self.assertEqual(users, {'manager/entries.py', 'manager/calls.py', 'reports/collection.py'})
+        self.assertEqual(users, {'manager/entries.py', 'manager/calls.py', 'manager/locks.py', 'reports/collection.py'})
 
     def test_the_app_never_reads_home_assistants_own_storage(self):
         """`.storage` is Home Assistant's own and may change with any version: ask Home Assistant instead."""

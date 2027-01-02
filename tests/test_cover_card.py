@@ -135,9 +135,10 @@ class Firmware(unittest.TestCase):
     holds every domain's tap and hold route, and the percentage helper's directions and masks."""
 
     def test_the_preview_opens_the_card_a_hold_opens(self):
-        # Rule: the profiles hand the browser preview the firmware's own way to a card (app 0.4.86).
+        # Rule: the profiles hand the browser preview the firmware's own way to a card (app 0.4.86), and the lock keeps
+        # it closed on a tile it covers (show_card, docs/LOCK.md).
         for name, text in PROFILES.items():
-            self.assertIn('runtime_tiles::hold_card(index);', text, f'{name}: the preview opens the card a hold opens')
+            self.assertIn('runtime_tiles::show_card(index);', text, f'{name}: the preview opens the card a hold opens')
 
     def test_the_swap_key_starts_over_with_a_new_layout(self):
         # Kept as a quote until a preview test swaps a small cover tile and sends another layout (the swap key shows on

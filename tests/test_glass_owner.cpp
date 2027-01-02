@@ -34,6 +34,10 @@ static bool claim(View v, Rank r) {
   return on;
 }
 static bool claim(View v) { return claim(v, rank_of(v)); }
+static void claim_over(View v) {
+  o.claim_over(v);
+  visible[static_cast<int>(v)] = true;  // it always has the glass after it
+}
 static void release(View v) {
   visible[static_cast<int>(v)] = false;
   o.release(v);
@@ -102,12 +106,12 @@ static void a_locked_screen() {
       fresh();
       claim(View::LOCK);
       claim(v);
-      o.claim_over(View::LOCK);
+      claim_over(View::LOCK);
       assert(o.on(View::LOCK) && o.waits(v) && o.rank(View::LOCK) == o.rank(v));
-      o.release(v);
+      release(v);
       assert(o.on(View::LOCK) && o.rank(View::LOCK) == Rank::LOCK);
-      assert(o.claim(next) && o.waits(View::LOCK));
-      o.release(next);
+      assert(claim(next) && o.waits(View::LOCK));
+      release(next);
       assert(o.on(View::LOCK));
     }
   }
@@ -116,12 +120,12 @@ static void a_locked_screen() {
   claim(View::LOCK);
   claim(View::CALL);
   claim(View::DOORBELL);
-  o.claim_over(View::LOCK);
-  o.release(View::DOORBELL);
+  claim_over(View::LOCK);
+  release(View::DOORBELL);
   assert(o.on(View::CALL) && o.waits(View::LOCK));
   // Over the page alone there is nothing to borrow from.
   fresh();
-  o.claim_over(View::LOCK);
+  claim_over(View::LOCK);
   assert(o.on(View::LOCK) && o.rank(View::LOCK) == Rank::LOCK);
 }
 

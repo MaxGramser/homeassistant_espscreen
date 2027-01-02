@@ -155,26 +155,25 @@ class Delivery(unittest.IsolatedAsyncioTestCase):
 class Work(unittest.IsolatedAsyncioTestCase):
     """The manager's part, with a screen that is there and the connection to it replaced."""
     def setUp(self):
+        from manager.entries import Entries
         from manager.locks import Locks
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.sent = []
 
-        class Home(Locks):
+        class Home(Locks, Entries):  # the address and the key by the app's own way to them
             path = Path(folder.name) / 'layouts.json'
             aliases, page_senders, ha = {}, {}, mock.Mock()
-            found = {'id': 'text.hall', 'device_id': 'd1', 'name': 'Hall', 'ip': '192.0.2.7', 'online': True}
+            found = {'id': 'text.hall', 'device_id': 'd1', 'name': 'Hall', 'node': 'hall', 'ip': '192.0.2.7', 'online': True}
             notify = mock.Mock()
+            firmware = mock.Mock(**{'profile_names.return_value': {'hall.yaml': {'node': 'hall', 'api_key': 'a-key'}}})
 
             def screen(self, inbox):
                 return self.found if inbox == 'text.hall' else None
 
-            def entry_host(self, screen):
-                return None
-
-            def call_api_key(self, screen):
-                return 'a-key'
         self.home = Home()
+        self.home.ha.devices = []
+        self.home.boot_entries()
         self.home.boot_locks()
 
         async def send(host, key, salt, sealed):

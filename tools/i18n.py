@@ -231,7 +231,7 @@ LINT_KEEP = {
     'Wake from %s held: standby by hand, waiting for %u s without movement', 'Wake from %s, screen %s', 'in standby',
     'Standby from %s ignored: touch calibration is running', 'Standby from %s',
     # The glass owner's log of which view makes way for which (glass_owner.h).
-    'a popup', 'the list to call', 'a camera', 'an alert', 'a call', 'the doorbell', 'the alarm',
+    'a popup', 'the list to call', 'a camera', 'the lock', 'an alert', 'a call', 'the doorbell', 'the alarm',
     '%s waits: %s has the glass', '%s makes way for %s', '%s has the glass again', 'a view that came before it',
     # An alert's log line on a board without a backlight to blink (alert_life.h, through the glass's say()).
     'no backlight blinks on this board',
@@ -239,7 +239,7 @@ LINT_KEEP = {
     'not wanted now', 'asks again', 'breaks off for the glass', 'load failed',
     'history range', 'card button ', 'header navigation', 'header item', 'media key ', 'screensaver play', 'screensaver mute', 'let go', 'too short (', 'already handled in this contact',
     'same button within the debounce window', 'no runtime tiles', 'setting off', 'screen dimmed', 'card open',
-    'detail card open', 'camera open', 'a slider is being dragged', 'settings page open', 'alert showing', 'USB calibration ready; no tile actions',
+    'detail card open', 'camera open', 'a slider is being dragged', 'settings page open', 'alert showing', 'screen locked', 'USB calibration ready; no tile actions',
     'GT911 touch test ready; no tile actions', 'ST7121 touch test ready; no tile actions',
     'configuration not ready',
     'UI_TEST START: page/overlay render stress, no HA actions', 'Color', 'Color temperature', 'Brightness',

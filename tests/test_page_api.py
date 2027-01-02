@@ -51,7 +51,7 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
         async def send(host, key, salt, sealed):
             handed.append((salt, sealed))
             return bool(sealed)
-        with patch.object(self.manager, 'screen', return_value=screen), patch.object(self.manager, 'call_api_key', return_value='a-key'), \
+        with patch.object(self.manager, 'screen', return_value=screen), patch.object(self.manager, 'screen_key', return_value='a-key'), \
              patch('manager.locks.send_code', send):
             async def put(path, body):
                 response = await self.client.put('/api/screens/text.screen/' + path, headers=self.headers, json=body)
