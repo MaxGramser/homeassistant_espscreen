@@ -1,8 +1,9 @@
 # Builds: one line for everything that builds
 
-Tessera Screen Manager builds one firmware at a time. Everything that builds a screen's firmware waits its turn in one
-line: a firmware update (one screen, Update all, the nightly round), a plugin build, New screen, and Firmware & USB with
-its YAML check. Nothing is refused because something else builds. It waits, and the editor says what it waits for.
+Everything that builds a screen's firmware in Tessera Screen Manager waits its turn in one line: a firmware update (one screen, Update all, the nightly round), a plugin build, New screen, and Firmware & USB with
+its YAML check. Nothing is refused because something else builds. It waits, and the editor says what it waits for. The
+machine Home Assistant runs on compiles one firmware at a time, and every build server one beside it (Several builds at
+once, below).
 
 The line is `screen_manager/app/build_queue.py` (`BuildQueue`). The Manager holds one (`manager.build_queue`), and it is
 the only thing that starts an ESPHome job (`Firmware.start`).
@@ -20,8 +21,7 @@ A build is what was asked for one profile, with the steps of its kind:
 | `check` | Override YAML, Firmware & USB | `esphome config` |
 | `drawing` | Draw this tile, in the editor | a plugin's code for the preview (`plugins/drawing.py`); of no screen |
 
-A build keeps the slot until all of its steps are done. ESPHome is idle between two steps of an update (while the screen
-restarts, or between the bridge and the firmware), and no other build starts in that gap.
+A build has the places it needs (Several builds at once) and gives them back as soon as it only waits.
 
 ## The order
 
@@ -42,11 +42,34 @@ What is asked for a profile that already waits joins that build (`Build.join`):
   already.
 
 What a person follows (`attended`) never joins and is never joined. The same request twice (a second click) waits once.
+However many computers build, two builds of one screen or one profile never run side by side (`BuildQueue._in_the_way`):
+the second waits for the first.
 
 A plugin build whose plugin parts changed starts from an empty build folder (`Build.fresh`, `Firmware.clean_build`),
 and so does the build it joins. ESPHome never takes a file it wrote into the build folder away again (it wipes the
 folder only when a component it had is gone), so a part that needs what an earlier build left a placeholder for would
 find the placeholder (docs/CAMERA.md, Screen camera's video). The compile cache outside the folder stays.
+
+## Several builds at once
+
+`screen_manager/app/build_places.py` (`Places`) knows who is where. There is a place on every build server, and there are
+two on this machine: ESPHome's (`MACHINE`) and the one for heavy work (`WORK`).
+
+| A build that | Needs |
+|---|---|
+| compiles on a build server | that server; ESPHome here only for the seconds it packs the YAML |
+| compiles here | both places here, so nothing else runs beside it |
+| uploads, or checks a YAML | ESPHome here |
+| draws a plugin for the preview | the place for heavy work |
+
+So two screens compile at the same time on two build servers, and this machine never compiles two. Two ESPHome commands
+at once would share the folders it fetches packages into, which is why packing, checking and uploading take turns here.
+
+The line starts a build when what it needs first is free, and passes one by that has to wait for a place another can do
+without. A build that has started goes before one in the line. Each ESPHome step is a `Job` of its own with its own
+process and log (`firmware/job.py`), and a build's `Seat` is the only thing that gives it places. A build gives back what
+it holds before it asks for something else, so two builds never wait for each other. The one exception keeps its
+server while it packs; whoever has this machine then never waits for a server with it.
 
 ## Rounds
 
@@ -67,15 +90,15 @@ screen (`id`, `by`, `state`, `place`, `phase`, `plugins`, `stage`); a YAML check
 there. Every change of the line asks for a live answer (`BuildQueue._changed`), and so
 does a new ESPHome step or memory plan of the build that runs (`Firmware._changed`).
 
-Logs are too large for every live answer. ESPHome's log of the build that runs is in the firmware answer
-(`GET api/firmware`), asked every few seconds only while someone follows a running build. The log of one build that
+Logs are too large for every live answer. The log of every build that runs is in the firmware answer (`logs` of
+`GET api/firmware`, by the build's id), asked every few seconds only while someone follows a running build. The log of one build that
 ended, also after the next one started, is `GET api/firmware/builds/{id}/log`.
 
 In the editor, the builds store (`web/src/stores/builds.ts`) is the one place that reads them: `line`, `lineBuild`,
 `buildOf` and the outcome of a build that ended all come from the inventory, the logs through `buildLogOf` and
 `loadBuildLog`. `useLineBuild` (in `composables/useFirmwareJob.ts`) follows one build by its id: New screen, Firmware &
-USB and the YAML check use it. A view keeps only which build it follows. Never follow a build by "the firmware job that
-runs now": the next build starts at once, and its job is another one.
+USB and the YAML check use it. A view keeps only which build it follows. Never follow a build by "what runs now": several
+builds can run, and the next one starts at once.
 
 ## Cancelling a build
 
@@ -85,10 +108,9 @@ build, and refuses one that ended already or that the line no longer knows.
 
 - A build that waits leaves the line at once (`drop`). The builds after it move up a turn.
 - A build that runs has its task cancelled. That stops whatever step it is at: ESPHome's process group is stopped
-  (`Firmware.run`, the same as when the app stops), a compile on the build server sends the server `cancel_job` for the
-  job it sent, also before the server answered it (`BuildServer.compile`), and a build that gave the slot up while its
-  screen restarts and is checked stops waiting. Its log ends with `Cancelled.`, and the firmware answer's job says
-  `cancelled`.
+  (`Job.stop_process`, the same as when the app stops), a compile on a build server sends that server `cancel_job` for the
+  job it sent, also before the server answered it (`BuildServer.compile`), and a build that waits for a server or for its
+  screen stops waiting. Builds that run elsewhere go on. Its log ends with `Cancelled.`
 - A build cancelled after it began but before its steps started ends without running a step.
 
 It ends `cancelled`, never `failed`: nothing failed, so the rest of its round goes on, no Home Assistant notification is
@@ -139,15 +161,14 @@ and `GET api/firmware/logs/{key}` sends one as a file. In the editor:
 
 ## Building ahead
 
-The slot is ESPHome's, not the build's. A build holds it while ESPHome compiles or uploads, and gives it up while it
-only waits (`BuildQueue.handoff`): while its screen restarts and is checked, and in a round while it waits for its turn
-to install. The next build compiles meanwhile. Its next ESPHome step takes the slot back before anything that waits in
-the line (`BuildQueue.step` asks `reacquire` for the build of its task, `build_queue.CURRENT`), after the job that runs
-now. A build that gave the slot up still runs for its screen (`aside`, and `on_the_way`); the page sees two or more
-builds running, one of them compiling.
+A build holds its places while ESPHome compiles or uploads, and gives them up while it only waits
+(`BuildQueue.handoff`): while its screen restarts and is checked, and in a round while it waits for its turn to install.
+The next build compiles meanwhile. Its next ESPHome step takes a place back before anything that waits in the line
+(`BuildQueue.step`, for the build of its task, `build_queue.CURRENT`), after what runs there now. A build that gave its
+places up still runs for its screen (`aside`, and `on_the_way`).
 
-In a round of more than one screen an update is made in two steps (`Updater.build_and_install`): `build` (compile, on the
-build server when it is on), then `upload` (Firmware's action that sends what the last build made, also the build
+In a round of more than one screen an update is made in two steps (`Updater.build_and_install`): `build` (compile, on a
+build server when one can), then `upload` (Firmware's action that sends what the last build made, also the build
 server's images). Between the two it waits, beside the line (phase `ready`), until every screen before it in the round
 has ended: its install goes only once those passed their check (they report the new firmware and stay up through
 `settle_seconds`). A screen before it that failed ends the round, and the build made ahead is not installed
@@ -160,12 +181,12 @@ it brought for the screen's plugins and whoever waits for its end; a second fail
 goes once more only with other screens of its round between. While a build waits beside the line no other build of its
 screen starts (`BuildQueue._pick`): it would install over it or empty its build folder. A build keeps every step's lines
 (`Build.logs`), so one made ahead keeps its compile log as well as its upload's, and a step refused before it ran (a file
-that went, a wrong address) leaves no step and no log behind. A plugin build gives the slot
-up as well while its screen restarts and confirms the plugins (`Plugins._verify`). There is no pause between two updates
+that went, a wrong address) leaves no step and no log behind. A plugin build gives its
+places up as well while its screen restarts and confirms the plugins (`Plugins._verify`). There is no pause between two updates
 of a round any more: the check is the wait.
 
-With a build server, the Mac compiles the next screen while this app uploads to one screen and waits for another, so it
-is busy as long as a round has screens left to build.
+With build servers, each compiles a next screen while this app uploads to one screen and waits for another, so they are
+busy as long as a round has screens left to build. The installs stay in the round's order, whichever build is done first.
 
 ## The steps of a build
 
@@ -231,7 +252,7 @@ has had together since 0.2.80 (`other_firmware` in `core/discovery.py`, `Updater
 ## Before a build
 
 `build_room` in the live answer says whether this Home Assistant has the memory a build needs: free memory against the
-heaviest file (build_memory.py), and whether the build server takes the builds. Tight without a build server, the
+heaviest file (build_memory.py), and whether build servers take the builds. Tight without a build server, the
 editor says so where builds are started (`BuildRoom.vue`), with the two ways round it: a build server, or ESPHome
 Device Builder on a computer. Building here stays the default; nothing is refused.
 
@@ -254,7 +275,8 @@ reads the bundle with the page, so a fresh `npm run build` reloads the page once
 
 A Raspberry Pi takes a long time over a screen's firmware and can run short of memory. When a faster computer on the
 same network runs an ESPHome build server, the app sends its builds there instead. The build server is ESPHome's own
-remote build: the app speaks the sending side of it, as an ESPHome Device Builder does when it sends builds.
+remote build: the app speaks the sending side of it, as an ESPHome Device Builder does when it sends builds. You can
+connect more than one, and then as many screens are built at once as there are servers free.
 
 ### Setting one up
 
@@ -270,17 +292,41 @@ remote build: the app speaks the sending side of it, as an ESPHome Device Builde
 3. Compare the seven emoji with the fingerprint the build server shows. Pair only when they match.
    - A headless build server asks for its one-time key, and lets Tessera in at once.
    - ESPHome Desktop and Device Builder: open **Pairing requests** there, check that Tessera's emoji match, and accept
-     it. The card waits for that and then shows the server as Ready.
-4. **Build screens on this server** is on from then on. Every build goes there: updates, plugin builds, New screen and
-   Firmware & USB.
+     it. The card waits for that and then shows the server as Online.
+4. Its switch is on from then on. Every build goes there: updates, plugin builds, New screen and Firmware & USB.
+5. Another computer? **Connect another**, in the same way. It goes to the end of the list.
 
-When the build server gets another address (a router hands out a new one, or its network cable goes out and it is on
+### Which one builds
+
+The servers stand in a list, and you decide the order: drag a row by its handle, or choose it with Tab and move it with
+the arrow keys. Put the fastest first.
+
+- The first server in the list that is on, online and free builds. Is it busy, then the next one does.
+- Are all of them busy, the build waits for the first that is done.
+- Is none of them there, the machine Home Assistant runs on builds it. That is the last row of the list.
+
+**A computer that is not always there**, such as a laptop, can be in the list. While it sleeps its row says Offline, which
+is no error, and the next one builds. The app notices a computer that went to sleep within about a minute, also in the
+middle of a build, and it is used again about half a minute after it is back, for the builds that start from then on.
+
+**Every row has a switch**, Home Assistant's own row too. Off is a pause: the server stays connected and keeps its place,
+finishes what it builds, and gets nothing new. With Home Assistant switched off a screen is never compiled there: when no
+server that is on is online, the builds wait as long as it takes and start by themselves once one is. Each says what it waits
+for, and you can cancel it. One row always stays on. What is light stays on Home Assistant's machine whatever its switch
+says: packing, checking and installing, and the drawing of a plugin for the preview.
+
+Builds that wait are in the app's memory, as all of the line is: after a restart of the app you ask for them again. A plugin
+build starts again by itself (Kept logs, above), and a nightly round comes back the next night.
+
+### When a server gets another address
+
+When a build server gets another address (a router hands out a new one, or its network cable goes out and it is on
 Wi-Fi), the app finds it again by itself: Home Assistant knows which devices are on the network, and among those with
 the server's name only the one with its fingerprint is taken (`BuildServer._find_again`,
 `home_assistant/neighbours.py`). It does not work when Home Assistant knows the computer by a wholly different name;
 then pair it again at its new address.
 
-The build server and Tessera must reach each other on the local network. Over a VPN or across networks it may work,
+A build server and Tessera must reach each other on the local network. Over a VPN or across networks it may work,
 but ESPHome does not support remote builds there, and neither does Tessera.
 
 ### What happens in a build
@@ -300,8 +346,8 @@ but ESPHome does not support remote builds there, and neither does Tessera.
   release tag (`screens-v0.4.110`) or a full commit hash of 40 characters builds the same whenever; every other ref
   may move, a branch by any name (`main`, `dev`, `release-candidate`, a hotfix branch), a short hash, and a YAML that
   names no ref at all (`REUSE_MOVING_SECONDS`, `follows_branch`).
-- The page says where a build runs and at which step (packing, sending, waiting, building, fetching), and the Build
-  server card says how the last build went.
+- The page says on which server a build runs and at which step (packing, sending, waiting, building, fetching), and each
+  server's row in the Build server card says what it builds now, or how its last build went.
 
 ### Debug information
 
@@ -320,19 +366,24 @@ Wi-Fi password and the screen's keys, as the firmware does.
 
 ### When it builds here instead
 
-A build runs here, as without a build server, and its log and the page say why, when:
+A build goes to the next server in the list, and runs here when none is left, when a server:
 
-- the build server is switched off, not paired, or not reachable;
-- it forgot Tessera (pair it again) or answers with another fingerprint than the one you checked;
-- the link drops during the build, the server does not take the build, cannot install the ESPHome version, or the
-  firmware does not come back.
+- is switched off, not paired, or not reachable;
+- forgot Tessera (pair it again) or answers with another fingerprint than the one you checked;
+- drops its link during the build, does not take the build, cannot install the ESPHome version, or the firmware does not
+  come back.
 
-When the server could not install the ESPHome this app builds with, it cannot build until that is put right, and the
-page says so: the Build server card in Settings shows **Needs an update**, the Builds row of Settings says the same,
+The build's log and the page say why. A build that loses its server this way starts once more on the next. It goes back
+to a server it lost only after that server was linked anew, and after three losses on one server not at all
+(`Jobs.LOST_MAX`), so a link that keeps dropping never keeps a build going round. With Home Assistant's own row switched
+off the build waits for a server instead; when every server turned it down for good it fails and says so.
+
+When a server could not install the ESPHome this app builds with, it cannot build until that is put right, and the
+page says so: its row in the Build server card shows **Needs an update**, the Builds row of Settings says the same,
 and the card gives the advice (update ESPHome on the build server to the app's version or newer, or use another
 computer when it cannot install that ESPHome at all) with what the server itself said under it (`last.detail` in the
 card's view): its own sentence and the last lines of its pip run, where the reason stands. The app keeps both ends of
-that text and takes a password out of an index's address (`_said`). Until then every screen is built here.
+that text and takes a password out of an index's address (`said`). Until then the other servers build, or this machine.
 
 A server on another ESPHome than the app's is fine as it is, older or newer: installing the app's version beside its
 own is what it is for, and the card tells nobody to update for that. A server on the very version the app builds with
@@ -361,16 +412,25 @@ wait. Its log is the server's.
 
 ### For developers
 
-- `screen_manager/app/build_server/` is the pairing, the link and the build; `Firmware.compile_on_server` and
-  `Firmware.served_file` put it into a job; the build line carries `where`, `server`, `remote` and `fallback` to the
-  page (`BuildQueue.view`, `Manager.builds`). The editor's card is `web/src/components/BuildServerCard.vue`, the steps'
-  words `serverStep` in `web/src/model/screen-status.ts`.
+- `screen_manager/app/build_server/` is the pairing, the links and the builds: `servers.py` (`BuildServers`) keeps the list
+  and its order, `server.py` (`BuildServer`) is one of them with its link and its build, `link.py` the wire. Which
+  computer builds is one answer of one pure function, `choose` in `choice.py`: on this server, here, or wait for that one.
+  No other place decides it.
+- The list is `build-server.json` in the app's data folder, with the one key this app has for all servers. The file of an
+  app that knew one server is taken over at the start, and kept once as `build-server.v1.backup.json`.
+- `BuildServer` notices a dead link by itself: a ping every 15 seconds, and a link that said nothing for 45 is closed
+  (`PING_SECONDS`, `DEAD_SECONDS` in `link.py`). It tries again every 20 seconds, and looks for a new address every 30.
+- The live inventory carries the list as `build_servers`, and the build line `where`, `server`, `remote`, `fallback` and
+  `waits` (`BuildQueue.view`, `Manager.builds`). The API is `GET` and `PUT api/build-servers` (the order, Home Assistant's
+  own switch, the debug information), `POST api/build-servers/preview` and `/pair`, and `PUT` and `DELETE
+  api/build-servers/{id}`. The editor's card is `web/src/components/BuildServerCard.vue` with a `BuildServerRow.vue` per
+  server and `BuildServerPairing.vue`, the steps' words `serverStep` in `web/src/model/screen-status.ts`.
 - The protocol is Device Builder's peer link (github.com/esphome/device-builder, docs/ARCHITECTURE.md "Remote build"
   and docs/API.md): a WebSocket on port 6055, a Noise XX handshake (`Noise_XX_25519_ChaChaPoly_SHA256`), then
   encrypted JSON frames. It has no version number; a frame the app does not know is ignored, and anything it cannot
   read ends the session, which means a build here. Asked upstream: github.com/orgs/esphome/discussions/3910.
-- `tests/test_build_server.py` runs a small server in the test that speaks the server's side, and
-  `web/tests/build-server-card.spec.ts` holds the card's advice to update a server. To try the real one:
+- `tests/test_build_server.py` runs a small server in the test that speaks the server's side, `tests/test_build_servers.py`
+  two of them, with every case of the choice, and `web/tests/build-server-card.spec.ts` holds the card. To try the real one:
   `uvx --from 'esphome-device-builder[esphome]' esphome-device-builder --remote-build-only <folder>`.
 
 ## Build files

@@ -26,7 +26,7 @@ the editor (web/)          Home Assistant                 the screens
 | a file per subject | One thing done well: a calendar's events, a map card, the energy history, a sound | Reach into the manager; what it needs is handed to it |
 
 A few subjects are packages, because they have parts of their own: `plugins/`, `firmware/` (the screens' YAML and the ESPHome
-jobs), `build_server/`, `reports/` and `mcp_server/` (docs/MCP.md). The head of each `__init__.py` says which file does what.
+jobs), `build_server/` (the build servers and the choice between them), `reports/` and `mcp_server/` (docs/MCP.md). The head of each `__init__.py` says which file does what.
 
 ## How it is written
 

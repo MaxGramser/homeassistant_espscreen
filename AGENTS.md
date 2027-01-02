@@ -89,8 +89,8 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | build for a chip's silicon revision, or add a rule when a chip changes its silicon (the ESP32-P4 before and from v3) | docs/CHIP_REVISIONS.md | `CHIP_REVISION` in `packages/hardware/esp32p4-core.yaml`, `screen_manager/app/chip_revision.py` |
 | change the quick start, the firmware GitHub builds ahead, or a screen's passport; have GitHub make a board's firmware with other plugins in it as well | docs/PREBUILT.md, "Editions" for the last | `boards.yaml` `prebuilt`, `tools/prebuilt.py`, `.github/workflows/prebuilt.yml`, `components/smart_display/passport.*`, `screen_manager/app/passport.py`, `prebuilt.py` |
 | touch the flash of a board with 4 MB | docs/FLASH_LAYOUT.md | `components/flash_layout/`, `packages/hardware/flash-4mb.yaml` |
-| change how a build waits its turn (updates, plugins, New screen, Firmware & USB) | docs/BUILDS.md | `screen_manager/app/build_queue.py`, `web/src/stores/builds.ts` |
-| change how a build is sent to a build server (ESPHome's remote build) | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server/`, `web/src/components/BuildServerCard.vue` |
+| change how a build waits its turn (updates, plugins, New screen, Firmware & USB) | docs/BUILDS.md | `screen_manager/app/build_queue.py`, `screen_manager/app/build_places.py` (where each build runs), `web/src/stores/builds.ts` |
+| change how a build is sent to a build server (ESPHome's remote build), or which one builds | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server/` (`choice.py` says which one), `web/src/components/BuildServerCard.vue` |
 | add or change a text | docs/TRANSLATING.md | `screen_manager/translations/en.json` |
 | touch the YAML package layers | docs/PROFILES.md | `packages/`, `checkout/` |
 | know which test proves what | docs/TESTING.md | `tools/check.sh` |
