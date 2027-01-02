@@ -4,8 +4,8 @@
 //
 // It is no map of the lamps. The app puts lamps alike together and says how much each colour counts
 // (screen_manager/app/scene_light.py); this mixes those few into one soft picture that is pleasant to look at and that
-// words can stand on. Only the lamps' colours and white are in it, never black: a scene of little light is deeper in
-// colour, one of much light paler.
+// words can stand on. A scene of much light is pale and bright. In one of little light the colours come closer together
+// and calmer, as in a room by candlelight, and a shade rises from the foot; its top stays light, so no card turns dark.
 //
 // What it knows: a size, colours and how far a wave of light has come. What it does not know: LVGL, an entity, the
 // theme. Pure, so tests/test_scene_colours.cpp runs it on a PC.
@@ -59,6 +59,24 @@ struct Field {
   float r = 0, g = 0, b = 0;
 };
 
+// A colour as the eye takes it (OKLab): how light it is, and its hue in two parts. From and to parts squared, as `Field`s
+// are mixed.
+struct Seen {
+  float light, a, b;
+};
+inline Seen seen(const Field &c) {
+  const float l = std::cbrt(0.4122f * c.r + 0.5363f * c.g + 0.0515f * c.b), m = std::cbrt(0.2119f * c.r + 0.6807f * c.g + 0.1074f * c.b),
+              s = std::cbrt(0.0883f * c.r + 0.2817f * c.g + 0.6300f * c.b);
+  return {0.2105f * l + 0.7936f * m - 0.0041f * s, 1.9780f * l - 2.4286f * m + 0.4506f * s, 0.0259f * l + 0.7828f * m - 0.8087f * s};
+}
+inline Field field(const Seen &c) {
+  auto cube = [](float v) { return v * v * v; };
+  const float l = cube(c.light + 0.3963f * c.a + 0.2158f * c.b), m = cube(c.light - 0.1056f * c.a - 0.0639f * c.b),
+              s = cube(c.light - 0.0895f * c.a - 1.2915f * c.b);
+  return {clamp01(4.0767f * l - 3.3077f * m + 0.2310f * s), clamp01(-1.2684f * l + 2.6098f * m - 0.3413f * s),
+          clamp01(-0.0042f * l - 0.7034f * m + 1.7076f * s)};
+}
+
 // ---- the picture
 class Painting {
  public:
@@ -67,6 +85,7 @@ class Painting {
 
   void lay(const Light &light, Form shape, int width, int height) {
     form = shape, w = width, h = height, level_ = light.level / 100.0f, count_ = std::min<int>(light.count, MOST);
+    soft_ = smooth(BRIGHT, DIM, level_);
     std::array<Source, MOST> in{};
     for (int i = 0; i < count_; ++i) {
       const auto c = ground_ink::rgb(light.colours[i].rgb);
@@ -75,6 +94,7 @@ class Painting {
       in[i].weight = light.colours[i].weight / 100.0f;
       in[i].tone = ground_ink::tone(c);
     }
+    if (soft_ > 0) soften(in);
     if (form == Form::DISC) round(in);
     else run(in);
   }
@@ -90,26 +110,33 @@ class Painting {
       sum.r += s.colour.r * q, sum.g += s.colour.g * q, sum.b += s.colour.b * q;
       all += q;
     }
-    float white = 0;
+    // White over the colours, and what a wave brings on top of it.
+    float white, passing = 0;
     if (form == Form::DISC) {
       const float dx = x / w - 0.32f, dy = y / h - 0.2f;
-      white = clamp01(0.03f + 0.20f * std::exp(-(dx * dx + dy * dy) / (0.42f * 0.42f)) + 0.5f * wave.much);
-      // Soft light behind the sign, so a deep tint of the disc's own colour reads on it (ground_ink::deep).
-      white = 1 - (1 - white) * (1 - 0.58f * smooth(0.52f, 0.20f, std::hypot(x / w - 0.5f, y / h - 0.5f)));
+      white = 0.03f + 0.20f * std::exp(-(dx * dx + dy * dy) / (0.42f * 0.42f));
+      passing = 0.5f * wave.much;
     } else {
       const float dx = x - 0.72f * w, dy = y - 0.1f * h, reach = 0.55f * std::hypot(float(w), float(h));
       white = 0.05f + 0.17f * level_ * level_ + 0.13f * std::exp(-(dx * dx + dy * dy) / (reach * reach));
       if (wave.much > 0) {
         const float off = (std::hypot(x - wave.x * w, y - wave.y * h) - wave.far) / wave.wide;
-        white += 0.6f * wave.much * std::exp(-off * off);
+        passing = 0.6f * wave.much * std::exp(-off * off);
       }
     }
-    white = clamp01(white);
-    auto part = [&](float v) {
-      v = std::sqrt(v / all);
-      return v + (1 - v) * white;
+    auto whiten = [](Field &c, float much) {
+      for (float *v : {&c.r, &c.g, &c.b}) *v += (1 - *v) * much;
     };
-    return {part(sum.r), part(sum.g), part(sum.b)};
+    Field c{std::sqrt(sum.r / all), std::sqrt(sum.g / all), std::sqrt(sum.b / all)};
+    whiten(c, white);
+    if (soft_ > 0) shade(c, y);
+    // Light goes over the shade: a wave, and behind the sign of a disc, so a deep tint of its own colour reads there
+    // (ground_ink::deep).
+    passing = clamp01(passing / (1 - white));
+    if (form == Form::DISC)
+      passing = 1 - (1 - passing) * (1 - 0.58f * smooth(0.52f, 0.20f, std::hypot(x / w - 0.5f, y / h - 0.5f)));
+    whiten(c, passing);
+    return c;
   }
 
   // What lies behind words in this box, for ground_ink::read.
@@ -138,7 +165,36 @@ class Painting {
   };
   std::array<Source, MOST> at_{};
   int count_ = 0;
-  float level_ = 0;
+  float level_ = 0, soft_ = 0;  // how much light, and how far that makes it a scene of little light, 0 to 1
+  static constexpr float BRIGHT = 0.85f, DIM = 0.30f;  // the levels between which it turns into one
+
+  // Little light: the colours come closer to what they are together, and calmer.
+  void soften(std::array<Source, MOST> &in) const {
+    std::array<Seen, MOST> each{};
+    Seen middle{};
+    float all = 0;
+    for (int i = 0; i < count_; ++i) {
+      each[i] = seen(in[i].colour);
+      const float q = 0.35f + std::sqrt(in[i].weight);
+      middle.light += each[i].light * q, middle.a += each[i].a * q, middle.b += each[i].b * q, all += q;
+    }
+    const float closer = 0.5f * soft_, calmer = 1 - 0.22f * soft_;
+    for (int i = 0; i < count_; ++i) {
+      auto to = [&](float v, float m) { return v + (m / all - v) * closer; };
+      Seen c{to(each[i].light, middle.light), to(each[i].a, middle.a) * calmer, to(each[i].b, middle.b) * calmer};
+      c.light += (0.83f - c.light) * 0.35f * soft_;
+      in[i].colour = field(c);
+    }
+  }
+
+  // And a shade from the foot up: less of the same light, and fuller in colour, or it would look grey. Lighter on a card
+  // whose words stand at its foot.
+  void shade(Field &c, float y) const {
+    const float much = (form == Form::TALL ? 0.15f : 0.25f) * soft_ * smooth(0.2f, 1.02f, y / h);
+    const float left = (1 - much) * std::sqrt(1 - much);
+    const float grey = 0.30f * c.r + 0.59f * c.g + 0.11f * c.b, full = 1 + much;
+    for (float *v : {&c.r, &c.g, &c.b}) *v = clamp01((grey + (*v - grey) * full) * left);
+  }
 
   static float over_square(float v) { return 1 / (v * v); }
 

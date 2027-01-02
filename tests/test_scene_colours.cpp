@@ -43,6 +43,7 @@ int main() {
   struct Case { Form form; int w, h; float x, y, tw, th; };
   const Case cases[] = {{Form::DISC, 44, 44, 11, 11, 22, 22}, {Form::ROW, 232, 92, 76, 24, 120, 42},
                         {Form::ROW, 479, 92, 76, 24, 200, 42}, {Form::TALL, 232, 196, 20, 130, 190, 46}};
+  float darkest = 1;
   std::mt19937 dice(7);
   const uint32_t lamps[] = {0xFF9A3B, 0xFFC670, 0xFF2E1F, 0xFFE4CE, 0x1F1FFF, 0xFF1F9F, 0x571FFF, 0xFFF71F, 0x55FF1F, 0xFFFFFF};
   for (int n = 0; n < 400; ++n) {
@@ -61,10 +62,11 @@ int main() {
       }
       const auto need = c.form == Form::DISC ? ground_ink::LARGE : ground_ink::SMALL;
       assert(stands_after(p, c.form, c.x, c.y, c.tw, c.th, need) >= need.reads);
-      // No dark anywhere: some part of every place shines at half or more.
+      // No dark anywhere, in the shade of little light neither: some part of every place shines at nearly half or more.
       for (int y = 0; y < c.h; y += 7) for (int x = 0; x < c.w; x += 7) {
         const Field f = p.at(float(x), float(y));
-        assert(std::max({f.r, f.g, f.b}) > 0.5f && std::max({f.r, f.g, f.b}) <= 1.0001f);
+        darkest = std::min(darkest, std::max({f.r, f.g, f.b}));
+        assert(std::max({f.r, f.g, f.b}) > 0.45f && std::max({f.r, f.g, f.b}) <= 1.0001f);
       }
     }
   }
@@ -98,5 +100,25 @@ int main() {
   p.lay(light({0x571FFF}, 20), Form::ROW, 232, 92);
   const Wave wave{0.1f, 0.5f, 40, 20, 0.8f};
   assert(p.at(63, 46, wave).g > p.at(63, 46).g + 0.1f && p.at(230, 46, wave).g < p.at(230, 46).g + 0.01f);
-  printf("scene_colours: ok\n");
+  // Little light is calmer than much of it, whose colours stay as they are, and has its shade at the foot; its top is light.
+  Painting much;
+  for (const Case &c : cases) {
+    much.lay(light({0xFFC670, 0xFF2E1F}, 90), c.form, c.w, c.h), p.lay(light({0xFFC670, 0xFF2E1F}, 30), c.form, c.w, c.h);
+    auto apart = [&](const Painting &q) {  // the strongest difference between two of its parts, over its upper half
+      float most = 0;
+      for (int y = 0; y < c.h / 2; y += 3) for (int x = 0; x < c.w; x += 3) {
+        const Field f = q.at(float(x), float(y));
+        most = std::max(most, std::max({f.r, f.g, f.b}) - std::min({f.r, f.g, f.b}));
+      }
+      return most;
+    };
+    assert(apart(p) < apart(much) - 0.05f);
+    assert(p.at(c.w * 0.1f, c.h - 1.0f).r < much.at(c.w * 0.1f, c.h - 1.0f).r - 0.1f && p.at(c.w * 0.5f, 0).r > 0.9f);
+  }
+  // It comes by degrees: no level at which a card jumps.
+  for (int level = 1; level <= 100; ++level) {
+    p.lay(light({0xFFC670, 0x1F1FFF}, level), Form::ROW, 232, 92), much.lay(light({0xFFC670, 0x1F1FFF}, level - 1), Form::ROW, 232, 92);
+    for (float x : {20.0f, 210.0f}) assert(std::abs(p.at(x, 85).b - much.at(x, 85).b) < 0.02f);
+  }
+  printf("scene_colours: ok, nowhere darker than %.2f\n", darkest);
 }

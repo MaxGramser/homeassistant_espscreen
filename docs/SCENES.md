@@ -43,10 +43,15 @@ together and the strongest five colours are kept, each with how much it counts; 
 itself), one in a YAML file without an `id`, one that turns no lamp on, and any scene while Home Assistant does not answer.
 
 **What is drawn** (`scene_colours.h`). Not a map of the lamps: a soft picture that is pleasant to look at and that words can
-stand on. Only the lamps' colours and white are in it, never black, so a scene of little light is deeper in colour and one
-of much light paler. Colours mix as light does. Over a card they run from the lightest, where the words are, to the
+stand on. Colours mix as light does. Over a card they run from the lightest, where the words are, to the
 deepest: left to right where the words stand beside the icon, from the foot up where they stand under it. On the disc they
 lie around the middle, with soft light behind the icon.
+
+**How much light the scene gives shows too.** One of much light is pale and bright. From 72 % of full light in all (`l` 85)
+down to 9 % (`l` 30) it turns by degrees into one of little light: its colours come closer to each other and calmer, as in
+a room by candlelight, and a shade rises from the foot, lighter on a card whose words stand there. Its top stays light and
+its words dark, so it is no dark card between the others. Colours alone do not do it: at first a scene of dim lamps was the
+brightest card of all. Calm colours without the shade look like a pastel scene, and the shade over full colours looks dirty.
 
 **The tile stays the standard tile**, in every size: the same places, words, keys and taps. `dress` in
 `module_scene_colours.cpp` runs after the card is painted as any other (`paint_card`), lays the colours under it and gives

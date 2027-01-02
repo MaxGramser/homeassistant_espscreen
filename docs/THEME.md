@@ -178,7 +178,7 @@ Something new that puts words on a drawing uses these, not a rule of its own (`t
 learned making the scene's tile, for the next one:
 
 - **The ground first, then the ink.** A ground is light all over or dark all over, with its calmest part under the words.
-  Where it is light it is colours and white, never black.
+  Where it is light it is colours and white, and a shade in it is less of the same colour, never black laid over it.
 - **On a light ground `deep`, not near black.** Near black passes every contrast and is still hard to look at. The two
   numbers are a floor: the ink goes no deeper than it takes.
 - **Measure behind the words themselves**, at the worst twentieth, and by tone; not over the whole card, and not by HSL.

@@ -6484,7 +6484,7 @@ class Run:
         show, _ = self.thermostat_round(grid, states, 'Scenes', moving=True, more=more)
         for display in ('disc', 'colours'):
             of = lambda *keys, **o: [dict(entity='scene.' + key, options={'display': display, **o}) for key in keys]
-            for name, tiles in (('cells', of(*list(house)[:grid.slots])), ('wide', of('evening', 'party', 'sea', 'work', size='wide')), ('tall', of('sunset', 'work', 'party', 'red', size='tall')),
+            for name, tiles in (('cells', of(*list(house)[:grid.slots])), ('wide', of('evening', 'party', 'candle', 'work', size='wide')), ('tall', of('sunset', 'work', 'party', 'red', size='tall')),
                                 ('square', of('party', 'sunset', size='square')), ('full', of('forest', size='full')), ('bare', of('sunset', 'hue', background='none'))):
                 for dark in (False, True):
                     self.client.switch_command(self.dark_switch.key, dark)
@@ -6495,19 +6495,17 @@ class Run:
             # Turned on: the next time Home Assistant gives is later than the one before, or the first ever (on the disc).
             states['scene.sunset']['state'] = 'unknown' if display == 'disc' else MOMENT.isoformat()
             await show(f'scenes-lamps-{display}-still', of('sunset', size='wide'))
-            still = await self.snapshot(self.out / 'wave.ppm')
             states['scene.sunset']['state'] = (MOMENT + timedelta(minutes=5)).isoformat()
             await show.report()
-            # The wave lasts 1.1 s and begins when the message is in: the pictures that are more than the new time in the words.
-            moved, end = [], time.monotonic() + 4
+            # The light lasts 1.1 s and begins when the message is in. Held against the tile as it rests afterwards, with the
+            # same new time in its words, so that only what moves counts; and from the picture that has those words on.
+            pictures, end = [], time.monotonic() + 4
             while time.monotonic() < end:
-                picture = await self.snapshot(self.out / 'wave.ppm')
-                changed = ImageChops.difference(picture, still).convert('L').point(lambda v: 255 if v > 6 else 0).histogram()[255]
-                if changed > (1500 if display == 'colours' else 400):
-                    moved.append(picture)
-                elif moved:
-                    break
+                pictures.append(await self.snapshot(self.out / 'wave.ppm'))
             (self.out / 'wave.ppm').unlink(missing_ok=True)
+            apart = lambda a, b: ImageChops.difference(a, b).convert('L').point(lambda v: 255 if v > 6 else 0).histogram()[255]
+            told = next((n for n, picture in enumerate(pictures) if apart(picture, pictures[0]) > 50), 0)
+            moved = [picture for picture in pictures[told:] if apart(picture, pictures[-1]) > 300]
             if not moved:
                 raise RuntimeError(f'scenes-lamps-{display}: no light runs over the tile when its scene is turned on')
             for step, picture in enumerate(moved[::max(1, len(moved) // 3)][:3]):
