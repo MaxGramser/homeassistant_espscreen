@@ -314,7 +314,9 @@ class Round:
         manager, inbox = self.manager, self.inbox
         # A doorbell's missed ring (docs/DOORBELL.md) first in every page's bar, for a screen that draws doorbells.
         self.missed = manager.doorbells.bar_item() if DOORBELL_FEATURE in self.features and hasattr(manager, 'doorbells') else None
-        self.before, self.dirty = manager.page_values.get(inbox), dirty
+        # The last round's values count only while the screen is known to have them (manager.sent). What changed while it was
+        # offline, or in a round that failed, is in no later round's `dirty`: kept, they told a screen that came back of then.
+        self.before, self.dirty = manager.page_values.get(inbox) if inbox in manager.sent else None, dirty
         self.full = force or dirty is None or not self.before or not self.drawn_the_same()
         self.dependencies = [bar_entity_ids({'pages': [page]}) for page in self.pages] if self.full else self.before['dependencies']
         values = [await self.value(i, tile) for i, tile in enumerate(self.tiles)]
