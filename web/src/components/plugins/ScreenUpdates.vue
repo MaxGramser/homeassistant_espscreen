@@ -32,7 +32,12 @@ const go = () => void plugins.updateEverything(props.screen, list.value);
 
 <template>
   <div v-if="count" class="sp-updates" id="screen-plugin-updates">
-    <p><b>{{ t("editor.updates_card.title", { n: count, screen: screen.name }, count) }}</b>{{ t(count > 1 ? "editor.updates_card.one_build" : "editor.updates_card.one", { screen: screen.name }) }}</p>
+    <div class="sp-updates-head">
+      <p><b>{{ t("editor.updates_card.title", { n: count, screen: screen.name }, count) }}</b>{{ t(count > 1 ? "editor.updates_card.one_build" : "editor.updates_card.one", { screen: screen.name }) }}</p>
+      <button type="button" class="btn primary" id="screen-plugin-update-all" :disabled="!agreed || !screen.online" @click="go">
+        {{ count > 1 ? t("editor.updates_card.go_all") : t("editor.plugins.tab.update_all") }}
+      </button>
+    </div>
     <ul class="sp-update-list">
       <li v-if="firmware" data-update="firmware"><Icon name="chip" /><span>{{ t("editor.updates_card.firmware") }}</span><small>{{ screen.firmware }} → {{ firmware }}</small></li>
       <li v-for="p in list" :key="p.id" :data-update="p.id"><Icon name="puzzle-outline" /><span>{{ text(p.name) }}</span><small>{{ from(p) }} → {{ p.version }}</small></li>
@@ -43,8 +48,5 @@ const go = () => void plugins.updateEverything(props.screen, list.value);
     </label>
     <BuildRoom />
     <p v-if="!screen.online" class="sp-update-away"><Icon name="information-outline" />{{ t("editor.updates_card.away", { screen: screen.name }) }}</p>
-    <button type="button" class="btn primary" id="screen-plugin-update-all" :disabled="!agreed || !screen.online" @click="go">
-      {{ count > 1 ? t("editor.updates_card.go_all") : t("editor.plugins.tab.update_all") }}
-    </button>
   </div>
 </template>

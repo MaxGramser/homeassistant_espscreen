@@ -2560,14 +2560,16 @@
       },
       "may": {
         "title": "O que pode fazer",
-        "ha": "Usa estes comandos do Home Assistant",
         "ha_none": "Não executa ações no Home Assistant",
         "network": "Liga-se a {hosts}",
         "network_none": "Não faz ligações fora do Home Assistant",
-        "read": "Lê estas entidades do Home Assistant",
         "sends": "Envia para {host}: {what}",
         "sends_option": "{attributes} da entidade que escolheres para {option}",
-        "sends_state": "estado"
+        "sends_state": "estado",
+        "operates": "Controla na sua casa: {what}",
+        "asks": "Lê dados do Home Assistant",
+        "nothing_else": "E mais nada",
+        "exact": "As permissões exatas"
       },
       "warning": "Um plugin corre no seu ecrã com acesso total ao mesmo, incluindo à rede Wi-Fi e às ações que o ecrã pode executar no Home Assistant, e a sua compilação corre nesta app, onde pode aceder à sua configuração do Home Assistant. Adicione apenas plugins de autores em quem confia, ou leia primeiro o código.",
       "room": {
@@ -2618,10 +2620,7 @@
       },
       "update_all": "Atualizar {n} ecrã para {version} | Atualizar {n} ecrãs para {version}",
       "tab": {
-        "intro": "Os plugins que {screen} usa, e o que ainda pode receber. Cada alteração compila um novo firmware para este ecrã.",
         "all": "Todos os plugins",
-        "here": "Neste ecrã",
-        "add": "Adicionar",
         "misfits": "Não é compatível com este ecrã ({n}) | Não são compatíveis com este ecrã ({n})",
         "fitting_only": "Só o que é compatível com este ecrã",
         "none_more": "Não há mais nada deste tipo para adicionar.",
@@ -2640,7 +2639,8 @@
         "part_needs": "Precisa de um {what} no ecrã"
       },
       "readme": {
-        "title": "Leia-me"
+        "title": "Leia-me",
+        "more": "Ler mais"
       },
       "english_only": "Apenas em inglês",
       "build_note": "Instalar volta a compilar o firmware deste ecrã e envia-o por Wi-Fi, alguns minutos por ecrã. O plugin está no YAML do ecrã, por isso uma compilação no ESPHome Device Builder também o inclui.",
@@ -2921,6 +2921,48 @@
       "back": {
         "button": "Voltar a {version}",
         "not_running": "{screen} voltou sem {name} depois da atualização. Voltar à versão anterior costuma ajudar."
+      },
+      "store": {
+        "examples": "Comboio, lixo, solar, música",
+        "try": "Experimente:",
+        "wish": "Ainda não existe? Peça na lista de desejos",
+        "on": "Em {screen}",
+        "suits": "Para a sua casa",
+        "suits_note": "Com base no que há no seu Home Assistant",
+        "used": "Os mais usados",
+        "homes": "em {n} casa | em {n} casas",
+        "fresh": "Novos e atualizados",
+        "all": "Todos os plugins",
+        "back": "anterior",
+        "more": "seguinte",
+        "why": {
+          "works": "Funciona com {name}",
+          "device": "Feito para: {name}",
+          "entity": "Pode mostrar {name}",
+          "country": "Para: {name}"
+        }
+      },
+      "space": {
+        "plenty": "Ainda há muito espaço",
+        "left": "Restam {kb} KB",
+        "tight": "Quase cheio: restam {kb} KB",
+        "many": "São muitos: adicione um de cada vez"
+      },
+      "after": {
+        "plenty": "Cabe em {screen} e ainda sobra muito espaço",
+        "left": "Cabe em {screen}, restam {kb} KB",
+        "tight": "Cabe em {screen}, mas fica quase cheio: {kb} KB"
+      },
+      "shots": {
+        "label": "Imagens de {name}",
+        "large": "ampliar",
+        "tiles": "Numa página",
+        "page": "A página inteira",
+        "card": "A sua janela",
+        "saver": "Proteção de ecrã",
+        "column": "Na barra lateral",
+        "bar": "Na barra superior",
+        "settings": "As definições"
       }
     },
     "plugin_tile": {

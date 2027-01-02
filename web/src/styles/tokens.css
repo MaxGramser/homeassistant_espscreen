@@ -47,6 +47,8 @@
   --tile-green: #43a047;
   /* A plugin's stars (plugin ratings): the warm yellow of a store's stars, readable on white and on the dark ground. */
   --star: #e39b0b;
+  /* The ground a plugin's picture stands on in the store. */
+  --cover-1: #eef1f6; --cover-2: #dfe4ec;
   /* What is open in the inspector (app 0.4.32): a tile in black, a page in the accent, the top bar dashed in black. The
      tile's and the bar's ring stand on the mockup, which keeps its light palette in either theme. */
   --kind-tile: #101112;
@@ -106,6 +108,7 @@
     --mini-frame: #34363b;
     --mini-off: #17181a;
     --star: #f2b84b;
+    --cover-1: #2a2c31; --cover-2: #212327;
     --kind-tile: #000000;
     --kind-page: #3f6fe0;
     --kind-bar: #000000;

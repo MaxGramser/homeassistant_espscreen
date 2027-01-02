@@ -1,12 +1,19 @@
 <script setup lang="ts">
-// The index of plugins: one bar to find a plugin (the search, a tab per kind, a filter, the order), the cards under it,
-// and folded away what does not fit. The Plugins page shows it for every screen at once; a screen's Plugins tab hands it
+// The store of plugins: one bar to find a plugin (the search, a tab per kind, a filter, the order), the shelves to look
+// around in, every plugin as a card under them, and folded away what does not fit. The shelves (what suits this home,
+// what most homes use, what was released last, the topics) are for who is looking around: a search, a tab, a filter or an
+// order puts them away, and so does a store with little in it. The Plugins page shows it for every screen at once; a screen's Plugins tab hands it
 // that `screen` and gets the same index for it alone: its state on the cards, what fits it, and Add for it.
 import { computed, ref, watch } from "vue";
-import { t } from "../i18n";
+import { editorLanguage, t, te } from "../i18n";
 import { PLUGIN_TOPICS, PLUGIN_TYPES, text, type Plugin } from "../model/plugins";
+import { mostUsed, newest, suited, TOPIC_ICONS, type Suits } from "../model/plugin-store";
+import { meansAlso, says } from "../model/plugin-words";
 import { matchesWords, prefixRank, queryWords } from "../model/search";
+import { glyph } from "../model/topbar";
 import PluginCard from "./PluginCard.vue";
+import PluginRanks from "./plugins/PluginRanks.vue";
+import PluginShelf from "./plugins/PluginShelf.vue";
 import Icon from "./ui/Icon.vue";
 import UiMenu from "./ui/UiMenu.vue";
 import UiMenuCheck from "./ui/UiMenuCheck.vue";
@@ -23,7 +30,7 @@ import type { Screen } from "../types";
 // search brings them up here as well, so looking for one never says it does not exist.
 const props = withDefaults(defineProps<{ list: Plugin[]; chosen: string | null; screen?: Screen | null; searched?: Plugin[] }>(),
   { screen: null, searched: () => [] });
-defineEmits<{ open: [plugin: Plugin] }>();
+const emit = defineEmits<{ open: [plugin: Plugin] }>();
 
 const ui = useUiStore();
 const plugins = usePluginsStore();
@@ -54,13 +61,24 @@ const fittingOnly = ref(true);
 const query = ref("");
 const inUse = (plugin: Plugin) => plugins.realScreens().some((screen) => plugins.installedOn(screen, plugin.id));
 const inTab = (plugin: Plugin, key: Tab) => (key === "all" ? true : key === "in_use" ? inUse(plugin) : (plugin.type || "functions") === key);
-const words = computed(() => queryWords(query.value));
-const matches = (plugin: Plugin) => {
-  // In every language its maker wrote, not only the one shown: "music" finds what the card calls muziek.
+// Each word typed with the words that mean the same in any language (model/plugin-words.ts).
+const words = computed(() => queryWords(query.value).map((word) => ({ word, also: meansAlso(word) })));
+// 0: it says every word typed; 1: it says some in other words, "vuilnis" for a waste collection; null: it does not.
+// In every language its maker wrote, not only the one shown: "music" finds what the card calls muziek.
+function answers(plugin: Plugin): 0 | 1 | null {
+  const own = [...Object.values(plugin.name), ...Object.values(plugin.summary)];
   const topics = (plugin.topics || []).flatMap((name) => [name, t(`editor.plugins.topics.${name}`)]);
-  return matchesWords(words.value, ...Object.values(plugin.name), ...Object.values(plugin.summary), plugin.maintainer, plugin.id, ...topics);
-};
-const found = computed(() => [...props.list, ...(words.value.length ? props.searched : [])].filter(matches));
+  let other = false;
+  for (const { word, also } of words.value) {
+    if (matchesWords([word], ...own, plugin.maintainer, plugin.id, ...topics)) continue;
+    if (!says(own.join(" "), also)) return null;
+    other = true;
+  }
+  return other ? 1 : 0;
+}
+const answered = computed(() => new Map([...props.list, ...(words.value.length ? props.searched : [])]
+  .map((plugin) => [plugin, answers(plugin)] as const).filter((entry) => entry[1] !== null)));
+const found = computed(() => [...answered.value.keys()]);
 const count = (key: Tab) => found.value.filter((plugin) => inTab(plugin, key)).length;
 // The topics of the plugins in this tab, each with how many: only those there are.
 const topics = computed(() => {
@@ -88,7 +106,7 @@ const inOrder = (a: Plugin, b: Plugin) => sort.value === "name" ? byName(a, b)
   : sort.value === "used" ? (b.homes || 0) - (a.homes || 0) || (b.likes || 0) - (a.likes || 0) || byName(a, b)
   : (b.likes || 0) - (a.likes || 0) || Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || byName(a, b);
 // A search puts the plugins whose name answers it first, unless someone chose an order of their own.
-const rank = (plugin: Plugin) => (words.value.length && sort.value === "popular" ? prefixRank(text(plugin.name), query.value) : 0);
+const rank = (plugin: Plugin) => (words.value.length && sort.value === "popular" ? (answered.value.get(plugin) ? 4 : prefixRank(text(plugin.name), query.value)) : 0);
 const order = (a: Plugin, b: Plugin) => rank(a) - rank(b) || inOrder(a, b);
 const byMaker = (plugin: Plugin) => maker.value === "all" || (maker.value === "tessera" ? plugin.tessera : !plugin.tessera);
 const listed = computed(() => found.value.filter((plugin) => inTab(plugin, tab.value) && byMaker(plugin)
@@ -107,12 +125,39 @@ const nothing = computed(() => query.value.trim() ? t("editor.plugins.none_found
   : props.screen ? t("editor.plugins.tab.none_more")
   : tab.value === "in_use" ? t("editor.plugins.none_in_use") : t(`editor.plugins.none_in_tab.${tab.value}`));
 
-// Add on a card goes straight to the tray for this screen, or for the only one there is; with more, its details ask which.
-const addTo = (plugin: Plugin) => {
-  const screens = props.screen ? [props.screen] : plugins.realScreens();
-  const [screen] = screens;
-  return screens.length === 1 && !plugins.installedOn(screen, plugin.id) && !plugins.buildingOn(screen, plugin.id) && plugins.fits(plugin, screen).ok ? screen : null;
-};
+// Add on a card goes straight to the tray for this screen, or for the only one there is; with more, it opens the details,
+// which ask which. null: there is no screen it could still go on.
+const couldTake = (plugin: Plugin) => (props.screen ? [props.screen] : plugins.realScreens())
+  .filter((screen) => !plugins.installedOn(screen, plugin.id) && !plugins.buildingOn(screen, plugin.id) && plugins.fits(plugin, screen).ok);
+const asksWhich = computed(() => !props.screen && plugins.realScreens().length > 1);
+function stagedOn(plugin: Plugin) {
+  const screens = couldTake(plugin);
+  return screens.length && !(asksWhich.value && inUse(plugin)) ? screens.some((screen) => plugins.isSetAside(screen, plugin.id)) : null;
+}
+function add(plugin: Plugin) {
+  if (asksWhich.value) emit("open", plugin);
+  else plugins.toggleSetAside(couldTake(plugin)[0], plugin);
+}
+
+// ---- The shelves ----
+// Nobody has narrowed anything, and there is more than fits in one look.
+const SHELVES_FROM = 12;
+const browsing = computed(() => !words.value.length && !pills.value.length && tab.value === "all" && sort.value === "popular");
+// A shelf offers what someone could add: what is on the screen already, or fits none, is not news.
+const offered = computed(() => props.list.length <= SHELVES_FROM ? []
+  : props.list.filter((plugin) => fitsSome(plugin) && plugin.source === "index" && !(props.screen ? plugins.installedOn(props.screen, plugin.id) : inUse(plugin))));
+const suits = computed(() => suited(offered.value, plugins.suits).slice(0, 12));
+const ranks = computed(() => mostUsed(offered.value, 9).map((plugin) => ({ plugin, status: status(plugin), staged: stagedOn(plugin) })));
+const fresh = computed(() => newest(offered.value.filter((plugin) => !suits.value.includes(plugin)), 10));
+const topicTiles = computed(() => (props.list.length > SHELVES_FROM ? topics.value.filter((item) => item.n > 1).sort((a, b) => b.n - a.n) : []));
+function why({ kind, name }: Suits) {
+  if (kind === "domain") return t("editor.plugins.store.why.works", { name: te(`editor.domains.${name}`) ? t(`editor.domains.${name}`) : name });
+  if (kind === "country") return t("editor.plugins.store.why.country", { name: new Intl.DisplayNames([editorLanguage()], { type: "region" }).of(name) || name });
+  return t(`editor.plugins.store.why.${kind === "integration" ? "works" : kind}`, { name });
+}
+// Words to try, where a search finds nothing: each finds something in the store.
+const tries = computed(() => t("editor.plugins.store.examples").split(",").map((word) => word.trim()).filter(Boolean));
+function look(word: string) { clearAll(); tab.value = "all"; query.value = word; }
 </script>
 
 <template>
@@ -125,12 +170,13 @@ const addTo = (plugin: Plugin) => {
         <span v-for="pill in pills" :key="pill.key" class="pb-pill" :data-pill="pill.key">{{ pill.label }}
           <button type="button" :aria-label="t('editor.plugins.filter_remove', { what: pill.label })" @click.prevent="pill.clear()"><Icon name="close" /></button>
         </span>
-        <input id="plugin-search" v-model="query" type="search" :placeholder="pills.length ? '' : t('editor.plugins.search')" autocomplete="off" spellcheck="false"
+        <input id="plugin-search" v-model="query" type="search" :aria-label="t('editor.plugins.search')" :placeholder="pills.length ? '' : tries.join(', ')" autocomplete="off" spellcheck="false"
           @keydown.backspace="!query && pills.length && pills[pills.length - 1].clear()" />
       </label>
       <div class="seg pb-tabs" role="tablist" id="plugin-tabs" :aria-label="t('editor.plugins.filter')">
         <button v-for="key in tabs" :key="key" type="button" role="tab" :aria-selected="tab === key" :aria-pressed="tab === key" :data-tab="key" @click="tab = key">{{ t(`editor.plugins.tabs.${key}`) }} <small>{{ count(key) }}</small></button>
       </div>
+      <span class="pb-end">
       <UiMenu align="end" width="260px">
         <template #trigger>
           <button type="button" class="pb-btn" id="plugin-filter" :class="{ on: pills.length }"><Icon name="filter-variant" />{{ t("editor.plugins.filter_button") }}<b v-if="pills.length" class="pb-count">{{ pills.length }}</b></button>
@@ -169,7 +215,30 @@ const addTo = (plugin: Plugin) => {
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </UiMenu>
+      </span>
     </div>
+    <!-- What stands above the store while someone looks around: on a screen's tab, what that screen runs. -->
+    <slot v-if="browsing" />
+    <template v-if="browsing">
+      <PluginShelf v-if="suits.length > 2" id="plugin-suits" :title="t('editor.plugins.store.suits')" :note="t('editor.plugins.store.suits_note')">
+        <PluginCard v-for="plugin in suits" :key="plugin.id" :plugin="plugin" :status="status(plugin)" :chosen="chosen === plugin.id" :staged="stagedOn(plugin)"
+          :why="why(plugins.suits[plugin.id])" @open="$emit('open', plugin)" @add="add(plugin)" />
+      </PluginShelf>
+      <PluginRanks v-if="ranks.length > 2" :list="ranks" :chosen="chosen" @open="(plugin: Plugin) => $emit('open', plugin)" @add="add" />
+      <PluginShelf v-if="fresh.length > 2" id="plugin-fresh" :title="t('editor.plugins.store.fresh')">
+        <PluginCard v-for="plugin in fresh" :key="plugin.id" :plugin="plugin" :status="status(plugin)" :chosen="chosen === plugin.id" :staged="stagedOn(plugin)"
+          @open="$emit('open', plugin)" @add="add(plugin)" />
+      </PluginShelf>
+      <section v-if="topicTiles.length > 2" class="store-shelf" id="plugin-topics">
+        <header class="shelf-head"><h3>{{ t("editor.plugins.topic_filter") }}</h3></header>
+        <div class="topic-tiles">
+          <button v-for="item in topicTiles" :key="item.name" type="button" class="topic-tile" :data-topic-tile="item.name" @click="toggleTopic(item.name, true)">
+            <span class="mdi" aria-hidden="true">{{ glyph(TOPIC_ICONS[item.name]) }}</span><b>{{ t(`editor.plugins.topics.${item.name}`) }}</b><small>{{ item.n }}</small>
+          </button>
+        </div>
+      </section>
+      <header v-if="offered.length" class="shelf-head all"><h3>{{ t("editor.plugins.store.all") }}</h3><small>{{ shown.length }}</small></header>
+    </template>
     <!-- In use: whether this app counts its plugins in the store, said and changed here (plugin_likes.py). -->
     <div v-if="tab === 'in_use' && plugins.sharing?.usable" class="notice plugin-counting" id="plugin-counting">
       <Icon name="home-outline" />
@@ -178,8 +247,14 @@ const addTo = (plugin: Plugin) => {
     </div>
     <div v-if="shown.length || !misfits.length" class="plugin-grid" role="list">
       <PluginCard v-for="plugin in shown" :key="plugin.id" :plugin="plugin" :status="status(plugin)" :chosen="chosen === plugin.id"
-        :staged="addTo(plugin) ? plugins.isSetAside(addTo(plugin)!, plugin.id) : null" @open="$emit('open', plugin)" @add="plugins.toggleSetAside(addTo(plugin)!, plugin)" />
-      <p v-if="!shown.length" class="pick-none">{{ nothing }}</p>
+        :staged="stagedOn(plugin)" @open="$emit('open', plugin)" @add="add(plugin)" />
+      <div v-if="!shown.length" class="pick-none store-none">
+        <p>{{ nothing }}</p>
+        <template v-if="words.length">
+          <p class="store-tries">{{ t("editor.plugins.store.try") }} <button v-for="word in tries" :key="word" type="button" class="chip" @click="look(word)">{{ word }}</button></p>
+          <p><a href="https://tessera-maxgramser.on-forge.com/wishlist" target="_blank" rel="noopener">{{ t("editor.plugins.store.wish") }}</a></p>
+        </template>
+      </div>
     </div>
     <!-- What does not fit: still there to look at, folded under the rest with the reason on each card. -->
     <div v-if="misfits.length" class="plugin-misfits" id="plugin-misfits">

@@ -43,6 +43,7 @@ ELSEWHERE = {
     # Paths that look like this repository's and are not.
     'tools/check.py': PLUGINS,
     'tools/store_image.py': PLUGINS,
+    'tools/build_shots.py': PLUGINS,
     'docs/FETCH.md': PLUGINS,
     'components/esp_video_camera/': CAMERA_PLUGIN,
     'components/sc202cs/': CAMERA_PLUGIN,

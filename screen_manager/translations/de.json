@@ -2560,14 +2560,16 @@
       },
       "may": {
         "title": "Was es darf",
-        "ha": "Nutzt diese Home Assistant-Befehle",
         "ha_none": "Führt keine Aktionen in Home Assistant aus",
         "network": "Verbindet sich mit {hosts}",
         "network_none": "Baut keine Verbindungen außerhalb von Home Assistant auf",
-        "read": "Liest diese Entitäten aus Home Assistant",
         "sends": "Sendet an {host}: {what}",
         "sends_option": "{attributes} der Entität, die du für {option} wählst",
-        "sends_state": "Zustand"
+        "sends_state": "Zustand",
+        "operates": "Steuert in deinem Zuhause: {what}",
+        "asks": "Liest Daten aus Home Assistant",
+        "nothing_else": "Und sonst nichts",
+        "exact": "Die genauen Rechte"
       },
       "warning": "Ein Plugin läuft mit vollem Zugriff auf deinem Bildschirm, auch auf sein WLAN und die Aktionen, die er in Home Assistant ausführen darf, und sein Build läuft in dieser App, wo er an deine Home-Assistant-Konfiguration herankommt. Füge nur Plugins von Autoren hinzu, denen du vertraust, oder lies zuerst den Code.",
       "room": {
@@ -2618,10 +2620,7 @@
       },
       "update_all": "{n} Bildschirm auf {version} aktualisieren | {n} Bildschirme auf {version} aktualisieren",
       "tab": {
-        "intro": "Die Plugins, die {screen} nutzt, und was noch dazukommen kann. Jede Änderung erstellt neue Firmware für diesen Bildschirm.",
         "all": "Alle Plugins",
-        "here": "Auf diesem Bildschirm",
-        "add": "Hinzufügen",
         "misfits": "Passt nicht auf diesen Bildschirm ({n}) | Passen nicht auf diesen Bildschirm ({n})",
         "fitting_only": "Nur was auf diesen Bildschirm passt",
         "none_more": "Nichts Weiteres dieser Art zum Hinzufügen.",
@@ -2640,7 +2639,8 @@
         "part_needs": "Braucht einen {what} am Bildschirm"
       },
       "readme": {
-        "title": "Lies mich"
+        "title": "Lies mich",
+        "more": "Weiterlesen"
       },
       "english_only": "Nur auf Englisch",
       "build_note": "Beim Installieren wird die Firmware dieses Bildschirms neu erstellt und per WLAN übertragen, ein paar Minuten pro Bildschirm. Das Plugin steht in der YAML des Bildschirms, also hat es auch ein Build in ESPHome Device Builder.",
@@ -2921,6 +2921,48 @@
       "back": {
         "button": "Zurück zu {version}",
         "not_running": "{screen} kam nach dem Update ohne {name} zurück. Zurück zur vorigen Version hilft meistens."
+      },
+      "store": {
+        "examples": "Zug, Müll, Solar, Musik",
+        "try": "Versuche es mit:",
+        "wish": "Gibt es das noch nicht? Wünsche es dir auf der Wunschliste",
+        "on": "Auf {screen}",
+        "suits": "Passt zu deinem Zuhause",
+        "suits_note": "Nach dem, was in deinem Home Assistant ist",
+        "used": "Am meisten genutzt",
+        "homes": "in {n} Zuhause | in {n} Zuhause",
+        "fresh": "Neu und aktualisiert",
+        "all": "Alle Plugins",
+        "back": "zurück",
+        "more": "weiter",
+        "why": {
+          "works": "Funktioniert mit {name}",
+          "device": "Passt zu: {name}",
+          "entity": "Kann {name} zeigen",
+          "country": "Für {name}"
+        }
+      },
+      "space": {
+        "plenty": "Noch viel Platz",
+        "left": "Noch {kb} KB Platz",
+        "tight": "Fast voll: noch {kb} KB",
+        "many": "Das sind viele: füge einzeln hinzu"
+      },
+      "after": {
+        "plenty": "Passt auf {screen}, danach ist noch viel Platz",
+        "left": "Passt auf {screen}, danach sind noch {kb} KB frei",
+        "tight": "Passt auf {screen}, aber dann ist es fast voll: noch {kb} KB"
+      },
+      "shots": {
+        "label": "Bilder von {name}",
+        "large": "groß zeigen",
+        "tiles": "Auf einer Seite",
+        "page": "Die ganze Seite",
+        "card": "Sein Fenster",
+        "saver": "Bildschirmschoner",
+        "column": "In der Seitenleiste",
+        "bar": "In der oberen Leiste",
+        "settings": "Die Einstellungen"
       }
     },
     "plugin_tile": {

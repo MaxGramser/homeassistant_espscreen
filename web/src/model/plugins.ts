@@ -1,5 +1,6 @@
 // Plugins (docs/PLUGINS.md): what the add-on says about a plugin (plugins.editor_plugin, from the index, a link or a
 // test folder), and whether it fits a screen. Pure functions only, so the Plugins page and its tests share one rule.
+import type { PluginPicture, PluginShot } from "./plugin-store";
 import { andList, editorLanguage, t } from "../i18n";
 import type { PluginPick, PluginValue, Screen } from "../types";
 import rules from "./page-rules.json";
@@ -215,6 +216,8 @@ export type Plugin = {
   sends?: PluginSends;
   readme: Texts;                      // markdown; the app shows it in the editor's language, else in English
   image?: string | null;              // its picture for the Plugins page (store.png), served by the add-on: api/plugins/<id>/image
+  cover?: PluginPicture | null;       // its store picture without words, and the screens that run it (plugins/shots.py)
+  shots?: PluginShot[];
   changelog?: Texts;                  // its CHANGELOG.md: a `## <version>` heading per release, newest first
   languages: string[];                // the languages its own texts are complete in
   inputs?: PluginInput[];             // what a person fills in when adding it: a key, a pin, a name

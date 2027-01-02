@@ -2560,14 +2560,16 @@
       },
       "may": {
         "title": "Co może robić",
-        "ha": "Używa tych poleceń Home Assistant",
         "ha_none": "Nie wykonuje żadnych akcji w Home Assistant",
         "network": "Łączy się z {hosts}",
         "network_none": "Nie łączy się z niczym poza Home Assistant",
-        "read": "Odczytuje te encje z Home Assistant",
         "sends": "Wysyła do {host}: {what}",
         "sends_option": "{attributes} encji, którą wybierzesz dla {option}",
-        "sends_state": "stan"
+        "sends_state": "stan",
+        "operates": "Steruje w twoim domu: {what}",
+        "asks": "Odczytuje dane z Home Assistant",
+        "nothing_else": "I nic więcej",
+        "exact": "Dokładne uprawnienia"
       },
       "warning": "Wtyczka działa na Twoim ekranie z pełnym dostępem do niego, także do jego Wi-Fi i akcji, które ekran może wykonywać w Home Assistant, a jej kompilacja działa w tej aplikacji, gdzie ma dostęp do Twojej konfiguracji Home Assistant. Dodawaj tylko wtyczki od autorów, którym ufasz, albo najpierw przeczytaj kod.",
       "room": {
@@ -2618,10 +2620,7 @@
       },
       "update_all": "Zaktualizuj {n} ekran do {version} | Zaktualizuj {n} ekrany do {version} | Zaktualizuj {n} ekranów do {version}",
       "tab": {
-        "intro": "Wtyczki, których używa {screen}, i co jeszcze można dodać. Każda zmiana kompiluje nowy firmware dla tego ekranu.",
         "all": "Wszystkie wtyczki",
-        "here": "Na tym ekranie",
-        "add": "Dodaj",
         "misfits": "Nie pasuje do tego ekranu ({n}) | Nie pasują do tego ekranu ({n}) | Nie pasują do tego ekranu ({n})",
         "fitting_only": "Tylko to, co pasuje do tego ekranu",
         "none_more": "Nie ma nic więcej tego rodzaju do dodania.",
@@ -2640,7 +2639,8 @@
         "part_needs": "Potrzebuje na ekranie: {what}"
       },
       "readme": {
-        "title": "Przeczytaj"
+        "title": "Przeczytaj",
+        "more": "Czytaj dalej"
       },
       "english_only": "Tylko po angielsku",
       "build_note": "Instalacja ponownie kompiluje firmware tego ekranu i wysyła go przez Wi-Fi, kilka minut na ekran. Wtyczka jest w YAML ekranu, więc kompilacja w ESPHome Device Builder też ją zawiera.",
@@ -2921,6 +2921,48 @@
       "back": {
         "button": "Wróć do {version}",
         "not_running": "{screen} wrócił po aktualizacji bez {name}. Powrót do poprzedniej wersji zwykle pomaga."
+      },
+      "store": {
+        "examples": "Pociąg, śmieci, solar, muzyka",
+        "try": "Spróbuj:",
+        "wish": "Jeszcze tego nie ma? Poproś o to na liście życzeń",
+        "on": "Na {screen}",
+        "suits": "Pasuje do twojego domu",
+        "suits_note": "Na podstawie tego, co masz w Home Assistant",
+        "used": "Najczęściej używane",
+        "homes": "w {n} domu | w {n} domach | w {n} domach",
+        "fresh": "Nowe i zaktualizowane",
+        "all": "Wszystkie wtyczki",
+        "back": "wstecz",
+        "more": "dalej",
+        "why": {
+          "works": "Działa z: {name}",
+          "device": "Pasuje do: {name}",
+          "entity": "Może pokazać: {name}",
+          "country": "Kraj: {name}"
+        }
+      },
+      "space": {
+        "plenty": "Jeszcze dużo miejsca",
+        "left": "Zostało {kb} KB",
+        "tight": "Prawie pełny: zostało {kb} KB",
+        "many": "To dużo: dodawaj po jednej"
+      },
+      "after": {
+        "plenty": "Mieści się na {screen}, zostaje dużo miejsca",
+        "left": "Mieści się na {screen}, zostaje {kb} KB",
+        "tight": "Mieści się na {screen}, ale będzie prawie pełny: {kb} KB"
+      },
+      "shots": {
+        "label": "Obrazy: {name}",
+        "large": "powiększ",
+        "tiles": "Na stronie",
+        "page": "Cała strona",
+        "card": "Jej okno",
+        "saver": "Wygaszacz ekranu",
+        "column": "Na pasku bocznym",
+        "bar": "Na górnym pasku",
+        "settings": "Ustawienia"
       }
     },
     "plugin_tile": {

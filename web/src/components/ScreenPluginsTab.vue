@@ -1,17 +1,16 @@
 <script setup lang="ts">
-// A screen's Plugins tab, beside Layout and Screen settings: what this screen runs, and under it everything else there is,
-// in the same index as the Plugins page (PluginIndex.vue: search, tabs, filter, order), for this screen alone.
+// A screen's Plugins tab, beside Layout and Screen settings: the store of the Plugins page (PluginIndex.vue: search,
+// shelves, tabs, filter, order) for this screen alone, with what the screen runs at its top (plugins/PluginsHere.vue).
 import { computed, ref, watch } from "vue";
 import { t } from "../i18n";
 import type { Plugin } from "../model/plugins";
-import PluginCard from "./PluginCard.vue";
 import PluginDetail from "./PluginDetail.vue";
 import PluginIndex from "./PluginIndex.vue";
 import PluginLink from "./PluginLink.vue";
 import PluginTray from "./PluginTray.vue";
 import BuildLog from "./BuildLog.vue";
 import PluginFailures from "./plugins/PluginFailures.vue";
-import ScreenUpdates from "./plugins/ScreenUpdates.vue";
+import PluginsHere from "./plugins/PluginsHere.vue";
 import BuildHistory from "./BuildHistory.vue";
 import Icon from "./ui/Icon.vue";
 import { useUiStore } from "../stores/ui";
@@ -44,41 +43,23 @@ watch(() => plugins.focus, (id) => {
 <template>
   <div class="screen-plugins" id="screen-plugins" :class="{ 'with-detail': panel }">
     <div class="sp-list">
-      <div class="sp-head">
-        <p class="sp-intro">{{ t("editor.plugins.tab.intro", { screen: screen.name }) }}</p>
-        <div class="sp-actions">
-          <button type="button" class="btn quiet" id="screen-plugin-link" :aria-pressed="panel === 'link'" @click="panel = 'link'; openId = null"><Icon name="link-variant" />{{ t("editor.plugins.add_link") }}</button>
-          <button type="button" class="btn link" id="screen-plugin-all" @click="ui.go('#plugins')">{{ t("editor.plugins.tab.all") }}<Icon name="arrow-right" /></button>
-        </div>
-      </div>
-
       <!-- What did not build on this screen, first: why, the build's log to download, and the way to try again. -->
       <PluginFailures :screen="screen" @open="show" />
-
-      <!-- The same word as the Plugins page: plugins share this screen's memory, and many at once can make it unstable. -->
-      <div class="notice warn plugin-risk" id="screen-plugin-risk" role="note">
-        <Icon name="alert-circle-outline" />
-        <span class="notice-text"><strong>{{ t("editor.plugins.risk.title") }}</strong>{{ t("editor.plugins.risk.text") }}</span>
-      </div>
 
       <!-- This screen's build, whoever asked for it, with its log; a failed one stays until the next build. -->
       <BuildLog :screen="screen" />
 
-      <!-- Every update of this screen, firmware and plugins, in one card and one build. -->
-      <ScreenUpdates :screen="screen" />
-
-      <section class="sp-group">
-        <h3>{{ t("editor.plugins.tab.here") }}</h3>
-        <div class="plugin-grid" role="list">
-          <PluginCard v-for="plugin in here" :key="plugin.id" :plugin="plugin" :status="plugins.statusOn(plugin, screen)" :chosen="openId === plugin.id" @open="show(plugin)" />
-          <p v-if="!here.length" class="sp-empty">{{ t("editor.plugins.none_installed") }}</p>
-        </div>
+      <!-- The store for this screen: the search on top, then what the screen runs, then everything else there is. -->
+      <section id="screen-plugin-add">
+        <PluginIndex :list="others" :searched="here" :screen="screen" :chosen="openId" @open="show">
+          <PluginsHere :screen="screen" :list="here" :chosen="openId" @open="show" />
+        </PluginIndex>
       </section>
 
-      <section v-if="others.length" class="sp-group" id="screen-plugin-add">
-        <h3>{{ t("editor.plugins.tab.add") }}</h3>
-        <PluginIndex :list="others" :searched="here" :screen="screen" :chosen="openId" @open="show" />
-      </section>
+      <div class="sp-actions">
+        <button type="button" class="btn quiet" id="screen-plugin-link" :aria-pressed="panel === 'link'" @click="panel = 'link'; openId = null"><Icon name="link-variant" />{{ t("editor.plugins.add_link") }}</button>
+        <button type="button" class="btn link" id="screen-plugin-all" @click="ui.go('#plugins')">{{ t("editor.plugins.tab.all") }}<Icon name="arrow-right" /></button>
+      </div>
 
       <!-- What happened to this screen's builds, each with its log. -->
       <BuildHistory :screen="screen" />

@@ -47,6 +47,13 @@ describe("which screen", () => {
     expect(familyLead(mixed.slice(0, 2)).key).toBe("a2");
     expect(familyLead(tiers.more[1]).key).toBe("b");
   });
+  it("lists the other families from the most tried to the least, and one's own last", () => {
+    const at = (key: string, inch: number, status: BoardRow["status"], more: Partial<BoardRow> = {}) => board(key, { inch, status, ...more });
+    const rows = [at("e1", 1, "experimental"), at("n1", 2, "new"), at("s1", 3, "stable"), at("own", 4, "stable", { own: { key: "own" } as never }),
+      at("n2", 5, "new"), at("pick", 6, "stable", { recommended: true }), at("e2", 7, "experimental"), at("s2", 8, "stable")];
+    const { recommended, more } = familyTiers(boardFamilies(rows));
+    expect([...recommended, ...more].map((family) => family[0].key)).toEqual(["pick", "s1", "s2", "n1", "n2", "e1", "e2", "own"]);
+  });
 });
 
 describe("what it is called and how it hangs", () => {
@@ -222,7 +229,7 @@ describe("a board someone added", () => {
   it("stands after Tessera's, also one of the same name and size", () => {
     const rows = boardsMatching([...ROWS, board("own-x", { status: "experimental", own })], "", "");
     const tiers = familyTiers(boardFamilies(rows));
-    expect(tiers.more.map((family) => family.map((b) => b.key))).toEqual([["a", "a2"], ["b"], ["c"], ["own-x"]]);
+    expect(tiers.more.map((family) => family.map((b) => b.key))).toEqual([["a", "a2"], ["c"], ["b"], ["own-x"]]);
     expect(familyOf(rows, rows[4]).map((b) => b.key)).toEqual(["own-x"]);
   });
   it("is drawn with the letters nearest to its own density", () => {

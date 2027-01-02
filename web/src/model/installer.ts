@@ -41,9 +41,15 @@ export const familyStatus = (family: readonly BoardRow[]) =>
 /** A recommended board (boards.yaml `recommended`): stable, and the project's pick. */
 const picked = (board: BoardChoice) => board.status === "stable" && !!board.recommended;
 /** The families split in two (app 0.4.102): the recommended ones, which have a recommended model, first and apart, and
- * every other one (proven, new or experimental) under them, each in the order it comes. */
+ * every other one under them, the most tried first: stable, new, experimental, then the ones someone added themselves,
+ * which the project never tried. Boards as far along as each other keep the order they come in. */
+const TRIED = ["stable", "new", "experimental"];
+const tried = (family: readonly BoardRow[]) => (family[0].own ? TRIED.length : TRIED.indexOf(familyStatus(family)));
 export function familyTiers(families: readonly BoardRow[][]) {
-  return { recommended: families.filter((family) => family.some(picked)), more: families.filter((family) => !family.some(picked)) };
+  return {
+    recommended: families.filter((family) => family.some(picked)),
+    more: families.filter((family) => !family.some(picked)).sort((one, other) => tried(one) - tried(other)),
+  };
 }
 /** The model a click on a family's card picks: its recommended one, else its first stable one, else its first. */
 export const familyLead = (family: readonly BoardRow[]) => family.find(picked) || family.find((b) => b.status === "stable") || family[0];

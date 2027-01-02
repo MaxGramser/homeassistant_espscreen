@@ -5050,14 +5050,16 @@
       },
       "may": {
         "title": "What it may do",
-        "ha": "Uses these Home Assistant commands",
         "ha_none": "Runs no Home Assistant actions",
         "network": "Connects to {hosts}",
         "network_none": "Makes no connections outside Home Assistant",
-        "read": "Reads these entities from Home Assistant",
         "sends": "Sends to {host}: {what}",
         "sends_option": "{attributes} of the entity you choose for {option}",
-        "sends_state": "state"
+        "sends_state": "state",
+        "operates": "Operates in your home: {what}",
+        "asks": "Reads data from Home Assistant",
+        "nothing_else": "And nothing else",
+        "exact": "The exact rights"
       },
       "warning": "A plugin runs on your screen with full access to it, including its Wi-Fi and the actions it may perform in Home Assistant, and its build runs in this app, where it can reach your Home Assistant configuration. Only add plugins from makers you trust, or read the code first.",
       "room": {
@@ -5108,10 +5110,7 @@
       },
       "update_all": "Update {n} screen to {version} | Update {n} screens to {version}",
       "tab": {
-        "intro": "The plugins {screen} runs, and what it can add. What you add is installed together, in one build of this screen.",
         "all": "All plugins",
-        "here": "On this screen",
-        "add": "Add",
         "misfits": "Does not fit this screen ({n}) | Do not fit this screen ({n})",
         "fitting_only": "Only what fits this screen",
         "none_more": "Nothing more of this kind to add.",
@@ -5130,7 +5129,8 @@
         "part_needs": "Needs a {what} on the screen"
       },
       "readme": {
-        "title": "Read me"
+        "title": "Read me",
+        "more": "Read more"
       },
       "english_only": "In English only",
       "build_note": "Installing builds this screen's firmware again and sends it over Wi-Fi, a few minutes per screen. The plugin is in the screen's YAML, so a build in ESPHome Device Builder has it too.",
@@ -5410,6 +5410,48 @@
       "back": {
         "button": "Back to {version}",
         "not_running": "{screen} came back without {name} after the update. Going back to the version before usually helps."
+      },
+      "store": {
+        "examples": "Train, waste, solar, music",
+        "try": "Try:",
+        "wish": "Is it not there yet? Ask for it on the wish list",
+        "on": "On {screen}",
+        "suits": "Suits your home",
+        "suits_note": "From what is in your Home Assistant",
+        "used": "Most used",
+        "homes": "in {n} home | in {n} homes",
+        "fresh": "New and updated",
+        "all": "All plugins",
+        "back": "back",
+        "more": "next",
+        "why": {
+          "works": "Works with {name}",
+          "device": "Made for your {name}",
+          "entity": "Can show {name}",
+          "country": "For {name}"
+        }
+      },
+      "space": {
+        "plenty": "Plenty of room left",
+        "left": "{kb} KB of room left",
+        "tight": "Almost full: {kb} KB left",
+        "many": "That is a lot: add one at a time"
+      },
+      "after": {
+        "plenty": "Fits on {screen}, with plenty of room left",
+        "left": "Fits on {screen}, with {kb} KB left",
+        "tight": "Fits on {screen}, but then it is almost full: {kb} KB left"
+      },
+      "shots": {
+        "label": "Pictures of {name}",
+        "large": "show large",
+        "tiles": "On a page",
+        "page": "The whole page",
+        "card": "Its window",
+        "saver": "Screensaver",
+        "column": "In the sidebar",
+        "bar": "In the top bar",
+        "settings": "Its settings"
       }
     },
     "plugin_tile": {

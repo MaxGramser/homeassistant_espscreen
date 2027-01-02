@@ -36,10 +36,11 @@ from plugins.likes import Likes
 from plugins.previews import Previews
 from plugins.settings import Settings
 from plugins.shelf import Shelf
+from plugins.shots import Shots
 from plugins.store_page import StorePage
 
 
-class Plugins(Shelf, Likes, StorePage, Previews, Drawing, Fitting, Changes, Building, Files, Data, Settings, Answers):
+class Plugins(Shelf, Likes, Shots, StorePage, Previews, Drawing, Fitting, Changes, Building, Files, Data, Settings, Answers):
     def __init__(self, manager, data_dir, config_dir, session_factory=None):
         self.manager = manager
         # When this app started: a plugin build the app restarted during is started once more (settle) as soon as its
@@ -70,6 +71,8 @@ class Plugins(Shelf, Likes, StorePage, Previews, Drawing, Fitting, Changes, Buil
         self.likes = {'counts': {}, 'etag': None, 'checked': 0.0, 'fresh': {}}
         # stats.json: per plugin its likes, rating, ratings and homes; `fresh` as for likes, from this app's own rating.
         self.stats = {'numbers': {}, 'etag': None, 'fresh': {}}
+        # The store's pictures the plugins repository published (plugins/shots.py): (id, version) -> its cover and screens.
+        self.shots = {'files': {}, 'etag': None, 'checked': 0.0}
         self.folders = {}           # id -> Entry, from tessera-plugins/<id>/
         self.folder_errors = {}     # folder name -> what is wrong with it
         self.snapshots = {}         # (id, ref) -> Entry of an installed release

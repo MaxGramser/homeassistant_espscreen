@@ -33,7 +33,7 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
 | Add-on | `screen_manager/app/plugin_manifest.py` | Reads and checks a manifest. Standalone: the plugins repository's `tools/check.py` runs this file. `PLUGIN_API`. |
 | Add-on | `screen_manager/app/plugin_fetch.py` | The building block `fetch`: fill in, ask, map, cache (at most `MAX_QUESTIONS` questions, the one asked longest ago makes way, never one a tile follows), back off (a failure per question; a service that answers 429 or 503 is left alone as a whole host for as long as its Retry-After says, `ServiceBusy`). |
 | Add-on | `screen_manager/app/plugin_store.py` | `/data/plugins.json` (per screen) and `/data/plugin_secrets.json` (0600). |
-| Add-on | `screen_manager/app/plugins/` | The app's plugins, a trait per subject: what there is (`shelf.py`, a link to GitHub in `github.py`), the editor's payload (`store_page.py`), a change of a screen (`plan.py`, `addition.py`, `changes.py`), its build (`building.py`), the plugins file (`files.py`), a tile's state message and the fetch loop (`data.py`). |
+| Add-on | `screen_manager/app/plugins/` | The app's plugins, a trait per subject: what there is (`shelf.py`, a link to GitHub in `github.py`), the editor's payload (`store_page.py`, the store's pictures `shots.py`, why a plugin suits a home `at_home.py`), a change of a screen (`plan.py`, `addition.py`, `changes.py`), its build (`building.py`), the plugins file (`files.py`), a tile's state message and the fetch loop (`data.py`). |
 | Add-on | `firmware/sidecars.py` (`plugins_file`, `save_plugins`), `page_layout.py`, `core/plugin_tiles.py` (`plugin_tile`, `PLUGIN_MEMORY`), `page_delivery.py` (`plugins_of`) | The sidecar, the document, the layout check and price, the negotiation. |
 | Editor | `web/src/model/plugins.ts`, `web/src/stores/plugins.ts`, `web/src/components/Plugin*.vue`, `ScreenPluginsTab.vue` | The Plugins page, the screen's Plugins tab, a plugin tile in the library and the inspector. |
 | Add-on | `screen_manager/app/plugin_module.py`, `Plugins.module`, `modules_on` | A plugin's own code for the editor's preview: what a module says about itself, what is refused, where one comes from (a folder, what the app keeps, what the plugins repository published). docs/EMULATOR_ARCHITECTURE.md, "Plugins". |
@@ -569,16 +569,39 @@ needs something filled in before it builds (an input without a default) is not o
 
 ## Finding a plugin
 
-The Plugins page has a tab per type, read from the manifest (`plugin_type`: tiles, functions, hardware) and one for
-what is in use; the maker's `topics` are the chips under it. What fits none of the screens folds away under the list.
-One bar holds the search (what narrows the list shows in it as pills), the tabs, a Filter menu (topics, maker, only
-what fits) and the order: most liked by default, `featured.yaml` in the plugins repository breaking a tie, or best
-rated, most used, newest, or by name.
+The Plugins page and a screen's Plugins tab are one store, `PluginIndex.vue`; change how plugins are found in that one
+file. Handed a `screen`, its cards say how a plugin stands on that screen, Add sets it aside for that screen, and what
+folds away is what does not fit that one.
 
-The bar, the cards and the fold under them are one component, `PluginIndex.vue`. A screen's Plugins tab shows it too,
-under what the screen runs: handed the `screen`, its cards say how a plugin stands on that screen, Add sets it aside for
-that screen, and what folds away is what does not fit that one. There is no In use tab there, and a plugin the screen
-already runs comes up in the index only when a search finds it. Change how plugins are found in that one file.
+- **The bar** holds the search (what narrows the list shows in it as pills), a tab per type (read from the manifest,
+  `plugin_type`) with one for what is in use on the Plugins page, a Filter menu (topics, maker, only what fits) and the
+  order: most liked by default, `featured.yaml` in the plugins repository breaking a tie, or best rated, most used,
+  newest, or by name.
+- **A search** reads a plugin's name and line in every language its maker wrote. A word also finds the plugins that say
+  the same thing in another word: `web/src/model/plugin-words.ts` has a row per thing with its words in the editor's
+  languages ("vuilnis", "Abfall", "garbage"). A maker lists no search words. What says the word itself comes first. To
+  make a word find something, add it to its row, and never one that means other things as well.
+- **The shelves** are there while nobody has narrowed anything and the store holds more than a dozen plugins: what
+  suits this home, the most used, what was released last, and the topics. They offer only what fits and is not on the
+  screen yet.
+- **Suits your home** (`plugins/at_home.py`) gives a reason with every plugin, read from its manifest and from this Home
+  Assistant: an integration whose actions it calls is here, one device fills two or more of a tile's entities, an
+  entity has the attributes a tile asks for, a service it reads is of the home's country, or all it does is for one kind
+  of thing the home has. Nobody keeps a list, and nothing of it leaves the home.
+- **On a screen's tab** the top of the store is what that screen runs (`plugins/PluginsHere.vue`): an icon per plugin
+  with a mark on the ones that want something, the updates in one card, and the room left in words. A plugin the screen
+  runs comes up as a card only when a search finds it.
+
+What fits none of the screens folds away under the list, with the reason on each card.
+
+### Pictures
+
+The plugins repository draws every release it lists on GitHub (`tools/build_shots.py`): the real firmware of three
+screens with the plugin in it. Its branch `shots` holds, per release, a cover without words for the card and up to six
+screens for the details, with a list of their sizes and SHA-256. `plugins/shots.py` reads that list with the index,
+serves a picture at `api/plugins/<id>/shots/<file>` when an editor asks for it, takes only the file the list names, and
+keeps it. A plugin without them shows its maker's `store.png`, and one without that its icon. A plugin from a link, a
+branch or a folder has none of the index's pictures.
 
 ## Likes, ratings and counting
 

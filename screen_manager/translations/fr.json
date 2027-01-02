@@ -2560,14 +2560,16 @@
       },
       "may": {
         "title": "Ce qu'il peut faire",
-        "ha": "Utilise ces commandes Home Assistant",
         "ha_none": "N'exécute aucune action dans Home Assistant",
         "network": "Se connecte à {hosts}",
         "network_none": "Ne se connecte à rien en dehors de Home Assistant",
-        "read": "Lit ces entités dans Home Assistant",
         "sends": "Envoie à {host} : {what}",
         "sends_option": "{attributes} de l'entité que vous choisissez pour {option}",
-        "sends_state": "état"
+        "sends_state": "état",
+        "operates": "Commande chez vous : {what}",
+        "asks": "Lit des données de Home Assistant",
+        "nothing_else": "Et rien d’autre",
+        "exact": "Les droits exacts"
       },
       "warning": "Un plugin s'exécute sur votre écran avec un accès complet à celui-ci, y compris à son Wi-Fi et aux actions qu'il peut effectuer dans Home Assistant, et sa compilation s'exécute dans cette application, où il peut accéder à votre configuration Home Assistant. N'ajoutez que des plugins d'auteurs en qui vous avez confiance, ou lisez d'abord le code.",
       "room": {
@@ -2618,10 +2620,7 @@
       },
       "update_all": "Mettre à jour {n} écran vers {version} | Mettre à jour {n} écrans vers {version}",
       "tab": {
-        "intro": "Les plugins de {screen}, et ce qu'on peut encore y ajouter. Chaque changement compile un nouveau firmware pour cet écran.",
         "all": "Tous les plugins",
-        "here": "Sur cet écran",
-        "add": "Ajouter",
         "misfits": "Ne convient pas à cet écran ({n}) | Ne conviennent pas à cet écran ({n})",
         "fitting_only": "Seulement ce qui convient à cet écran",
         "none_more": "Rien d’autre de ce type à ajouter.",
@@ -2640,7 +2639,8 @@
         "part_needs": "Nécessite un {what} sur l'écran"
       },
       "readme": {
-        "title": "Lisez-moi"
+        "title": "Lisez-moi",
+        "more": "Lire la suite"
       },
       "english_only": "En anglais uniquement",
       "build_note": "L'installation recompile le firmware de cet écran et l'envoie par Wi-Fi, quelques minutes par écran. Le plugin est dans le YAML de l'écran, donc une compilation dans ESPHome Device Builder l'inclut aussi.",
@@ -2921,6 +2921,48 @@
       "back": {
         "button": "Revenir à {version}",
         "not_running": "{screen} est revenu sans {name} après la mise à jour. Revenir à la version précédente aide en général."
+      },
+      "store": {
+        "examples": "Train, déchets, solaire, musique",
+        "try": "Essayez :",
+        "wish": "Il n’existe pas encore ? Demandez-le sur la liste de souhaits",
+        "on": "Sur {screen}",
+        "suits": "Pour votre maison",
+        "suits_note": "D’après ce que contient votre Home Assistant",
+        "used": "Les plus utilisés",
+        "homes": "dans {n} maison | dans {n} maisons",
+        "fresh": "Nouveautés et mises à jour",
+        "all": "Tous les plugins",
+        "back": "précédent",
+        "more": "suivant",
+        "why": {
+          "works": "Fonctionne avec {name}",
+          "device": "Fait pour : {name}",
+          "entity": "Peut afficher {name}",
+          "country": "Pour : {name}"
+        }
+      },
+      "space": {
+        "plenty": "Encore beaucoup de place",
+        "left": "Encore {kb} Ko de place",
+        "tight": "Presque plein : encore {kb} Ko",
+        "many": "C’est beaucoup : ajoutez-les un par un"
+      },
+      "after": {
+        "plenty": "Tient sur {screen}, avec encore beaucoup de place",
+        "left": "Tient sur {screen}, il reste {kb} Ko",
+        "tight": "Tient sur {screen}, mais il sera presque plein : {kb} Ko"
+      },
+      "shots": {
+        "label": "Images de {name}",
+        "large": "agrandir",
+        "tiles": "Sur une page",
+        "page": "La page entière",
+        "card": "Sa fenêtre",
+        "saver": "Écran de veille",
+        "column": "Dans la barre latérale",
+        "bar": "Dans la barre supérieure",
+        "settings": "Ses réglages"
       }
     },
     "plugin_tile": {

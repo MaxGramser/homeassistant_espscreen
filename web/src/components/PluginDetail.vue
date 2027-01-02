@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// The details of one plugin, in the column on the right: who made it, what to do with it, its README, what it adds,
-// what it may do and the room it takes. On the Plugins page (no `screen`) the action is a box per screen, ticked where it
+// The details of one plugin, in the column on the right: who made it and what to do with it first, then what it looks
+// like and does, its README, what it adds, what it may do and the room it takes. On the Plugins page (no `screen`) the action is a box per screen, ticked where it
 // is on and greyed out with its reason where it does not fit (plugins/PluginOnScreens); in a screen's Plugins tab it is
 // the one action for that screen (plugins/PluginOnScreen). Taking it off is said here, once, for either.
 import { computed, ref, watch } from "vue";
 import { editorLanguage, editorNumber, t, te } from "../i18n";
-import { changesBetween, flashShare, inEditorLanguage, sendsLines, text, type Plugin } from "../model/plugins";
+import { changesBetween, flashShare, inEditorLanguage, text, type Plugin } from "../model/plugins";
 import { glyph } from "../model/topbar";
 import type { Screen } from "../types";
 import PluginReadme from "./PluginReadme.vue";
@@ -14,6 +14,8 @@ import PluginSetup from "./PluginSetup.vue";
 import StarPicker from "./StarPicker.vue";
 import PluginOnScreen from "./plugins/PluginOnScreen.vue";
 import PluginOnScreens from "./plugins/PluginOnScreens.vue";
+import PluginRights from "./plugins/PluginRights.vue";
+import PluginShots from "./plugins/PluginShots.vue";
 import Icon from "./ui/Icon.vue";
 import { useUiStore } from "../stores/ui";
 import { usePluginsStore } from "../stores/plugins";
@@ -96,6 +98,13 @@ const numbers = computed(() => [
   props.plugin.homes ? t("editor.plugins.numbers.homes", { n: props.plugin.homes }, props.plugin.homes) : "",
 ].filter(Boolean).join(" · "));
 
+// Its README without the title, which is the plugin's name once more; a long one folds after its first lines, so what the
+// plugin adds and may do is not a long way down.
+const README_FOLDS = 900;
+const readme = computed(() => text(props.plugin.readme).replace(/^\s*#\s[^\n]*\n+/, "").trim());
+const readmeOpen = ref(false);
+const readmeFolded = computed(() => !readmeOpen.value && readme.value.length > README_FOLDS);
+
 // Its picture for the Plugins page (store.png), large above its name; one the add-on cannot serve folds away.
 const failedPicture = ref<string | null>(null);
 
@@ -111,6 +120,10 @@ const history = computed(() => (!newsFrom.value ? changesBetween(text(props.plug
 <template>
   <div class="pd-top">
     <span class="plugin-icon large" :class="{ tessera: plugin.tessera }" aria-hidden="true"><span class="mdi">{{ glyph(plugin.icon) }}</span></span>
+    <div class="pd-title">
+      <h2 id="plugin-name">{{ text(plugin.name) }}</h2>
+      <p class="pd-by">{{ plugin.tessera ? t("editor.plugins.from_tessera") : t("editor.plugins.by", { maker: plugin.maintainer }) }}</p>
+    </div>
     <span class="pd-top-end">
       <!-- A heart for any plugin of the index, also one no screen runs: "great that you made this". -->
       <button v-if="plugin.source === 'index'" type="button" class="pd-like" id="plugin-like" :class="{ on: plugin.liked }" :aria-pressed="Boolean(plugin.liked)"
@@ -126,32 +139,7 @@ const history = computed(() => (!newsFrom.value ? changesBetween(text(props.plug
       <button type="button" class="btn quiet" @click="askingLike = false">{{ t("editor.common.cancel") }}</button>
     </div>
   </div>
-  <img v-if="plugin.image && failedPicture !== plugin.image" class="pd-picture" id="plugin-picture" :src="plugin.image" alt=""
-    decoding="async" @error="failedPicture = plugin.image ?? null" />
-  <div class="pd-title">
-    <h2 id="plugin-name">{{ text(plugin.name) }}</h2>
-    <p class="pd-by">
-      {{ plugin.tessera ? t("editor.plugins.from_tessera") : t("editor.plugins.by", { maker: plugin.maintainer }) }}
-      <template v-if="label !== 'test'"> · {{ t("editor.plugins.version", { version: plugin.version }) }}</template>
-      <template v-if="plugin.license"> · {{ plugin.license }}</template>
-    </p>
-    <p class="pd-chips">
-      <em class="plugin-chip" :class="label">{{ t(`editor.plugins.label.${label}`) }}</em>
-      <em v-if="stage" class="plugin-chip" :class="stage" id="plugin-stage">{{ t(`editor.plugins.stage.${stage}`) }}</em>
-      <em v-if="plugin.type" class="plugin-chip" id="plugin-type">{{ t(`editor.plugins.types.${plugin.type}`) }}</em>
-      <em v-for="name in plugin.topics || []" :key="name" class="plugin-chip topic">{{ t(`editor.plugins.topics.${name}`) }}</em>
-      <em v-for="mark in plugin.attributes" :key="mark" class="plugin-chip attribute">{{ t(`editor.plugins.attribute.${mark}`) }}</em>
-      <em v-if="englishOnly" class="plugin-chip attribute" id="plugin-english-only">{{ t("editor.plugins.english_only") }}</em>
-    </p>
-  </div>
-  <p v-if="text(plugin.summary)" class="pd-description">{{ text(plugin.summary) }}</p>
   <p v-if="numbers" class="pd-numbers" id="plugin-numbers"><Icon v-if="plugin.rating != null" name="star" class="pd-star" />{{ numbers }}</p>
-  <div v-if="plugins.canRate(plugin)" class="pd-rate" id="plugin-rate">
-    <span class="pd-rate-label">{{ plugin.stars ? t("editor.plugins.stars.yours") : t("editor.plugins.stars.give") }}</span>
-    <StarPicker :model-value="plugin.stars ?? null" :label="t('editor.plugins.stars.label', { name: text(plugin.name) })" :disabled="rating" small id="plugin-rate-stars" @update:model-value="rate" />
-    <button v-if="plugin.stars" type="button" class="btn link pd-rate-clear" id="plugin-rate-clear" :disabled="rating" @click="rate(null)">{{ t("editor.plugins.stars.clear") }}</button>
-  </div>
-  <p v-if="stage" class="pd-stage" id="plugin-stage-hint">{{ t(`editor.plugins.stage_hint.${stage}`) }}</p>
 
   <!-- Taking it off when another plugin needs it, or one only came along with it: said once, decided here. -->
   <div v-if="confirming" class="pd-confirm" id="plugin-remove-ask">
@@ -178,6 +166,26 @@ const history = computed(() => (!newsFrom.value ? changesBetween(text(props.plug
     <a v-if="newsCompare" class="pd-news-link" :href="newsCompare" target="_blank" rel="noopener">{{ t("editor.plugins.changes") }}</a>
   </section>
 
+  <!-- What it looks like: the screens that run it, or the one picture its maker drew. -->
+  <PluginShots v-if="plugin.shots?.length" :plugin="plugin" />
+  <img v-else-if="plugin.image && failedPicture !== plugin.image" class="pd-picture" id="plugin-picture" :src="plugin.image" alt=""
+    decoding="async" @error="failedPicture = plugin.image ?? null" />
+  <p v-if="text(plugin.summary)" class="pd-description">{{ text(plugin.summary) }}</p>
+  <p class="pd-chips">
+    <em v-if="label === 'test'" class="plugin-chip test">{{ t("editor.plugins.label.test") }}</em>
+    <em v-if="stage" class="plugin-chip" :class="stage" id="plugin-stage">{{ t(`editor.plugins.stage.${stage}`) }}</em>
+    <em v-if="plugin.type" class="plugin-chip" id="plugin-type">{{ t(`editor.plugins.types.${plugin.type}`) }}</em>
+    <em v-for="name in plugin.topics || []" :key="name" class="plugin-chip topic">{{ t(`editor.plugins.topics.${name}`) }}</em>
+    <em v-for="mark in plugin.attributes" :key="mark" class="plugin-chip attribute">{{ t(`editor.plugins.attribute.${mark}`) }}</em>
+    <em v-if="englishOnly" class="plugin-chip attribute" id="plugin-english-only">{{ t("editor.plugins.english_only") }}</em>
+  </p>
+  <p v-if="stage" class="pd-stage" id="plugin-stage-hint">{{ t(`editor.plugins.stage_hint.${stage}`) }}</p>
+  <div v-if="plugins.canRate(plugin)" class="pd-rate" id="plugin-rate">
+    <span class="pd-rate-label">{{ plugin.stars ? t("editor.plugins.stars.yours") : t("editor.plugins.stars.give") }}</span>
+    <StarPicker :model-value="plugin.stars ?? null" :label="t('editor.plugins.stars.label', { name: text(plugin.name) })" :disabled="rating" small id="plugin-rate-stars" @update:model-value="rate" />
+    <button v-if="plugin.stars" type="button" class="btn link pd-rate-clear" id="plugin-rate-clear" :disabled="rating" @click="rate(null)">{{ t("editor.plugins.stars.clear") }}</button>
+  </div>
+
   <!-- A plugin this screen runs: all of its settings in one place, in three groups by what a change does. -->
   <section v-if="here && hereSettings" class="pd-section pd-settings" id="plugin-settings">
     <h3>{{ t("editor.plugins.settings.title") }}</h3>
@@ -198,9 +206,10 @@ const history = computed(() => (!newsFrom.value ? changesBetween(text(props.plug
   </section>
 
   <!-- The plugin's README: what to do in Home Assistant, where a key comes from. Its own words, safely shown. -->
-  <section v-if="text(plugin.readme)" class="pd-section" id="plugin-readme">
+  <section v-if="readme" class="pd-section" id="plugin-readme">
     <h3>{{ t("editor.plugins.readme.title") }}</h3>
-    <PluginReadme :source="text(plugin.readme)" :repo="plugin.repo" :plugin="plugin.id" :version="plugin.ref" />
+    <div :class="{ 'pd-folded': readmeFolded }"><PluginReadme :source="readme" :repo="plugin.repo" :plugin="plugin.id" :version="plugin.ref" /></div>
+    <button v-if="readmeFolded" type="button" class="btn link pd-more" id="plugin-readme-more" @click="readmeOpen = true">{{ t("editor.plugins.readme.more") }}</button>
   </section>
 
   <section v-if="label !== 'test'" class="pd-section">
@@ -224,20 +233,7 @@ const history = computed(() => (!newsFrom.value ? changesBetween(text(props.plug
     </ul>
   </section>
 
-  <section class="pd-section">
-    <h3>{{ t("editor.plugins.may.title") }}</h3>
-    <ul class="pd-list">
-      <li><Icon name="home-outline" /><span>
-        <b>{{ plugin.permissions.home_assistant.length ? t("editor.plugins.may.ha") : t("editor.plugins.may.ha_none") }}</b>
-        <small v-if="plugin.permissions.home_assistant.length"><code v-for="kind in plugin.permissions.home_assistant" :key="kind">{{ kind }}</code></small>
-      </span></li>
-      <li v-if="plugin.permissions.read_entities?.length"><Icon name="eye-outline" /><span><b>{{ t("editor.plugins.may.read") }}</b><small><code v-for="entity in plugin.permissions.read_entities" :key="entity">{{ entity }}</code></small></span></li>
-      <li><Icon name="wifi-strength-off-outline" /><span><b>{{ plugin.permissions.network.length ? t("editor.plugins.may.network", { hosts: plugin.permissions.network.join(", ") }) : t("editor.plugins.may.network_none") }}</b></span></li>
-      <!-- What its fetches send of this Home Assistant (plugin API 0.27): an attribute of an entity the person chooses. -->
-      <li v-for="line in sendsLines(plugin)" :key="`sends-${line.host}`" class="plugin-sends"><Icon name="tray-arrow-up" /><span><b>{{ line.what }}</b></span></li>
-    </ul>
-    <p v-if="!plugin.tessera" class="pd-warning" id="plugin-warning">{{ t("editor.plugins.warning") }}</p>
-  </section>
+  <PluginRights :plugin="plugin" />
 
   <section v-if="plugins.forgettable(plugin)" class="pd-section" id="plugin-forget">
     <p class="pd-note">{{ plugin.source === "folder" ? t("editor.plugins.forget.note_folder", { id: plugin.id }) : t("editor.plugins.forget.note") }}</p>
@@ -256,6 +252,7 @@ const history = computed(() => (!newsFrom.value ? changesBetween(text(props.plug
     <p v-else-if="here" class="pd-room">{{ t("editor.plugins.room.large", { kb: kb(plugin.flash_kb + plugins.partsKb(here, plugin)) }) }}</p>
     <p v-else class="pd-room">{{ t("editor.plugins.room.per_screen", { kb: kb(plugin.flash_kb) }) }}</p>
     <p class="pd-room"><span class="pd-works">{{ t("editor.plugins.works.title") }}</span> {{ works }}</p>
+    <p class="pd-room pd-works">{{ [t("editor.plugins.version", { version: plugin.version }), plugin.license].filter(Boolean).join(" · ") }}</p>
   </section>
 
   <details v-if="history" class="pd-section pd-history" id="plugin-history">

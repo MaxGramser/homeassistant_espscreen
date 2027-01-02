@@ -2560,14 +2560,16 @@
       },
       "may": {
         "title": "Mit tehet",
-        "ha": "Ezeket a Home Assistant-parancsokat használja",
         "ha_none": "Nem futtat Home Assistant-műveleteket",
         "network": "Csatlakozik ide: {hosts}",
         "network_none": "A Home Assistanton kívül semmihez nem csatlakozik",
-        "read": "Ezeket az entitásokat olvassa a Home Assistantból",
         "sends": "Ide küld: {host}: {what}",
         "sends_option": "a(z) {option} mezőhöz választott entitás {attributes} értéke",
-        "sends_state": "állapot"
+        "sends_state": "állapot",
+        "operates": "Ezt vezérli az otthonodban: {what}",
+        "asks": "Adatokat olvas a Home Assistantból",
+        "nothing_else": "És semmi mást",
+        "exact": "A pontos jogosultságok"
       },
       "warning": "A bővítmény teljes hozzáféréssel fut a kijelződön, beleértve a Wi-Fi-t és azokat a műveleteket, amelyeket a kijelző a Home Assistantban végrehajthat, a fordítása pedig ebben az alkalmazásban fut, ahol hozzáfér a Home Assistant konfigurációdhoz. Csak megbízható készítőktől adj hozzá bővítményt, vagy előbb olvasd el a kódot.",
       "room": {
@@ -2618,10 +2620,7 @@
       },
       "update_all": "{n} kijelző frissítése erre: {version} | {n} kijelző frissítése erre: {version}",
       "tab": {
-        "intro": "A(z) {screen} bővítményei, és amit még kaphat. Minden módosítás új firmware-t fordít ehhez a kijelzőhöz.",
         "all": "Összes bővítmény",
-        "here": "Ezen a kijelzőn",
-        "add": "Hozzáadás",
         "misfits": "Nem jó ehhez a kijelzőhöz ({n}) | Nem jók ehhez a kijelzőhöz ({n})",
         "fitting_only": "Csak ami ehhez a kijelzőhöz jó",
         "none_more": "Ebből a fajtából nincs több hozzáadható.",
@@ -2640,7 +2639,8 @@
         "part_needs": "A kijelzőn kell: {what}"
       },
       "readme": {
-        "title": "Olvass el"
+        "title": "Olvass el",
+        "more": "Tovább olvasom"
       },
       "english_only": "Csak angolul",
       "build_note": "A telepítés újrafordítja a kijelző firmware-ét, és Wi-Fin küldi át, kijelzőnként néhány perc alatt. A bővítmény a kijelző YAML-jében van, így az ESPHome Device Builderben fordított firmware-ben is benne lesz.",
@@ -2921,6 +2921,48 @@
       "back": {
         "button": "Vissza erre: {version}",
         "not_running": "{screen} a frissítés után {name} nélkül tért vissza. Általában segít visszaállni az előző verzióra."
+      },
+      "store": {
+        "examples": "Vonat, szemét, napelem, zene",
+        "try": "Próbáld ezt:",
+        "wish": "Még nincs ilyen? Kérd a kívánságlistán",
+        "on": "Itt: {screen}",
+        "suits": "Illik az otthonodhoz",
+        "suits_note": "A Home Assistantod tartalma alapján",
+        "used": "A legtöbbet használt",
+        "homes": "{n} otthonban | {n} otthonban",
+        "fresh": "Új és frissített",
+        "all": "Minden bővítmény",
+        "back": "vissza",
+        "more": "tovább",
+        "why": {
+          "works": "Ezzel működik: {name}",
+          "device": "Ehhez illik: {name}",
+          "entity": "Meg tudja jeleníteni: {name}",
+          "country": "Ország: {name}"
+        }
+      },
+      "space": {
+        "plenty": "Még bőven van hely",
+        "left": "Még {kb} KB hely",
+        "tight": "Majdnem tele: még {kb} KB",
+        "many": "Ez sok: egyszerre egyet adj hozzá"
+      },
+      "after": {
+        "plenty": "Elfér itt: {screen}, és marad még bőven hely",
+        "left": "Elfér itt: {screen}, marad {kb} KB",
+        "tight": "Elfér itt: {screen}, de majdnem megtelik: {kb} KB marad"
+      },
+      "shots": {
+        "label": "Képek: {name}",
+        "large": "nagyítás",
+        "tiles": "Egy oldalon",
+        "page": "A teljes oldal",
+        "card": "Az ablaka",
+        "saver": "Képernyővédő",
+        "column": "Az oldalsávban",
+        "bar": "A felső sávban",
+        "settings": "A beállításai"
       }
     },
     "plugin_tile": {

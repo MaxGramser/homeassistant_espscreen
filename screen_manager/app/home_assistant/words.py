@@ -16,6 +16,9 @@ class Words:
         # The home's name in Home Assistant (get_config `location_name`): the energy card names the house with it, as
         # Home Assistant's own live power view does.
         self.location_name = ''
+        self.country = None
+        # Integrations by what Home Assistant calls them (read_integration_names).
+        self.integration_names = {}
         # Home Assistant's unit system; a climate entity's temperature carries no unit of its own.
         self.units = {}
         # Home Assistant's version (get_config), such as 2026.12.1: the MCP server goes by it (mcp_server/door.py).
@@ -83,6 +86,19 @@ class Words:
         resources = (found or {}).get('resources')
         return resources if isinstance(resources, dict) else {}
 
+    async def read_integration_names(self, domains):
+        """What Home Assistant calls these integrations (webostv: LG webOS TV), each asked for once; one it does not
+        answer for keeps its domain."""
+        for domain in sorted(set(domains) - set(self.integration_names)):
+            try:
+                found = await self.request('manifest/get', integration=domain)
+            except (TimeoutError, ConnectionError):
+                return
+            except Refused:
+                found = None
+            name = (found or {}).get('name')
+            self.integration_names[domain] = name if isinstance(name, str) and name else domain.replace('_', ' ').title()
+
     async def service_names_in(self, language):
         """Home Assistant's names of actions in `language` (the editor's), fetched once per language; the screens' own
         when Home Assistant doesn't answer."""
@@ -107,6 +123,8 @@ class Words:
             zone = ZoneInfo(config.get('time_zone') or 'UTC')
             moved = isinstance(self.time_zone, ZoneInfo) and self.time_zone.key != zone.key
             self.time_zone = zone
+            # The country the home is in (NL), which the plugin store reads (plugins/at_home.py).
+            self.country = config.get('country') if isinstance(config.get('country'), str) else None
             self.location_name = config.get('location_name') if isinstance(config.get('location_name'), str) else ''
             language = config.get('language')
             changed = isinstance(language, str) and language != self.ha_language

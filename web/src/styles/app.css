@@ -1656,7 +1656,8 @@ section.empty p { color: var(--muted); }
 .plugins-list { width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px 32px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; min-width: 0; }
 .plugin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .plugins.with-detail .plugin-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
-.plugin-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 12px; row-gap: 10px; align-items: start; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: left; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s; }
+.plugin-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 11px; row-gap: 10px; align-items: center; padding: 0 14px 13px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: left; cursor: pointer; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s, opacity 0.15s; }
+.plugin-card > .plugin-cover { grid-column: 1 / -1; margin: 0 -14px 2px; }
 .plugin-card:hover { border-color: var(--line-strong); box-shadow: 0 6px 20px rgba(20, 24, 40, 0.07); transform: translateY(-1px); }
 .plugin-card.chosen { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 /* A plugin that does not fit the chosen screen stays readable, a step back from the ones that do. */
@@ -1664,13 +1665,15 @@ section.empty p { color: var(--muted); }
 .plugin-card.misfit:not(.chosen) .plugin-icon { opacity: 0.6; }
 .plugin-icon { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: var(--seg); color: var(--ink-2); font-size: 22px; flex: none; }
 .plugin-icon.tessera { background: var(--accent-soft); color: var(--accent); }
-.plugin-icon.large { width: 52px; height: 52px; border-radius: 14px; font-size: 28px; }
+.plugin-icon.large { width: 60px; height: 60px; border-radius: 17px; font-size: 32px; }
 .plugin-icon .ui-icon { font-size: inherit; }
 .plugin-words { display: grid; gap: 1px; min-width: 0; align-self: center; }
+.plugin-words small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plugin-words b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plugin-words small { font-size: 12px; }
-.plugin-summary { grid-column: 1 / -1; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.plugin-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 22px; }
+.plugin-why { display: block; font-style: normal; font-weight: 550; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plugin-summary { grid-column: 1 / -1; align-self: start; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.plugin-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 30px; }
 .plugin-chip { font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--seg); color: var(--ink-2); white-space: nowrap; }
 .plugin-chip.tessera { background: var(--accent-soft); color: var(--accent); }
 .plugin-chip.community { background: var(--seg); color: var(--ink-2); }
@@ -1689,12 +1692,13 @@ section.empty p { color: var(--muted); }
 .plugin-state.misfit { font-weight: 400; }
 
 /* The details: a column of their own, as tall as the view, scrolling on their own. */
-.plugin-detail { position: sticky; top: 56px; align-self: start; height: calc(var(--main-h, 100vh) - 56px); width: 400px; max-width: 100vw; border-left: 1px solid var(--line); background: var(--surface); overflow: hidden; display: flex; }
+.plugin-detail { position: sticky; top: 56px; align-self: start; height: calc(var(--main-h, 100vh) - 56px); width: 440px; max-width: 100vw; border-left: 1px solid var(--line); background: var(--surface); overflow: hidden; display: flex; }
 .plugin-detail.drawer-enter-from, .plugin-detail.drawer-leave-to { width: 0; opacity: 0; }
-.plugin-detail-inner { width: 400px; max-width: 100vw; flex: none; overflow-y: auto; padding: 22px 24px 32px; display: flex; flex-direction: column; gap: 20px; }
-.pd-top { display: flex; align-items: flex-start; justify-content: space-between; }
-.pd-title { display: grid; gap: 6px; margin-top: -6px; }
-.pd-title h2 { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+.plugin-detail-inner { width: 440px; max-width: 100vw; flex: none; overflow-y: auto; padding: 22px 24px 32px; display: flex; flex-direction: column; gap: 20px; }
+.pd-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.pd-top-end { align-self: start; }
+.pd-title { display: grid; gap: 2px; min-width: 0; }
+.pd-title h2 { overflow-wrap: anywhere; line-height: 1.2; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
 .pd-by { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 .pd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pd-description { color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
@@ -1704,6 +1708,7 @@ section.empty p { color: var(--muted); }
 .pd-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .pd-note { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
 .pd-note .ui-icon { font-size: 17px; color: var(--good); }
+.pd-fits.tight .ui-icon, .pd-fits.many .ui-icon { color: var(--warn); }
 .pd-misfit { display: flex; align-items: flex-start; gap: 8px; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
 .pd-misfit .ui-icon { font-size: 17px; color: var(--muted); margin-top: 1px; }
 .pd-reason { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
@@ -1711,7 +1716,10 @@ section.empty p { color: var(--muted); }
 .pd-trust input { margin-top: 3px; }
 .pd-trust b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
 .pd-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.pd-section h3 { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.pd-section h3 { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+/* A long README, folded after its first lines. */
+.pd-folded { max-height: 230px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.pd-more { justify-self: start; padding-left: 0; }
 .pd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pd-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; }
 .pd-list li > .ui-icon { font-size: 17px; color: var(--ink-2); margin-top: 1px; }
@@ -1760,8 +1768,6 @@ section.empty p { color: var(--muted); }
 .screen-plugins { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
 .screen-plugins.with-detail { grid-template-columns: minmax(0, 1fr) auto; }
 .sp-list { min-height: 0; overflow: auto; padding: 22px; display: grid; gap: 22px; align-content: start; grid-template-columns: minmax(0, 1fr); }
-.sp-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.sp-intro { color: var(--ink-2); font-size: 13px; max-width: 620px; }
 .sp-actions { display: flex; align-items: center; gap: 14px; }
 .sp-actions .btn.link .ui-icon { margin: 0 0 0 2px; }
 .sp-group { display: grid; gap: 10px; }
@@ -1802,7 +1808,8 @@ section.empty p { color: var(--muted); }
 .build-steps li.waits { color: var(--ink-2); }
 .build-note.done .ui-icon { color: var(--good); }
 /* Every update of a screen in one card. */
-.sp-update-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; }
+.sp-updates-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; width: 100%; }
+.sp-update-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 28px; width: 100%; }
 .sp-update-list li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
 .sp-update-list li small { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sp-update-away { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
@@ -1917,24 +1924,19 @@ section.empty p { color: var(--muted); }
 /* ---- Ready to install: Add on a plugin card, and the tray in the corner that builds each screen once ----
    Add is the store's Get: a soft pill that turns into the accent once the plugin is set aside. The tray floats over
    the list in the bottom corner, left of the details when they are open, and folds to its head. */
-.plugin-card { cursor: pointer; }
 .plugin-card:focus-visible { outline: none; box-shadow: var(--focus); }
 .plugin-card.staged { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.plugin-card.addable { grid-template-columns: auto minmax(0, 1fr) auto; }
-/* A plugin's picture (store.png, 16:9) across the top of its card, to the card's edges, and large in its details. */
-.plugin-card.pictured { grid-template-rows: auto auto 1fr auto; }
-.plugin-picture { grid-column: 1 / -1; display: block; width: calc(100% + 32px); margin: -16px -16px 2px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 13px 13px 0 0; background: var(--seg); }
-.pd-picture { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; margin: 12px 0 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--seg); }
-.plugin-get { align-self: center; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; background: var(--seg); color: var(--accent); font-size: 19px; transition: background 0.15s, color 0.15s, transform 0.12s; }
-.plugin-get:hover { background: var(--accent-soft); }
-.plugin-get:active { transform: scale(0.9); }
+.pd-picture { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--seg); }
+.plugin-get { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 30px; padding: 0 13px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: background 0.15s, color 0.15s, transform 0.1s; }
+.plugin-get:hover { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+.plugin-get:active { transform: scale(0.96); }
 .plugin-get.on { background: var(--accent); color: var(--accent-ink); }
+.plugin-get .ui-icon { font-size: 15px; }
+.plugin-foot .plugin-get { margin-left: auto; }
 .plugin-get .ui-icon { margin: 0; }
-.get-enter-active, .get-leave-active { transition: opacity 0.12s, transform 0.12s; }
-.get-enter-from, .get-leave-to { opacity: 0; transform: scale(0.85); }
 
 .plugin-tray { position: fixed; right: 24px; bottom: 24px; z-index: 25; width: 340px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--pop-shadow); overflow: hidden; transition: right 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.with-detail .plugin-tray { right: 424px; }
+.with-detail .plugin-tray { right: 464px; }
 .pt-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; }
 .pt-head > .ui-icon { font-size: 20px; color: var(--muted); }
 .pt-stack { display: flex; padding-left: 2px; }
@@ -2022,11 +2024,33 @@ section.empty p { color: var(--muted); }
 #screen-plugin-risk { margin: 12px 0 0; }
 .plugin-counting > .ui-icon { font-size: 18px; color: var(--accent); flex: none; }
 .plugin-counting strong { display: block; color: var(--ink); }
-.plugin-index { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.plugin-index { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .plugin-misfits { display: grid; gap: 10px; margin-top: 6px; }
 .plugin-misfits-head { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--muted); padding: 4px 6px 4px 0; }
 .plugin-misfits-head:hover { color: var(--ink-2); }
 .plugin-misfits .plugin-card { opacity: 0.72; }
+/* The store's shelves (plugins/PluginShelf.vue, PluginRanks.vue) and its topics, one rhythm between them. */
+.store-shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; }
+.shelf-head { display: flex; align-items: baseline; gap: 8px; min-height: 30px; }
+.shelf-head h3 { font-size: 17px; font-weight: 650; letter-spacing: -0.015em; color: var(--ink); }
+.shelf-head small { font-size: 12.5px; color: var(--muted); }
+.shelf-head.all { margin-top: 10px; min-height: 0; }
+.shelf-keys { margin-left: auto; align-self: center; display: inline-flex; gap: 2px; }
+/* The row runs a little past its own edges, so a card's shadow is never cut. */
+.shelf-row { display: grid; grid-auto-flow: column; grid-auto-columns: min(280px, 82%); gap: 12px; margin: -4px -6px -12px; padding: 4px 6px 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 6px; scrollbar-width: none; }
+.shelf-row::-webkit-scrollbar { display: none; }
+.shelf-row > * { scroll-snap-align: start; }
+.topic-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+.topic-tile { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); text-align: left; transition: border-color 0.12s, background 0.12s; }
+.topic-tile:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.topic-tile .mdi { font-size: 20px; color: var(--accent); }
+.topic-tile b { flex: 1; min-width: 0; font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topic-tile small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.store-none { display: grid; gap: 14px; justify-items: center; }
+.store-none a { color: var(--accent); font-weight: 500; }
+.store-tries { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.store-tries .chip { height: 28px; padding: 0 12px; font-size: 12.5px; cursor: pointer; }
+.store-tries .chip:hover { color: var(--ink); border-color: var(--line-strong); }
 .plugin-likes { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .plugin-likes .ui-icon { font-size: 14px; }
 .plugin-likes.mine .ui-icon { color: var(--danger); }
@@ -2070,25 +2094,37 @@ section.empty p { color: var(--muted); }
 /* The plugin bar: one surface for finding a plugin. The search takes the room, what narrows the list sits in it as
    pills (Backspace takes the last one away), then the tabs, Filter with a count of what is on, and the order. Menus
    keep open while a filter is ticked, so several go in one visit. Wraps under itself when the details are open. */
-.plugin-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px; border-radius: 12px; background: var(--surface-2);
+.plugin-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 15px; background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--line); }
-.pb-search { flex: 1 1 240px; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 34px; padding: 0 8px; border-radius: 8px;
+.pb-search { flex: 1 1 320px; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 42px; padding: 0 12px; border-radius: 10px;
   background: var(--surface); box-shadow: 0 1px 2px rgba(20, 24, 40, 0.06); cursor: text; }
-.pb-search > .ui-icon { font-size: 18px; color: var(--muted); }
-.pb-search input { flex: 1; min-width: 80px; height: 32px; border: 0; padding: 0; background: transparent; box-shadow: none; font-size: 13.5px; outline: none; }
+.pb-search > .ui-icon { font-size: 20px; color: var(--muted); }
+.pb-search input { flex: 1; min-width: 80px; height: 40px; border: 0; padding: 0; background: transparent; box-shadow: none; font-size: 15px; outline: none; }
 .pb-pill { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 3px 0 9px; border-radius: 999px; font-size: 12px; font-weight: 550;
   background: var(--accent-soft); color: var(--accent); white-space: nowrap; animation: pb-pill 0.16s ease-out; }
 .pb-pill button { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: inherit; opacity: 0.7; }
 .pb-pill button:hover { opacity: 1; background: rgba(0, 0, 0, 0.06); }
 .pb-pill .ui-icon { font-size: 13px; }
 @keyframes pb-pill { from { transform: scale(0.85); opacity: 0; } }
-.pb-tabs { background: transparent; }
+.pb-search:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.pb-tabs { background: transparent; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .pb-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 8px; font-size: 12.5px; font-weight: 550; color: var(--ink-2);
   white-space: nowrap; transition: background 0.12s, color 0.12s; }
 .pb-btn .ui-icon { font-size: 17px; }
 .pb-btn:hover, .pb-btn[data-state="open"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(20, 24, 40, 0.06); }
 .pb-btn.on { color: var(--accent); }
 .pb-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; background: var(--accent); color: var(--surface); }
+.pb-end { margin-left: auto; display: inline-flex; gap: 2px; }
+/* With less room the search has a row of its own, the rest goes under it. */
+.plugin-index { container-type: inline-size; }
+@container (max-width: 1060px) { .pb-search { flex-basis: 100%; } }
+/* Two columns of the most used (PluginRanks.vue) hold an even number. */
+@container (max-width: 1029px) { .ranks li:nth-child(n+9) { display: none; } }
+@container (max-width: 560px) {
+  .shelf-head small, .shelf-keys { display: none; }
+  .shelf-head.all small { display: inline; }
+  .ranks li:nth-child(n+7) { display: none; }
+}
 .pb-check, .ui-menu-check { padding-left: 6px; }
 .pb-tick, .ui-menu-tick { display: inline-grid; place-items: center; width: 18px; color: var(--accent); flex: none; }
 .pb-tick .ui-icon, .ui-menu-tick .ui-icon { font-size: 16px; }

@@ -5050,14 +5050,16 @@
       },
       "may": {
         "title": "Wat hij mag",
-        "ha": "Gebruikt deze Home Assistant-commando's",
         "ha_none": "Voert geen acties uit in Home Assistant",
         "network": "Maakt verbinding met {hosts}",
         "network_none": "Maakt geen verbindingen buiten Home Assistant",
-        "read": "Leest deze entiteiten uit Home Assistant",
         "sends": "Stuurt naar {host}: {what}",
         "sends_option": "{attributes} van de entiteit die je kiest voor {option}",
-        "sends_state": "status"
+        "sends_state": "status",
+        "operates": "Bedient in je huis: {what}",
+        "asks": "Leest gegevens uit Home Assistant",
+        "nothing_else": "En verder niets",
+        "exact": "De precieze rechten"
       },
       "warning": "Een plugin draait op je scherm met volledige toegang ertoe, ook tot de Wi-Fi en de acties die het scherm in Home Assistant mag uitvoeren, en zijn build draait in deze app, waar hij bij je Home Assistant-configuratie kan. Voeg alleen plugins toe van makers die je vertrouwt, of lees eerst de code.",
       "room": {
@@ -5108,10 +5110,7 @@
       },
       "update_all": "{n} scherm bijwerken naar {version} | {n} schermen bijwerken naar {version}",
       "tab": {
-        "intro": "De plugins die {screen} draait, en wat er nog bij kan. Wat je toevoegt wordt samen geïnstalleerd, in één build van dit scherm.",
         "all": "Alle plugins",
-        "here": "Op dit scherm",
-        "add": "Toevoegen",
         "misfits": "Past niet op dit scherm ({n}) | Passen niet op dit scherm ({n})",
         "fitting_only": "Alleen wat op dit scherm past",
         "none_more": "Niets meer van deze soort om toe te voegen.",
@@ -5130,7 +5129,8 @@
         "part_needs": "Heeft een {what} op het scherm nodig"
       },
       "readme": {
-        "title": "Lees mij"
+        "title": "Lees mij",
+        "more": "Meer lezen"
       },
       "english_only": "Alleen in het Engels",
       "build_note": "Installeren bouwt de firmware van dit scherm opnieuw en stuurt die via wifi, een paar minuten per scherm. De plugin staat in de YAML van het scherm, dus een build in ESPHome Device Builder heeft hem ook.",
@@ -5410,6 +5410,48 @@
       "back": {
         "button": "Terug naar {version}",
         "not_running": "{screen} kwam na de update terug zonder {name}. Terug naar de vorige versie helpt meestal."
+      },
+      "store": {
+        "examples": "Trein, afval, zonnepanelen, muziek",
+        "try": "Probeer eens:",
+        "wish": "Is het er nog niet? Vraag erom op de wensenlijst",
+        "on": "Op {screen}",
+        "suits": "Past bij jouw huis",
+        "suits_note": "Op basis van wat er in je Home Assistant zit",
+        "used": "Meest gebruikt",
+        "homes": "in {n} huis | in {n} huizen",
+        "fresh": "Nieuw en bijgewerkt",
+        "all": "Alle plugins",
+        "back": "terug",
+        "more": "verder",
+        "why": {
+          "works": "Werkt met {name}",
+          "device": "Past bij je {name}",
+          "entity": "Kan {name} tonen",
+          "country": "Voor {name}"
+        }
+      },
+      "space": {
+        "plenty": "Nog ruim plaats",
+        "left": "Nog {kb} KB plaats",
+        "tight": "Bijna vol: nog {kb} KB",
+        "many": "Dat zijn er veel: voeg er een tegelijk toe"
+      },
+      "after": {
+        "plenty": "Past op {screen}, met daarna nog ruim plaats",
+        "left": "Past op {screen}, daarna is er nog {kb} KB",
+        "tight": "Past op {screen}, maar daarna is het bijna vol: nog {kb} KB"
+      },
+      "shots": {
+        "label": "Beelden van {name}",
+        "large": "groot tonen",
+        "tiles": "Op een pagina",
+        "page": "De hele pagina",
+        "card": "Zijn venster",
+        "saver": "Screensaver",
+        "column": "In de zijbalk",
+        "bar": "In de bovenbalk",
+        "settings": "De instellingen"
       }
     },
     "plugin_tile": {

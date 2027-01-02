@@ -2560,14 +2560,16 @@
       },
       "may": {
         "title": "Cosa può fare",
-        "ha": "Usa questi comandi di Home Assistant",
         "ha_none": "Non esegue azioni in Home Assistant",
         "network": "Si collega a {hosts}",
         "network_none": "Non si collega a nulla al di fuori di Home Assistant",
-        "read": "Legge queste entità da Home Assistant",
         "sends": "Invia a {host}: {what}",
         "sends_option": "{attributes} dell'entità che scegli per {option}",
-        "sends_state": "stato"
+        "sends_state": "stato",
+        "operates": "Controlla in casa tua: {what}",
+        "asks": "Legge dati da Home Assistant",
+        "nothing_else": "E nient’altro",
+        "exact": "I permessi esatti"
       },
       "warning": "Un plugin gira sul tuo schermo con pieno accesso, compresi il Wi-Fi e le azioni che lo schermo può eseguire in Home Assistant, e la sua compilazione gira in questa app, dove può accedere alla tua configurazione di Home Assistant. Aggiungi solo plugin di autori di cui ti fidi, o leggi prima il codice.",
       "room": {
@@ -2618,10 +2620,7 @@
       },
       "update_all": "Aggiorna {n} schermo a {version} | Aggiorna {n} schermi a {version}",
       "tab": {
-        "intro": "I plugin che usa {screen}, e cosa si può aggiungere. Ogni modifica compila un nuovo firmware per questo schermo.",
         "all": "Tutti i plugin",
-        "here": "Su questo schermo",
-        "add": "Aggiungi",
         "misfits": "Non adatto a questo schermo ({n}) | Non adatti a questo schermo ({n})",
         "fitting_only": "Solo ciò che è adatto a questo schermo",
         "none_more": "Nient’altro di questo tipo da aggiungere.",
@@ -2640,7 +2639,8 @@
         "part_needs": "Richiede un {what} sullo schermo"
       },
       "readme": {
-        "title": "Leggimi"
+        "title": "Leggimi",
+        "more": "Leggi tutto"
       },
       "english_only": "Solo in inglese",
       "build_note": "L'installazione ricompila il firmware di questo schermo e lo invia via Wi-Fi, qualche minuto per schermo. Il plugin è nello YAML dello schermo, quindi anche una compilazione in ESPHome Device Builder lo include.",
@@ -2921,6 +2921,48 @@
       "back": {
         "button": "Torna a {version}",
         "not_running": "{screen} è tornato senza {name} dopo l'aggiornamento. Tornare alla versione precedente di solito aiuta."
+      },
+      "store": {
+        "examples": "Treno, rifiuti, solare, musica",
+        "try": "Prova con:",
+        "wish": "Non c’è ancora? Chiedilo nella lista dei desideri",
+        "on": "Su {screen}",
+        "suits": "Per la tua casa",
+        "suits_note": "In base a ciò che c’è nel tuo Home Assistant",
+        "used": "I più usati",
+        "homes": "in {n} casa | in {n} case",
+        "fresh": "Nuovi e aggiornati",
+        "all": "Tutti i plugin",
+        "back": "indietro",
+        "more": "avanti",
+        "why": {
+          "works": "Funziona con {name}",
+          "device": "Adatto a: {name}",
+          "entity": "Può mostrare {name}",
+          "country": "Per: {name}"
+        }
+      },
+      "space": {
+        "plenty": "C’è ancora molto spazio",
+        "left": "Restano {kb} KB",
+        "tight": "Quasi pieno: restano {kb} KB",
+        "many": "Sono molti: aggiungine uno alla volta"
+      },
+      "after": {
+        "plenty": "Sta su {screen}, con ancora molto spazio",
+        "left": "Sta su {screen}, restano {kb} KB",
+        "tight": "Sta su {screen}, ma poi è quasi pieno: {kb} KB"
+      },
+      "shots": {
+        "label": "Immagini di {name}",
+        "large": "ingrandisci",
+        "tiles": "In una pagina",
+        "page": "La pagina intera",
+        "card": "La sua finestra",
+        "saver": "Salvaschermo",
+        "column": "Nella barra laterale",
+        "bar": "Nella barra superiore",
+        "settings": "Le impostazioni"
       }
     },
     "plugin_tile": {

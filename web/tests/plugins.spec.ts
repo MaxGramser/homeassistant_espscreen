@@ -226,10 +226,9 @@ describe("a plugin's picture", () => {
     const props = (more: Partial<Plugin>) => ({ plugin: plugin(more), status: { kind: "" as const, label: "" }, chosen: false });
     const card = mount(PluginCard, { props: props({ image: "api/plugins/bus/image?v=1" }) });
     expect(card.find("img.plugin-picture").attributes("src")).toBe("api/plugins/bus/image?v=1");
-    expect(card.classes()).toContain("pictured");
     await card.find("img.plugin-picture").trigger("error");
     expect(card.find("img.plugin-picture").exists()).toBe(false);
-    expect(card.classes()).not.toContain("pictured");
+    expect(card.find(".plugin-cover.bare").exists()).toBe(true);
     expect(mount(PluginCard, { props: props({}) }).find("img").exists()).toBe(false);
   });
 });

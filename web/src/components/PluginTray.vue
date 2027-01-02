@@ -8,6 +8,7 @@ import { editorNumber, t } from "../i18n";
 import { headroomKb, text, type Plugin } from "../model/plugins";
 import { glyph } from "../model/topbar";
 import type { Screen } from "../types";
+import { MANY_PLUGINS } from "../model/plugin-store";
 import Icon from "./ui/Icon.vue";
 import { usePluginsStore } from "../stores/plugins";
 
@@ -39,7 +40,6 @@ const builds = computed(() => groups.value.length === 1
   : t("editor.plugins.tray.builds", { n: groups.value.length }));
 async function install() { await plugins.installTray(); trust.value = false; }
 // How many plugins a screen runs once this group is built; from MANY on the tray says that this many can make it unstable.
-const MANY = 4;
 const runsAfter = (group: (typeof groups.value)[number]) => plugins.index.filter((p) => plugins.installedOn(group.screen, p.id)).length
   + plugins.testsOn(group.screen).length + group.plugins.length + plugins.trayAlong(group).length - group.removes.length;
 </script>
@@ -105,7 +105,7 @@ const runsAfter = (group: (typeof groups.value)[number]) => plugins.index.filter
               </select>
             </label>
             <p v-if="plugins.trayPlan(group)?.error" class="pt-room over">{{ plugins.trayPlan(group)!.error }}</p>
-            <p v-if="group.plugins.length && runsAfter(group) >= MANY" class="pt-room over pt-many" :data-screen="group.screen.id">{{ t("editor.plugins.risk.many", { screen: group.screen.name, n: runsAfter(group) }) }}</p>
+            <p v-if="group.plugins.length && runsAfter(group) >= MANY_PLUGINS" class="pt-room over pt-many" :data-screen="group.screen.id">{{ t("editor.plugins.risk.many", { screen: group.screen.name, n: runsAfter(group) }) }}</p>
             <template v-if="small(group.screen)">
               <div class="pd-meter pt-meter" :class="{ tight: over(group.screen, group.plugins) }" role="meter" aria-valuemin="0" :aria-valuemax="headroomKb(group.screen)" :aria-valuenow="plugins.setAsideKb(group.screen, group.plugins)">
                 <i class="added" :style="{ left: 0, width: Math.min(100, (plugins.setAsideKb(group.screen, group.plugins) / Math.max(1, headroomKb(group.screen))) * 100) + '%' }"></i>

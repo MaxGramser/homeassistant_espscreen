@@ -25,6 +25,7 @@ class Plugins(Controller):
             web.post('/api/plugins/{plugin}/ask', self.ask),
             web.put('/api/plugins/counting', self.counting),
             web.get('/api/plugins/{plugin}/image', self.image),
+            web.get('/api/plugins/{plugin}/shots/{file}', self.shot),
             web.get('/api/plugins/modules', self.modules),
             web.get('/api/plugins/{plugin}/module', self.module),
             web.get('/api/plugins/drawings', self.drawings),
@@ -56,6 +57,8 @@ class Plugins(Controller):
         await self.manager.plugins.refresh_index(force=request.query.get('refresh') == '1')
         await self.manager.plugins.refresh_links(force=request.query.get('refresh') == '1')
         await self.manager.plugins.refresh_likes()
+        await self.manager.plugins.refresh_shots()
+        await self.manager.plugins.refresh_reasons()
         return web.json_response(self.manager.plugins.payload(REQUEST_LANGUAGE.get()))
 
     async def answer_suggested(self, request):
@@ -146,6 +149,13 @@ class Plugins(Controller):
         if body is None:
             raise web.HTTPNotFound()
         return web.Response(body=body, content_type='image/png')
+
+    async def shot(self, request):
+        # One of a plugin's pictures in the store (plugins/shots.py); its address names its bytes, so a browser keeps it.
+        body = await self.manager.plugins.shot(request.match_info['plugin'], request.match_info['file'])
+        if body is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=body, content_type='image/webp', headers={'Cache-Control': 'private, max-age=31536000, immutable'})
 
     async def modules(self, request):
         # The plugins of a screen whose own code the preview of this number can load (plugin_module.py).

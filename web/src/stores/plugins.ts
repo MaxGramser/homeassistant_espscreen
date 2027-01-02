@@ -9,8 +9,9 @@ import { useStarted } from "../composables/useStarted";
 import { getJson, send } from "../api";
 import { t } from "../i18n";
 import { boardTitle } from "../model/boards";
-import { attachLine, barItemView, barTypesOf, choiceKey, pluginSaverKey, saverTypesOf, compareUrl, fit, isTest, nodeOf, ownYaml, pluginTileId, testPlugin,
+import { attachLine, barItemView, barTypesOf, choiceKey, pluginSaverKey, saverTypesOf, compareUrl, fit, isTest, nodeOf, ownYaml, PLUGIN_HOST_KB, pluginTileId, testPlugin,
   text, tileTypesOf, type AppFit, type EntityFacts, type Installed, type Plugin, type PluginFailure, type PluginTileOption, type Texts } from "../model/plugins";
+import { roomOn, type Suits } from "../model/plugin-store";
 import type { PluginSharing, Screen } from "../types";
 import { useBuildsStore } from "./builds";
 import { useInventoryStore } from "./inventory";
@@ -31,7 +32,7 @@ type Payload = {
   plugins: Plugin[]; installed: Record<string, Installed[]>; secrets: Record<string, Record<string, boolean>>;
   folders: { path: string; errors: Record<string, string> }; entities?: { id: string; name: string }[];
   entity_facts?: EntityFacts; devices?: Record<string, string>;
-  features?: Record<string, string[]>; fit?: AppFit; likes?: { consented?: boolean };
+  features?: Record<string, string[]>; fit?: AppFit; likes?: { consented?: boolean }; suits?: Record<string, Suits>;
 };
 
 export const usePluginsStore = defineStore("plugins", () => {
@@ -44,6 +45,8 @@ export const usePluginsStore = defineStore("plugins", () => {
   const index = ref<Plugin[]>([]);
   const installed = ref<Record<string, Installed[]>>({});
   const loaded = ref(false);
+  // Why a plugin suits this home, by plugin, from the add-on (plugins/at_home.py).
+  const suits = ref<Record<string, Suits>>({});
   // From the add-on: which secrets are set (never their values), the plugins file of a screen with its own YAML, and the
   // lists of choices it fetched. What a screen is building is the builds store's (buildOf), as every build is.
   const secrets = ref<Record<string, Record<string, boolean>>>({});
@@ -113,10 +116,16 @@ export const usePluginsStore = defineStore("plugins", () => {
   const hostless = (screen: Screen) => !(installed.value[nodeOf(screen)] || []).some((item) => item.state !== "failed");
   const fits = (plugin: Plugin, screen: Screen | null) => fit(plugin, screen, (screen && appFit.value[screen.id]) || {}, Boolean(screen && hostless(screen)));
 
+  const countOn = (screen: Screen) => (installed.value[nodeOf(screen)] || []).filter((item) => item.state !== "failed").length;
+  /** The room a screen has, or has left once this plugin is on it too, in a word (model/plugin-store.ts). */
+  const roomFor = (screen: Screen, plugin?: Plugin) => roomOn(screen, countOn(screen), plugin,
+    plugin ? plugin.flash_kb + partsKb(screen, plugin) + (hostless(screen) ? PLUGIN_HOST_KB : 0) : 0);
+
   // The add-on's plugins (api/plugins). Asked again when a plugin build of some screen starts or ends (start).
   function reloadPlugins(refresh = false) {
     return getJson<Payload>(refresh ? "plugins?refresh=1" : "plugins").then((data) => {
       index.value = Array.isArray(data?.plugins) ? data.plugins : [];
+      suits.value = data?.suits || {};
       installed.value = data?.installed && typeof data.installed === "object" ? data.installed : {};
       secrets.value = data?.secrets || {};
       folders.value = data.folders || { path: "", errors: {} };
@@ -673,12 +682,12 @@ export const usePluginsStore = defineStore("plugins", () => {
   }
 
   return {
-    index, installed, loaded, received, secrets, files, choices, entities, entityFacts, devices, pluginEntities, folders, features, likeConsent, likeAsk, sharing, appFit,
+    index, installed, loaded, received, suits, secrets, files, choices, entities, entityFacts, devices, pluginEntities, folders, features, likeConsent, likeAsk, sharing, appFit,
     values, parts, attached, focus, consented, plans, providers, tray, pending, pluginsEnabled, trayGroups, forgettable, forgetLink, updatesEverywhere,
     // What the Plugins page, a screen's tab and the cards read as they draw (stores/lookup.ts); choicesFor and planOn
     // answer at once and ask the add-on for what they do not have yet.
     ...lookups({
-      pluginTileOf, barItemOf, saverOf, saversFor, fits, choicesFor, choicesPending, tapActionsFor, barItemsFor, entitiesIn, needsConsent, realScreens,
+      pluginTileOf, barItemOf, saverOf, saversFor, fits, roomFor, choicesFor, choicesPending, tapActionsFor, barItemsFor, entitiesIn, needsConsent, realScreens,
       otherOrigin, hasUpdate, updatesOn, failuresOn, newsOn, tilesOn, partsOn, valueOf, needsAttach, pluginsFile, setupChanged, setupReady, secretSet, partsKb,
       installedOn, buildingOn, testsOn, allTests, labelOf, stageOf, statusOn, statusOverall, planOn, comesAlong, neededBy, canLike, canRate,
       isSetAside, isTakingOff, trayPlan, trayAlong, trayReady, setAsideKb, removalPlan, newsFrom, compareFor, screenLine,
