@@ -72,6 +72,8 @@ class Firmware(Profiles, Wifi, Sidecars, Edits, Bridge, Images, Environment, Job
         # What the app knows of a profile's chip without a cable (chip_revision.known): the manager's, from the screen's
         # "Screen chip" sensor or its Override YAML. A callable of the profile's file name; None on its own (a test).
         self.chip_of = None
+        # Where a profile's screen is on the network now (Manager.address_of_profile); None on its own (a test).
+        self.address_of = None
         # The app's build line (build_queue.BuildQueue), which alone starts a job here; None on its own (a test).
         self.builds = None
         # The build server builds go to first when it is on (build_server.BuildServer, docs/BUILDS.md "On a build

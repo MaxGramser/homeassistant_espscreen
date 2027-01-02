@@ -104,11 +104,22 @@ class Screens:
         return [{**screen, 'area': screen.get('area') or self.rooms.named(screen.get('node'), getattr(ha, 'areas', []))}
                 for screen in self._screens]
 
+    def screen_of_profile(self, file):
+        """(the screen a profile builds, the address it is reached at now), each None when this app cannot tell."""
+        profiles = self.firmware.profile_names()
+        for screen in self.screens():
+            profile, address = self.updates.resolve(screen, profiles)
+            if profile == file:
+                return screen, address
+        return None, None
+
+    def address_of_profile(self, file):
+        return self.screen_of_profile(file)[1]
+
     def chip_of_profile(self, file):
         """What this app knows of the chip of the screen a profile builds, without a cable (chip_revision.known): the
         screen's own "Screen chip" sensor, else its Override YAML. None when neither says."""
-        profiles = self.firmware.profile_names()
-        screen = next((s for s in self.screens() if self.updates.resolve(s, profiles)[0] == file), None)
+        screen, _ = self.screen_of_profile(file)
         try:
             override = self.firmware.override(file).get('content')
         except (OSError, ValueError):

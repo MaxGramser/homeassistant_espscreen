@@ -403,7 +403,9 @@ class Updater:
             return False
         if not await self.turn(build):
             return None
-        return await self.job(profile, 'upload', host)
+        # Its turn may come long after its build: to where the screen is now.
+        screen = self.screen(inbox)
+        return await self.job(profile, 'upload', (screen and self.resolve(screen)[1]) or host)
 
     async def turn(self, build):
         """A build made ahead in a round waits, beside the line, until every screen before it in the round has ended:

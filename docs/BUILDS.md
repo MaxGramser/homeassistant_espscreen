@@ -274,6 +274,12 @@ remote build: the app speaks the sending side of it, as an ESPHome Device Builde
 4. **Build screens on this server** is on from then on. Every build goes there: updates, plugin builds, New screen and
    Firmware & USB.
 
+When the build server gets another address (a router hands out a new one, or its network cable goes out and it is on
+Wi-Fi), the app finds it again by itself: Home Assistant knows which devices are on the network, and among those with
+the server's name only the one with its fingerprint is taken (`BuildServer._find_again`,
+`home_assistant/neighbours.py`). It does not work when Home Assistant knows the computer by a wholly different name;
+then pair it again at its new address.
+
 The build server and Tessera must reach each other on the local network. Over a VPN or across networks it may work,
 but ESPHome does not support remote builds there, and neither does Tessera.
 

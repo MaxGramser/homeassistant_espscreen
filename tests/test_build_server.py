@@ -14,6 +14,7 @@ import tempfile
 import time
 import types
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
 
@@ -535,6 +536,61 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.02)
         self.assertEqual(self.server.view()['connection'], 'refused')
 
+    async def at_old_address(self, near, other=False):
+        """The paired server, which the app still has at an address nothing answers at, or another server (`other`), and
+        what Home Assistant sees on the network."""
+        await self.paired()
+        await self.server.stop()
+        self.server.server.update(host='localhost' if other else '127.0.0.2')
+        if other:
+            self.server.server['pin'] = '0' * 64
+        self.asked = 0
+
+        async def neighbours():
+            self.asked += 1
+            return near
+        self.server.neighbours = neighbours
+        self.server.start()
+
+    async def until(self, *connections):
+        for _ in range(400):
+            if self.server.connection in connections:
+                return
+            await asyncio.sleep(0.02)
+        self.fail(f'{self.server.connection} {self.server.error}')
+
+    async def test_a_server_at_a_new_address_is_found_again_by_its_fingerprint(self):
+        with mock.patch.object(build_server.server, 'STEP_SECONDS', 0.3):
+            await self.at_old_address([('Television', '127.0.0.9'), ('workshop-pc', '127.0.0.1')])
+            await self.until('online')
+        self.assertEqual(self.server.server['host'], '127.0.0.1')
+        again = BuildServer(self.data, version='2026.9.0')
+        self.assertEqual((again.server['host'], again.server['state']), ('127.0.0.1', 'paired'))
+
+    async def test_another_server_with_the_same_name_is_never_taken(self):
+        await self.at_old_address([('Workshop PC', '127.0.0.1')], other=True)
+        await self.until('mismatch')
+        self.assertEqual((self.server.server['host'], self.asked), ('localhost', 1))
+
+    async def test_a_server_that_is_off_is_looked_for_once_in_a_while(self):
+        with mock.patch.object(build_server.server, 'STEP_SECONDS', 0.1), \
+                mock.patch.object(build_server.server, 'RETRY_SECONDS', (0.01,)):
+            await self.at_old_address([('Television', '127.0.0.1')])
+            await self.until('offline')
+            await asyncio.sleep(0.5)
+        self.assertEqual((self.server.server['host'], self.asked), ('127.0.0.2', 1))
+
+    def test_what_home_assistant_sees_as_names_and_addresses(self):
+        from home_assistant.neighbours import devices
+        self.assertEqual(list(devices({'add': [
+            {'mac_address': 'aa', 'hostname': 'Macmini', 'ip_address': '192.168.1.5'},
+            {'name': 'Mac mini van Max._ssh._tcp.local.', 'ip_addresses': ['192.168.1.5', 'fe80::1%2']},
+            {'hostname': '', 'ip_address': '192.168.1.6'}, {'hostname': 'odd'}]})),
+            [('Macmini', '192.168.1.5'), ('Mac mini van Max', '192.168.1.5')])
+        same = build_server.server.same_machine
+        self.assertTrue(same('Mac-mini-van-Max', 'Mac mini van Max') and same('Mac-mini-van-Max', 'Macmini'))
+        self.assertFalse(same('Mac-mini-van-Max', 'Mac') or same('Mac-mini-van-Max', 'Television') or same('', 'x'))
+
     async def test_forget_stops_sending_builds(self):
         await self.paired()
         view = await self.server.forget()
@@ -673,6 +729,25 @@ class FirmwareTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.seeded)   # the compile cache a build here starts from
         self.assertTrue(any('Building here instead' in line for line in self.firmware.logs))
         self.assertEqual(self.firmware.served_file(self.firmware.profile('kitchen.yaml'), 'install', 'host'), [])
+
+    async def sent_to(self, target, addresses):
+        """Where an install goes whose screen is at each of `addresses` in turn: before the build, then after it."""
+        places, sent = iter(addresses), []
+        self.firmware.address_of = lambda file: next(places)
+        self.firmware.build_env = lambda profile: {}
+
+        async def command(profile, stage, before, after, env, options=()):
+            sent.append(after[1])
+        self.firmware.command = command
+        await self.firmware.carry_out(self.firmware.profile('kitchen.yaml'), 'install', target)
+        return sent
+
+    async def test_an_install_goes_to_where_the_screen_is_after_the_build(self):
+        self.assertEqual(await self.sent_to('192.168.1.20', ['192.168.1.20', '192.168.1.31']), ['192.168.1.31'])
+        self.assertEqual(self.firmware.job['target'], '192.168.1.31')
+        # Away for Home Assistant just now, or an address a person chose: as asked.
+        self.assertEqual(await self.sent_to('192.168.1.20', ['192.168.1.20', None]), ['192.168.1.20'])
+        self.assertEqual(await self.sent_to('192.168.1.99', ['192.168.1.20', '192.168.1.31']), ['192.168.1.99'])
 
     async def test_a_failure_on_the_server_fails_the_job(self):
         self.server.outcome = Failed('The build failed on Workshop PC')

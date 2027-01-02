@@ -250,6 +250,7 @@ class Jobs:
     async def carry_out(self, profile, action, target):
         """The commands of a job one after another; RuntimeError when one fails."""
         env = self.build_env(profile)
+        own = self.address_of(profile.name) if self.address_of else None
         if action == 'install' and on_usb(target) and not profile.name.endswith(self.BRIDGE_SUFFIX):
             await self.read_chip(profile, target)
         if action == 'validate':
@@ -265,6 +266,11 @@ class Jobs:
             if not await self.compile_on_server(profile, env):
                 await self.compile_here(profile)
         if action == 'install' or action in SENDS:
+            # A build takes minutes, in which a screen may get another address (its cable went out, GitHub #551). One sent
+            # to where it was goes to where it is; an address a person chose stays.
+            if own and target == own and (now := self.address_of(profile.name)) and now != own:
+                self.logs.append(f'The screen is at another address now: {now}.')
+                target = self.job['target'] = now
             if on_usb(target):
                 self.reached.came(profile.name, 'tried')   # a write that breaks off may still have left it on the screen
             table = ['--partition-table'] if action == 'widen' else []

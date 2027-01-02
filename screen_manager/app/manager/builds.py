@@ -10,6 +10,7 @@ import own_boards
 import plugins
 from build_queue import FOR_NO_SCREEN, BuildQueue
 from firmware import Firmware
+from home_assistant.neighbours import neighbours
 from updates import Updater
 
 
@@ -22,6 +23,7 @@ class Builds:
         self.build_logs = build_logs.BuildLogs(self.path.parent)
         # The build server builds go to first when it is on (build_server/, docs/BUILDS.md "On a build server").
         self.build_server = self.firmware.server = build_server.BuildServer(self.path.parent, self.notify)
+        self.build_server.neighbours = lambda: neighbours(self.ha)
         # What the builds leave in /data, and the clean-up the owner starts or turns on (build_files.py, docs/BUILDS.md).
         self.build_files = build_files.BuildFiles(self.build_queue, self.path.parent, self.notify,
                                                   self.firmware.unfetched_folders)
@@ -34,6 +36,7 @@ class Builds:
         self.updates = Updater(self, self.path.parent / 'updates.json')
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile
+        self.firmware.address_of = self.address_of_profile
 
     def build_room(self):
         """The memory a build here would have against what its heaviest file needs (build_memory.py), and whether the

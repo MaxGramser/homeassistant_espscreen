@@ -22,6 +22,7 @@
 - **New screen lists the boards by how well they are tried.** Behind **I have another screen** the recommended ones come first, then the stable, the new and the experimental ones. They stood mixed. Updating the app is enough.
 - **Installing a screen is easier to follow.** In **New screen** one large tile now fills up as far as the installation is, and says in large words what is happening. When nothing can be counted for a moment, the tile pulses gently, so you see it is still busy. Updating the app is enough.
 - **A new screen has its first tiles sooner.** Once the installation is done, Tessera shows a first layout for it right away. Choose **Put it on the screen** and it is there, or **Choose it yourself** to start with an empty page. You can change everything afterwards. Updating the app is enough.
+- **A new network address no longer gets in the way.** When your build server gets another address, Tessera finds it again by itself, so your screens keep being built on the faster computer. And a screen whose address changes while its update is being built still gets that update.
 
 ## 0.4.140 (firmware 0.88.0)
 - **The Dock always marks the page you are looking at.** With the Dock always under your tiles, it could mark another page, or two or three at once, after the page changed by itself, from an automation or with a swipe. It happened on screens with a page that is drawn to the edges of the glass, such as a media player over the whole page. Update your screens to get this.

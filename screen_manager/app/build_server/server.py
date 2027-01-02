@@ -20,6 +20,14 @@ LOG = logging.getLogger('screen_manager')
 FRAME_MAX = 4 * 1024 * 1024
 PAIR_WAIT_SECONDS = 3600    # pair_status is answered when the person accepts, refuses, or the window closes
 RETRY_SECONDS = (2, 5, 10, 30)
+SEARCH_SECONDS = 300   # between two looks for a server that left its address (BuildServer._find_again)
+
+
+def same_machine(one, other):
+    """Whether two names can be one computer's: "Mac-mini-van-Max", "Mac mini van Max" and a router's "Macmini". Only
+    who to ask; the fingerprint says whether it is the server."""
+    one, other = (re.sub(r'[^a-z0-9]', '', name.lower()) for name in (one, other))
+    return min(len(one), len(other)) >= 5 and (one.startswith(other) or other.startswith(one))
 
 
 class BuildServer:
@@ -54,6 +62,9 @@ class BuildServer:
         self.connection = 'off'   # off, connecting, online, offline, refused, mismatch
         self.error = ''
         self.previewed = {}       # (host, port) -> the server's pin, from the preview the person checked
+        # Gives (name, address) of the devices on the network (home_assistant/neighbours.py); None on its own (a test).
+        self.neighbours = None
+        self.searched = None      # when it last looked for a server that left its address
         self.task = None          # the link while paired, or the wait for the person to accept
         self.building = None      # what the server builds for this app now: {'file', 'phase', 'started'}
         # Per profile the bundle the server built last, its images and when: an update builds, then installs, the same
@@ -272,6 +283,10 @@ class BuildServer:
                 attempt = 0
             except Refused as error:
                 reason = error.args[0]
+                # Another device may have the old address by now, so an answer that is not the server's counts too.
+                if reason in ('unreachable', 'protocol', 'mismatch') and await self._find_again(server):
+                    attempt = 0
+                    continue
                 self.connection, self.error = ('mismatch', reason) if reason == 'mismatch' else \
                     ('refused', reason) if reason in ('unknown', 'rejected') else ('offline', reason)
                 self.changed()
@@ -286,6 +301,32 @@ class BuildServer:
             self.link = None
             await asyncio.sleep(RETRY_SECONDS[min(attempt, len(RETRY_SECONDS) - 1)])
             attempt += 1
+
+    async def _find_again(self, server):
+        """The paired server at a new address (a router gave it another one, or its cable went out and it is on Wi-Fi):
+        among the devices Home Assistant sees with its name, the one that answers with its fingerprint. Nothing is paired
+        anew and no other server is ever taken. True when its address changed."""
+        now = time.monotonic()
+        if self.neighbours is None or (self.searched is not None and now - self.searched < SEARCH_SECONDS):
+            return False
+        self.searched = now
+        try:
+            near = await self.neighbours()
+        except Exception as error:  # noqa: BLE001 - Home Assistant is away too, or has no such list
+            LOG.info('Looking for the build server on the network: %r', error)
+            self.searched = None
+            return False
+        for host in dict.fromkeys(address for name, address in near if same_machine(name, server['name'])):
+            if host == server['host']:
+                continue
+            with contextlib.suppress(Refused):
+                await self._one_shot(host, server['port'], 'preview', expect=server['pin'])
+                LOG.info('Build server %s moved from %s to %s', server['name'], server['host'], host)
+                server['host'] = host
+                self.searched = None
+                self.save()
+                return True
+        return False
 
     async def _session(self, server):
         timeout = aiohttp.ClientTimeout(total=None, sock_connect=STEP_SECONDS)
