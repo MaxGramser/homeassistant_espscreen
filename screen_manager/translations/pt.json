@@ -2474,8 +2474,6 @@
       "from_tessera": "Do Tessera",
       "by": "Por {maker}",
       "label": {
-        "tessera": "Do Tessera",
-        "community": "Comunidade",
         "test": "Teste"
       },
       "state": {

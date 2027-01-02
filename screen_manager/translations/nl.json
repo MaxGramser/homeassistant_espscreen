@@ -4963,8 +4963,6 @@
       "from_tessera": "Van Tessera",
       "by": "Door {maker}",
       "label": {
-        "tessera": "Van Tessera",
-        "community": "Community",
         "test": "Test"
       },
       "state": {

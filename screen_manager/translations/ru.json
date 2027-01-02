@@ -4963,8 +4963,6 @@
       "from_tessera": "От Tessera",
       "by": "Автор: {maker}",
       "label": {
-        "tessera": "От Tessera",
-        "community": "Сообщество",
         "test": "Тест"
       },
       "state": {

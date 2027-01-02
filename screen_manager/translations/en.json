@@ -4963,8 +4963,6 @@
       "from_tessera": "From Tessera",
       "by": "By {maker}",
       "label": {
-        "tessera": "From Tessera",
-        "community": "Community",
         "test": "Test"
       },
       "state": {

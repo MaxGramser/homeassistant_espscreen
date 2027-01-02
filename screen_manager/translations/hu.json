@@ -2474,8 +2474,6 @@
       "from_tessera": "A Tesserától",
       "by": "Készítő: {maker}",
       "label": {
-        "tessera": "A Tesserától",
-        "community": "Közösség",
         "test": "Teszt"
       },
       "state": {
