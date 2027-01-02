@@ -15,6 +15,7 @@ inline weather_mood::Air air_of(JsonVariant air) {
   if (!air.is<JsonObject>()) return {};
   return {number(air["r"]), number(air["c"]), number(air["w"]), number(air["b"]), number(air["u"]), number(air["t"])};
 }
+
 // What a scene's lamps shine in (the app's scene_light.py): each colour and its weight, the strongest first.
 inline scene_colours::Light light_of(JsonVariant from) {
   scene_colours::Light out;

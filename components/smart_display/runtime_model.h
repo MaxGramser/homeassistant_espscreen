@@ -442,7 +442,7 @@ struct Extra {
   float wind = NAN, feels = NAN, bearing = NAN, pressure = NAN, visibility = NAN;
 #ifdef SD_MOD_SCENE_TILES
   scene_colours::Light light;  // what a scene's lamps shine in, for its displays Disc and Colours
-  weather_mood::Air air;  // what the sky of a weather tile is drawn from (docs/SCENES.md), in one set of units
+  weather_mood::Air air;       // what the sky of a weather tile is drawn from (docs/SCENES.md), in one set of units
 #endif
   std::string wind_unit, pressure_unit, visibility_unit, rain_unit;
   std::string sunrise, sunset, duration, remaining;

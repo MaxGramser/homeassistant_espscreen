@@ -51,24 +51,28 @@ struct Wave {
 // height or width, never as a patch.
 struct Calm {
   ground_ink::Rgb to;
-  float much = 0;              // 0 to 1
-  float from = 0, whole = 0;   // where it begins and where it is whole, in parts of the run
+  float much = 0;             // 0 to 1
+  float from = 0, whole = 0;  // where it begins and where it is whole, in parts of the run
 };
 
 struct Field {
   float r = 0, g = 0, b = 0;
 };
 
-// A colour as the eye takes it (OKLab): how light it is, and its hue in two parts. From and to parts squared, as `Field`s
-// are mixed.
+// A colour as the eye takes it (OKLab): how light it is, and its hue in two parts. From and to parts squared, as
+// `Field`s are mixed.
 struct Seen {
   float light, a, b;
 };
+
 inline Seen seen(const Field &c) {
-  const float l = std::cbrt(0.4122f * c.r + 0.5363f * c.g + 0.0515f * c.b), m = std::cbrt(0.2119f * c.r + 0.6807f * c.g + 0.1074f * c.b),
+  const float l = std::cbrt(0.4122f * c.r + 0.5363f * c.g + 0.0515f * c.b),
+              m = std::cbrt(0.2119f * c.r + 0.6807f * c.g + 0.1074f * c.b),
               s = std::cbrt(0.0883f * c.r + 0.2817f * c.g + 0.6300f * c.b);
-  return {0.2105f * l + 0.7936f * m - 0.0041f * s, 1.9780f * l - 2.4286f * m + 0.4506f * s, 0.0259f * l + 0.7828f * m - 0.8087f * s};
+  return {0.2105f * l + 0.7936f * m - 0.0041f * s, 1.9780f * l - 2.4286f * m + 0.4506f * s,
+          0.0259f * l + 0.7828f * m - 0.8087f * s};
 }
+
 inline Field field(const Seen &c) {
   auto cube = [](float v) { return v * v * v; };
   const float l = cube(c.light + 0.3963f * c.a + 0.2158f * c.b), m = cube(c.light - 0.1056f * c.a - 0.0639f * c.b),
@@ -187,8 +191,8 @@ class Painting {
     }
   }
 
-  // And a shade from the foot up: less of the same light, and fuller in colour, or it would look grey. Lighter on a card
-  // whose words stand at its foot.
+  // And a shade from the foot up: less of the same light, and fuller in colour, or it would look grey. Lighter on a
+  // card whose words stand at its foot.
   void shade(Field &c, float y) const {
     const float much = (form == Form::TALL ? 0.15f : 0.25f) * soft_ * smooth(0.2f, 1.02f, y / h);
     const float left = (1 - much) * std::sqrt(1 - much);
@@ -243,7 +247,8 @@ struct Scene : roomy::InPsram {
 
   void set(const Painting &p, const Calm &calm, const Wave &wave = {}) {
     w = p.w, h = p.h;
-    // At most about 48 cells along the longer side: a picture over a whole glass is as smooth, and as quick to work out.
+    // At most about 48 cells along the longer side: a picture over a whole glass is as smooth, and as quick to work
+    // out.
     cell = std::max(p.form == Form::DISC ? 4 : 8, (std::max(w, h) + 47) / 48);
     columns = (w - 1) / cell + 2, rows = (h - 1) / cell + 2;
     points.resize(size_t(columns) * rows);

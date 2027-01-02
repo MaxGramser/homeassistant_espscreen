@@ -4,7 +4,8 @@
 // One rule for all of them; who draws says where the words are and gives the points behind them (docs/THEME.md).
 //
 //   1. An ink that reads at every point behind the words needs no help: of the two the one that stands out most.
-//   2. Only where neither does (bright and dark side by side) the drawing gives way behind the words, in its own colour:
+//   2. Only where neither does (bright and dark side by side) the drawing gives way behind the words, in its own
+//   colour:
 //      into the dark under light words (a photo, a cover), or into the light under dark ones (`Way`), for a drawing
 //      that is light itself and should not turn dark.
 //
@@ -57,9 +58,10 @@ constexpr float LEAVES = 44;  // a dusk that stands goes at this, so a drawing t
 struct Need {
   float reads = READS, well = WELL, leaves = LEAVES;
 };
+
 constexpr Need LARGE{}, SMALL{52, 56, 54};
 enum class Way : uint8_t { DARKER, LIGHTER };  // where a drawing goes behind words that do not read on it
-constexpr float TURNS = 12;   // and an ink that reads stays until the other stands out by this much more
+constexpr float TURNS = 12;         // and an ink that reads stays until the other stands out by this much more
 constexpr float MISSES = 0.05f;     // of the points that may read worse: a line that crosses the words, a star
 constexpr int DARK = 0, LIGHT = 1;  // the ink of the light look, and of the dark
 
@@ -100,15 +102,15 @@ inline Ground read(const std::vector<Rgb> &points, Rgb dark, Rgb light, Need nee
   uint32_t r = 0, g = 0, b = 0;
   for (const Rgb &c : points) r += c.r, g += c.g, b += c.b;
   const auto n = uint32_t(points.size());
-  out.dusk = mix({uint8_t(r / n), uint8_t(g / n), uint8_t(b / n)},
-                 way == Way::DARKER ? Rgb{0, 0, 0} : Rgb{255, 255, 255}, 8);
+  out.dusk =
+      mix({uint8_t(r / n), uint8_t(g / n), uint8_t(b / n)}, way == Way::DARKER ? Rgb{0, 0, 0} : Rgb{255, 255, 255}, 8);
   const Rgb ink = way == Way::DARKER ? light : dark;
   for (out.strength = 1; out.strength < 9 && stands(points, ink, out.dusk, out.strength) < need.well;) ++out.strength;
   return out;
 }
 
 constexpr float DEEP_SIGN = 46, DEEP_WORDS = 56;  // the tones between a light drawing and ink in its own colour
-constexpr float COLOURFUL = 0.72f;  // as full as that colour gets (HSL): pure red on pink hurts
+constexpr float COLOURFUL = 0.72f;                // as full as that colour gets (HSL): pure red on pink hurts
 
 // Ink in the colour of what it stands on: the points' average, deeper step by step until it stands out this much.
 inline Rgb deep(const std::vector<Rgb> &points, float apart) {

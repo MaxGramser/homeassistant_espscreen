@@ -20,7 +20,8 @@ struct PaintedFrom {
   bool key = false, page = false, letterbox = false,
        bar = false;          // a bedside key, a page tile, a letterboxed picture, the slider's bar
   Drawn mode = Drawn::NONE;  // the parts the card draws (drawn), each painted its own way
-  uint8_t coat = 0;          // what of it is in its scene's colours (its Coat in module_scene_colours.h), which dress() lays over this
+  uint8_t coat =
+      0;  // what of it is in its scene's colours (its Coat in module_scene_colours.h), which dress() lays over this
   bool operator==(const PaintedFrom &o) const {
     return palette == o.palette && look == o.look && accent == o.accent && key == o.key && page == o.page &&
            letterbox == o.letterbox && bar == o.bar && mode == o.mode && coat == o.coat;

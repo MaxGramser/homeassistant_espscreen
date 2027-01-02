@@ -1,5 +1,5 @@
-// A scene's colours under its tile, as the header says (docs/SCENES.md). The pixels are scene_colours.h's and the ink is
-// ground_ink.h's choice; this finds where the words stand, keeps the picture beside its object and runs one wave of
+// A scene's colours under its tile, as the header says (docs/SCENES.md). The pixels are scene_colours.h's and the ink
+// is ground_ink.h's choice; this finds where the words stand, keeps the picture beside its object and runs one wave of
 // light over it when Home Assistant says the scene was turned on. Nothing runs while nothing moves.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
@@ -17,9 +17,9 @@
 namespace runtime_tiles {
 namespace scene_tiles {
 namespace tone = theme::scene;
-constexpr uint32_t STEP = 33;     // ms between two pictures of a wave
-constexpr float TAKES = 1.1f;     // seconds a wave is under way
-constexpr float PALE = 90;        // a ground lighter than this shows no white disc: it takes a shade
+constexpr uint32_t STEP = 33;         // ms between two pictures of a wave
+constexpr float TAKES = 1.1f;         // seconds a wave is under way
+constexpr float PALE = 90;            // a ground lighter than this shows no white disc: it takes a shade
 constexpr int GLASS = 65, SHADE = 8;  // how much of white, or of that shade, a whole card's disc is, in hundredths
 
 // The picture under one object: a card, or the disc of its sign. Made when it first needs one, gone with its object.
@@ -77,10 +77,10 @@ static void draw(lv_event_t *e) {
   // A card that waits for Home Assistant breathes: its sign is drawn see-through, and so are its colours.
   const lv_opa_t opa = lv_obj_get_style_opa_recursive(u.obj, LV_PART_MAIN);
   const bool laid = opa >= LV_OPA_MAX && straight_paint::into(layer, area, [&](const rgb565::Into &into) {
-    u.corners.keep(into, u.w, u.h);
-    u.scene.paint(into);
-    u.corners.round(into, u.w, u.h);
-  });
+                      u.corners.keep(into, u.w, u.h);
+                      u.scene.paint(into);
+                      u.corners.round(into, u.w, u.h);
+                    });
   if (!laid) u.copy.draw(layer, area, u.radius, opa, [&](const rgb565::Into &into) { u.scene.paint(into); });
   const bool pressed = u.coat == CARD && lv_obj_has_state(u.obj, LV_STATE_PRESSED);
   if (!pressed && !u.rim) return;
@@ -161,7 +161,8 @@ static void add_words(lv_obj_t *label, const lv_area_t &card, lv_area_t &all_wor
   if (text.empty()) return;
   lv_area_t a;
   lv_obj_get_coords(label, &a);
-  const int room = lv_area_get_width(&a), wide = std::min(room, text_width(text, lv_obj_get_style_text_font(label, LV_PART_MAIN)));
+  const int room = lv_area_get_width(&a),
+            wide = std::min(room, text_width(text, lv_obj_get_style_text_font(label, LV_PART_MAIN)));
   const auto align = lv_obj_get_style_text_align(label, LV_PART_MAIN);
   a.x1 += align == LV_TEXT_ALIGN_CENTER ? (room - wide) / 2 : align == LV_TEXT_ALIGN_RIGHT ? room - wide : 0;
   a.x2 = a.x1 + wide - 1;
@@ -197,7 +198,8 @@ static void choose_ink(Under &u, const lv_area_t &sign) {
   // The card's second line is small, and the two lines have one ink. Where not even the darkest reads, the picture gets
   // lighter under them, and the tint is that of what is there then.
   auto points = u.painting.behind(x, y, w, h, 24, 8);
-  const Ground ground = read(points, ground_ink::rgb(tone::ON_LIGHT), ground_ink::rgb(tone::ON_LIGHT), SMALL, Way::LIGHTER);
+  const Ground ground =
+      read(points, ground_ink::rgb(tone::ON_LIGHT), ground_ink::rgb(tone::ON_LIGHT), SMALL, Way::LIGHTER);
   if (ground_ink::choose(ground, {}).dusk) {
     u.calm.to = ground.dusk;
     u.calm.much = ground.strength / 10.0f;
@@ -226,9 +228,9 @@ void dress(Widgets &w, const Tile &t) {
     if (words.x2 < words.x1) words = {0, 0, width - 1, height - 1};
   } else words = {width / 4, height / 4, width - width / 4 - 1, height - height / 4 - 1};
   // Words beside the sign are read from left to right, words under it from top to foot.
-  const auto form = coat == DISC                              ? scene_colours::Form::DISC
-                    : words.x1 >= sign.x2 - card.x1           ? scene_colours::Form::ROW
-                                                              : scene_colours::Form::TALL;
+  const auto form = coat == DISC                    ? scene_colours::Form::DISC
+                    : words.x1 >= sign.x2 - card.x1 ? scene_colours::Form::ROW
+                                                    : scene_colours::Form::TALL;
   auto &u = put_on(obj);
   const bool same_scene = u.entity == t.entity && u.coat == coat;
   const bool same = same_scene && u.light == t.extra().light && u.form == form && u.w == width && u.h == height &&
@@ -246,7 +248,8 @@ void dress(Widgets &w, const Tile &t) {
     choose_ink(u, sign);
     stage(u);
   }
-  // Turned on, here or anywhere else in the house, for the first time ever too (0 until then): its light goes over it once.
+  // Turned on, here or anywhere else in the house, for the first time ever too (0 until then): its light goes over it
+  // once.
   const bool anew = same_scene && t.last_run > u.turned_on;
   u.turned_on = t.last_run;
   if (anew && seen(u) && !screen_motion::rests()) shine(u);

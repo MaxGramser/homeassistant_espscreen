@@ -1,7 +1,7 @@
 #pragma once
-// The ink of the two bars over a page a tile took over (docs/PLUGINS.md "Takeover"): the page's title at the top and the
-// page bar at the foot, on a plugin's radar, a photo or a player's cover. What reads on a drawing is ground_ink.h's;
-// this is only how the two go together.
+// The ink of the two bars over a page a tile took over (docs/PLUGINS.md "Takeover"): the page's title at the top and
+// the page bar at the foot, on a plugin's radar, a photo or a player's cover. What reads on a drawing is
+// ground_ink.h's; this is only how the two go together.
 //
 // Pure: no LVGL, no screen (tests/test_bar_ink.cpp).
 #include "ground_ink.h"
