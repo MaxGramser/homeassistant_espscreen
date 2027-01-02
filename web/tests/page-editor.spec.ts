@@ -101,6 +101,15 @@ describe("one draft in both editor modes", () => {
     expect(view.text()).not.toContain('Update screen to use the new titlebar and layout');
     expect(view.text()).toContain('Waiting for the screen to reconnect');
   });
+  it('says nothing while the app greets a screen that is there anew, unless it cannot be edited yet', async () => {
+    const screen = useInventoryStore().inventory.screens[0];
+    Object.assign(screen, { online: true, page_capability: 'offline', page_last_capability: 'ready' });
+    const view = mount(LayoutView);
+    expect(view.text()).not.toContain('Waiting for the screen to reconnect');
+    screen.page_last_capability = null;
+    await view.vm.$nextTick();
+    expect(view.text()).toContain('Waiting for the screen to reconnect');
+  });
   it('lets a screen whose taps Home Assistant ignored perform actions with one click', async () => {
     // Home Assistant refused a tap (its repair issue, app 0.4.63); the notice offers its Configure switch (app 0.4.73).
     Object.assign(useInventoryStore().inventory.screens[0], { actions_blocked: true });

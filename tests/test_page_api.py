@@ -231,6 +231,20 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
                 task.cancel()
                 with self.assertRaises(asyncio.CancelledError): await task
 
+    async def test_looking_at_a_screen_whose_board_is_a_guess_keeps_its_session(self):
+        # TR-FB4X5F: "Screen board" off in Home Assistant, so a Guition 10.1 passed for the 4-inch by its old sensor, and
+        # for itself by its YAML in the editor's view: every look at it was another screen, and its session began again.
+        guessed = {**self.manager.screen('text.screen'), 'device_id': 'test-device', 'board': 'guition', 'board_hinted': True}
+        sender = self.manager.page_sender('text.screen', guessed)
+        sender.protocol = sender.last_protocol = 2
+        with patch.object(self.manager, 'screens', side_effect=lambda: [dict(guessed)]), \
+                patch.object(self.manager, 'package_of', return_value='jc8012p4a1v3'):
+            for _ in range(2):
+                inventory = await (await self.client.get('/api/inventory?light=1')).json()
+                screen = next(screen for screen in inventory['screens'] if screen['id'] == 'text.screen')
+                self.assertEqual((screen['board'], screen['page_capability']), ('jc8012p4a1v3', 'ready'))
+                self.assertEqual(self.manager.page_sender('text.screen', dict(guessed)).protocol, 2)
+
     async def test_grid_adaptation_requires_the_exact_reviewed_source_and_actual_target(self):
         before = self.record()
         request = {'format': 'pages-v2', 'revision': before['revision'], 'layout': before['layout']}

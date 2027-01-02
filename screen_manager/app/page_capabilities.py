@@ -24,9 +24,11 @@ def known_size(size):
 def identity(screen):
     """What makes a screen the one its capabilities were learned from. Of its shape only the glass counts (its density,
     its look and its size whichever way it hangs): the grid it runs on and the way it hangs change while it runs
-    (firmware 0.53.0+), and a session must not end because ESP Screens gave it another grid."""
+    (firmware 0.53.0+), and a session must not end because ESP Screens gave it another grid. A board that is only a guess
+    (`board_hinted`, discovery.py) is none here: the editor's view knows better by the YAML (screen_view.board), and the
+    same screen would be two."""
     marker = {key: screen.get(key) for key in ('device_id', 'firmware_known', 'node', 'board')
-              if screen.get(key) not in (None, '', 'unknown', 'unavailable')}
+              if screen.get(key) not in (None, '', 'unknown', 'unavailable') and not (key == 'board' and screen.get('board_hinted'))}
     shape = screen.get('shape')
     if isinstance(shape, dict):
         glass = {key: shape.get(key) for key in ('dpi', 'look') if shape.get(key) is not None}
