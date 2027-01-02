@@ -6492,13 +6492,26 @@ class Run:
                     await show(f'scenes-lamps-{display}-{name}' + ('-dark' if dark else ''), tiles)
             self.client.switch_command(self.dark_switch.key, False)
             await asyncio.sleep(0.8)
-            # Turned on: the next time Home Assistant gives is later than the one before.
+            # Turned on: the next time Home Assistant gives is later than the one before, or the first ever (on the disc).
+            states['scene.sunset']['state'] = 'unknown' if display == 'disc' else MOMENT.isoformat()
             await show(f'scenes-lamps-{display}-still', of('sunset', size='wide'))
+            still = await self.snapshot(self.out / 'wave.ppm')
             states['scene.sunset']['state'] = (MOMENT + timedelta(minutes=5)).isoformat()
             await show.report()
-            for step in range(3):
-                (await self.snapshot(self.out / 'wave.ppm')).save(self.out / f'scenes-lamps-{display}-wave-{step + 1}.png')
+            # The wave lasts 1.1 s and begins when the message is in: the pictures that are more than the new time in the words.
+            moved, end = [], time.monotonic() + 4
+            while time.monotonic() < end:
+                picture = await self.snapshot(self.out / 'wave.ppm')
+                changed = ImageChops.difference(picture, still).convert('L').point(lambda v: 255 if v > 6 else 0).histogram()[255]
+                if changed > (1500 if display == 'colours' else 400):
+                    moved.append(picture)
+                elif moved:
+                    break
             (self.out / 'wave.ppm').unlink(missing_ok=True)
+            if not moved:
+                raise RuntimeError(f'scenes-lamps-{display}: no light runs over the tile when its scene is turned on')
+            for step, picture in enumerate(moved[::max(1, len(moved) // 3)][:3]):
+                picture.save(self.out / f'scenes-lamps-{display}-wave-{step + 1}.png')
             states['scene.sunset']['state'] = MOMENT.isoformat()
 
     async def scenes_saver(self, scenes):

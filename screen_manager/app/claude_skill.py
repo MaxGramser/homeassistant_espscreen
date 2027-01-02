@@ -94,7 +94,8 @@ def text():
     endings = ', '.join(f'`{action}` ({label[0].lower() + label[1:]})' for action, label in ALERT_ENDINGS)
     controls = '\n'.join(f'| `{domain}` | ' + ', '.join(f'`{key}` ({label.lower()})' for key, label in choices) + ' |'
                          for domain, choices in CONTROLS.items())
-    displays = '\n'.join(f'| `{domain}` | ' + ', '.join(f'`{name}`' for name in names) + ' |' for domain, names in DISPLAYS.items())
+    displays = '\n'.join(f'| `{domain}` | ' + ', '.join(f'`{name}`' for name in names) + ' |'
+                         for domain, names in DISPLAYS.items() if len(names) > 1)  # one display is no choice
     events = '\n'.join(f'| `{event}` | {what} |' for event, what in
                        (('esp_screens_add_tile', 'Puts an entity on a screen as a new tile'),
                         ('esp_screens_remove_tile', 'Takes a tile off a screen'),

@@ -246,8 +246,8 @@ void dress(Widgets &w, const Tile &t) {
     choose_ink(u, sign);
     stage(u);
   }
-  // Turned on, here or anywhere else in the house: its light goes over it once.
-  const bool anew = same_scene && u.turned_on && t.last_run > u.turned_on;
+  // Turned on, here or anywhere else in the house, for the first time ever too (0 until then): its light goes over it once.
+  const bool anew = same_scene && t.last_run > u.turned_on;
   u.turned_on = t.last_run;
   if (anew && seen(u) && !screen_motion::rests()) shine(u);
   // Over what paint_card gave them: that paints only what changed (PaintedFrom::coat).
