@@ -1186,7 +1186,9 @@
         "mismatch": "Este servidor de compilação respondeu com outra impressão digital, diferente da que verificou. Procure-o de novo.",
         "not_paired": "Emparelhe primeiro um servidor de compilação.",
         "unknown": "O servidor de compilação já não conhece o Tessera. Emparelhe-o de novo.",
-        "pending": "O servidor de compilação ainda não aceitou o Tessera."
+        "pending": "O servidor de compilação ainda não aceitou o Tessera.",
+        "gone": "Esse servidor de compilação já não está na lista.",
+        "last_on": "Pelo menos um tem de ficar ligado, ou nada pode ser compilado."
       },
       "build_files": {
         "automatic": "A limpeza automática só pode estar ligada ou desligada.",
@@ -4392,41 +4394,52 @@
         "cancel": "Cancelar",
         "wait_title": "Aceite o Tessera em {name}",
         "wait_text": "Abra Pairing requests no servidor de compilação, verifique se mostra estes emoji para o Tessera e aceite-o.",
-        "paired": "Emparelhado com {name}. A partir de agora, os ecrãs são compilados lá.",
+        "paired": "Emparelhado com {name}.",
         "status": {
           "connecting": "A ligar…",
-          "online": "Pronto",
+          "online": "Online",
           "busy": "Ocupado com outra compilação",
-          "offline": "Inacessível",
+          "offline": "Offline",
           "pending": "À espera que aceite",
           "update": "Precisa de uma atualização",
           "refused": "Já não emparelhado",
-          "mismatch": "Impressão digital mudou"
+          "mismatch": "Impressão digital mudou",
+          "building": "A compilar"
         },
-        "offline_text": "As compilações correm aqui até que volte.",
+        "offline_text": "Volta sozinho assim que estiver ligado.",
         "refused_text": "{name} já não conhece o Tessera, ou ninguém o aceitou a tempo. Emparelhe-o de novo para compilar lá.",
         "mismatch_text": "{name} respondeu com outra impressão digital, diferente da que verificou. Se o reinstalou, emparelhe-o de novo.",
         "send": "Compilar os ecrãs neste servidor",
-        "send_hint": "Desligado, ou se o servidor estiver inacessível: as compilações correm aqui.",
         "symbols": "Guardar informações de depuração",
         "symbols_hint": "Para encontrar a causa de uma falha. Ative e atualize o ecrã: o ficheiro para ler a próxima falha fica guardado aqui. As transferências demoram mais.",
         "symbols_kept": "Guardado da última compilação. Estes ficheiros contêm a sua palavra-passe do Wi-Fi e as chaves do ecrã: partilhe-os apenas com alguém de confiança.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compila com o ESPHome {version}, o mesmo que o Tessera.",
         "version_other": "Compila com o ESPHome {ours}, que o Tessera usa. O servidor instala-o uma vez, ao lado do seu {theirs}.",
-        "update_text": "{name} não conseguiu instalar o ESPHome {ours}, a versão com que o Tessera compila. Por isso cada ecrã é compilado aqui, o que demora muito mais. Atualize o ESPHome no servidor de compilação para {ours} ou mais recente e compile de novo. Abaixo está o que o servidor indicou: se ele não conseguir de todo instalar este ESPHome, use outro computador como servidor de compilação.",
+        "update_text": "{name} não conseguiu instalar o ESPHome {ours}, a versão com que o Tessera compila. Por isso não recebe compilações. Atualize o ESPHome no servidor de compilação para {ours} ou mais recente e compile de novo. Abaixo está o que o servidor indicou: se ele não conseguir de todo instalar este ESPHome, use outro computador como servidor de compilação.",
         "update_how": "Como atualizá-lo",
         "building": "A compilar {file} · {step}",
         "last_server": "Última compilação: {file} neste servidor em {time}.",
-        "last_here": "Última compilação: {file} correu aqui, {reason}.",
+        "last_here": "Última compilação: {file} não foi compilado neste servidor, {reason}.",
         "last_failed": "Última compilação: {file} falhou neste servidor. O registo diz porquê.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Emparelhar de novo",
         "forget": "Esquecer",
-        "forget_confirm": "Esquecer {name}? Os ecrãs voltam a ser compilados aqui. Para remover também o Tessera de lá, remova-o dos dispositivos emparelhados do servidor de compilação.",
+        "forget_confirm": "Esquecer {name}? Para remover também o Tessera de lá, remova-o dos dispositivos emparelhados do servidor de compilação.",
         "forget_go": "Esquecer",
-        "unavailable": "Este Tessera não consegue falar com um servidor de compilação."
+        "unavailable": "Este Tessera não consegue falar com um servidor de compilação.",
+        "another": "Ligar outro",
+        "order_hint": "Uma compilação vai para o primeiro que esteja ligado, online e livre. Arraste uma linha para mudar a ordem.",
+        "first": "Primeiro",
+        "then": "Depois",
+        "here_name": "O próprio Home Assistant",
+        "here_on": "Compila quando nenhum destes pode.",
+        "here_off": "Desligado: as compilações esperam até um destes estar disponível.",
+        "off": "Desligado: não recebe novas compilações.",
+        "waiting": "Compilações à espera dele: {n}",
+        "last_on": "É o único ligado, por isso fica ligado.",
+        "move": "{name}, lugar {n}. As teclas de seta movem-no para cima ou para baixo."
       },
       "build_files": {
         "title": "Ficheiros de compilação",
@@ -4465,7 +4478,8 @@
           "server": "No servidor de compilação {name}",
           "server_update": "O servidor de compilação {name} tem de ser atualizado",
           "server_pending": "O servidor de compilação {name} aguarda aprovação",
-          "no_server": "Compilado nesta app"
+          "no_server": "Compilado nesta app",
+          "servers": "Compilado em {names}"
         },
         "language": {
           "auto": "{name}, do Home Assistant",
@@ -5570,6 +5584,12 @@
           "cancelled": "foi parada no servidor de compilação",
           "fetch": "o firmware não voltou",
           "bundle": "não foi possível empacotar o YAML"
+        },
+        "waits": {
+          "offline": "Espera por {name}, que está offline",
+          "refused": "Espera por {name}, que tem de ser emparelhado de novo",
+          "provision": "Espera por {name}, que precisa de uma atualização do ESPHome",
+          "busy": "Espera por {name}, que está ocupado"
         }
       },
       "icons": "A compilar com os seus ícones",

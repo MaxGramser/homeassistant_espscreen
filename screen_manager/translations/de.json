@@ -1186,7 +1186,9 @@
         "mismatch": "Dieser Build-Server hat mit einem anderen Fingerabdruck geantwortet als dem, den du geprüft hast. Suche ihn erneut.",
         "not_paired": "Kopple zuerst einen Build-Server.",
         "unknown": "Der Build-Server kennt Tessera nicht mehr. Kopple ihn erneut.",
-        "pending": "Der Build-Server hat Tessera noch nicht angenommen."
+        "pending": "Der Build-Server hat Tessera noch nicht angenommen.",
+        "gone": "Dieser Build-Server steht nicht mehr in der Liste.",
+        "last_on": "Mindestens einer muss eingeschaltet bleiben, sonst kann nichts gebaut werden."
       },
       "build_files": {
         "automatic": "Das automatische Aufräumen kann nur an oder aus sein.",
@@ -4392,41 +4394,52 @@
         "cancel": "Abbrechen",
         "wait_title": "Tessera auf {name} annehmen",
         "wait_text": "Öffne Pairing requests auf dem Build-Server, prüfe, ob er diese Emoji für Tessera zeigt, und nimm es an.",
-        "paired": "Mit {name} gekoppelt. Bildschirme werden ab jetzt dort gebaut.",
+        "paired": "Mit {name} gekoppelt.",
         "status": {
           "connecting": "Verbinde…",
-          "online": "Bereit",
+          "online": "Online",
           "busy": "Mit anderem Build beschäftigt",
-          "offline": "Nicht erreichbar",
+          "offline": "Offline",
           "pending": "Wartet auf deine Annahme",
           "update": "Braucht ein Update",
           "refused": "Nicht mehr gekoppelt",
-          "mismatch": "Fingerabdruck geändert"
+          "mismatch": "Fingerabdruck geändert",
+          "building": "Baut"
         },
-        "offline_text": "Builds laufen hier, bis er wieder da ist.",
+        "offline_text": "Er ist von selbst wieder dabei, sobald er an ist.",
         "refused_text": "{name} kennt Tessera nicht mehr, oder niemand hat es rechtzeitig angenommen. Kopple ihn erneut, um dort zu bauen.",
         "mismatch_text": "{name} hat mit einem anderen Fingerabdruck geantwortet als dem, den du geprüft hast. Wenn du ihn neu installiert hast, kopple ihn erneut.",
         "send": "Bildschirme auf diesem Server bauen",
-        "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
         "symbols": "Debug-Informationen behalten",
         "symbols_hint": "Um die Ursache eines Absturzes zu finden. Einschalten und den Bildschirm aktualisieren: Die Datei zum Lesen des nächsten Absturzes bleibt dann hier. Downloads dauern länger.",
         "symbols_kept": "Vom letzten Build behalten. Diese Dateien enthalten dein WLAN-Passwort und die Schlüssel des Bildschirms: Teile sie nur mit jemandem, dem du vertraust.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
-        "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
+        "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb bekommt er keine Builds. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
         "update_how": "So aktualisierst du ihn",
         "building": "Baue {file} · {step}",
         "last_server": "Letzter Build: {file} auf diesem Server in {time}.",
-        "last_here": "Letzter Build: {file} lief hier, {reason}.",
+        "last_here": "Letzter Build: {file} wurde nicht auf diesem Server gebaut, {reason}.",
         "last_failed": "Letzter Build: {file} ist auf diesem Server fehlgeschlagen. Das Protokoll sagt, warum.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Erneut koppeln",
         "forget": "Vergessen",
-        "forget_confirm": "{name} vergessen? Bildschirme werden wieder hier gebaut. Um Tessera auch dort zu entfernen, entferne es aus den gekoppelten Geräten des Build-Servers.",
+        "forget_confirm": "{name} vergessen? Um Tessera auch dort zu entfernen, entferne es aus den gekoppelten Geräten des Build-Servers.",
         "forget_go": "Vergessen",
-        "unavailable": "Dieses Tessera kann nicht mit einem Build-Server sprechen."
+        "unavailable": "Dieses Tessera kann nicht mit einem Build-Server sprechen.",
+        "another": "Weiteren verbinden",
+        "order_hint": "Ein Build geht an den ersten, der eingeschaltet, online und frei ist. Ziehe eine Zeile, um die Reihenfolge zu ändern.",
+        "first": "Zuerst",
+        "then": "Dann",
+        "here_name": "Home Assistant selbst",
+        "here_on": "Baut, wenn keiner davon kann.",
+        "here_off": "Aus: Builds warten, bis einer davon da ist.",
+        "off": "Aus: bekommt keine neuen Builds.",
+        "waiting": "Builds, die darauf warten: {n}",
+        "last_on": "Als Einziger eingeschaltet, daher bleibt er an.",
+        "move": "{name}, Platz {n}. Die Pfeiltasten verschieben ihn nach oben oder unten."
       },
       "build_files": {
         "title": "Build-Dateien",
@@ -4465,7 +4478,8 @@
           "server": "Auf Build-Server {name}",
           "server_update": "Build-Server {name} muss aktualisiert werden",
           "server_pending": "Build-Server {name} wartet auf Freigabe",
-          "no_server": "In dieser App gebaut"
+          "no_server": "In dieser App gebaut",
+          "servers": "Gebaut auf {names}"
         },
         "language": {
           "auto": "{name}, aus Home Assistant",
@@ -5570,6 +5584,12 @@
           "cancelled": "er wurde auf dem Build-Server gestoppt",
           "fetch": "die Firmware ist nicht zurückgekommen",
           "bundle": "das YAML konnte nicht gepackt werden"
+        },
+        "waits": {
+          "offline": "Wartet auf {name}, der offline ist",
+          "refused": "Wartet auf {name}, der neu gekoppelt werden muss",
+          "provision": "Wartet auf {name}, der ein ESPHome-Update braucht",
+          "busy": "Wartet auf {name}, der beschäftigt ist"
         }
       },
       "icons": "Baut mit seinen Symbolen",

@@ -1186,7 +1186,9 @@
         "mismatch": "Deze buildserver antwoordde met een andere vingerafdruk dan die je hebt gecontroleerd. Zoek hem opnieuw op.",
         "not_paired": "Koppel eerst een buildserver.",
         "unknown": "De buildserver kent Tessera niet meer. Koppel hem opnieuw.",
-        "pending": "De buildserver heeft Tessera nog niet geaccepteerd."
+        "pending": "De buildserver heeft Tessera nog niet geaccepteerd.",
+        "gone": "Die buildserver staat niet meer in de lijst.",
+        "last_on": "Er moet er minstens één aan blijven, anders kan er niets gebouwd worden."
       },
       "build_files": {
         "automatic": "Automatisch opruimen kan alleen aan of uit staan.",
@@ -3853,41 +3855,52 @@
         "cancel": "Annuleren",
         "wait_title": "Accepteer Tessera op {name}",
         "wait_text": "Open Pairing requests op de buildserver, controleer dat die deze emoji voor Tessera toont en accepteer.",
-        "paired": "Gekoppeld met {name}. Schermen worden voortaan daar gebouwd.",
+        "paired": "Gekoppeld met {name}.",
         "status": {
           "connecting": "Verbinden…",
-          "online": "Klaar",
+          "online": "Online",
           "busy": "Bezig met een andere build",
-          "offline": "Niet bereikbaar",
+          "offline": "Offline",
           "pending": "Wacht op jouw akkoord",
           "update": "Moet bijgewerkt worden",
           "refused": "Niet meer gekoppeld",
-          "mismatch": "Vingerafdruk veranderd"
+          "mismatch": "Vingerafdruk veranderd",
+          "building": "Bouwt"
         },
-        "offline_text": "Tot hij terug is, wordt hier gebouwd.",
+        "offline_text": "Hij doet vanzelf weer mee zodra hij aan staat.",
         "refused_text": "{name} kent Tessera niet meer, of niemand heeft op tijd geaccepteerd. Koppel opnieuw om daar te bouwen.",
         "mismatch_text": "{name} antwoordde met een andere vingerafdruk dan die je hebt gecontroleerd. Heb je hem opnieuw geïnstalleerd, koppel dan opnieuw.",
         "send": "Schermen op deze server bouwen",
-        "send_hint": "Uit, of als de server onbereikbaar is: dan wordt hier gebouwd.",
         "symbols": "Debug-informatie bewaren",
         "symbols_hint": "Om de oorzaak van een crash te vinden. Zet dit aan en werk het scherm bij: het bestand om de volgende crash mee te lezen blijft dan hier bewaard. Downloads duren langer.",
         "symbols_kept": "Bewaard van de laatste build. Deze bestanden bevatten je wifi-wachtwoord en de sleutels van het scherm: deel ze alleen met iemand die je vertrouwt.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Bouwt met ESPHome {version}, dezelfde als Tessera.",
         "version_other": "Bouwt met ESPHome {ours}, die Tessera gebruikt. De server installeert die één keer, naast zijn eigen {theirs}.",
-        "update_text": "{name} kon ESPHome {ours} niet installeren, de versie waarmee Tessera bouwt. Daarom wordt elk scherm hier gebouwd, wat veel langer duurt. Werk ESPHome op de buildserver bij naar {ours} of nieuwer en bouw dan opnieuw. Hieronder staat wat de server zelf meldde: kan hij deze ESPHome helemaal niet installeren, gebruik dan een andere computer als buildserver.",
+        "update_text": "{name} kon ESPHome {ours} niet installeren, de versie waarmee Tessera bouwt. Daarom krijgt hij geen builds. Werk ESPHome op de buildserver bij naar {ours} of nieuwer en bouw dan opnieuw. Hieronder staat wat de server zelf meldde: kan hij deze ESPHome helemaal niet installeren, gebruik dan een andere computer als buildserver.",
         "update_how": "Zo werk je hem bij",
         "building": "{file} bouwen · {step}",
         "last_server": "Laatste build: {file} op deze server in {time}.",
-        "last_here": "Laatste build: {file} hier gebouwd, {reason}.",
+        "last_here": "Laatste build: {file} is niet op deze server gebouwd, {reason}.",
         "last_failed": "Laatste build: {file} mislukte op deze server. Het log zegt waarom.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Opnieuw koppelen",
         "forget": "Vergeten",
-        "forget_confirm": "{name} vergeten? Schermen worden dan weer hier gebouwd. Om Tessera ook daar te verwijderen, haal je het weg uit de gekoppelde apparaten van de buildserver.",
+        "forget_confirm": "{name} vergeten? Om Tessera ook daar te verwijderen, haal je het weg uit de gekoppelde apparaten van de buildserver.",
         "forget_go": "Vergeten",
-        "unavailable": "Deze Tessera kan niet met een buildserver praten."
+        "unavailable": "Deze Tessera kan niet met een buildserver praten.",
+        "another": "Nog een koppelen",
+        "order_hint": "Een build gaat naar de eerste die aan staat, online is en vrij is. Sleep een rij om de volgorde te veranderen.",
+        "first": "Eerst",
+        "then": "Daarna",
+        "here_name": "Home Assistant zelf",
+        "here_on": "Bouwt als geen van deze kan.",
+        "here_off": "Uit: builds wachten tot een van deze er is.",
+        "off": "Uit: krijgt geen nieuwe builds.",
+        "waiting": "Builds die hierop wachten: {n}",
+        "last_on": "De enige die aan staat, dus die blijft aan.",
+        "move": "{name}, plek {n}. De pijltjestoetsen verplaatsen hem omhoog of omlaag."
       },
       "build_files": {
         "title": "Buildbestanden",
@@ -3926,7 +3939,8 @@
           "server": "Op buildserver {name}",
           "server_update": "Buildserver {name} moet bijgewerkt worden",
           "server_pending": "Buildserver {name} wacht op goedkeuring",
-          "no_server": "Gebouwd in deze app"
+          "no_server": "Gebouwd in deze app",
+          "servers": "Gebouwd op {names}"
         },
         "language": {
           "auto": "{name}, van Home Assistant",
@@ -5570,6 +5584,12 @@
           "cancelled": "hij is op de buildserver gestopt",
           "fetch": "de firmware kwam niet terug",
           "bundle": "de YAML kon niet worden ingepakt"
+        },
+        "waits": {
+          "offline": "Wacht op {name}, die offline is",
+          "refused": "Wacht op {name}, die opnieuw gekoppeld moet worden",
+          "provision": "Wacht op {name}, die een ESPHome-update nodig heeft",
+          "busy": "Wacht op {name}, die bezig is"
         }
       },
       "icons": "Bouwt met zijn iconen",

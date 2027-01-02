@@ -1186,7 +1186,9 @@
         "mismatch": "This build server answered with another fingerprint than the one you checked. Look it up again.",
         "not_paired": "Pair a build server first.",
         "unknown": "The build server no longer knows Tessera. Pair it again.",
-        "pending": "The build server has not accepted Tessera yet."
+        "pending": "The build server has not accepted Tessera yet.",
+        "gone": "That build server is no longer in the list.",
+        "last_on": "At least one has to stay on, or nothing can be built."
       },
       "build_files": {
         "automatic": "Automatic clean-up can only be on or off.",
@@ -3853,41 +3855,52 @@
         "cancel": "Cancel",
         "wait_title": "Accept Tessera on {name}",
         "wait_text": "Open Pairing requests on the build server, check that it shows these emoji for Tessera, and accept it.",
-        "paired": "Paired with {name}. Screens build there from now on.",
+        "paired": "Paired with {name}.",
         "status": {
           "connecting": "Connecting…",
-          "online": "Ready",
+          "online": "Online",
           "busy": "Busy with another build",
-          "offline": "Not reachable",
+          "offline": "Offline",
           "pending": "Waiting for you to accept",
           "update": "Needs an update",
           "refused": "Not paired anymore",
-          "mismatch": "Fingerprint changed"
+          "mismatch": "Fingerprint changed",
+          "building": "Building"
         },
-        "offline_text": "Builds run here until it is back.",
+        "offline_text": "It joins again by itself once it is on.",
         "refused_text": "{name} no longer knows Tessera, or nobody accepted it in time. Pair it again to build there.",
         "mismatch_text": "{name} answered with another fingerprint than the one you checked. If you reinstalled it, pair it again.",
         "send": "Build screens on this server",
-        "send_hint": "Off, or when the server can't be reached: builds run here.",
         "symbols": "Keep debug information",
         "symbols_hint": "For finding the cause of a crash. Turn it on and update the screen: the file needed to read the next crash is then kept here. Downloads take longer.",
         "symbols_kept": "Kept from the last build. These files contain your Wi-Fi password and the screen's keys: share them only with someone you trust.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Builds with ESPHome {version}, the same as Tessera.",
         "version_other": "Builds with ESPHome {ours}, which Tessera uses. The server installs it once, beside its own {theirs}.",
-        "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so every screen is built here instead, which takes much longer. Update ESPHome on the build server to {ours} or newer, then build again. What the server said is below: if it cannot install this ESPHome at all, use another computer as the build server.",
+        "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so it gets no builds. Update ESPHome on the build server to {ours} or newer, then build again. What the server said is below: if it cannot install this ESPHome at all, use another computer as the build server.",
         "update_how": "How to update it",
         "building": "Building {file} · {step}",
         "last_server": "Last build: {file} on this server in {time}.",
-        "last_here": "Last build: {file} ran here, {reason}.",
+        "last_here": "Last build: {file} was not built on this server, {reason}.",
         "last_failed": "Last build: {file} failed on this server. Its log says why.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Pair again",
         "forget": "Forget",
-        "forget_confirm": "Forget {name}? Screens build here again. To remove Tessera there too, remove it from the paired devices of the build server.",
+        "forget_confirm": "Forget {name}? To remove Tessera there too, remove it from the paired devices of the build server.",
         "forget_go": "Forget",
-        "unavailable": "This Tessera can't talk to a build server."
+        "unavailable": "This Tessera can't talk to a build server.",
+        "another": "Connect another",
+        "order_hint": "A build goes to the first one that is on, online and free. Drag a row to change the order.",
+        "first": "First",
+        "then": "Then",
+        "here_name": "Home Assistant itself",
+        "here_on": "Builds when none of these can.",
+        "here_off": "Off: builds wait until one of these is there.",
+        "off": "Off: gets no new builds.",
+        "waiting": "Builds waiting for it: {n}",
+        "last_on": "The only one that is on, so it stays on.",
+        "move": "{name}, place {n}. The arrow keys move it up or down."
       },
       "build_files": {
         "title": "Build files",
@@ -3926,7 +3939,8 @@
           "server": "On build server {name}",
           "server_update": "Build server {name} has to be updated",
           "server_pending": "Build server {name} waits to be accepted",
-          "no_server": "Built in this app"
+          "no_server": "Built in this app",
+          "servers": "Built on {names}"
         },
         "language": {
           "auto": "{name}, from Home Assistant",
@@ -5570,6 +5584,12 @@
           "cancelled": "it was stopped on the build server",
           "fetch": "the firmware did not come back",
           "bundle": "the YAML could not be packed"
+        },
+        "waits": {
+          "offline": "Waits for {name}, which is offline",
+          "refused": "Waits for {name}, which has to be paired again",
+          "provision": "Waits for {name}, which needs an ESPHome update",
+          "busy": "Waits for {name}, which is busy"
         }
       },
       "icons": "Building with its icons",

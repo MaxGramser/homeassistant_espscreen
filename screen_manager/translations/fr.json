@@ -1186,7 +1186,9 @@
         "mismatch": "Ce serveur de compilation a répondu avec une autre empreinte que celle que vous avez vérifiée. Recherchez-le à nouveau.",
         "not_paired": "Associez d'abord un serveur de compilation.",
         "unknown": "Le serveur de compilation ne connaît plus Tessera. Associez-le à nouveau.",
-        "pending": "Le serveur de compilation n'a pas encore accepté Tessera."
+        "pending": "Le serveur de compilation n'a pas encore accepté Tessera.",
+        "gone": "Ce serveur de compilation n'est plus dans la liste.",
+        "last_on": "Au moins un doit rester activé, sinon rien ne peut être compilé."
       },
       "build_files": {
         "automatic": "Le nettoyage automatique ne peut être qu'activé ou désactivé.",
@@ -4392,41 +4394,52 @@
         "cancel": "Annuler",
         "wait_title": "Acceptez Tessera sur {name}",
         "wait_text": "Ouvrez Pairing requests sur le serveur de compilation, vérifiez qu'il affiche ces emoji pour Tessera, puis acceptez.",
-        "paired": "Associé à {name}. Les écrans y sont compilés désormais.",
+        "paired": "Associé à {name}.",
         "status": {
           "connecting": "Connexion…",
-          "online": "Prêt",
+          "online": "En ligne",
           "busy": "Occupé par une autre compilation",
-          "offline": "Injoignable",
+          "offline": "Hors ligne",
           "pending": "En attente de votre accord",
           "update": "Mise à jour nécessaire",
           "refused": "Plus associé",
-          "mismatch": "Empreinte modifiée"
+          "mismatch": "Empreinte modifiée",
+          "building": "Compile"
         },
-        "offline_text": "Les compilations se font ici jusqu'à son retour.",
+        "offline_text": "Il revient de lui-même dès qu'il est allumé.",
         "refused_text": "{name} ne connaît plus Tessera, ou personne ne l'a accepté à temps. Associez-le à nouveau pour y compiler.",
         "mismatch_text": "{name} a répondu avec une autre empreinte que celle que vous avez vérifiée. Si vous l'avez réinstallé, associez-le à nouveau.",
         "send": "Compiler les écrans sur ce serveur",
-        "send_hint": "Désactivé, ou si le serveur est injoignable : la compilation se fait ici.",
         "symbols": "Conserver les informations de débogage",
         "symbols_hint": "Pour trouver la cause d'un plantage. Activez cette option et mettez l'écran à jour : le fichier qui permet de lire le prochain plantage est alors conservé ici. Les téléchargements durent plus longtemps.",
         "symbols_kept": "Conservé de la dernière compilation. Ces fichiers contiennent votre mot de passe Wi-Fi et les clés de l'écran : ne les partagez qu'avec une personne de confiance.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compile avec ESPHome {version}, comme Tessera.",
         "version_other": "Compile avec ESPHome {ours}, celui qu'utilise Tessera. Le serveur l'installe une fois, à côté de son propre {theirs}.",
-        "update_text": "{name} n'a pas pu installer ESPHome {ours}, la version avec laquelle Tessera compile. Chaque écran est donc compilé ici, ce qui prend beaucoup plus de temps. Mettez ESPHome à jour sur le serveur de compilation vers {ours} ou plus récent, puis compilez à nouveau. Ce que le serveur a indiqué figure ci-dessous : s'il ne peut pas du tout installer cet ESPHome, utilisez un autre ordinateur comme serveur de compilation.",
+        "update_text": "{name} n'a pas pu installer ESPHome {ours}, la version avec laquelle Tessera compile. Il ne reçoit donc pas de compilations. Mettez ESPHome à jour sur le serveur de compilation vers {ours} ou plus récent, puis compilez à nouveau. Ce que le serveur a indiqué figure ci-dessous : s'il ne peut pas du tout installer cet ESPHome, utilisez un autre ordinateur comme serveur de compilation.",
         "update_how": "Comment le mettre à jour",
         "building": "Compilation de {file} · {step}",
         "last_server": "Dernière compilation : {file} sur ce serveur en {time}.",
-        "last_here": "Dernière compilation : {file} faite ici, {reason}.",
+        "last_here": "Dernière compilation : {file} n'a pas été compilé sur ce serveur, {reason}.",
         "last_failed": "Dernière compilation : {file} a échoué sur ce serveur. Son journal dit pourquoi.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Associer à nouveau",
         "forget": "Oublier",
-        "forget_confirm": "Oublier {name} ? Les écrans sont à nouveau compilés ici. Pour y retirer Tessera aussi, supprimez-le des appareils associés du serveur de compilation.",
+        "forget_confirm": "Oublier {name} ? Pour y retirer Tessera aussi, supprimez-le des appareils associés du serveur de compilation.",
         "forget_go": "Oublier",
-        "unavailable": "Ce Tessera ne peut pas parler à un serveur de compilation."
+        "unavailable": "Ce Tessera ne peut pas parler à un serveur de compilation.",
+        "another": "Connecter un autre",
+        "order_hint": "Une compilation va au premier qui est activé, en ligne et libre. Faites glisser une ligne pour changer l'ordre.",
+        "first": "D'abord",
+        "then": "Ensuite",
+        "here_name": "Home Assistant lui-même",
+        "here_on": "Compile quand aucun de ceux-ci ne le peut.",
+        "here_off": "Désactivé : les compilations attendent que l'un d'eux soit là.",
+        "off": "Désactivé : ne reçoit plus de compilations.",
+        "waiting": "Compilations qui l'attendent : {n}",
+        "last_on": "C'est le seul activé, il le reste donc.",
+        "move": "{name}, place {n}. Les touches fléchées le déplacent vers le haut ou le bas."
       },
       "build_files": {
         "title": "Fichiers de compilation",
@@ -4465,7 +4478,8 @@
           "server": "Sur le serveur de compilation {name}",
           "server_update": "Le serveur de compilation {name} doit être mis à jour",
           "server_pending": "Le serveur de compilation {name} attend l’accord",
-          "no_server": "Compilé dans cette app"
+          "no_server": "Compilé dans cette app",
+          "servers": "Compilé sur {names}"
         },
         "language": {
           "auto": "{name}, depuis Home Assistant",
@@ -5570,6 +5584,12 @@
           "cancelled": "elle a été arrêtée sur le serveur de compilation",
           "fetch": "le firmware n'est pas revenu",
           "bundle": "le YAML n'a pas pu être préparé"
+        },
+        "waits": {
+          "offline": "Attend {name}, qui est hors ligne",
+          "refused": "Attend {name}, qui doit être associé à nouveau",
+          "provision": "Attend {name}, qui a besoin d'une mise à jour d'ESPHome",
+          "busy": "Attend {name}, qui est occupé"
         }
       },
       "icons": "Compilation avec ses icônes",

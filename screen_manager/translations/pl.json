@@ -1186,7 +1186,9 @@
         "mismatch": "Ten serwer kompilacji odpowiedział innym odciskiem niż ten, który sprawdzono. Wyszukaj go ponownie.",
         "not_paired": "Najpierw sparuj serwer kompilacji.",
         "unknown": "Serwer kompilacji nie zna już Tessera. Sparuj go ponownie.",
-        "pending": "Serwer kompilacji jeszcze nie zaakceptował Tessera."
+        "pending": "Serwer kompilacji jeszcze nie zaakceptował Tessera.",
+        "gone": "Tego serwera kompilacji nie ma już na liście.",
+        "last_on": "Co najmniej jeden musi pozostać włączony, inaczej niczego nie da się skompilować."
       },
       "build_files": {
         "automatic": "Automatyczne czyszczenie może być tylko włączone albo wyłączone.",
@@ -4392,41 +4394,52 @@
         "cancel": "Anuluj",
         "wait_title": "Zaakceptuj Tessera na {name}",
         "wait_text": "Otwórz Pairing requests na serwerze kompilacji, sprawdź, czy pokazuje te emoji dla Tessera, i zaakceptuj.",
-        "paired": "Sparowano z {name}. Od teraz ekrany kompilują się tam.",
+        "paired": "Sparowano z {name}.",
         "status": {
           "connecting": "Łączenie…",
-          "online": "Gotowy",
+          "online": "Online",
           "busy": "Zajęty inną kompilacją",
-          "offline": "Nieosiągalny",
+          "offline": "Offline",
           "pending": "Czeka na akceptację",
           "update": "Wymaga aktualizacji",
           "refused": "Już nie sparowany",
-          "mismatch": "Odcisk się zmienił"
+          "mismatch": "Odcisk się zmienił",
+          "building": "Kompiluje"
         },
-        "offline_text": "Kompilacje działają tutaj, dopóki nie wróci.",
+        "offline_text": "Wróci sam, gdy będzie włączony.",
         "refused_text": "{name} nie zna już Tessera albo nikt nie zaakceptował go na czas. Sparuj ponownie, aby tam kompilować.",
         "mismatch_text": "{name} odpowiedział innym odciskiem niż ten, który sprawdzono. Jeśli zainstalowano go ponownie, sparuj go ponownie.",
         "send": "Kompiluj ekrany na tym serwerze",
-        "send_hint": "Wyłączone lub gdy serwer jest nieosiągalny: kompilacje działają tutaj.",
         "symbols": "Zachowaj informacje debugowania",
         "symbols_hint": "Pomaga znaleźć przyczynę awarii. Włącz i zaktualizuj ekran: plik potrzebny do odczytania następnej awarii zostanie tutaj. Pobieranie trwa dłużej.",
         "symbols_kept": "Zachowane z ostatniej kompilacji. Te pliki zawierają hasło do Wi-Fi i klucze ekranu: udostępniaj je tylko zaufanej osobie.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Kompiluje z ESPHome {version}, tym samym co Tessera.",
         "version_other": "Kompiluje z ESPHome {ours}, którego używa Tessera. Serwer instaluje go raz, obok własnego {theirs}.",
-        "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego każdy ekran jest kompilowany tutaj, co trwa znacznie dłużej. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie. Poniżej jest to, co zgłosił serwer: jeśli w ogóle nie może zainstalować tego ESPHome, użyj innego komputera jako serwera kompilacji.",
+        "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego nie dostaje kompilacji. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie. Poniżej jest to, co zgłosił serwer: jeśli w ogóle nie może zainstalować tego ESPHome, użyj innego komputera jako serwera kompilacji.",
         "update_how": "Jak go zaktualizować",
         "building": "Kompilowanie {file} · {step}",
         "last_server": "Ostatnia kompilacja: {file} na tym serwerze w {time}.",
-        "last_here": "Ostatnia kompilacja: {file} działała tutaj, {reason}.",
+        "last_here": "Ostatnia kompilacja: {file} nie skompilowano na tym serwerze, {reason}.",
         "last_failed": "Ostatnia kompilacja: {file} nie powiodła się na tym serwerze. Log mówi dlaczego.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Sparuj ponownie",
         "forget": "Zapomnij",
-        "forget_confirm": "Zapomnieć {name}? Ekrany znów kompilują się tutaj. Aby usunąć tam także Tessera, usuń ją ze sparowanych urządzeń serwera kompilacji.",
+        "forget_confirm": "Zapomnieć {name}? Aby usunąć tam także Tessera, usuń ją ze sparowanych urządzeń serwera kompilacji.",
         "forget_go": "Zapomnij",
-        "unavailable": "Ta Tessera nie może rozmawiać z serwerem kompilacji."
+        "unavailable": "Ta Tessera nie może rozmawiać z serwerem kompilacji.",
+        "another": "Połącz kolejny",
+        "order_hint": "Kompilacja trafia do pierwszego, który jest włączony, online i wolny. Przeciągnij wiersz, aby zmienić kolejność.",
+        "first": "Najpierw",
+        "then": "Potem",
+        "here_name": "Sam Home Assistant",
+        "here_on": "Kompiluje, gdy żaden z nich nie może.",
+        "here_off": "Wyłączony: kompilacje czekają, aż któryś z nich będzie dostępny.",
+        "off": "Wyłączony: nie dostaje nowych kompilacji.",
+        "waiting": "Kompilacje, które na niego czekają: {n}",
+        "last_on": "To jedyny włączony, więc pozostaje włączony.",
+        "move": "{name}, miejsce {n}. Klawisze strzałek przesuwają go w górę lub w dół."
       },
       "build_files": {
         "title": "Pliki kompilacji",
@@ -4465,7 +4478,8 @@
           "server": "Na serwerze kompilacji {name}",
           "server_update": "Serwer kompilacji {name} wymaga aktualizacji",
           "server_pending": "Serwer kompilacji {name} czeka na akceptację",
-          "no_server": "Kompilowane w tej aplikacji"
+          "no_server": "Kompilowane w tej aplikacji",
+          "servers": "Kompilowane na: {names}"
         },
         "language": {
           "auto": "{name}, z Home Assistant",
@@ -5570,6 +5584,12 @@
           "cancelled": "zatrzymano ją na serwerze kompilacji",
           "fetch": "firmware nie wrócił",
           "bundle": "nie udało się spakować YAML"
+        },
+        "waits": {
+          "offline": "Czeka na {name}, który jest offline",
+          "refused": "Czeka na {name}, który trzeba sparować ponownie",
+          "provision": "Czeka na {name}, który wymaga aktualizacji ESPHome",
+          "busy": "Czeka na {name}, który jest zajęty"
         }
       },
       "icons": "Kompiluje z ikonami",

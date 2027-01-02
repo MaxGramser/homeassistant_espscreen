@@ -1186,7 +1186,9 @@
         "mismatch": "Questo server di compilazione ha risposto con un'impronta diversa da quella che hai controllato. Cercalo di nuovo.",
         "not_paired": "Abbina prima un server di compilazione.",
         "unknown": "Il server di compilazione non riconosce più Tessera. Abbinalo di nuovo.",
-        "pending": "Il server di compilazione non ha ancora accettato Tessera."
+        "pending": "Il server di compilazione non ha ancora accettato Tessera.",
+        "gone": "Quel server di compilazione non è più nell'elenco.",
+        "last_on": "Almeno uno deve restare attivo, altrimenti non si può compilare nulla."
       },
       "build_files": {
         "automatic": "La pulizia automatica può essere solo attiva o disattiva.",
@@ -4392,41 +4394,52 @@
         "cancel": "Annulla",
         "wait_title": "Accetta Tessera su {name}",
         "wait_text": "Apri Pairing requests sul server di compilazione, controlla che mostri queste emoji per Tessera e accettalo.",
-        "paired": "Abbinato a {name}. Da ora gli schermi si compilano lì.",
+        "paired": "Abbinato a {name}.",
         "status": {
           "connecting": "Connessione…",
-          "online": "Pronto",
+          "online": "Online",
           "busy": "Occupato con un'altra compilazione",
-          "offline": "Non raggiungibile",
+          "offline": "Offline",
           "pending": "In attesa che tu accetti",
           "update": "Richiede un aggiornamento",
           "refused": "Non più abbinato",
-          "mismatch": "Impronta cambiata"
+          "mismatch": "Impronta cambiata",
+          "building": "Compila"
         },
-        "offline_text": "Le compilazioni avvengono qui finché non torna disponibile.",
+        "offline_text": "Torna da solo appena è acceso.",
         "refused_text": "{name} non riconosce più Tessera, o nessuno l'ha accettato in tempo. Abbinalo di nuovo per compilare lì.",
         "mismatch_text": "{name} ha risposto con un'impronta diversa da quella che hai controllato. Se l'hai reinstallato, abbinalo di nuovo.",
         "send": "Compila gli schermi su questo server",
-        "send_hint": "Se disattivato, o se il server non è raggiungibile: le compilazioni avvengono qui.",
         "symbols": "Conserva le informazioni di debug",
         "symbols_hint": "Per trovare la causa di un crash. Attivalo e aggiorna lo schermo: il file per leggere il prossimo crash resta qui. I download richiedono più tempo.",
         "symbols_kept": "Conservato dall'ultima compilazione. Questi file contengono la password del Wi-Fi e le chiavi dello schermo: condividili solo con qualcuno di cui ti fidi.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compila con ESPHome {version}, la stessa di Tessera.",
         "version_other": "Compila con ESPHome {ours}, quella usata da Tessera. Il server la installa una volta, accanto alla sua {theirs}.",
-        "update_text": "{name} non è riuscito a installare ESPHome {ours}, la versione con cui compila Tessera. Per questo ogni schermo viene compilato qui, e ci vuole molto di più. Aggiorna ESPHome sul server di compilazione a {ours} o successivo, poi compila di nuovo. Sotto trovi ciò che ha riportato il server: se non può proprio installare questo ESPHome, usa un altro computer come server di compilazione.",
+        "update_text": "{name} non è riuscito a installare ESPHome {ours}, la versione con cui compila Tessera. Per questo non riceve compilazioni. Aggiorna ESPHome sul server di compilazione a {ours} o successivo, poi compila di nuovo. Sotto trovi ciò che ha riportato il server: se non può proprio installare questo ESPHome, usa un altro computer come server di compilazione.",
         "update_how": "Come aggiornarlo",
         "building": "Compilazione di {file} · {step}",
         "last_server": "Ultima compilazione: {file} su questo server in {time}.",
-        "last_here": "Ultima compilazione: {file} eseguita qui, {reason}.",
+        "last_here": "Ultima compilazione: {file} non è stato compilato su questo server, {reason}.",
         "last_failed": "Ultima compilazione: {file} non riuscita su questo server. Il registro spiega perché.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Abbina di nuovo",
         "forget": "Dimentica",
-        "forget_confirm": "Dimenticare {name}? Gli schermi tornano a compilarsi qui. Per rimuovere Tessera anche lì, toglilo dai dispositivi abbinati del server di compilazione.",
+        "forget_confirm": "Dimenticare {name}? Per rimuovere Tessera anche lì, toglilo dai dispositivi abbinati del server di compilazione.",
         "forget_go": "Dimentica",
-        "unavailable": "Questo Tessera non può comunicare con un server di compilazione."
+        "unavailable": "Questo Tessera non può comunicare con un server di compilazione.",
+        "another": "Collega un altro",
+        "order_hint": "Una compilazione va al primo che è attivo, online e libero. Trascina una riga per cambiare l'ordine.",
+        "first": "Prima",
+        "then": "Poi",
+        "here_name": "Home Assistant stesso",
+        "here_on": "Compila quando nessuno di questi può.",
+        "here_off": "Disattivato: le compilazioni aspettano che uno di questi sia disponibile.",
+        "off": "Disattivato: non riceve nuove compilazioni.",
+        "waiting": "Compilazioni in attesa: {n}",
+        "last_on": "È l'unico attivo, quindi resta attivo.",
+        "move": "{name}, posto {n}. I tasti freccia lo spostano su o giù."
       },
       "build_files": {
         "title": "File di compilazione",
@@ -4465,7 +4478,8 @@
           "server": "Sul server di compilazione {name}",
           "server_update": "Il server di compilazione {name} va aggiornato",
           "server_pending": "Il server di compilazione {name} attende l’approvazione",
-          "no_server": "Compilato in questa app"
+          "no_server": "Compilato in questa app",
+          "servers": "Compilato su {names}"
         },
         "language": {
           "auto": "{name}, da Home Assistant",
@@ -5570,6 +5584,12 @@
           "cancelled": "è stata fermata sul server di compilazione",
           "fetch": "il firmware non è tornato",
           "bundle": "non è stato possibile preparare lo YAML"
+        },
+        "waits": {
+          "offline": "Aspetta {name}, che è offline",
+          "refused": "Aspetta {name}, che va abbinato di nuovo",
+          "provision": "Aspetta {name}, che ha bisogno di un aggiornamento di ESPHome",
+          "busy": "Aspetta {name}, che è occupato"
         }
       },
       "icons": "Compila con le sue icone",

@@ -1186,7 +1186,9 @@
         "mismatch": "Ez a fordítószerver más ujjlenyomattal válaszolt, mint amit ellenőriztél. Keresd meg újra.",
         "not_paired": "Előbb párosíts egy fordítószervert.",
         "unknown": "A fordítószerver már nem ismeri a Tesserát. Párosítsd újra.",
-        "pending": "A fordítószerver még nem fogadta el a Tesserát."
+        "pending": "A fordítószerver még nem fogadta el a Tesserát.",
+        "gone": "Ez a fordítószerver már nincs a listán.",
+        "last_on": "Legalább egynek bekapcsolva kell maradnia, különben semmi sem fordítható."
       },
       "build_files": {
         "automatic": "Az automatikus takarítás csak be- vagy kikapcsolt lehet.",
@@ -4392,41 +4394,52 @@
         "cancel": "Mégse",
         "wait_title": "Fogadd el a Tesserát itt: {name}",
         "wait_text": "Nyisd meg a fordítószerveren a Pairing requests részt, ellenőrizd, hogy ezeket az emojikat mutatja-e a Tesserához, és fogadd el.",
-        "paired": "Párosítva: {name}. A kijelzők mostantól ott fordulnak.",
+        "paired": "Párosítva: {name}.",
         "status": {
           "connecting": "Csatlakozás…",
-          "online": "Kész",
+          "online": "Online",
           "busy": "Másik fordítással foglalt",
-          "offline": "Nem érhető el",
+          "offline": "Offline",
           "pending": "Elfogadásra vár",
           "update": "Frissítésre szorul",
           "refused": "Már nincs párosítva",
-          "mismatch": "Az ujjlenyomat változott"
+          "mismatch": "Az ujjlenyomat változott",
+          "building": "Fordít"
         },
-        "offline_text": "Amíg vissza nem tér, a fordítások itt futnak.",
+        "offline_text": "Magától újra csatlakozik, amint be van kapcsolva.",
         "refused_text": "{name} már nem ismeri a Tesserát, vagy senki sem fogadta el időben. Párosítsd újra, hogy ott fordíthass.",
         "mismatch_text": "{name} más ujjlenyomattal válaszolt, mint amit ellenőriztél. Ha újratelepítetted, párosítsd újra.",
         "send": "Kijelzők fordítása ezen a szerveren",
-        "send_hint": "Kikapcsolva, vagy ha a szerver nem érhető el: a fordítások itt futnak.",
         "symbols": "Hibakeresési adatok megőrzése",
         "symbols_hint": "Egy összeomlás okának megtalálásához. Kapcsold be, és frissítsd a kijelzőt: a következő összeomlás olvasásához szükséges fájl itt marad. A letöltés tovább tart.",
         "symbols_kept": "A legutóbbi fordításból megőrizve. Ezek a fájlok tartalmazzák a Wi-Fi-jelszavadat és a kijelző kulcsait: csak olyannal oszd meg, akiben megbízol.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "ESPHome {version} verzióval fordít, ugyanazzal, mint a Tessera.",
         "version_other": "ESPHome {ours} verzióval fordít, amit a Tessera használ. A szerver egyszer telepíti a saját {theirs} verziója mellé.",
-        "update_text": "{name} nem tudta telepíteni az ESPHome {ours} verzióját, amellyel a Tessera fordít. Ezért minden kijelző itt fordul le, ami sokkal tovább tart. Frissítsd az ESPHome-ot a fordítószerveren {ours} vagy újabb verzióra, majd fordíts újra. Lent látható, mit jelzett a szerver: ha egyáltalán nem tudja telepíteni ezt az ESPHome-ot, használj másik számítógépet fordítószerverként.",
+        "update_text": "{name} nem tudta telepíteni az ESPHome {ours} verzióját, amellyel a Tessera fordít. Ezért nem kap fordítást. Frissítsd az ESPHome-ot a fordítószerveren {ours} vagy újabb verzióra, majd fordíts újra. Lent látható, mit jelzett a szerver: ha egyáltalán nem tudja telepíteni ezt az ESPHome-ot, használj másik számítógépet fordítószerverként.",
         "update_how": "Így frissítheted",
         "building": "{file} fordítása · {step}",
         "last_server": "Utolsó fordítás: {file} ezen a szerveren, {time} alatt.",
-        "last_here": "Utolsó fordítás: {file} itt futott, mert {reason}.",
+        "last_here": "Utolsó fordítás: a(z) {file} nem ezen a szerveren készült, {reason}.",
         "last_failed": "Utolsó fordítás: {file} sikertelen ezen a szerveren. A naplója megmondja, miért.",
         "minutes": "{m} perc {s} mp",
         "seconds": "{s} mp",
         "pair_again": "Újrapárosítás",
         "forget": "Elfelejtés",
-        "forget_confirm": "Elfelejted ezt: {name}? A kijelzők újra itt fordulnak. Hogy ott is eltávolítsd a Tesserát, töröld a fordítószerver párosított eszközei közül.",
+        "forget_confirm": "Elfelejted ezt: {name}? Hogy ott is eltávolítsd a Tesserát, töröld a fordítószerver párosított eszközei közül.",
         "forget_go": "Elfelejtés",
-        "unavailable": "Ez a Tessera nem tud fordítószerverrel beszélni."
+        "unavailable": "Ez a Tessera nem tud fordítószerverrel beszélni.",
+        "another": "Másik csatlakoztatása",
+        "order_hint": "A fordítás az elsőhöz kerül, amelyik be van kapcsolva, online és szabad. Húzz el egy sort a sorrend módosításához.",
+        "first": "Először",
+        "then": "Aztán",
+        "here_name": "Maga a Home Assistant",
+        "here_on": "Akkor fordít, ha ezek egyike sem tud.",
+        "here_off": "Kikapcsolva: a fordítások várnak, amíg ezek egyike elérhető lesz.",
+        "off": "Kikapcsolva: nem kap új fordítást.",
+        "waiting": "Rá váró fordítások: {n}",
+        "last_on": "Csak ez van bekapcsolva, ezért bekapcsolva marad.",
+        "move": "{name}, {n}. hely. A nyílbillentyűk fel vagy le mozgatják."
       },
       "build_files": {
         "title": "Fordítási fájlok",
@@ -4465,7 +4478,8 @@
           "server": "A(z) {name} fordítószerveren",
           "server_update": "A(z) {name} fordítószervert frissíteni kell",
           "server_pending": "A(z) {name} fordítószerver jóváhagyásra vár",
-          "no_server": "Ebben az alkalmazásban fordítva"
+          "no_server": "Ebben az alkalmazásban fordítva",
+          "servers": "Fordítás itt: {names}"
         },
         "language": {
           "auto": "{name}, a Home Assistantből",
@@ -5570,6 +5584,12 @@
           "cancelled": "leállították a fordítószerveren",
           "fetch": "a firmware nem jött vissza",
           "bundle": "a YAML-t nem sikerült becsomagolni"
+        },
+        "waits": {
+          "offline": "Erre vár: {name}, most nem érhető el",
+          "refused": "Erre vár: {name}, újra párosítani kell",
+          "provision": "Erre vár: {name}, ESPHome-frissítés kell hozzá",
+          "busy": "Erre vár: {name}, most foglalt"
         }
       },
       "icons": "Fordítás az ikonjaival",
