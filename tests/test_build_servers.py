@@ -171,6 +171,7 @@ class TwoServers(unittest.IsolatedAsyncioTestCase):
         await self.line.close()
         await self.servers.stop()
         for receiver in self.receivers:
+            receiver.awake.set()   # one that sleeps would hold up its own close for a minute
             await receiver.close()
 
     def watch_this_machine(self):

@@ -61,6 +61,7 @@ const names = (print: Fingerprint) => print.map((e) => e.name).join(", ");
     </div>
     <template v-else>
       <small v-if="line" class="bs-says">{{ line }}</small>
+      <small v-if="only && server.enabled" class="bs-only">{{ T("last_on") }}</small>
       <small v-if="waiting" class="bs-waiting">{{ T("waiting", { n: waiting }) }}</small>
       <div v-if="broken" class="bs-problem">
         <Icon name="alert-circle-outline" />

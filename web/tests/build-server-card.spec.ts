@@ -143,7 +143,8 @@ describe("several build servers", () => {
     // The last one that is on stays on, and the card says why.
     expect(switchOf(rows(card)[0]).attributes("disabled")).toBeDefined();
     expect(switchOf(rows(card)[1]).attributes("disabled")).toBeUndefined();
-    expect(card.find("#build-server-only").text()).toBe(word("last_on"));
+    expect(rows(card)[0].find(".bs-only").text()).toBe(word("last_on"));
+    expect(card.findAll(".bs-only")).toHaveLength(1);
   });
 
   it("says how many builds wait for one that is away", () => {

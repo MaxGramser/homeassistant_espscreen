@@ -90,8 +90,8 @@ const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / 1e6));
             <UiSwitch :model-value="view.here" :disabled="busy || (only && view.here)" :aria-label="T('here_name')" :title="only && view.here ? T('last_on') : undefined"
               @update:model-value="(on: boolean) => change('build-servers', 'PUT', { here: on })" />
           </div>
+          <small v-if="only && view.here" class="bs-only">{{ T("last_on") }}</small>
         </div>
-        <small v-if="only" id="build-server-only">{{ T("last_on") }}</small>
       </div>
 
       <BuildServerPairing v-if="pairing" :key="pairing.again?.id" :own="view.own" :again="pairing.again" @done="pairing = null" />
