@@ -48,9 +48,9 @@ class Choice {
   bool cable_on() const { return way_ != Way::away; }
   // Whether the router should be asked over the cable before it carries the screen again.
   bool wants_answer() const { return way_ == Way::trying && blame_ == Why::silent; }
-  // Whether to look now, `spent` after the last time: once a second, and at once when a cable comes. Whoever is connected
-  // at that moment came over Wi-Fi and is told to call again. A second later Home Assistant may have come over the cable,
-  // and hung up on it keeps away for five seconds (half of the restarts of a Guition 7, 2027-01-02).
+  // Whether to look now, `spent` after the last time: once a second, and at once when a cable comes. Whoever is
+  // connected at that moment came over Wi-Fi and is told to call again. A second later Home Assistant may have come
+  // over the cable, and hung up on it keeps away for five seconds (half of the restarts of a Guition 7, 2027-01-02).
   bool due(uint32_t spent, bool cable) const {
     return spent >= SECOND || (cable && (way_ == Way::wifi || (way_ == Way::trying && blame_ == Why::stranger)));
   }
