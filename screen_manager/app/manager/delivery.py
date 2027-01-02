@@ -13,6 +13,7 @@ import page_delivery
 import page_service
 import preview_questions
 import storage
+import tile_icons
 import value_pace
 from core import encode, header_items, message_action, revision, SETTINGS_BESIDE_BLOCK
 from home_assistant.answers import ANSWER_TIMEOUT_SECONDS, Refused
@@ -211,10 +212,12 @@ class Delivery:
 
     def drawing(self, inbox, screen=None):
         """`with self.drawing(inbox):` what is written inside is for this screen: the icons of its own it carries beside
-        the fixed set, and whether its firmware draws an icon that stands in a text (core.draws_text_icons: its hello or
+        the fixed set (every icon there is for a screen that says so, core.draws_all_icons), and whether its firmware draws an icon that stands in a text (core.draws_text_icons: its hello or
         its Screen features), so an emoji in a name or a title is that icon there and is left out elsewhere."""
         said = getattr(self.page_senders.get(inbox), 'features', None) or ()
-        return drawn_text.drawing(self.icons.on_screen(inbox), core.draws_text_icons(screen or self.screen(inbox) or {}, said))
+        screen = screen or self.screen(inbox) or {}
+        icons = tile_icons.every() if core.draws_all_icons(screen, said) else self.icons.on_screen(inbox)
+        return drawn_text.drawing(icons, core.draws_text_icons(screen, said))
 
     async def _sync_screen(self, inbox, layout, force=False, screen=None, dirty=None):
         """Send the screen what it lacks; True when something went out.

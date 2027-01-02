@@ -388,3 +388,14 @@ def draws_text_icons(screen, said=()):
     """Whether this screen draws an icon that stands in a text: the word in its hello (`said`) or in its Screen
     features. No board decides it: a firmware that never said so gets its texts without."""
     return TEXT_ICONS_FEATURE in (said or ()) or TEXT_ICONS_FEATURE in (features_of(screen) or ())
+
+
+# A screen whose firmware carries the whole Material Design Icons font says so (docs/ICONS.md, "A screen that has them
+# all"). Tessera's own firmware compiles its icons in and never does; TECHO5 on an Echo Show draws from the font itself.
+ALL_ICONS_FEATURE = 'all_icons'
+
+
+def draws_all_icons(screen, said=()):
+    """Whether this screen draws every icon of mdi_icons.json: the word in its hello (`said`) or in its Screen features.
+    As with draws_text_icons no board decides it."""
+    return ALL_ICONS_FEATURE in (said or ()) or ALL_ICONS_FEATURE in (features_of(screen) or ())

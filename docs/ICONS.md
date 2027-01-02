@@ -154,6 +154,14 @@ the icons stand.
 The places a change of this touches: `drawn_text.py` (`EMOJI`), `text_icons.h`, the boot lambda and the hello in
 `packages/core.yaml`, `settings_screen::features`, `tests/test_drawn_text.py`, `tests/test_text_icons.cpp`.
 
+## A screen that has them all
+
+A firmware of another project that carries the whole font (TECHO5 on an Echo Show) says `all_icons` in its Screen
+features sensor or in its hello. Such a screen is sent the codepoint of any icon in `mdi_icons.json`, so a tile shows
+Home Assistant's own icon also when the fixed set lacks it (`core.draws_all_icons`, `tile_icons.every`,
+`manager/delivery.py` `drawing`). Tessera's own firmware never says it: its fonts hold the fixed set and what was built in,
+and any other icon would be an empty box. `tests/test_screen_icons.py` holds both.
+
 ## How a chosen icon reaches the screen
 
 Icons are in the firmware, so a change means a build. Three lists per screen (`screen_manager/app/screen_icons.py`, in

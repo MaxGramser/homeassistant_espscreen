@@ -461,6 +461,7 @@ GLYPHS = {**{name: codepoint for name, (codepoint, _) in ICONS.items()}, **dict(
 MOST_ICONS = 500
 MDI_TABLE = Path(__file__).with_name('mdi_icons.json')
 _mdi = None
+_every = None
 
 def mdi():
     """Every Material Design icon: {name: [codepoint, xMin, yMin, xMax, yMax]}, read the first time it is asked for."""
@@ -468,6 +469,13 @@ def mdi():
     if _mdi is None:
         _mdi = json.loads(MDI_TABLE.read_text())['icons']
     return _mdi
+
+def every():
+    """Every Material Design icon as {name: codepoint}: what a screen that says `all_icons` draws (core.draws_all_icons)."""
+    global _every
+    if _every is None:
+        _every = {name: row[0] for name, row in mdi().items()}
+    return _every
 
 def known(name):
     """Whether this is the name of a Material Design icon: what a tile may have chosen, on any screen."""
