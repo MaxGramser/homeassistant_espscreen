@@ -52,12 +52,11 @@ lie around the middle, with soft light behind the icon.
 `module_scene_colours.cpp` runs after the card is painted as any other (`paint_card`), lays the colours under it and gives
 the words their ink. A card without a background has nothing to colour but its disc, so `colours` is `disc` there.
 
-**The ink** is the shared rule of `ground_ink.h` (docs/THEME.md, "Words on a drawing"). Icon and words are a deep
-tint of what they stand on, as deep as it takes to read and not black: near black on bright colours was hard to look at.
-On the
-disc there is soft light behind the icon; a whole card keeps the round ground every tile has, as white glass over its
-colours, or a light shade where the card is almost white. Where the words would not read
-in any tint, the picture gets lighter over its whole height or width, never as a patch.
+**The ink** is the shared rule of `ground_ink.h` (docs/THEME.md, "Words on a drawing"). Icon and words are a deep tint of
+what they stand on, as deep as it takes to read and not black: near black on bright colours was hard to look at. On the disc
+there is soft light behind the icon; a whole card keeps the round ground every tile has, as white glass over its colours, or a
+light shade where the card is almost white. Where the words would not read in any tint, the picture gets lighter over its
+whole height or width, never as a patch.
 
 **It moves once**: when Home Assistant says the scene was turned on, here or anywhere else, a ring of light runs out from
 the icon over the card (1.1 s), or the disc lights up. Nothing else moves and nothing runs in between.
