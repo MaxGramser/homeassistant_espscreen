@@ -49,6 +49,7 @@
 #include "esphome/core/defines.h"
 #endif
 #ifdef SD_MOD_SCENE_TILES
+#include "scene_colours.h"
 #include "weather_mood.h"
 #endif
 #ifdef USE_ESP32
@@ -440,6 +441,7 @@ struct Extra {
   roomy::List<Hour> hours;
   float wind = NAN, feels = NAN, bearing = NAN, pressure = NAN, visibility = NAN;
 #ifdef SD_MOD_SCENE_TILES
+  scene_colours::Light light;  // what a scene's lamps shine in, for its displays Disc and Colours
   weather_mood::Air air;  // what the sky of a weather tile is drawn from (docs/SCENES.md), in one set of units
 #endif
   std::string wind_unit, pressure_unit, visibility_unit, rain_unit;
@@ -606,6 +608,9 @@ struct Extra {
 #endif
 #ifdef SD_MOD_CAMERA_CONTROLS
            && !camera_controls
+#endif
+#ifdef SD_MOD_SCENE_TILES
+           && !light.count
 #endif
         ;
   }

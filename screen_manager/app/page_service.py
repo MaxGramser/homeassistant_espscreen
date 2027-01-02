@@ -347,6 +347,8 @@ class Round:
         manager, domain = self.manager, tile['entity'].split('.')[0]
         if domain == 'weather':
             return manager.forecast_due(tile['entity'])
+        if domain == 'scene':
+            return manager.scene_due(tile)
         if domain == 'calendar':
             return manager.calendar_due(tile)
         if domain == 'todo':

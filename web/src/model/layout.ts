@@ -275,9 +275,12 @@ export function createLayout(shape: () => PageGrid, pageLimit: () => number | un
 
 // New tiles start with the card that shows the entity best. `covers`: the screen draws an album cover on a tile (a board
 // that draws pictures, firmware 0.2.78+), where a new media tile starts with it (app 0.4.42); a screen without pictures
-// keeps the name and status, as does every tile that was already there.
+// keeps the name and status, as does every tile that was already there. A new scene starts with its lamps' colours on the
+// disc behind its icon (docs/SCENES.md): a screen that does not draw them, and a scene without known colours, keeps the
+// normal tile.
 export function defaultOptions(id: string, covers = false): Partial<Tile> {
   const domain = id.split(".")[0];
+  if (domain === "scene") return { options: { display: "disc" } };
   if (domain === "media_player" && covers) return { options: { display: "cover" } };
   if (domain === "sun") return { options: { display: "sunpath", size: "wide" } };
   if (domain === "weather") return { options: { display: "forecast", size: "wide" } };
@@ -330,7 +333,7 @@ export const supportsFirmware = (firmware: string | undefined | null, major: num
 
 // What a tile shows and how big it is, in a few words (editor.displays, editor.sizes); a key it doesn't know stays as it is.
 export const DISPLAYS = ["standard", "watch", "forecast", "hourly", "graph", "digital", "analog", "dial", "flip", "sunpath", "live", "cover", "meter",
-  "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride", "glow", "sky"];
+  "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride", "glow", "sky", "disc", "colours"];
 export const displayName = (display: string) => (DISPLAYS.includes(display) ? t(`editor.displays.${display}`) : display);
 export const sizeName = (size: string | undefined) => t(`editor.sizes.${SIZES.includes(size as Size) ? size : "single"}`);
 export const TOGGLE_BEFORE = ["light", "switch", "input_boolean", "automation", "fan", "media_player", "climate"];

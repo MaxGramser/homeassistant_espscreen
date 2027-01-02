@@ -30,12 +30,12 @@ class TheScreens(unittest.TestCase):
                     self.assertEqual('scene_tiles' in shape['modules'], shape['tier'] != 'lite')
 
     def test_another_screen_gets_the_standard_tile(self):
-        for domain, display, feature in (('light', 'glow', 'light_glow'), ('weather', 'sky', 'weather_sky')):
+        for domain, display, feature in (('light', 'glow', 'light_glow'), ('weather', 'sky', 'weather_sky'), ('scene', 'disc', 'scene_colours'), ('scene', 'colours', 'scene_colours')):
             self.assertEqual(catalogue.drawn_display(domain, display, {feature}), display)
             self.assertEqual(catalogue.drawn_display(domain, display, set()), 'standard')
 
     def test_it_is_a_choice_and_never_the_default(self):
-        for domain in ('light', 'weather'):
+        for domain in ('light', 'weather', 'scene'):
             self.assertEqual(catalogue.of_type(domain)['displays'][0]['key'], 'standard')
         kept = core.validate_layout({'title': '', 'tiles': [{'entity': 'light.a', 'name': '', 'slot': 0, 'options': {'display': 'glow'}}]})
         self.assertEqual(kept['tiles'][0]['options']['display'], 'glow')
@@ -43,7 +43,7 @@ class TheScreens(unittest.TestCase):
             core.validate_layout({'title': '', 'tiles': [{'entity': 'switch.a', 'name': '', 'slot': 0, 'options': {'display': 'glow'}}]})
 
     def test_no_colour_is_written_outside_the_theme(self):
-        for name in ('light_glow.h', 'weather_sky.h', 'weather_mood.h', 'module_scene_tiles.h', 'module_scene_tiles.cpp'):
+        for name in ('light_glow.h', 'weather_sky.h', 'weather_mood.h', 'module_scene_tiles.h', 'module_scene_tiles.cpp', 'scene_colours.h', 'module_scene_colours.h', 'module_scene_colours.cpp'):
             self.assertFalse(re.findall(r'0x[0-9A-Fa-f]{6}\b(?!u?\s*\))', (ROOT / 'components/smart_display' / name).read_text()), name)
 
     def test_a_sky_is_made_in_psram(self):

@@ -15,6 +15,7 @@ import light_groups
 import live_stream
 import media_library
 import rest_mosaic
+import scene_light
 import speakers
 import tile_icons
 import vacuum_card
@@ -127,6 +128,8 @@ class TileMessage:
             more = {'vc': self.vacuum()}
             if self.takes(vacuum_notices.FEATURE):
                 more['nt'] = vacuum_notices.fitted(self.manager.robot_notices(self.entity, (extra or {}).get('room')), [extra, more])
+        elif self.domain == 'scene' and self.options.get('display') in scene_light.DISPLAYS and self.takes(scene_light.FEATURE):
+            more = {'sc': await self.manager.scene_light(self.entity)}
         elif self.domain == 'camera':
             # A camera's keys and its panel (camera_card.py).
             more = {'cc': self.manager.camera_block(self.tile) if self.takes(camera_card.FEATURE) else None}

@@ -79,15 +79,7 @@ struct View {
   lv_obj_t *under = nullptr;       // the page's screen, which is not drawn under it meanwhile
   uint32_t stepped = 0, cost = 0;  // `cost`: microseconds the last picture took
   straight_paint::Corners corners;
-  uint16_t *picture = nullptr;  // where LVGL's own pixels are others
-  size_t room = 0;
-  lv_image_dsc_t image{};
-  ~View() {
-    if (picture) {
-      lv_image_cache_drop(&image);
-      roomy::release(picture);
-    }
-  }
+  straight_paint::Copy copy;  // where LVGL's own pixels are others
 };
 
 static std::vector<View *> views;
@@ -145,41 +137,6 @@ static void words(const View &v, lv_layer_t *layer, const lv_area_t &card, int e
   layer->_clip_area = clip;
 }
 
-// A picture of its own, for a layer with other pixels than the glass (the editor's preview draws in 32 bits).
-template <class Paint>
-static void copied(View &v, lv_layer_t *layer, const lv_area_t &area, Paint &&paint) {
-  const size_t pixels = size_t(v.w) * v.h;
-  if (v.room < pixels) {
-    if (v.picture) {
-      lv_image_cache_drop(&v.image);
-      roomy::release(v.picture);
-    }
-    v.picture = static_cast<uint16_t *>(roomy::allocate(pixels * 2));
-    v.room = v.picture ? pixels : 0;
-    if (!v.picture) return;
-  }
-  lv_image_cache_drop(&v.image);
-  rgb565::Into all;
-  all.pixels = v.picture;
-  all.stride = v.w;
-  all.x1 = v.w;
-  all.y1 = v.h;
-  paint(all);
-  v.image.header = {};
-  v.image.header.magic = LV_IMAGE_HEADER_MAGIC;
-  v.image.header.cf = LV_COLOR_FORMAT_RGB565;
-  v.image.header.w = v.w;
-  v.image.header.h = v.h;
-  v.image.header.stride = v.w * 2;
-  v.image.data = reinterpret_cast<const uint8_t *>(v.picture);
-  v.image.data_size = uint32_t(pixels * 2);
-  lv_draw_image_dsc_t d;
-  lv_draw_image_dsc_init(&d);
-  d.src = &v.image;
-  d.clip_radius = v.radius;
-  lv_draw_image(layer, &d, &area);
-}
-
 static View *of(lv_event_t *e) { return static_cast<View *>(lv_event_get_user_data(e)); }
 static bool lit(const View &v) { return v.motion.level.at > 0.002f || v.motion.press.at > 0.01f; }
 static void draw(lv_event_t *e) {
@@ -194,7 +151,7 @@ static void draw(lv_event_t *e) {
       s.paint(into);
       v.corners.round(into, v.w, v.h);
     });
-    if (!done) copied(v, layer, area, [&](const rgb565::Into &into) { s.paint(into); });
+    if (!done) v.copy.draw(layer, area, v.radius, LV_OPA_COVER, [&](const rgb565::Into &into) { s.paint(into); });
   };
   int edge = 0;
   if (v.sky) {

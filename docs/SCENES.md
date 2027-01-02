@@ -1,20 +1,22 @@
-# A light as its glow, the weather as its sky
+# A light as its glow, the weather as its sky, a scene in its colours
 
-Two displays of a tile (catalogue `displays`) where the card itself is what it shows. Both are a choice in the tile's
-settings, Display; the default stays the standard tile. This document says what is drawn, how it moves and what to change
-where.
+Displays of a tile (catalogue `displays`) where the card itself is what it shows, each a choice in the tile's settings,
+Display. A tile that says none is the standard one; only a scene added in the editor starts with its colours. This
+document says what is drawn, how it moves and what to change where.
 
 | Display | Tile | What it is |
 | --- | --- | --- |
 | `glow`, "Filled with light" | a light | The card is filled with the lamp's light, in its colour, from the left as far as it is dimmed. The light falls off past its edge. |
 | `sky`, "Sky" | weather | The card is the sky outside: the sun, clouds that drift, rain, snow, lightning, fog, and stars at night, with the temperature and the condition on it. |
+| `disc`, "Colors on the icon" | a scene | The standard tile, with the disc behind its icon in the colours of the scene's lamps. What a new scene tile starts with (`defaultOptions` in `web/src/model/layout.ts`); one that was there keeps its look. |
+| `colours`, "Filled with colors" | a scene | The whole card in those colours. |
 
 ## Which screens have them
 
-The module `scene_tiles` (docs/MODULES.md), so a board with 8 MB of flash or more. Such a screen says `light_glow` and
-`weather_sky` in its hello; the app sends any other the standard tile (`screen: {feature, else}` in
-`catalogue/light.yaml` and `catalogue/weather.yaml`), and the editor does not offer them there. A glass of ink has
-neither: nothing moves on it (docs/PAPER.md).
+The module `scene_tiles` (docs/MODULES.md), so a board with 8 MB of flash or more. Such a screen says `light_glow`,
+`weather_sky` and `scene_colours` in its hello; the app sends any other the standard tile (`screen: {feature, else}` in
+`catalogue/light.yaml`, `catalogue/weather.yaml` and `catalogue/scene.yaml`), and the editor does not offer them there. A glass of ink has
+none of them: nothing moves on it (docs/PAPER.md).
 
 ## The light
 
@@ -26,6 +28,39 @@ neither: nothing moves on it (docs/PAPER.md).
   right, and the percentage is always the real one.
 - **Words change colour where the light ends**, a letter in two if it must.
 - A lamp that only switches is wholly light or not, without a percentage. An unavailable one is the plain card.
+
+## A scene's colours
+
+**Where they come from.** A scene's state says nothing of its lamps. Home Assistant keeps what a scene does to each of
+them in the scene's own config, which its scene editor reads (`config/scene/config/<id>`), and so does the app
+(`screen_manager/app/scene_light.py`): the lamps that go on, each with its colour (`rgb_color`, `hs_color`, `xy_color` or a
+colour temperature, turned into red, green and blue as Home Assistant does) and its brightness. Lamps alike are put
+together and the strongest five colours are kept, each with how much it counts; the tile's message carries them as
+`x.sc`, `{l: how much light in all, c: [colour, weight, ...]}`. It is read again when Home Assistant says a scene was saved
+(`scene_reloaded`), and every half hour.
+
+**A scene without known colours is the standard tile**: one of an integration (a Hue bridge keeps what its scenes do to
+itself), one in a YAML file without an `id`, one that turns no lamp on, and any scene while Home Assistant does not answer.
+
+**What is drawn** (`scene_colours.h`). Not a map of the lamps: a soft picture that is pleasant to look at and that words can
+stand on. Only the lamps' colours and white are in it, never black, so a scene of little light is deeper in colour and one
+of much light paler. Colours mix as light does. Over a card they run from the lightest, where the words are, to the
+deepest: left to right where the words stand beside the icon, from the foot up where they stand under it. On the disc they
+lie around the middle, with soft light behind the icon.
+
+**The tile stays the standard tile**, in every size: the same places, words, keys and taps. `dress` in
+`module_scene_colours.cpp` runs after the card is painted as any other (`paint_card`), lays the colours under it and gives
+the words their ink. A card without a background has nothing to colour but its disc, so `colours` is `disc` there.
+
+**The ink** is the shared rule of `ground_ink.h` (docs/THEME.md, "Words on a drawing"). Icon and words are a deep
+tint of what they stand on, as deep as it takes to read and not black: near black on bright colours was hard to look at.
+On the
+disc there is soft light behind the icon; a whole card keeps the round ground every tile has, as white glass over its
+colours, or a light shade where the card is almost white. Where the words would not read
+in any tint, the picture gets lighter over its whole height or width, never as a patch.
+
+**It moves once**: when Home Assistant says the scene was turned on, here or anywhere else, a ring of light runs out from
+the icon over the card (1.1 s), or the disc lights up. Nothing else moves and nothing runs in between.
 
 ## The sky
 
@@ -121,12 +156,18 @@ engine enlarges it, and the clock, kept as a picture of its own, is mixed over i
 | `screen_manager/app/weather_air.py` | Those numbers, from what the integration gives. |
 | `rgb565.h` | The colours of 16 bits, their dither and their mixing, shared with the covers and the robot's floor. |
 | `straight_paint.h` | The way into LVGL's buffer, and round corners for what covers a whole card. |
-| `module_scene_tiles.cpp` | The colours, the words, the clock and the finger. |
+| `module_scene_tiles.cpp` | A glow's and a sky's colours, words, clock and finger. |
+| `scene_colours.h` | The pixels of a scene's colours. Pure: no LVGL, no entity. |
+| `module_scene_colours.cpp` | A scene's colours under its standard tile, its ink and its wave. |
+| `screen_manager/app/scene_light.py` | Those colours, from the scene's config. |
 
 ## Tests
 
 - `tests/test_light_glow.cpp`, `tests/test_weather_sky.cpp`: the pixels and the mood on a PC.
+- `tests/test_scene_light.py`: what the app finds in a scene, when it reads it again and which tiles get it. It runs
+  `tests/test_scene_colours.cpp`: 400 mixes of lamps on four shapes of card, where the words read, nothing is dark and
+  no seam shows.
 - `tests/test_scene_tiles.py`: which boards have them, what an older or smaller screen is sent, and the numbers
   of a sky.
 - `tools/render/run.py guition --only scenes`: every size and every weather, and a finger that taps, holds, drags and
-  wipes up.
+  wipes up; `SCENES_ONLY=lamps` draws only the scenes' colours, on every size in both looks.

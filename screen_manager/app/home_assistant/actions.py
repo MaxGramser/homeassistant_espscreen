@@ -2,6 +2,7 @@
 automation."""
 import asyncio
 import logging
+from urllib.parse import quote
 
 from aiohttp import ClientError, ClientTimeout
 
@@ -198,6 +199,12 @@ class Actions:
 
     async def automation_config(self, automation_id):
         return await self.saved_config('automation', automation_id)
+
+    async def scene_config(self, entity):
+        """What a scene made in Home Assistant does to each entity, None for any other: an integration's scene has no `id`
+        in its state, and its bridge keeps what it does to itself."""
+        key = (self.states.get(entity, {}).get('attributes') or {}).get('id')
+        return await self.saved_config('scene', quote(str(key), safe='')) if key else None
 
     async def delete_automation(self, automation_id):
         await self.delete_config('automation', automation_id)

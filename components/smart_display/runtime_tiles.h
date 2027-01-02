@@ -122,6 +122,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "spot_modes.h"
 #include "spot_view.h"
 #ifdef SD_MOD_SCENE_TILES
+#include "module_scene_colours.h"
 #include "module_scene_tiles.h"
 #endif
 #include "button_view.h"

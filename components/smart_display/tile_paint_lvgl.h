@@ -52,7 +52,12 @@ inline PaintedFrom painted_from(const Widgets &w, const Tile &t, const TileTone 
   // A button is painted from its key's colour (docs/BUTTON.md): a colour or its neutral look, apart, as black is one
   // too.
   const uint32_t accent = !t.is_button() ? tone.accent : t.button && t.button->colored ? t.button->color : 1u << 24;
-  return {state, look, accent, w.key, t.is_page(), letterboxed(w), slider_bar_shown(t, tone.slider_on), w.drawn};
+#ifdef SD_MOD_SCENE_TILES
+  const uint8_t coat = scene_tiles::coat_of(w, t);
+#else
+  const uint8_t coat = 0;
+#endif
+  return {state, look, accent, w.key, t.is_page(), letterboxed(w), slider_bar_shown(t, tone.slider_on), w.drawn, coat};
 }
 
 // The card itself: its ground, its line and what a finger on it shows.

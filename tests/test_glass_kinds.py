@@ -80,6 +80,7 @@ MOVES = {
     'detail_lvgl.h': 'a slider that glides to where its device is',
     'tile_controls_lvgl.h': 'the spinner, which says busy by turning',
     'tile_widgets_lvgl.h': 'the fade of a press as the finger lifts',
+    'module_scene_colours.cpp': 'a scene in its lamps\' colours, and the light that runs over it: a still glass draws the standard tile',
     'module_scene_tiles.cpp': 'a lamp\'s glow and a sky that moves: a still glass draws the standard tile',
     'module_vacuum_floor.cpp': 'the waves that go out from a robot at work on its map',
 }

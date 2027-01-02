@@ -15,6 +15,20 @@ inline weather_mood::Air air_of(JsonVariant air) {
   if (!air.is<JsonObject>()) return {};
   return {number(air["r"]), number(air["c"]), number(air["w"]), number(air["b"]), number(air["u"]), number(air["t"])};
 }
+// What a scene's lamps shine in (the app's scene_light.py): each colour and its weight, the strongest first.
+inline scene_colours::Light light_of(JsonVariant from) {
+  scene_colours::Light out;
+  if (!from.is<JsonObject>()) return out;
+  const auto parts = from["c"].as<JsonArray>();
+  for (size_t i = 0; i + 1 < parts.size() && out.count < scene_colours::MOST; i += 2) {
+    const std::string hex = string(parts[i], 6);
+    const int weight = parts[i + 1].as<int>();
+    if (hex.size() != 6 || hex.find_first_not_of("0123456789ABCDEF") != std::string::npos || weight <= 0) continue;
+    out.colours[out.count++] = {uint32_t(std::strtoul(hex.c_str(), nullptr, 16)), uint16_t(std::min(weight, 60000))};
+  }
+  out.level = uint8_t(std::clamp(from["l"].as<int>(), 0, 100));
+  return out;
+}
 #endif
 
 // A forecast's days and hours.

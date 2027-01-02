@@ -161,6 +161,21 @@ What proves the card's look, without eyes:
 - `web/wasm/test_state_look.mjs` in the firmware preview: an entity that is off is Home Assistant's grey (its icon and
   its circle), one that is on is not, every domain alike, and a light that is off shows the crossed-out bulb.
 
+## Words on a drawing
+
+Words and icons that stand on a picture, a gradient or a plugin's drawing cannot take a role's colour: the ground under
+them is anything. One rule says what reads there, `components/smart_display/ground_ink.h`, for the bars over a page that
+is one drawing (`bar_ink.h`, docs/TAKEOVER.md) and for a scene in its lamps' colours (docs/SCENES.md). Who draws gives the
+points behind the words; the rule measures by tone (L*), the lightness an eye sees.
+
+- `read` and `choose`: dark or white, whichever stands out; where neither does, how far the drawing gives way, into the
+  dark (a cover) or into the light (`Way::LIGHTER`, a drawing that is light itself). `SMALL` is for small words, `LARGE`
+  for large ones and signs.
+- `deep`: on a light drawing, a deep tint of the drawing's own colour, as deep as it takes to read (`DEEP_SIGN` for an
+  icon, `DEEP_WORDS` for small words).
+
+Something new that puts words on a drawing uses these, not a rule of its own (`tests/test_ground_ink.cpp`).
+
 ## Adding a colour
 
 1. **A role**: one line in `enum Role` and one row in `ROLES`, in the same order (the tests read

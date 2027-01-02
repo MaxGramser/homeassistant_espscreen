@@ -86,6 +86,9 @@ inline void render_slot(size_t slot) {
     lap(swipe_profile::GEOMETRY);
   }
   paint_card(slot, w, t);
+#ifdef SD_MOD_SCENE_TILES
+  scene_tiles::dress(w, t);  // a scene in the colours of its lamps (docs/SCENES.md)
+#endif
   button_view::ask_sign(w, t);
   show_wait(w);
   lap(swipe_profile::PALETTE);

@@ -7,6 +7,7 @@ from aiohttp import ClientError
 
 import header_bar
 import light_effects
+import scene_light
 import template_service
 import text_tile
 from core import plugin_tile, state_message
@@ -120,6 +121,20 @@ class Tiles:
                 value = []
             entry = store[key] = (time.monotonic(), value)
         return entry[1]
+
+    async def scene_light(self, entity):
+        """What a scene's lamps shine in (scene_light.py), None where Home Assistant does not tell."""
+        if not hasattr(self.ha, 'scene_config'):
+            return None
+        config = await self.cached(self.ha.scene_configs, entity, scene_light.SECONDS, lambda: self.ha.scene_config(entity))
+        return scene_light.light(config)
+
+    def scene_due(self, tile):
+        """Whether what a scene does is to be read again: an answer that did not come is asked for again this way too."""
+        if (tile.get('options') or {}).get('display') not in scene_light.DISPLAYS:
+            return False
+        entry = getattr(self.ha, 'scene_configs', {}).get(tile['entity'])
+        return not entry or time.monotonic() - entry[0] > scene_light.SECONDS
 
     def forecast_due(self, entity):
         entry = self.forecasts.get(entity)

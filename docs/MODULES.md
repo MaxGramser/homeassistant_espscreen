@@ -102,9 +102,10 @@ the add-on and the editor offer a module's options only on boards that have it.
   `module_cover_window.cpp` with its header, which keeps the picture `cover_scene.h` draws). Its screens say
   `cover_window` in their hello, and the editor offers the styles only there. Lite draws every cover flat, with the same
   sides and the same movement.
-- **scene_tiles** (full): a light's card filled with its light and a weather card that is the sky (docs/SCENES.md,
-  `module_scene_tiles.cpp` with its header, `light_glow.h` and `weather_sky.h`). Its screens say `light_glow` and
-  `weather_sky` in their hello; any other gets the standard tile.
+- **scene_tiles** (full): a light's card filled with its light, a weather card that is the sky and a scene in the colours of
+  its lamps (docs/SCENES.md,
+  `module_scene_tiles.cpp` with its header, `light_glow.h`, `weather_sky.h`, and `module_scene_colours.cpp` with its
+  header and `scene_colours.h`). Its screens say `light_glow`, `weather_sky` and `scene_colours` in their hello; any other gets the standard tile.
 - **clock_faces** (full): the clock library the clock tile and the screensaver share (docs/CLOCK_FACES.md), and the
   screensaver's Glass, Classic and Bauhaus beside the digital clock (docs/SCREENSAVER.md, "Clock faces",
   `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`, drawn by `clock_tile.cpp`). Its screens say `clock_faces` and

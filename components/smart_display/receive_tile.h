@@ -222,6 +222,7 @@ OWN_STACK void read_extras(Tile &tile, Extra &next, JsonVariant extra) {
   next.sunset = string(extra["set"], 5);
 #ifdef SD_MOD_SCENE_TILES
   next.air = air_of(extra["air"]);
+  next.light = light_of(extra["sc"]);
 #endif
   next.timer_end = whole(extra["end"]);
   next.duration = string(extra["dur"], 16);

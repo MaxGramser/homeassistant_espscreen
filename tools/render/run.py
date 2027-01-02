@@ -40,7 +40,7 @@ import subprocess
 import sys
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -4516,11 +4516,12 @@ class Run:
         await show('vacuum-card-unavailable', *scene('unavailable', features=0, battery=None, vc={'map': card_map, 'rooms': four, 'rt': routines}))
         return 1
 
-    def thermostat_round(self, grid, states, heading, moving=False):
+    def thermostat_round(self, grid, states, heading, moving=False, more=None):
         """What the rounds of a thermostat's kinds share: show(name, tiles) lays tiles of these states out, first fit, and
         renders every page, show.report() sends their states again, as Home Assistant reports a change; card(name, entity)
         opens the card of a tile on the glass with a finger and renders it. `moving`: no picture of these tiles is ever
-        the same as the one before, so the first is taken."""
+        the same as the one before, so the first is taken. `more`: what the app fetches for an entity's tile beside its
+        states, by entity."""
         from core import extras, state_message
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
         async def show(name, tiles_in, title=heading):
@@ -4552,7 +4553,8 @@ class Run:
             bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
 
             async def report():
-                values = [state_message(index, tile, states, extras(tile, states)) for index, tile in enumerate(tiles)]
+                values = [state_message(index, tile, states, {**(extras(tile, states) or {}), **(more or {}).get(tile['entity'], {})} or None)
+                          for index, tile in enumerate(tiles)]
                 await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
             show.report = report
             await report()
@@ -6416,7 +6418,8 @@ class Run:
 
     async def scenes_panel(self, grid):
         """A light as its glow and the weather as its sky (`--only scenes`, docs/SCENES.md): both on every size, every
-        weather, and a finger on a light: a tap, a hold, a drag and a wipe up. SCENES_ONLY picks the parts."""
+        weather, and a finger on a light: a tap, a hold, a drag and a wipe up; and scenes in the colours of their lamps,
+        on the disc and on the whole card. SCENES_ONLY picks the parts."""
         def light(name, brightness, state='on', **more):
             return {'state': state, 'attributes': {'friendly_name': name, 'supported_color_modes': ['brightness'], 'color_mode': 'brightness',
                                                    **({'brightness': brightness} if brightness is not None else {}), **more}, 'last_changed': MOMENT.isoformat()}
@@ -6443,7 +6446,9 @@ class Run:
             self.client.switch_command(self.dark_switch.key, False)
             await asyncio.sleep(1.5)
         lamps = ('table', 'desk', 'strip', 'blue', 'low', 'full', 'off', 'switch', 'gone')
-        only = os.environ.get('SCENES_ONLY', 'looks,finger').split(',')
+        only = os.environ.get('SCENES_ONLY', 'looks,finger,lamps').split(',')
+        if 'lamps' in only:
+            await self.scenes_lamps(grid)
         # A board without the module draws both as any other tile.
         scenes = 'scene_tiles' in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board].get('modules', ())
         if 'looks' in only:
@@ -6458,6 +6463,43 @@ class Run:
         if 'finger' in only and scenes and not self.build.inks:
             await self.scenes_finger(grid, show, glow, states)
         return 1
+
+    async def scenes_lamps(self, grid):
+        """Scenes as the app reads them (scene_light.py), from one colour to five and from candles to daylight: each on
+        its disc and over its whole card, in every size and both looks; one whose colours nobody knows; and the wave that
+        runs over a card when its scene is turned on."""
+        import scene_light
+        xy, rgb, white = (lambda x, y, b=255: {'xy_color': [x, y], 'brightness': b}), (lambda *c, b=255: {'rgb_color': list(c), 'brightness': b}), (
+            lambda k, b=255: {'color_temp_kelvin': k, 'brightness': b})
+        house = {'evening': ('Evening', [white(2200, 90), white(2700, 120), rgb(255, 140, 60, b=150)]),
+                 'party': ('Party in the living room', [rgb(255, 0, 140), rgb(90, 0, 255), rgb(0, 220, 255), rgb(255, 230, 0), rgb(60, 255, 30)]),
+                 'sunset': ('Sunset', [rgb(255, 90, 20), rgb(255, 30, 90, b=160), xy(0.25, 0.1, 120)]),
+                 'work': ('Work', [white(5500), white(6000), white(5000, 220)]), 'red': ('Darkroom', [rgb(255, 0, 0, b=60)]),
+                 'sea': ('Sea', [rgb(0, 60, 255), rgb(0, 200, 210, b=170)]), 'candle': ('Candles', [white(2000, 40)] * 6),
+                 'forest': ('Forest', [rgb(30, 200, 60, b=140), rgb(190, 255, 60, b=90), white(2700, 60)]), 'hue': ('Of a bridge', [])}
+        states = {f'scene.{key}': {'state': MOMENT.isoformat(), 'attributes': {'friendly_name': name}, 'last_changed': MOMENT.isoformat()}
+                  for key, (name, _) in house.items()}
+        more = {f'scene.{key}': {'sc': scene_light.light({'entities': {f'light.{n}': {'state': 'on', **lamp} for n, lamp in enumerate(lamps)}})}
+                for key, (_, lamps) in house.items()}
+        show, _ = self.thermostat_round(grid, states, 'Scenes', moving=True, more=more)
+        for display in ('disc', 'colours'):
+            of = lambda *keys, **o: [dict(entity='scene.' + key, options={'display': display, **o}) for key in keys]
+            for name, tiles in (('cells', of(*list(house)[:grid.slots])), ('wide', of('evening', 'party', 'sea', 'work', size='wide')), ('tall', of('sunset', 'work', 'party', 'red', size='tall')),
+                                ('square', of('party', 'sunset', size='square')), ('full', of('forest', size='full')), ('bare', of('sunset', 'hue', background='none'))):
+                for dark in (False, True):
+                    self.client.switch_command(self.dark_switch.key, dark)
+                    await asyncio.sleep(0.8)
+                    await show(f'scenes-lamps-{display}-{name}' + ('-dark' if dark else ''), tiles)
+            self.client.switch_command(self.dark_switch.key, False)
+            await asyncio.sleep(0.8)
+            # Turned on: the next time Home Assistant gives is later than the one before.
+            await show(f'scenes-lamps-{display}-still', of('sunset', size='wide'))
+            states['scene.sunset']['state'] = (MOMENT + timedelta(minutes=5)).isoformat()
+            await show.report()
+            for step in range(3):
+                (await self.snapshot(self.out / 'wave.ppm')).save(self.out / f'scenes-lamps-{display}-wave-{step + 1}.png')
+            (self.out / 'wave.ppm').unlink(missing_ok=True)
+            states['scene.sunset']['state'] = MOMENT.isoformat()
 
     async def scenes_saver(self, scenes):
         """The weather behind the screensaver's clock (SaverFace::SKY, docs/SCREENSAVER.md): each weather over the whole

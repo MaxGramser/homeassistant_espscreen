@@ -99,4 +99,56 @@ struct Corners {
     }
   }
 };
+
+// A picture of its own, for a layer into() leaves alone: LVGL lays it down, rounded and as see-through as it is asked.
+struct Copy {
+  Copy() = default;
+  Copy(const Copy &) = delete;
+  Copy &operator=(const Copy &) = delete;
+  ~Copy() { release(); }
+  template <class Paint>
+  void draw(lv_layer_t *layer, const lv_area_t &area, int radius, lv_opa_t opa, Paint &&paint) {
+    const int w = lv_area_get_width(&area), h = lv_area_get_height(&area);
+    const size_t pixels = size_t(w) * h;
+    if (room < pixels) {
+      release();
+      picture = static_cast<uint16_t *>(roomy::allocate(pixels * 2));
+      room = picture ? pixels : 0;
+      if (!picture) return;
+    }
+    lv_image_cache_drop(&image);
+    rgb565::Into all;
+    all.pixels = picture;
+    all.stride = w;
+    all.x1 = w;
+    all.y1 = h;
+    paint(all);
+    image.header = {};
+    image.header.magic = LV_IMAGE_HEADER_MAGIC;
+    image.header.cf = LV_COLOR_FORMAT_RGB565;
+    image.header.w = w;
+    image.header.h = h;
+    image.header.stride = w * 2;
+    image.data = reinterpret_cast<const uint8_t *>(picture);
+    image.data_size = uint32_t(pixels * 2);
+    lv_draw_image_dsc_t d;
+    lv_draw_image_dsc_init(&d);
+    d.src = &image;
+    d.clip_radius = radius;
+    d.opa = opa;
+    lv_draw_image(layer, &d, &area);
+  }
+
+ private:
+  uint16_t *picture = nullptr;
+  size_t room = 0;
+  lv_image_dsc_t image{};
+  void release() {
+    if (!picture) return;
+    lv_image_cache_drop(&image);
+    roomy::release(picture);
+    picture = nullptr;
+    room = 0;
+  }
+};
 }  // namespace straight_paint

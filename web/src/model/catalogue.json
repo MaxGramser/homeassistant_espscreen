@@ -2144,6 +2144,20 @@
     },
     {
      "key": "watch"
+    },
+    {
+     "key": "disc",
+     "screen": {
+      "feature": "scene_colours",
+      "else": "standard"
+     }
+    },
+    {
+     "key": "colours",
+     "screen": {
+      "feature": "scene_colours",
+      "else": "standard"
+     }
     }
    ],
    "controls": [
@@ -2159,6 +2173,7 @@
     }
    ],
    "inline": null,
+   "beside": "colours",
    "toggle": null,
    "taps": [],
    "guards": [],

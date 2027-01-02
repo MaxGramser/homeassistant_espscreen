@@ -3,9 +3,17 @@
 # docs/CATALOGUE.md says what every key means.
 domain: scene
 memory: {bytes: 144, extras: false}
+beside: colours              # the library shows its whole card in its colours too, beside its usual tiles
 displays:
   standard: {}
   watch: {}
+  # In the colours of its lamps (module scene_tiles, docs/SCENES.md): the disc its icon stands on, or the whole card. The
+  # standard tile on any other screen, and for a scene Home Assistant tells no colours of. A new tile starts with disc
+  # (web/src/model/layout.ts defaultOptions).
+  disc:
+    screen: {feature: scene_colours, else: standard}
+  colours:
+    screen: {feature: scene_colours, else: standard}
 controls:
   run:
     needs: {actions: [scene.turn_on]}

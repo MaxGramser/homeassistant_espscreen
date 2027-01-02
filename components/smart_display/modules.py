@@ -85,10 +85,11 @@ MODULES = {
     # A cover drawn as a window, in the styles Window and Real (docs/COVERS.md, module_cover_window.cpp); lite draws its
     # covers flat. The app offers the two styles where boards.json lists the module and the glass has shades to mix.
     "cover_window": {"min_tier": "full", "define": "SD_MOD_COVER_WINDOW", "preview": True, "hello": ("cover_window",)},
-    # Two tiles that are what they show (docs/SCENES.md): a light's card filled with its light, the display Glow, and a
-    # weather card that is the sky outside, the display Sky. Each is a tile's own choice; lite gets the standard tile.
+    # Tiles that are what they show (docs/SCENES.md): a light's card filled with its light, the display Glow, a weather
+    # card that is the sky outside, the display Sky, and a scene in the colours of its lamps, on its disc or its whole
+    # card (Disc, Colours). Each is a tile's own choice; lite gets the standard tile.
     "scene_tiles": {"min_tier": "full", "define": "SD_MOD_SCENE_TILES", "preview": True,
-                    "hello": ("light_glow", "weather_sky")},
+                    "hello": ("light_glow", "weather_sky", "scene_colours"), "units": ("scene_tiles", "scene_colours")},
     # Icons that move while what they stand for is at work, and the pill that slides along a thermostat's modes
     # (docs/MOTION.md "An icon that moves"); lite keeps its letters and its pill stands. Nothing in its hello: the app
     # sends both the same.
@@ -103,7 +104,7 @@ MODULES = {
 
 # The features of a module's hello that a glass of ink does not say, though its board has the module: what they draw moves,
 # or is a picture under words (docs/PAPER.md, "A still glass").
-MOVING = ("vacuum_floor", "vacuum_live", "light_glow", "weather_sky", "media_takeover")
+MOVING = ("vacuum_floor", "vacuum_live", "light_glow", "weather_sky", "scene_colours", "media_takeover")
 
 # What ESP-IDF leaves out of a lite screen, besides the modules: WPA3 (docs/MODULES.md, "What else lite leaves out").
 # It is 62.6 KB of the CYD's image (measured 2026-12-09 on ESPHome 2026.11.1). Without it a screen joins a WPA2 network

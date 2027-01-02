@@ -87,7 +87,7 @@ export function screenFeatures() {
 }
 /** The features of the catalogue a screen draws, as drawable takes them: none on firmware without a thermostat's range;
  * every one but the larger vacuum tile on a board without the vacuum card's module, but its floor on a glass of ink, and but a light's presets on one
- * without the light_presets module, and but a light's glow and a sky on one without scene_tiles; else all (null). */
+ * without the light_presets module, and but a light's glow, a sky and a scene's colours on one without scene_tiles; else all (null). */
 export function featuresOf(screen: { rangeless?: boolean; vacuumTile?: boolean; vacuumFloor?: boolean; lightPresets?: boolean; sceneTiles?: boolean }): Set<string> | null {
   if (screen.rangeless) return new Set<string>();
   if (screen.vacuumTile !== false && screen.vacuumFloor !== false && screen.lightPresets !== false && screen.sceneTiles !== false) return null;
@@ -95,7 +95,7 @@ export function featuresOf(screen: { rangeless?: boolean; vacuumTile?: boolean; 
   if (screen.vacuumTile === false) all.delete("vacuum_tile");
   if (screen.vacuumTile === false || screen.vacuumFloor === false) all.delete("vacuum_floor");
   if (screen.lightPresets === false) all.delete("light_presets");
-  if (screen.sceneTiles === false) for (const key of ["light_glow", "weather_sky"]) all.delete(key);
+  if (screen.sceneTiles === false) for (const key of ["light_glow", "weather_sky", "scene_colours"]) all.delete(key);
   return all;
 }
 export function screenHolds(requirement: Screen | undefined, features: Set<string> | null = null) {

@@ -1016,6 +1016,8 @@ api:
                     #ifdef SD_MOD_SCENE_TILES
                     if (!screen_motion::still()) features.add("light_glow");
                     if (!screen_motion::still()) features.add("weather_sky");
+                    // scene_colours: a scene's tile in the colours of its lamps, which the app reads from the scene.
+                    if (!screen_motion::still()) features.add("scene_colours");
                     #endif
                     // saver_menu (module saver_menu, tier full): the settings page has a card for the screensaver under
                     // Standby & night, so ESP Screens sends its rows (the op "saver_menu") and hears a tap on them

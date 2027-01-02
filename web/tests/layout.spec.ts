@@ -170,6 +170,8 @@ describe("defaults, controls and versions", () => {
     // The settings card is a plain card, not a second clock (GitHub #47).
     expect(defaultOptions("screen.settings")).toEqual({});
     expect(defaultOptions("light.a")).toEqual({});
+    // A new scene shows its lamps' colours on its disc; the tiles that were there have no display and keep their look.
+    expect(defaultOptions("scene.evening")).toEqual({ options: { display: "disc" } });
     expect(newTile("light.a")).toEqual({ entity: "light.a", name: "", slot: -1 });
   });
   it("shows direct controls only on a wide standard card without a mini slider", () => {

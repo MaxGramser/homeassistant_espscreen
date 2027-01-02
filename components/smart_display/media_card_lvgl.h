@@ -199,6 +199,9 @@ inline bool on_picture(lv_obj_t *label) {
 inline void marquee_edges(lv_event_t *e) {
   rolling_line::edges(e, [](lv_obj_t *label, lv_color_t &ground) {
     if (on_picture(label)) return false;
+#ifdef SD_MOD_SCENE_TILES
+    if (scene_tiles::coloured(lv_obj_get_parent(label))) return false;
+#endif
     if (button_view::face_under(label, ground)) return true;
     ground = ground_under(lv_obj_get_parent(label));
     return true;

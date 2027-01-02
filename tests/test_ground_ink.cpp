@@ -35,5 +35,9 @@ int main() {
   const std::vector<Rgb> red(40, rgb(0xFF2E1F));
   const auto needs = [&](Need n) { return choose(read(red, INK_DARK, INK_LIGHT, n, Way::LIGHTER), {}).dusk; };
   assert(!needs(LARGE) && needs(SMALL));
+  // A sign in the colour it stands on: as deep as it takes, of the same hue, and grey on white.
+  const Rgb rose = deep(std::vector<Rgb>(40, rgb(0xFFC0CB)), DEEP_SIGN), grey = deep(std::vector<Rgb>(40, rgb(0xFFFFFF)), DEEP_SIGN);
+  assert(stands(std::vector<Rgb>(40, rgb(0xFFC0CB)), rose) >= DEEP_SIGN && rose.r > rose.b && rose.b >= rose.g);
+  assert(grey.r == grey.g && grey.g == grey.b && tone(grey) > 45);
   printf("ground_ink: ok (%d of 196 pairs need help)\n", helped);
 }

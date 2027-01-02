@@ -28,6 +28,7 @@ NEEDS_NONE = {
     ('weather_chart.h', 'draw_event'): 'the weather chart stands only on the open card (render_weather_detail)',
     ('calendar_view.cpp', 'draw_cb'): "the calendar's full view (open card), never a grid tile",
     ('module_scene_tiles.cpp', 'draw'): 'a lamp\'s colours are worked out in render, inside the card scope; a sky is the same in both looks',
+    ('module_scene_colours.cpp', 'draw'): 'the lamps\' colours are the same in both looks; dress() works the rest out inside the card scope',
     ('module_scene_tiles.cpp', 'unseen'): 'it keeps the grounds under a whole-glass sky from being drawn: nothing painted',
     ('spot_modes.cpp', 'draw'): "a thermostat's modes on a card of their own over the page, never a grid tile",
     ('module_todo.cpp', 'draw_cb'): "the to-do list's full view (open card), never a grid tile",

@@ -230,6 +230,12 @@
       "watch",
       "map"
     ],
+    "scene": [
+      "standard",
+      "watch",
+      "disc",
+      "colours"
+    ],
     "screen": [
       "digital",
       "analog",

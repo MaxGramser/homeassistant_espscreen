@@ -8,6 +8,9 @@
 //      into the dark under light words (a photo, a cover), or into the light under dark ones (`Way`), for a drawing
 //      that is light itself and should not turn dark.
 //
+// On a drawing that is light all over, words and signs need neither of the two: `deep` gives them the drawing's own
+// colour, only as deep as it takes to read, which is kinder to look at than near black.
+//
 // Reading is a difference in tone: L*, 0 black to 100 white, the lightness an eye sees. HSL's is a sum of numbers, by
 // which pure yellow and pure blue are as light as each other (50 %); their tones are 97 and 32. A difference of 40
 // tones is at least WCAG's contrast of 3, its rule for large and bold words and for signs; 52 is about 4.5, its rule
@@ -21,7 +24,6 @@
 #include <vector>
 
 namespace ground_ink {
-
 
 struct Rgb {
   uint8_t r = 0, g = 0, b = 0;
@@ -76,11 +78,12 @@ struct Ground {
 // its wrong side (light ink on a ground lighter still) a point is no contrast at all, not a large one.
 inline float stands(const std::vector<Rgb> &points, Rgb ink, Rgb over = {}, int by = 0) {
   const float own = tone(ink);
+  const bool light = own > 50;
   std::vector<float> apart;
   apart.reserve(points.size());
   for (const Rgb &c : points) {
     const float t = tone(mix(c, over, by));
-    apart.push_back(own > 50 ? own - t : t - own);
+    apart.push_back(light ? own - t : t - own);
   }
   const size_t worst = size_t(points.size() * MISSES);
   std::nth_element(apart.begin(), apart.begin() + worst, apart.end());
@@ -101,6 +104,30 @@ inline Ground read(const std::vector<Rgb> &points, Rgb dark, Rgb light, Need nee
                  way == Way::DARKER ? Rgb{0, 0, 0} : Rgb{255, 255, 255}, 8);
   const Rgb ink = way == Way::DARKER ? light : dark;
   for (out.strength = 1; out.strength < 9 && stands(points, ink, out.dusk, out.strength) < need.well;) ++out.strength;
+  return out;
+}
+
+constexpr float DEEP_SIGN = 46, DEEP_WORDS = 56;  // the tones between a light drawing and ink in its own colour
+constexpr float COLOURFUL = 0.72f;  // as full as that colour gets (HSL): pure red on pink hurts
+
+// Ink in the colour of what it stands on: the points' average, deeper step by step until it stands out this much.
+inline Rgb deep(const std::vector<Rgb> &points, float apart) {
+  if (points.empty()) return {};
+  float sum[3] = {0, 0, 0};
+  for (const Rgb &c : points) sum[0] += c.r, sum[1] += c.g, sum[2] += c.b;
+  for (float &v : sum) v /= 255.0f * points.size();
+  const float top = std::max({sum[0], sum[1], sum[2]}), low = std::min({sum[0], sum[1], sum[2]}), span = top - low;
+  const float full = span < 0.004f ? 0 : std::min(COLOURFUL, span / (1 - std::fabs(top + low - 1)));
+  Rgb out;
+  for (float light = 0.6f; light > 0; light -= 0.01f) {
+    // The same hue at another lightness: each part keeps its place between the lowest and the highest.
+    const float reach = full * (1 - std::fabs(2 * light - 1));
+    auto part = [&](float v) {
+      return uint8_t(255 * (light - reach / 2 + (span > 0 ? (v - low) / span * reach : reach / 2)) + 0.5f);
+    };
+    out = {part(sum[0]), part(sum[1]), part(sum[2])};
+    if (stands(points, out) >= apart) break;
+  }
   return out;
 }
 

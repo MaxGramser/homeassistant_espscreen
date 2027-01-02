@@ -70,6 +70,7 @@ class Events:
         self.doorbell_events = asyncio.Queue()
         self.call_events = asyncio.Queue()      # Manager.call_loop
         self.signal_requests = asyncio.Queue()  # esp_screens_action, Manager.signal_loop
+        self.scene_configs = {}  # scene -> (when, what it does), for the colours of its tile (Manager.scene_light)
         self.alarm_refusals = {}  # panel -> why it did not do what was asked (alarm_screens.refusal)
         self.takers = self.taken_by()
 
@@ -101,6 +102,7 @@ class Events:
             **dict.fromkeys(SERVICE_EVENTS, self.take_service),
             'repairs_issue_registry_updated': lambda event, data: self.issues_changed.set(),
             'core_config_updated': self.take_config,
+            'scene_reloaded': self.take_scenes,
             STATE_EVENT: self.take_state,
         }
 
@@ -145,6 +147,12 @@ class Events:
         """Every action counts for what the editor offers (app 0.2.67); a screen's own also decide how the app talks to it."""
         self.esphome_services |= data.get('domain') == 'esphome'
         self.services_changed.set()
+
+    def take_scenes(self, event, data):
+        """A scene was saved in Home Assistant's editor, or scenes.yaml read again: their colours may be others."""
+        self.scene_configs.clear()
+        for entity in [entity for entity in self.states if entity.startswith('scene.')]:
+            self.touched(entity)
 
     def take_config(self, event, data):
         """Settings -> System -> General in Home Assistant, such as its language (app 0.2.90)."""
