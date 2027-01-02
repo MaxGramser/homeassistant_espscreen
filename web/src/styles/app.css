@@ -1717,7 +1717,7 @@ section.empty p { color: var(--muted); }
 .pd-trust b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
 .pd-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .pd-section h3 { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
-/* The details' two columns (plugins/PluginWindow.vue): what to do beside what it is, in sight while that scrolls. */
+/* The details' two columns (plugins/StoreWindow.vue): what to do beside what it is, in sight while that scrolls. */
 .pw-page { display: grid; gap: 20px; }
 .pd-columns { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 20px 36px; align-items: start; }
 .pd-main, .pd-side, .pd-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
@@ -1725,7 +1725,7 @@ section.empty p { color: var(--muted); }
 .pd-side { grid-area: 1 / 2; position: sticky; top: 0; max-height: 100cqh; overflow-y: auto; padding-bottom: 20px; scrollbar-width: none; }
 .pd-side::-webkit-scrollbar { display: none; }
 /* One column: what to do first, then what it is, and the facts at the end. */
-@container plugin-window (max-width: 760px) {
+@container store-window (max-width: 760px) {
   .pd-columns { grid-template-columns: minmax(0, 1fr); }
   .pd-side { display: contents; }
   .pd-main { grid-area: auto; order: 1; }

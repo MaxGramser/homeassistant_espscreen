@@ -56,7 +56,7 @@ onKeyStroke("ArrowLeft", () => go(-1));
 .shots .shot:hover { transform: translateY(-1px); }
 .shot img { display: block; border-radius: 9px; object-fit: contain; }
 .shots .shot img { height: 300px; width: auto; max-width: 520px; }
-@container plugin-window (max-width: 760px) { .shots .shot img { height: 210px; max-width: 290px; } }
+@container store-window (max-width: 760px) { .shots .shot img { height: 210px; max-width: 290px; } }
 .shots-shade { position: fixed; inset: 0; z-index: 90; background: rgba(10, 11, 14, 0.72); }
 .shots-large { position: fixed; inset: 0; z-index: 91; display: grid; grid-template-columns: 44px minmax(0, auto) 44px; align-items: center; justify-content: center; gap: 12px; padding: 24px; outline: none; }
 .shots-large .shot img { width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 96px); }

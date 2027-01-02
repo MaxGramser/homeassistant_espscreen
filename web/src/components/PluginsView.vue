@@ -5,6 +5,8 @@
 // add-on's: the plugin index, and the plugins someone is making in a folder of Home Assistant's config (a test).
 import { computed, ref, watch } from "vue";
 import { t } from "../i18n";
+import { boardTitle } from "../model/boards";
+import type { CommunityBoard } from "../model/community-boards";
 import type { Plugin } from "../model/plugins";
 // The folder as Home Assistant shows it (config/...), not as the app's container mounts it (/homeassistant/...).
 const folderShown = (path: string) => path.replace(/^\/(homeassistant|config)\//, "config/");
@@ -16,6 +18,7 @@ import PluginLink from "./PluginLink.vue";
 import PluginMaker from "./PluginMaker.vue";
 import PluginTray from "./PluginTray.vue";
 import PluginWindow from "./plugins/PluginWindow.vue";
+import StoreWindow from "./plugins/StoreWindow.vue";
 import PluginRisk from "./plugins/PluginRisk.vue";
 import Icon from "./ui/Icon.vue";
 import UiSegmented from "./ui/UiSegmented.vue";
@@ -47,18 +50,19 @@ watch(() => [plugins.focus, everything.value.length] as const, ([id]) => {
   const plugin = id ? everything.value.find((p) => p.id === id) : null;
   if (plugin) { show(plugin); plugins.focus = null; }
 }, { immediate: true });
-// The boards other people keep up stand beside the plugins (BoardsPage.vue); one opened there has the same place beside
-// the list as a plugin's details.
+// The boards other people keep up stand beside the plugins (BoardsPage.vue); one opened there has the
+// same window as a plugin.
 const shelves = computed(() => [{ value: "plugins", label: t("editor.plugins.title"), icon: "puzzle-outline" as const }, { value: "boards", label: t("editor.boards.shelf"), icon: "tablet-dashboard" as const }]);
 const onBoards = computed(() => ui.pluginsShelf === "boards");
 const boardId = ref<string | null>(null);
+const boardRow = ref<readonly CommunityBoard[]>([]);
 const board = computed(() => (onBoards.value ? community.boards.find((one) => one.id === boardId.value) || null : null));
 watch(onBoards, () => { boardId.value = null; close(); });
 const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => builds.buildOf(screen)?.by === "plugins"));
 </script>
 
 <template>
-  <div class="setup plugins" id="plugins" :class="{ 'with-detail': panel === 'link' || board }">
+  <div class="setup plugins" id="plugins" :class="{ 'with-detail': panel === 'link' }">
     <header class="setup-head">
       <span class="setup-brand">{{ t("editor.plugins.title") }}</span>
       <span class="setup-steps-spacer"></span>
@@ -73,7 +77,7 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
       <section class="plugins-list">
         <h1>{{ t(onBoards ? "editor.boards.shelf" : "editor.plugins.title") }}</h1>
         <UiSegmented class="plugins-shelf" id="plugins-shelf" :label="t('editor.plugins.title')" :segments="shelves" :model-value="ui.pluginsShelf" @update:model-value="(shelf: string) => ui.openShelf(shelf as 'plugins' | 'boards')" />
-        <BoardsPage v-if="onBoards" :chosen="boardId" @open="(id: string) => (boardId = id)" />
+        <BoardsPage v-if="onBoards" :chosen="boardId" @open="(id: string, row: readonly CommunityBoard[]) => { boardId = id; boardRow = row; }" />
         <template v-else>
         <p class="setup-lead">{{ t("editor.plugins.intro") }}</p>
         <!-- The screens building their plugins now, each with its progress and log (the builds store, stores/builds.ts). -->
@@ -89,16 +93,16 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
       </section>
 
       <Transition name="drawer">
-        <aside v-if="board" class="plugin-detail" id="board-detail" @click.stop>
-          <div class="plugin-detail-inner"><BoardDetail :key="board.id" :board="board" @close="boardId = null" /></div>
-        </aside>
-        <aside v-else-if="panel === 'link'" class="plugin-detail" id="plugin-link-panel" @click.stop>
+        <aside v-if="panel === 'link'" class="plugin-detail" id="plugin-link-panel" @click.stop>
           <div class="plugin-detail-inner">
             <PluginLink @close="close" @found="(plugin: Plugin) => show(plugin)" />
           </div>
         </aside>
       </Transition>
       <PluginWindow v-if="panel === 'plugin' && open" :plugin="open" :row="row" @open="(plugin: Plugin) => show(plugin, row)" @close="close" />
+      <StoreWindow v-if="board" kind="board" :item="board" :row="boardRow" :name="(one) => boardTitle({ name: one.name, inch: one.glass.inch })" @open="(one) => (boardId = one.id)" @close="boardId = null">
+        <BoardDetail :board="board" />
+      </StoreWindow>
     </div>
   </div>
 </template>

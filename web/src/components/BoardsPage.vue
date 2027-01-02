@@ -15,7 +15,7 @@ import Icon from "./ui/Icon.vue";
 import UiSwitch from "./ui/UiSwitch.vue";
 
 defineProps<{ chosen: string | null }>();
-const emit = defineEmits<{ open: [id: string] }>();
+const emit = defineEmits<{ open: [id: string, row: CommunityBoard[]] }>();
 const ui = useUiStore();
 const community = useCommunityStore();
 onMounted(() => community.load());
@@ -25,7 +25,7 @@ const found = (key: SizeFilter) => boardsMatching(rows.value, query.value, key);
 const title = (board: CommunityBoard) => boardTitle({ name: board.name, inch: board.glass.inch });
 // A heart right on the card; the first one opens the details, which ask once whether it may count.
 async function heart(board: CommunityBoard) {
-  if (!board.liked && !community.sharing?.consented) { community.likeAsk = board.id; emit("open", board.id); return; }
+  if (!board.liked && !community.sharing?.consented) { community.likeAsk = board.id; emit("open", board.id, found(size.value)); return; }
   try { await community.like(board, !board.liked); } catch (error: any) { ui.toast(error.message); }
 }
 // Counting is asked of who has such a board, and stays in sight while it is on.
@@ -61,7 +61,7 @@ const ARTS = [[1280, 800, 4, 3], [800, 480, 3, 3], [480, 480, 2, 3]];
     </div>
     <div class="plugin-grid bs-grid" role="list">
       <div v-for="board in found(size)" :key="board.id" role="listitem" tabindex="0" class="plugin-card bs-card" :class="{ chosen: chosen === board.id }" :data-board="board.id"
-        @click="$emit('open', board.id)" @keydown.enter.self="$emit('open', board.id)">
+        @click="$emit('open', board.id, found(size))" @keydown.enter.self="$emit('open', board.id, found(size))">
         <BoardPhoto :board="board" class="bs-pic" />
         <span class="bs-words"><b>{{ title(board) }}</b><small>{{ board.model }}</small></span>
         <span class="bs-parts"><span v-for="part in boardParts(board)" :key="part.state + part.name" :class="part.state" :title="t(`editor.boards.part.${part.state}`)"><Icon :name="PART_ICON[part.state]" />{{ part.name }}</span></span>

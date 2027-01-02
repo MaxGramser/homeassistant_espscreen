@@ -1,7 +1,7 @@
 // The boards other people keep up (docs/OWN_BOARDS.md, "On the Boards page"): the Plugins page's Boards, New screen, where
 // they stand folded under Tessera's own, and the card of a screen on one.
 import { readFileSync } from "node:fs";
-import { mount } from "@vue/test-utils";
+import { DOMWrapper, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import InstallerView from "../src/components/InstallerView.vue";
 import PluginsView from "../src/components/PluginsView.vue";
@@ -22,6 +22,8 @@ const PROTO = { id: "proto", key: "own-proto", maintainer: "maker", version: "0.
   image: "api/boards/community/proto/photo?v=1", changes: [{ version: "0.2", text: "- Dims lower" }], built: "0.4.139", waits: "", added: false };
 // The words of a part, without the glyph of its icon.
 const words = (part: { text: () => string }) => part.text().replace(/[\u{F0000}-\u{FFFFF}]/gu, "").trim();
+// A board's details stand in a window over the store, outside the page's own element.
+const inWindow = () => new DOMWrapper(document.body);
 const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); await new Promise((done) => setTimeout(done, 0)); };
 const says = (body: any, ok = true) => Promise.resolve({ ok, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)) });
 
@@ -69,20 +71,32 @@ describe("Plugins > Boards", () => {
     await router.replace("/plugins/boards");
     const page = await view(PluginsView);
     await page.find('[data-board="proto"]').trigger("click");
-    const detail = page.find("#board-detail");
+    await flush();
+    const detail = inWindow().find("#board-detail");
     expect(detail.text()).toContain("PP-43");
     expect(detail.find('[data-part="does_not_work"]').text()).toContain("The codec has no driver yet");
     await detail.find("#board-set-up").trigger("click"); await flush();
     expect(router.currentRoute.value.path).toBe("/new-screen");
     expect(useCommunityStore().wish).toEqual({ board: "proto" });
   });
+  it("walks through the boards in its window, and closes it", async () => {
+    addon({ boards: [PROTO, { ...PROTO, id: "second", name: "Second" }] });
+    await router.replace("/plugins/boards");
+    const page = await view(PluginsView);
+    await page.find('[data-board="proto"]').trigger("click"); await flush();
+    expect(inWindow().find("#board-before").attributes("disabled")).toBeDefined();
+    await inWindow().find("#board-after").trigger("click"); await flush();
+    expect(inWindow().find("#board-name").text()).toContain("Second");
+    await inWindow().find("#board-close").trigger("click"); await flush();
+    expect(inWindow().find("#board-detail").exists()).toBe(false);
+  });
   it("sets nothing up on a board that waits for its maker", async () => {
     addon({ boards: [{ ...PROTO, waits: "0.4.139" }] });
     await router.replace("/plugins/boards");
     const page = await view(PluginsView);
-    await page.find('[data-board="proto"]').trigger("click");
-    expect(page.find("#board-set-up").attributes("disabled")).toBeDefined();
-    expect(page.find("#board-waits").text()).toContain("maker");
+    await page.find('[data-board="proto"]').trigger("click"); await flush();
+    expect(inWindow().find("#board-set-up").attributes("disabled")).toBeDefined();
+    expect(inWindow().find("#board-waits").text()).toContain("maker");
   });
   it("says that there is none yet, and says it apart when the list can't be read", async () => {
     addon({ boards: [] });
@@ -114,24 +128,24 @@ describe("What people think of a board", () => {
     expect(words(card.find(".plugin-likes"))).toBe("7");
     await card.find(".plugin-likes").trigger("click"); await flush();
     expect(asked()).toEqual([]);
-    expect(page.find("#board-like-ask").text()).toContain("public number per board");
-    expect(words(page.find("#board-numbers"))).toBe("4.5 from 4 ratings · used in 3 homes");
-    await page.find("#board-like-yes").trigger("click"); await flush();
+    expect(inWindow().find("#board-like-ask").text()).toContain("public number per board");
+    expect(words(inWindow().find("#board-numbers"))).toBe("4.5 from 4 ratings · used in 3 homes");
+    await inWindow().find("#board-like-yes").trigger("click"); await flush();
     expect(asked()).toEqual([["api/boards/community/proto/like", { like: true, consent: true }]]);
-    expect(words(page.find("#board-like"))).toBe("8");
-    expect(page.find("#board-like").attributes("aria-pressed")).toBe("true");
-    expect(page.find("#board-like-ask").exists()).toBe(false);
+    expect(words(inWindow().find("#board-like"))).toBe("8");
+    expect(inWindow().find("#board-like").attributes("aria-pressed")).toBe("true");
+    expect(inWindow().find("#board-like-ask").exists()).toBe(false);
   });
 
   it("gives stars only to a board a screen here has, and counts only after a yes", async () => {
     const away = await boardsPage({ boards: [LIKED], sharing });
     await away.page.find("[data-board=proto]").trigger("click"); await flush();
-    expect(away.page.find("#board-rate").exists()).toBe(false);
+    expect(inWindow().find("#board-rate").exists()).toBe(false);
     expect(away.page.find("#board-counting").exists()).toBe(false);
     away.page.unmount();
     const { page, asked } = await boardsPage({ boards: [{ ...LIKED, here: true, stars: 4 }], sharing, numbers: { ...LIKED, here: true, stars: null } });
     await page.find("[data-board=proto]").trigger("click"); await flush();
-    await page.find("#board-rate-clear").trigger("click"); await flush();
+    await inWindow().find("#board-rate-clear").trigger("click"); await flush();
     await page.find("#board-counting-switch").trigger("click"); await flush();
     expect(asked()).toEqual([["api/boards/community/proto/rating", { stars: null }], ["api/boards/community/counting", { on: true }]]);
     expect(page.find("#board-counting").text()).toContain("Turning it off removes them there");

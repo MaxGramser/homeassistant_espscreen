@@ -594,11 +594,12 @@ folds away is what does not fit that one.
 
 What fits none of the screens folds away under the list, with the reason on each card.
 
-A plugin's details open in a window over the store (`plugins/PluginWindow.vue`), on the Plugins page and on a screen's
-tab alike: what it looks like and does on the left, and beside it, in sight while that scrolls, the action, what it may
-do and the room it takes. The arrows at its top walk through the row the plugin was opened from. Setting it aside closes
-the window, since the tray takes over. Where more than this plugin waits for a screen, **Update everything** is the first
-key there: one build for the firmware and all plugins (`composables/useScreenUpdates.ts`, shared with the tab's card).
+A plugin's details open in a window over the store (`plugins/PluginWindow.vue`, in the `StoreWindow.vue` a community
+board has too), on the Plugins page and on a screen's tab alike: what it looks like and does on the left, and beside it,
+in sight while that scrolls, the action, what it may do and the room it takes. The arrows at its top walk through the
+row the plugin was opened from. Setting it aside closes the window, since the tray takes over. Where more than this
+plugin waits for a screen, **Update everything** is the first key there: one build for the firmware and all plugins
+(`composables/useScreenUpdates.ts`, shared with the tab's card).
 
 ### Pictures
 
