@@ -100,8 +100,8 @@ screen.
   A screen without a choice, or whose page is gone, takes its home page. See the next section.
 
 An older screen ignores these options. A change gives every screen its tiles again (the alarm's choices are part of the
-layout's fingerprint, `page_delivery.configuration`, and in that of its structure, `appearance_configuration`, so they never
-go as the short edit of names and colours, which carries no options). An alarm that keeps the defaults is not stored.
+layout's fingerprint, `page_delivery.configuration`). They never go as the short edit of names and colours, which carries no
+options: everything in that fingerprint but those names and colours sends the layout (`appearance_configuration`). An alarm that keeps the defaults is not stored.
 
 ## Once the alarm is off
 
