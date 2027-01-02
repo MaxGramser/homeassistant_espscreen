@@ -1,5 +1,5 @@
 # ESP Screens - the Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1 apart from the chip revision it assumes: the flash, the
-# panel, the touch panel and the backlight, the same on a board with pre-v3 silicon (packages/boards/waveshare101.yaml)
+# panel, the touch panel, the backlight and the camera, the same on a board with pre-v3 silicon (packages/boards/waveshare101.yaml)
 # and one with rev3 silicon (packages/boards/waveshare101-v3.yaml). The two board files differ in the revision they
 # build for when nobody has read the chip (CHIP_REVISION, docs/CHIP_REVISIONS.md). Everything else of the board stands
 # here once.
@@ -11,6 +11,14 @@ packages:
   # The GT911. Its interrupt and reset are not wired to the P4, so it is read by polling, without a reset pin. LVGL turns
   # the touch with the picture (LVGL_ROTATION): the panel reports its own pixels.
   touch_panel: !include parts/gt911.yaml
+
+substitutions:
+  # The camera above the glass, an OmniVision OV5647 on the chip's MIPI-CSI port: the I2C bus it shares with the touch
+  # panel, where the plugin Screen camera drives it (the feature `camera_sensor`), and -1 for a sensor with a clock of
+  # its own. It sits for a panel standing up, so lying down its picture turns a quarter (docs/WAVESHARE101.md).
+  CAMERA_I2C: touch_bus
+  CAMERA_XCLK_PIN: "-1"
+  CAMERA_ORIENTATION: "270"
 
 # The backlight, a PWM pin that is not inverted on this board (features/backlight.yaml makes it the light). 20 kHz and a
 # lowest level of 1 % are what the community configuration that runs on this board uses (website wish 125); the 1 kHz

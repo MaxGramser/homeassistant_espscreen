@@ -37,11 +37,10 @@ CONF_CAMERA_ORIENTATION = "camera_orientation"
 
 
 def _camera_orientation(value):
-    """How the board mounts its camera's sensor against the glass (CAMERA_ORIENTATION): as the glass, or upside down."""
+    """How far the picture of the board's camera turns, clockwise, to stand upright while the screen lies down as built."""
     value = cv.int_(value)
-    if value not in (0, 180):
-        raise cv.Invalid(f"CAMERA_ORIENTATION {value}: only 0 and 180 are supported; a sensor turned a quarter against "
-                         f"the glass is not (camera_turn.h)")
+    if value not in (0, 90, 180, 270):
+        raise cv.Invalid(f"CAMERA_ORIENTATION {value}: a picture turns 0, 90, 180 or 270 degrees (camera_turn.h)")
     return value
 
 

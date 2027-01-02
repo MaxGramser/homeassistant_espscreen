@@ -329,6 +329,7 @@ waveshare101:
   # one (website wish 125). Its speaker and microphones are the Waveshare P4 86 panel's audio, not yet tried on it.
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
+  prebuilt: {full: [voice_assist, tap_sound]}
 
 waveshare101v3:
   file: waveshare101-v3.yaml
@@ -340,6 +341,7 @@ waveshare101v3:
   # with the repository's display driver (docs/WAVESHARE101.md). Tested at length by the project on its own glass.
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
+  prebuilt: {full: [voice_assist, tap_sound]}
 
 waveshare43c:
   file: waveshare43c.yaml

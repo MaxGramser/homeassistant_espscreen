@@ -3655,6 +3655,12 @@
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
    "order": 31,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -3678,6 +3684,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.88.0",
@@ -3862,6 +3869,12 @@
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
    "name": "Waveshare",
    "order": 32,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",
@@ -3885,6 +3898,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.88.0",
@@ -12604,6 +12618,12 @@
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
    "order": 31,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -12627,6 +12647,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.88.0",
@@ -12811,6 +12832,12 @@
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
    "name": "Waveshare",
    "order": 32,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",
@@ -12834,6 +12861,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.88.0",
@@ -16581,6 +16609,12 @@
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
    "order": 31,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": false,
    "settings": [
     "media_player",
@@ -16604,6 +16638,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.88.0",
@@ -16788,6 +16823,12 @@
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
    "name": "Waveshare",
    "order": 32,
+   "prebuilt": {
+    "full": [
+     "voice_assist",
+     "tap_sound"
+    ]
+   },
    "recommended": true,
    "settings": [
     "media_player",
@@ -16811,6 +16852,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.88.0",

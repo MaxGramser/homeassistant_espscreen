@@ -725,10 +725,10 @@ struct OwnFrame {
 void offer_own_frames();
 bool own_tile_wants();
 void own_frame(const OwnFrame &frame);
-// How far the screen's own camera turns its picture to stand upright (0.19), 0 or 180: half way round when the board
-// mounts its sensor upside down against the glass (its CAMERA_ORIENTATION), and half way again while the screen is
-// turned half way round from lying down. A quarter turn (a screen stood up) changes nothing; the picture stays lying
-// down. Read it now and then from the plugin's own calls (it follows the screen's rotation, which the app changes
+// How far the screen's own camera turns its picture to stand upright (0.19), clockwise: 0, 90, 180 or 270, from how the
+// board mounts its sensor against the glass (its CAMERA_ORIENTATION) and how the screen hangs now. Quarters since 0.41;
+// before, only 0 and 180, and the picture of a screen stood up lay on its side. A sensor turns half way round by itself
+// (its flip and mirror); a quarter takes a pass of the PPA. Read it now and then from the plugin's own calls (it follows the screen's rotation, which the app changes
 // without a build) and turn the sensor's picture by it, so every picture of the camera stands the same way.
 int camera_turn();
 // Who may play and who may listen (0.19, audio_owner.h; docs/PLATFORM_PLAN.md 3.4). The screen has one loudspeaker and

@@ -9,7 +9,8 @@
 # waveshare101v3, which assumes rev3 when nobody has read the chip; ESP Screen Manager reads the chip and builds for the revision it finds (CHIP_REVISION, docs/CHIP_REVISIONS.md), whichever of the two was chosen. The project has not tried this file on a pre-v3 board itself. The speaker (ES8311 and its amplifier) and the two microphones (ES7210) are on the main board this
 # 10.1-inch shares with the 7-inch ESP32-P4-WIFI6-Touch-LCD-7, wired as on the Waveshare P4 86 panel (Waveshare's
 # schematic), so they take its audio: hardware/wavesharep4-audio.yaml, with echo cancellation by default. Experimental:
-# nobody has tried the audio on this board yet. The microSD slot and the MIPI-CSI camera port are not configured.
+# nobody has tried the audio on this board yet. Its camera (an
+# OV5647) is the plugin Screen camera's: hardware/waveshare101.yaml names it. The microSD slot is not configured.
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
