@@ -84,7 +84,7 @@ struct Curve {
     if (n < 2) return;
     std::copy(xs, xs + n, x);
     std::copy(ys, ys + n, y);
-    float d[MOST];
+    float d[MOST]{};
     for (unsigned i = 0; i + 1 < n; ++i) d[i] = x[i + 1] > x[i] ? (y[i + 1] - y[i]) / (x[i + 1] - x[i]) : 0.0f;
     m[0] = d[0];
     m[n - 1] = d[n - 2];

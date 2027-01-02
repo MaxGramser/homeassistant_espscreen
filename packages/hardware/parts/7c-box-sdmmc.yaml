@@ -1,0 +1,9 @@
+# Native 1-bit slot; EXIO4 (DAT3) is held HIGH by waveshare_7c_io startup.
+sd_card:
+  id: ts_sd_card
+  transport: sdmmc
+  clk_pin: GPIO12
+  cmd_pin: GPIO11
+  data0_pin: GPIO13
+  prepare: |-
+    return id(expander).prepare_sd_card();

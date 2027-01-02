@@ -1,0 +1,90 @@
+# Experimental 7C-BOX transport: two microphones + electrical AEC reference.
+# The pinned Tessera stack owns both codecs; no second audio_dac owner.
+packages:
+  player: !include ../../features/audio-player.yaml
+  echo_cancel: !include 7c-box-afe.yaml
+substitutions:
+  AUDIO_SAMPLE_RATE: "16000"
+  AUDIO_HALF_DUPLEX: "false"
+  # Stack speaker's digital output curve, not the ES8389 register range.
+  AUDIO_DAC_DB_AT_0: "-49"
+  AUDIO_DAC_DB_AT_1: "0"
+esp_audio_stack:
+  id: board_audio_stack
+  processor_id: board_aec
+  sample_rate: 16000
+  output_sample_rate: 16000
+  bits_per_sample: 16
+  slot_bit_width: 16
+  num_channels: 1
+  speaker_channels: 1
+  # V0.34: CPU PCM staging only; I2S DMA remains internal.
+  buffers_in_psram: true
+  audio_task_stack_in_psram: true
+  dma_desc_num: 4  # retain automatic frame alignment and AFE queue floor
+  i2s_num: 1
+  i2s_mode: primary
+  i2s_comm_fmt: philips
+  mclk_multiple: 256
+  use_tdm_reference: true
+  tdm_total_slots: 4
+  tdm_mic_slots: [0, 2]
+  tdm_ref_slot: 1
+  tdm_tx_slot: 0
+  i2s_mclk_pin: ${AUDIO_MCLK_PIN}
+  i2s_bclk_pin: ${AUDIO_BCLK_PIN}
+  i2s_lrclk_pin: ${AUDIO_LRCLK_PIN}
+  i2s_din_pin: ${AUDIO_DIN_PIN}
+  i2s_dout_pin: ${AUDIO_DOUT_PIN}
+  codec:
+    i2c_id: ${AUDIO_I2C}
+    input:
+      type: es7210
+      address: 0x40
+      mic_selected: 0x07
+      gain_db: 30.0
+      ref_channel: 2
+      ref_gain_db: 0.0
+    output:
+      type: es8389
+      address: 0x10
+      use_mclk: true
+      no_dac_ref: true
+  # OrigoPanel V0.12: ES8389 register 0x44 selects dual mono from slot 0.
+  # This callback runs after the codec starts, before enabling the amplifier.
+  on_amplifier_required:
+    - lambda: |-
+        if (id(board_audio_stack).get_speaker_channels() != 1) return;
+        constexpr uint8_t addr = 0x10, reg = 0x44;
+        uint8_t before = 0;
+        auto *bus = id(${AUDIO_I2C});
+        if (bus->write_readv(addr, &reg, 1, &before, 1) != esphome::i2c::ERROR_OK) {
+          ESP_LOGW("7c_dac", "Route read failed; leaving codec unchanged");
+          return;
+        }
+        const uint8_t desired = (before & 0xCF) | 0x10;
+        if (before == desired) {
+          ESP_LOGI("7c_dac", "Dual mono route already verified: 0x%02X", before);
+          return;
+        }
+        const uint8_t bytes[] = {reg, desired};
+        uint8_t after = 0;
+        if (bus->write_readv(addr, bytes, sizeof(bytes), nullptr, 0) != esphome::i2c::ERROR_OK ||
+            bus->write_readv(addr, &reg, 1, &after, 1) != esphome::i2c::ERROR_OK || after != desired) {
+          ESP_LOGW("7c_dac", "Dual mono route not verified");
+          return;
+        }
+        ESP_LOGI("7c_dac", "Dual mono route verified: 0x%02X", after);
+    - switch.turn_on: board_speaker_amp
+  on_amplifier_idle:
+    - switch.turn_off: board_speaker_amp
+microphone:
+  - platform: esp_audio_stack
+    id: ts_microphone
+speaker:
+  - platform: esp_audio_stack
+    id: ts_speaker_out
+    sample_rate: 16000
+    bits_per_sample: 16
+    buffer_duration: 6000ms
+    timeout: never

@@ -158,6 +158,10 @@ inline void week_rule(WeatherParts &parts, int x, int height) {
   set_color(rule, LV_STYLE_BG_COLOR, theme::color(theme::dark ? theme::RAISED_LINE : theme::LINE));
 }
 
+#ifdef ESP_PLATFORM
+void week_head(WeatherParts &parts, const Tile &t, const TileWeather &now, const WeekPlan &plan, int width,
+                      int height);
+#else
 inline void week_head(WeatherParts &parts, const Tile &t, const TileWeather &now, const WeekPlan &plan, int width,
                       int height) {
   const bool large = ui::large(), low = plan.head == WeekPlan::Head::LOW;
@@ -200,6 +204,7 @@ inline void week_head(WeatherParts &parts, const Tile &t, const TileWeather &now
   left(2, now.bold, x, y, right - x, t.name, ink);
   left(3, now.text, x, y + bold_h, right - x, feels ? both : now.condition, muted);
 }
+#endif
 
 // False when the week fits in no tier here: the card then keeps the forecast's own forms.
 inline bool render_week(Widgets &w, const Tile &t, const TileWeather &now, int width, int height) {

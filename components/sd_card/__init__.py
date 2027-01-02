@@ -28,6 +28,8 @@ CONF_DATA3_PIN = "data3_pin"
 CONF_DETECT_PIN = "detect_pin"
 CONF_POWER_PIN = "power_pin"
 CONF_LDO_CHANNEL = "ldo_channel"
+CONF_TRANSPORT = "transport"
+CONF_PREPARE = "prepare"
 CONF_SPI_HOST = "spi_host"
 
 sd_card_ns = cg.esphome_ns.namespace("sd_card")
@@ -80,13 +82,22 @@ endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL tessera_fatfs_exfat)
 """
 
-CONFIG_SCHEMA = cv.Schema(
+def validate_transport(config):
+    if config[CONF_TRANSPORT] == "spi" and config[CONF_DATA3_PIN] == -1:
+        raise cv.Invalid("SPI requires data3_pin")
+    if config[CONF_TRANSPORT] == "sdmmc" and config[CONF_DATA3_PIN] != -1:
+        raise cv.Invalid("1-bit SDMMC requires data3_pin omitted")
+    return config
+
+CONFIG_SCHEMA = cv.All(cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(SdCard),
         cv.Required(CONF_CLK_PIN): pins.internal_gpio_output_pin_number,
         cv.Required(CONF_CMD_PIN): pins.internal_gpio_output_pin_number,
         cv.Required(CONF_DATA0_PIN): pins.internal_gpio_input_pin_number,
-        cv.Required(CONF_DATA3_PIN): pins.internal_gpio_output_pin_number,
+        cv.Optional(CONF_DATA3_PIN, default=-1): cv.Any(_none(-1), pins.internal_gpio_output_pin_number),
+        cv.Optional(CONF_PREPARE): cv.lambda_,
+        cv.Optional(CONF_TRANSPORT, default="spi"): cv.one_of("spi", "sdmmc"),
         # Low while a card is in the slot. Without one the card itself is asked every two seconds, while it is used.
         cv.Optional(CONF_DETECT_PIN, default=-1): cv.Any(_none(-1), pins.internal_gpio_input_pin_number),
         # High switches the card's supply on.
@@ -96,7 +107,7 @@ CONFIG_SCHEMA = cv.Schema(
         # The chip's SPI controller, 2 or 3: one that the board's display does not have.
         cv.Optional(CONF_SPI_HOST, default=2): cv.one_of(2, 3, int=True),
     }
-).extend(cv.COMPONENT_SCHEMA)
+).extend(cv.COMPONENT_SCHEMA), validate_transport)
 
 
 async def to_code(config):
@@ -130,6 +141,10 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_pins(config[CONF_CLK_PIN], config[CONF_CMD_PIN], config[CONF_DATA0_PIN], config[CONF_DATA3_PIN]))
+    cg.add(var.set_native_sdmmc(config[CONF_TRANSPORT] == "sdmmc"))
+    if CONF_PREPARE in config:
+        prepare = await cg.process_lambda(config[CONF_PREPARE], [], return_type=cg.bool_)
+        cg.add(var.set_prepare(prepare))
     cg.add(var.set_spi_host(config[CONF_SPI_HOST]))
     cg.add(var.set_detect_pin(config[CONF_DETECT_PIN]))
     cg.add(var.set_power_pin(config[CONF_POWER_PIN]))

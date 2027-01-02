@@ -1,0 +1,203 @@
+# 7C-BOX board-specific hardware, from OrigoPanel.
+
+substitutions:
+  BOX_I2C_FREQUENCY: "400kHz"
+
+esp32:
+  flash_size: 32MB
+  flash_mode: opi
+  framework:
+    sdkconfig_options:
+      CONFIG_SPI_FLASH_SUPPORT_MXIC_OPI_CHIP: "y"
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+      CONFIG_SPIRAM_RODATA: "y"
+    advanced:
+      compiler_optimization: PERF
+      # V0.59: measured loop stack minimum 7764 B at 16 KiB; retain 5716 B
+      # theoretical margin after reclaiming 2048 B of internal static RAM.
+      loop_task_stack_size: 14336
+
+esphome:
+  min_version: 2026.11.2
+
+i2c:
+  id: touch_bus
+  sda: GPIO47
+  scl: GPIO48
+  frequency: ${BOX_I2C_FREQUENCY}
+  scan: true
+
+waveshare_7c_io:
+  id: expander
+  address: 0x24
+  i2c_id: touch_bus
+
+output:
+  - platform: waveshare_7c_io
+    id: gpio_backlight_pwm
+    waveshare_7c_io_id: expander
+    inverted: false
+    power_supply: wave_io_backlight_enable
+    zero_means_zero: true
+    safe_pwm_levels:
+      min_value: 2
+      max_value: 247
+
+display:
+  - platform: mipi_rgb
+    model: RPI
+    id: my_display
+    dimensions:
+      width: ${PANEL_W}
+      height: ${PANEL_H}
+    color_order: RGB
+    invert_colors: true
+    auto_clear_enabled: false
+    update_interval: never
+    de_pin: GPIO5
+    hsync_pin:
+      number: GPIO46
+      ignore_strapping_warning: true
+    vsync_pin:
+      number: GPIO3
+      ignore_strapping_warning: true
+    pclk_pin: GPIO7
+    pclk_frequency: 16MHz
+    pclk_inverted: true
+    hsync_back_porch: 16
+    hsync_front_porch: 16
+    hsync_pulse_width: 8
+    vsync_back_porch: 16
+    vsync_front_porch: 16
+    vsync_pulse_width: 8
+    reset_pin:
+      waveshare_7c_io: expander
+      number: 0
+      mode:
+        output: true
+    data_pins:
+      red: [GPIO1, GPIO2, GPIO42, GPIO41, GPIO40]
+      green: [GPIO39, GPIO0, GPIO45, GPIO9, GPIO8, GPIO21]
+      blue: [GPIO14, GPIO38, GPIO18, GPIO17, GPIO10]
+
+touchscreen:
+  - id: !extend ts_touch
+    address: 0x5D
+    interrupt_pin: GPIO4
+    reset_pin:
+      waveshare_7c_io: expander
+      number: 1
+      mode:
+        output: true
+
+sensor:
+  - platform: bq27220
+    id: battery_gauge
+    i2c_id: touch_bus
+    address: 0x55
+    update_interval: 10s
+    battery_level:
+      name: Battery level
+      id: screen_battery_level
+      filters:
+        - timeout: 25s
+      device_class: battery
+    voltage:
+      name: Battery voltage
+      id: screen_battery_voltage
+      filters:
+        - timeout: 25s
+    current:
+      name: Battery current
+      id: screen_battery_current
+      filters:
+        - timeout: 25s
+    full_charge_capacity:
+      name: Full charge capacity
+
+power_supply:
+  - id: wave_io_backlight_enable
+    enable_on_boot: false
+    pin:
+      waveshare_7c_io: expander
+      number: 2
+      mode:
+        output: true
+    enable_time: 0ms
+    keep_on_time: 1s
+
+# Native Tessera battery indicator; current sign follows the OrigoPanel BQ27220 configuration.
+binary_sensor:
+  - platform: template
+    name: Battery charging
+    device_class: battery_charging
+    lambda: |-
+      const float soc = id(screen_battery_level).state;
+      const float voltage = id(screen_battery_voltage).state;
+      const float current = id(screen_battery_current).state;
+      if (id(battery_gauge).is_failed() || !std::isfinite(soc) ||
+          !std::isfinite(voltage) || !std::isfinite(current) ||
+          soc < 0.0f || soc > 100.0f || voltage < 2.5f || voltage > 4.5f)
+        return false;
+      return current > 0.02f;
+
+# Keep boot logging memory policy; use native Tessera debug.
+logger:
+  boot_log_buffer_size: 0
+  boot_log_level: WARN
+
+# V0.39: non-persistent, board-only RGB diagnostics. The selected clock is
+# a request, applied by IDF at VSYNC, not a measured frequency.
+select:
+  - platform: template
+    id: box_lcd_clock
+    name: "7C LCD pixel clock (requested)"
+    entity_category: diagnostic
+    options: ["14 MHz", "16 MHz", "18 MHz", "20 MHz"]
+    initial_option: "16 MHz"
+    restore_value: false
+    optimistic: false
+    set_action:
+      - lambda: |-
+          using Panel = esphome::mipi_rgb::MipiRgb;
+          // Form a base-class member pointer legally in derived scope;
+          // no downcast, object layout assumption or private IDF access.
+          struct Access : Panel {
+            static esp_lcd_panel_handle_t get(Panel &p) {
+              return p.*(&Access::handle_);
+            }
+          };
+          uint32_t hz = 0;
+          if (x == "14 MHz") hz = 14000000;
+          else if (x == "16 MHz") hz = 16000000;
+          else if (x == "18 MHz") hz = 18000000;
+          else if (x == "20 MHz") hz = 20000000;
+          if (!hz || id(my_display).is_failed()) return;
+          auto handle = Access::get(*id(my_display));
+          if (!handle) return;
+          auto err = esp_lcd_rgb_panel_set_pclk(handle, hz);
+          ESP_LOGI("7c_rgb", "PCLK request %u Hz: %s", (unsigned) hz, esp_err_to_name(err));
+          if (err == ESP_OK) id(box_lcd_clock).publish_state(x);
+  - platform: template
+    id: box_lcd_restart
+    name: "7C LCD restart policy"
+    entity_category: diagnostic
+    options: ["ESPHome default", "IDF automatic recovery"]
+    initial_option: "ESPHome default"
+    restore_value: false
+    optimistic: false
+    set_action:
+      - lambda: |-
+          if (id(my_display).is_failed()) return;
+          if (x == "IDF automatic recovery") id(my_display).disable_loop();
+          else if (x == "ESPHome default") id(my_display).enable_loop();
+          else return;
+          ESP_LOGI("7c_rgb", "Restart policy: %s", std::string(x.c_str(), x.size()).c_str());
+          id(box_lcd_restart).publish_state(x);
+
+# Native ESPHome recovery path: next boot starts only essential OTA/network services.
+# Does not change normal display/audio operation or OTA authentication.
+button:
+  - platform: safe_mode
+    name: "7C OTA maintenance (safe mode)"
+    entity_category: config

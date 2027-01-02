@@ -218,6 +218,9 @@ inline std::string atlas_of(const Question &q) {
   return atlas + "]";
 }
 
+#ifdef ESP_PLATFORM
+Fields legacy(const Question &q);
+#else
 inline Fields legacy(const Question &q) {
   Fields out;
   const std::string first = q.sources.empty() ? std::string() : q.sources.front();
@@ -317,6 +320,7 @@ inline Fields legacy(const Question &q) {
   }
   return out;
 }
+#endif
 
 // ---- The numbers: one count for every owner, and what each number was asked as ----
 // An answer carries its question's number. `kind` and `entity` are how an older app would have answered it (its `t`

@@ -1,0 +1,13 @@
+# PCF85063 on the existing touch I2C bus. Restore the system clock at boot
+# through the RTC component; only a Home Assistant sync writes the RTC.
+# Keep the core's time callbacks and minute refresh intact.
+time:
+  - platform: pcf85063
+    id: board_rtc
+    i2c_id: touch_bus
+    update_interval: never
+  - id: !extend homeassistant_time
+    on_time_sync:
+      then:
+        - pcf85063.write_time:
+            id: board_rtc

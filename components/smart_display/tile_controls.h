@@ -953,6 +953,9 @@ inline std::string climate_row_name(const Tile &t, char kind) {
   return tr(water_heater(t) ? txt::ha_climate_row_operation_mode : txt::ha_climate_row_mode);
 }
 
+#ifdef ESP_PLATFORM
+std::vector<ClimateRow> climate_rows(const Tile &t);
+#else
 inline std::vector<ClimateRow> climate_rows(const Tile &t) {
   std::vector<ClimateRow> rows;
   const auto &x = t.extra();
@@ -1008,6 +1011,7 @@ inline std::vector<ClimateRow> climate_rows(const Tile &t) {
   }
   return rows;
 }
+#endif
 
 // What a tap on a row sends.
 inline Action climate_row_action(const Tile &t, char kind, const std::string &value) {
@@ -1083,6 +1087,9 @@ inline std::string climate_target_text(const Tile &t) {
 
 // The line itself. `stepper`: the tile's -/+ shows the target. `drop`: parts to leave out where the whole line has no
 // room (a narrow tile: the room's temperature first, then the mode).
+#ifdef ESP_PLATFORM
+std::string climate_tile_line(const Tile &t, unsigned parts, bool stepper, unsigned drop = 0);
+#else
 inline std::string climate_tile_line(const Tile &t, unsigned parts, bool stepper, unsigned drop = 0) {
   parts &= ~drop;
   std::string line;
@@ -1100,6 +1107,7 @@ inline std::string climate_tile_line(const Tile &t, unsigned parts, bool stepper
     add(screen_text::fill(screen_text::txt::climate_now, "value", temperature_text(t.current)));
   return line;
 }
+#endif
 
 // What the line gives up where the whole of it has no room, each on a line of its own for the tile to try in turn
 // (fit_value): first without the room's temperature, then without the mode as well, so the temperature it is set to

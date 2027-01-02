@@ -1,0 +1,23 @@
+# Hardware only: OrigoPanel V0.12 audio wiring. No I2S or codec owner yet.
+substitutions:
+  AUDIO_I2C: touch_bus
+  AUDIO_MCLK_PIN: GPIO6
+  AUDIO_BCLK_PIN: GPIO44
+  AUDIO_LRCLK_PIN: GPIO16
+  AUDIO_DIN_PIN: GPIO43
+  AUDIO_DOUT_PIN: GPIO15
+  AUDIO_DAC_ADDRESS: "0x10"
+  AUDIO_MIC_ADDRESS: "0x40"
+  AUDIO_AMPLIFIER: board_speaker_amp
+
+# Keep the amplifier disabled until a validated audio transport is installed.
+switch:
+  - platform: gpio
+    id: board_speaker_amp
+    internal: true
+    restore_mode: ALWAYS_OFF
+    pin:
+      waveshare_7c_io: expander
+      number: 3
+      mode:
+        output: true

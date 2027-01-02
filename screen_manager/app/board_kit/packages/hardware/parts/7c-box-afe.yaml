@@ -1,0 +1,55 @@
+# Board-specific dual microphone processor, pinned Tessera stack.
+external_components:
+  - source:
+      type: git
+      url: https://github.com/MaxGramser/homeassistant_espscreen.git
+      ref: ${GITHUB_REF}
+      path: vendor/audio-stack/components
+    refresh: 0s
+    components: [esp_audio_stack, esp_afe]
+esphome:
+  platformio_options:
+    build_flags:
+      - -DHW_ECHO_CANCEL
+esp_afe:
+  id: board_aec
+  type: sr
+  mode: low_cost
+  mic_num: 2
+  input_format: mmr
+  se_enabled: true
+  aec_enabled: true
+  aec_filter_length: 4
+  aec_nlp_level: aggressive
+  ns_enabled: false
+  agc_enabled: true
+  post_afe_agc_support: true
+  agc_compression_gain: 9
+  agc_target_level: 3
+  vad_enabled: false
+  continuous_vad: true
+  vad_mute_playback: false
+  memory_alloc_mode: more_psram
+  # V0.26: CPU bridge storage only; retain DMA and task memory policies.
+  # V0.59: CPU-only split-frame scratch; DMA and task stacks unchanged.
+  feed_buf_in_psram: true
+  feed_ring_in_psram: true
+  fetch_ring_in_psram: true
+  afe_linear_gain: 1.0
+  feed_task_core: 0
+  fetch_task_core: 1
+substitutions:
+  BOOT_MICROPHONE_PART: |-
+    settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_echo_cancellation,
+        []() -> int32_t { return id(board_echo_cancellation).state ? 1 : 0; },
+        [](int32_t on) { if (on) id(board_echo_cancellation).turn_on(); else id(board_echo_cancellation).turn_off(); }));
+    runtime_tiles::call_echo_cancel(
+        [](bool on) { if (on) id(board_echo_cancellation).turn_on(); else id(board_echo_cancellation).turn_off(); },
+        []() -> bool { return id(board_echo_cancellation).state; }, nullptr);
+switch:
+  - platform: esp_afe
+    esp_afe_id: board_aec
+    aec:
+      id: board_echo_cancellation
+      name: "Echo cancellation"
+      restore_mode: RESTORE_DEFAULT_ON
